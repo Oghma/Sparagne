@@ -145,38 +145,6 @@
         }
       }
     },
-    "%@ to go": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ to go"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "mancano %@"
-          }
-        }
-      }
-    },
-    "≈ %@ by year end": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "≈ %@ by year end"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "≈ %@ a fine anno"
-          }
-        }
-      }
-    },
     "%@ in the last 12 months": {
       "localizations": {
         "en": {
@@ -429,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ da inizio anno"
+          }
+        }
+      }
+    },
+    "%@ to go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to go"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mancano %@"
           }
         }
       }
@@ -3153,22 +3137,6 @@
         }
       }
     },
-    "Average of the finished months (%@–%@) for the months to come, %@ included": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Average of the finished months (%@–%@) for the months to come, %@ included"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Media dei mesi chiusi (%@–%@) per i mesi che mancano, %@ compreso"
-          }
-        }
-      }
-    },
     "Average": {
       "localizations": {
         "en": {
@@ -3181,6 +3149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Media"
+          }
+        }
+      }
+    },
+    "Average of the finished months (%@–%@) for the months to come, %@ included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average of the finished months (%@–%@) for the months to come, %@ included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media dei mesi chiusi (%@–%@) per i mesi che mancano, %@ compreso"
           }
         }
       }
@@ -11625,6 +11609,22 @@
         }
       }
     },
+    "Show in Recurring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Recurring"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra in Ricorrenze"
+          }
+        }
+      }
+    },
     "Show in the ledger": {
       "localizations": {
         "en": {
@@ -17461,6 +17461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” è archiviata."
+          }
+        }
+      }
+    },
+    "≈ %@ by year end": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ by year end"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ a fine anno"
           }
         }
       }

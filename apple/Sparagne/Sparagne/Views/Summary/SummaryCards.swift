@@ -92,7 +92,8 @@ struct SummaryCards: View {
             title: String(localized: "Fixed costs \u{00B7} monthly"),
             value: fixedCosts.map { "\u{2248} " + LedgerMoney.bare($0.monthly) } ?? TransactionRow.placeholder,
             caption: fixedCaption,
-            action: open(.fixedCosts)
+            action: open(.fixedCosts),
+            actionHelp: String(localized: "Show in Recurring")
         )
     }
 
@@ -150,6 +151,8 @@ private struct KPICard: View {
     var help: String?
     /// A click; `nil` leaves the card inert and not looking clickable.
     var action: (() -> Void)?
+    /// Where the click goes, on hover; the Mastro unless said otherwise.
+    var actionHelp: String?
 
     var body: some View {
         card
@@ -175,7 +178,7 @@ private struct KPICard: View {
         // three separate swipes.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AccessibilityText.card(title: title, value: value, caption: caption))
-        .help(ifAny: action == nil ? help : String(localized: "Show in the ledger"))
+        .help(ifAny: action == nil ? help : actionHelp ?? String(localized: "Show in the ledger"))
     }
 }
 
