@@ -4,7 +4,9 @@
 //! make the same inputs, write the same lines from [`OffsetDateTime`] and the
 //! date helpers, and compare. Each file lists its first lines in full and ends
 //! its header with an FNV-1a digest of every line, so all the samples are
-//! still compared, not only the listed ones.
+//! still compared, not only the listed ones. The files cannot be rewritten
+//! now that chrono is gone: the writer, `when/tests/generate.rs`, is in the
+//! git history.
 //!
 //! Where this type cannot follow chrono the files already say what it does
 //! instead: a value beyond jiff's range is `err input is out of range` (`err`
@@ -632,5 +634,3 @@ fn day_arithmetic_matches_chrono() {
         .collect();
     check_golden(include_str!("golden/day_arithmetic.txt"), &lines);
 }
-
-mod generate;
