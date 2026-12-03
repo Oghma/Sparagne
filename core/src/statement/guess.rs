@@ -4,7 +4,7 @@
 //! says nothing, so the user's own choice, or the default, is what the
 //! preview shows.
 
-use chrono_tz::Tz;
+use jiff::tz::TimeZone;
 
 use super::amount::parse_amount;
 use super::csv;
@@ -80,7 +80,7 @@ fn date_format(values: &[&str]) -> Option<StatementDateFormat> {
         .find(|format| {
             values
                 .iter()
-                .all(|value| parse_date(value, format, Tz::UTC).is_ok())
+                .all(|value| parse_date(value, format, &TimeZone::UTC).is_ok())
         })
 }
 
