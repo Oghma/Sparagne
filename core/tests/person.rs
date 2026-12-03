@@ -108,7 +108,7 @@ fn mutuo(wallet: Uuid, owner: Option<&str>) -> Command {
 fn execute(recurring_id: Uuid, month: u32, person: Option<&str>) -> Command {
     Command::ExecuteRecurring {
         recurring_id,
-        period_date: day(2023, month, 1),
+        period_date: day(2023, i8::try_from(month).unwrap(), 1),
         occurred_at: at(T0 + i64::from(month)),
         person: person.map(str::to_string),
         amount: None,

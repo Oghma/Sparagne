@@ -19,7 +19,15 @@
 //!
 //! What chrono can hold and this type cannot: years outside -9999..=9999 and
 //! leap seconds. A parsed `:60` becomes `:59` with the same fraction.
-#![cfg_attr(not(test), expect(dead_code, reason = "not wired in yet"))]
+//!
+//! Calendar days are jiff's [`Date`]; [`date_text`], [`parse_date`] and
+//! [`serde_date`] keep chrono's `NaiveDate` text, which logs and the database
+//! hold. jiff's own differs: it writes `-000001` for year -1 and reads neither
+//! `2026-9-1` nor surrounding spaces.
+#![cfg_attr(
+    not(test),
+    expect(dead_code, reason = "OffsetDateTime is not wired in yet")
+)]
 
 use std::cmp::Ordering;
 use std::fmt::{self, Write as _};
@@ -109,6 +117,182 @@ impl OffsetDateTime {
         let _ = w.write_char('T');
         write_time(w, local.time());
         write_rfc3339_offset(w, self.offset_seconds(), true);
+    }
+}
+
+/// A calendar day as chrono's `NaiveDate` wrote it, in `Display`,
+/// `to_string()`, `format("%Y-%m-%d")` and serde alike: `2026-09-01`, and a
+/// sign with at least four digits outside 0..=9999 (`-0001-01-01`, where
+/// jiff writes `-000001-01-01`).
+pub fn date_text(date: Date) -> String {
+    let mut out = String::with_capacity(10);
+    write_date(&mut out, date);
+    out
+}
+
+/// chrono's `NaiveDate::from_str`, the parser behind its serde: whitespace
+/// may come before and after every part, the year may carry a sign, month
+/// and day may have one digit (`2026-9-1`).
+pub fn parse_date(s: &str) -> Result<Date, ParseError> {
+    let (s, year) = year(s)?;
+    let s = literal(s, '-')?;
+    let (s, month) = field(s, 2, 1..=12)?;
+    let s = literal(s, '-')?;
+    let (s, day) = field(s, 2, 1..=31)?;
+    if !s.trim_start().is_empty() {
+        return Err(ParseError::TooLong);
+    }
+    to_date(year, month, day)
+}
+
+/// chrono's `NaiveDate::parse_from_str(s, "%Y-%m-%d")`: like [`parse_date`],
+/// but the dashes must follow the numbers directly and nothing may trail.
+pub fn parse_date_ymd(s: &str) -> Result<Date, ParseError> {
+    fn dash(s: &str) -> Result<&str, ParseError> {
+        match s.strip_prefix('-') {
+            Some(rest) => Ok(rest),
+            None if s.is_empty() => Err(ParseError::TooShort),
+            None => Err(ParseError::Invalid),
+        }
+    }
+    let (s, year) = year(s)?;
+    let s = dash(s)?;
+    let (s, month) = field(s, 2, 1..=12)?;
+    let s = dash(s)?;
+    let (s, day) = field(s, 2, 1..=31)?;
+    if !s.is_empty() {
+        return Err(ParseError::TooLong);
+    }
+    to_date(year, month, day)
+}
+
+/// The date `year`-`month`-`day`, `None` when the calendar has no such
+/// day or the year is beyond jiff's -9999..=9999.
+pub fn ymd(year: i64, month: i64, day: i64) -> Option<Date> {
+    to_date(year, month, day).ok()
+}
+
+/// A checked date; years beyond jiff's -9999..=9999 are out of range.
+fn to_date(year: i64, month: i64, day: i64) -> Result<Date, ParseError> {
+    let year = i16::try_from(year).map_err(|_| ParseError::OutOfRange)?;
+    let narrow = |v: i64| i8::try_from(v).map_err(|_| ParseError::OutOfRange);
+    Date::new(year, narrow(month)?, narrow(day)?).map_err(|_| ParseError::OutOfRange)
+}
+
+/// `date + days`, `None` past either end of the calendar.
+pub fn add_days(date: Date, days: i64) -> Option<Date> {
+    let span = jiff::Span::new().try_days(days).ok()?;
+    date.checked_add(span).ok()
+}
+
+/// Whole days from `earlier` to `later`, negative when `later` comes first:
+/// chrono's `(later - earlier).num_days()`.
+pub fn days_between(earlier: Date, later: Date) -> i64 {
+    // Two dates of the calendar are always fewer than 2^31 days apart.
+    i64::from(later.since(earlier).map_or(0, |span| span.get_days()))
+}
+
+/// The local date of a chrono date-time, until those move to jiff too.
+/// Dates past jiff's calendar are pinned to its first or last day.
+pub fn chrono_local_date(at: &chrono::DateTime<chrono::FixedOffset>) -> Date {
+    use chrono::Datelike as _;
+    let day = at.date_naive();
+    let fallback = if day.year() < 0 { Date::MIN } else { Date::MAX };
+    to_date(
+        i64::from(day.year()),
+        i64::from(day.month()),
+        i64::from(day.day()),
+    )
+    .unwrap_or(fallback)
+}
+
+/// The same day as a chrono date, for code still on chrono date-times.
+pub fn to_chrono_date(date: Date) -> chrono::NaiveDate {
+    // jiff's calendar lies inside chrono's, so this always succeeds.
+    chrono::NaiveDate::from_ymd_opt(
+        i32::from(date.year()),
+        date.month().unsigned_abs().into(),
+        date.day().unsigned_abs().into(),
+    )
+    .unwrap_or_default()
+}
+
+/// serde for a [`Date`] field, as chrono's `NaiveDate` did it: write
+/// [`date_text`], read with [`parse_date`]. Use with `#[serde(with = ...)]`.
+pub mod serde_date {
+    use super::{Date, date_text, parse_date};
+    use serde::{Deserializer, Serializer, de};
+    use std::fmt;
+
+    pub fn serialize<S: Serializer>(date: &Date, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&date_text(*date))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Date, D::Error> {
+        deserializer.deserialize_str(Visitor)
+    }
+
+    pub(super) struct Visitor;
+
+    impl<'de> de::Visitor<'de> for Visitor {
+        type Value = Date;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("a formatted date string")
+        }
+
+        fn visit_str<E: de::Error>(self, value: &str) -> Result<Date, E> {
+            parse_date(value).map_err(E::custom)
+        }
+    }
+
+    /// The same for an `Option<Date>`, `null` for `None`. Pair it with
+    /// `#[serde(default)]` so a missing field still reads as `None`.
+    pub mod option {
+        use super::{Date, Visitor, date_text};
+        use serde::{Deserializer, Serializer, de};
+        use std::fmt;
+
+        pub fn serialize<S: Serializer>(
+            date: &Option<Date>,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            match date {
+                Some(date) => serializer.serialize_some(&date_text(*date)),
+                None => serializer.serialize_none(),
+            }
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<Option<Date>, D::Error> {
+            struct OptionVisitor;
+
+            impl<'de> de::Visitor<'de> for OptionVisitor {
+                type Value = Option<Date>;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("a formatted date string or null")
+                }
+
+                fn visit_none<E: de::Error>(self) -> Result<Option<Date>, E> {
+                    Ok(None)
+                }
+
+                fn visit_unit<E: de::Error>(self) -> Result<Option<Date>, E> {
+                    Ok(None)
+                }
+
+                fn visit_some<D: Deserializer<'de>>(
+                    self,
+                    deserializer: D,
+                ) -> Result<Option<Date>, D::Error> {
+                    deserializer.deserialize_str(Visitor).map(Some)
+                }
+            }
+
+            deserializer.deserialize_option(OptionVisitor)
+        }
     }
 }
 

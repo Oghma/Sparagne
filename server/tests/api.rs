@@ -545,7 +545,7 @@ async fn owners_patches_and_executions_name_members_too() {
         schedule: sparagne_core::Schedule {
             frequency: sparagne_core::Frequency::Monthly { day: 1 },
             interval: 1,
-            start_date: chrono::NaiveDate::from_ymd_opt(2023, 11, 1).expect("date"),
+            start_date: jiff::civil::Date::new(2023, 11, 1).expect("date"),
             end_date: None,
         },
         owner: Some(owner.to_string()),
@@ -567,9 +567,9 @@ async fn owners_patches_and_executions_name_members_too() {
             ..Default::default()
         },
     };
-    let execute = |person: &str, day: u32| Command::ExecuteRecurring {
+    let execute = |person: &str, day: i8| Command::ExecuteRecurring {
         recurring_id: mutuo_id,
-        period_date: chrono::NaiveDate::from_ymd_opt(2023, day, 1).expect("date"),
+        period_date: jiff::civil::Date::new(2023, day, 1).expect("date"),
         occurred_at: at(T0),
         person: Some(person.to_string()),
         amount: None,

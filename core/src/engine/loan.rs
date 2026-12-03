@@ -7,11 +7,12 @@
 
 use std::collections::HashMap;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
 use super::{invalid, normalize_name, normalize_note, parse_date};
+use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind,
     loan::{
@@ -55,7 +56,7 @@ pub(super) fn create_loan(
             terms.principal,
             terms.annual_rate_ppm,
             terms.months,
-            terms.first_due.to_string(),
+            when::date_text(terms.first_due),
             encode_installment(terms.installment)?,
             terms.upfront_fees,
             terms.installment_fee,
@@ -114,7 +115,7 @@ pub(super) fn update_loan(
             terms.principal,
             terms.annual_rate_ppm,
             terms.months,
-            terms.first_due.to_string(),
+            when::date_text(terms.first_due),
             encode_installment(terms.installment)?,
             terms.upfront_fees,
             terms.installment_fee,
@@ -199,7 +200,7 @@ pub(super) fn add_loan_event(
         params![
             env.id,
             loan_id,
-            event.date().to_string(),
+            when::date_text(event.date()),
             kind,
             serde_json::to_string(event)?,
             env.author,
@@ -260,7 +261,7 @@ impl Core {
     ///
     /// `today` comes from the caller (system timezone): the core never
     /// guesses a timezone.
-    pub fn loan_overview(&self, vault_id: Uuid, today: NaiveDate) -> Result<Vec<LoanOverview>> {
+    pub fn loan_overview(&self, vault_id: Uuid, today: Date) -> Result<Vec<LoanOverview>> {
         read_loans(&self.conn, vault_id, None)?
             .into_iter()
             .filter(|loan| !loan.archived)
@@ -552,7 +553,7 @@ fn check_event_date(terms: &LoanTerms, event: &LoanEvent) -> Result<()> {
 /// of `first_due` `months − 1` months later, as a monthly template on that
 /// day gives it (the month's last day when it is shorter). `None` past the
 /// calendar's end.
-fn last_nominal_due(terms: &LoanTerms) -> Option<NaiveDate> {
+fn last_nominal_due(terms: &LoanTerms) -> Option<Date> {
     let day = u8::try_from(terms.first_due.day()).ok()?;
     let steps = usize::try_from(terms.months.checked_sub(1)?).ok()?;
     Schedule {
@@ -576,8 +577,8 @@ fn encode_installment(installment: LoanInstallment) -> Result<String> {
 fn registered_count(
     conn: &Connection,
     recurring_id: Uuid,
-    first_due: NaiveDate,
-    today: NaiveDate,
+    first_due: Date,
+    today: Date,
 ) -> Result<u32> {
     let dates = query_all(
         conn,
@@ -598,7 +599,7 @@ fn registered_count(
 fn overview(
     loan: &LoanView,
     schedule: LoanSchedule,
-    today: NaiveDate,
+    today: Date,
     registered_count: Option<u32>,
 ) -> LoanOverview {
     let paid = schedule
@@ -634,8 +635,8 @@ fn overview(
 /// The debt on `today`, once the first `paid` installments are paid: see
 /// [`Core::loan_overview`] for why the last paid row is worked out again
 /// and how a repayment is clipped.
-fn residual_on(loan: &LoanView, schedule: &LoanSchedule, paid: usize, today: NaiveDate) -> i64 {
-    let repayments: HashMap<Uuid, (NaiveDate, i64)> = loan
+fn residual_on(loan: &LoanView, schedule: &LoanSchedule, paid: usize, today: Date) -> i64 {
+    let repayments: HashMap<Uuid, (Date, i64)> = loan
         .events
         .iter()
         .filter_map(|view| match view.event {

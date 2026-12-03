@@ -10,10 +10,12 @@
 //! tf> importo >da >a [nota] [data]        transfer between flows
 //! ```
 
-use chrono::{DateTime, Datelike, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
+use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
+use jiff::civil::Date;
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::when::{add_days, chrono_local_date, days_between, to_chrono_date, ymd};
 use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_major};
 
 /// Error raised while parsing or resolving a quick-add line.
@@ -171,7 +173,7 @@ pub enum DateSpec {
         day: u8,
         month: u8,
     },
-    Date(NaiveDate),
+    Date(Date),
 }
 
 impl DateSpec {
@@ -184,14 +186,14 @@ impl DateSpec {
     /// date does not exist is skipped (`29/02` typed on 10 March 2029 is 29
     /// February 2028); when no candidate is left, e.g. `31/04`, the token is
     /// an invalid date.
-    pub fn resolve(self, today: NaiveDate) -> Result<NaiveDate, QuickAddError> {
+    pub fn resolve(self, today: Date) -> Result<Date, QuickAddError> {
         match self {
             Self::Today => Ok(today),
             Self::Yesterday => today
-                .pred_opt()
+                .yesterday()
+                .ok()
                 .ok_or_else(|| QuickAddError::invalid_date("yesterday")),
-            Self::DaysAgo(n) => today
-                .checked_sub_signed(chrono::Duration::days(i64::from(n)))
+            Self::DaysAgo(n) => add_days(today, -i64::from(n))
                 .ok_or_else(|| QuickAddError::invalid_date(format!("-{n}d"))),
             Self::DayMonth { day, month } => resolve_day_month(day, month, today),
             Self::Date(date) => Ok(date),
@@ -206,14 +208,12 @@ const DAY_MONTH_DAYS_AHEAD: i64 = 31;
 /// `day`/`month` in last year, this year and next year, skipping a year where
 /// it does not exist; of those at most [`DAY_MONTH_DAYS_AHEAD`] days after
 /// `today`, the latest.
-fn resolve_day_month(day: u8, month: u8, today: NaiveDate) -> Result<NaiveDate, QuickAddError> {
-    let year = today.year();
+fn resolve_day_month(day: u8, month: u8, today: Date) -> Result<Date, QuickAddError> {
+    let year = i64::from(today.year());
     [year - 1, year, year + 1]
         .into_iter()
-        .filter_map(|candidate| {
-            NaiveDate::from_ymd_opt(candidate, u32::from(month), u32::from(day))
-        })
-        .filter(|date| (*date - today).num_days() <= DAY_MONTH_DAYS_AHEAD)
+        .filter_map(|candidate| ymd(candidate, i64::from(month), i64::from(day)))
+        .filter(|date| days_between(today, *date) <= DAY_MONTH_DAYS_AHEAD)
         .max()
         .ok_or_else(|| QuickAddError::invalid_date(format!("{day:02}/{month:02}")))
 }
@@ -546,7 +546,7 @@ fn build_date(year: &str, month: &str, day: &str, token: &str) -> Result<DateSpe
     };
     let month: u32 = month.parse().map_err(|_| invalid())?;
     let day: u32 = day.parse().map_err(|_| invalid())?;
-    NaiveDate::from_ymd_opt(year, month, day)
+    ymd(i64::from(year), i64::from(month), i64::from(day))
         .map(DateSpec::Date)
         .ok_or_else(invalid)
 }
@@ -726,8 +726,8 @@ fn resolve_occurred_at(
     let Some(spec) = date else {
         return Ok(now);
     };
-    let resolved_date = spec.resolve(now.date_naive())?;
-    let naive = NaiveDateTime::new(resolved_date, now.time());
+    let resolved_date = spec.resolve(chrono_local_date(&now))?;
+    let naive = NaiveDateTime::new(to_chrono_date(resolved_date), now.time());
     let offset = *now.offset();
     offset
         .from_local_datetime(&naive)
@@ -1064,7 +1064,7 @@ mod tests {
 
     #[test]
     fn date_forms() {
-        let march_12 = DateSpec::Date(NaiveDate::from_ymd_opt(2024, 3, 12).unwrap());
+        let march_12 = DateSpec::Date(Date::new(2024, 3, 12).unwrap());
         for (token, spec) in [
             ("-3d", DateSpec::DaysAgo(3)),
             ("12/03", DateSpec::DayMonth { day: 12, month: 3 }),

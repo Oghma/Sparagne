@@ -17,7 +17,7 @@
 
 use std::cmp::Ordering;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 use uuid::Uuid;
 
 use super::{
@@ -232,7 +232,7 @@ fn annuity(discount: i128, months: u32) -> Result<(i128, i128)> {
 /// The due dates of `months` installments from `first_due`, monthly on the
 /// same day, the month's last day when it is shorter (as
 /// `recurring::Schedule` with `Monthly { day }`).
-pub(crate) fn due_dates(first_due: NaiveDate, months: u32) -> Vec<NaiveDate> {
+pub(crate) fn due_dates(first_due: Date, months: u32) -> Vec<Date> {
     let Ok(day) = u8::try_from(first_due.day()) else {
         return Vec::new();
     };
@@ -411,7 +411,7 @@ impl Run {
 
     /// The schedule of `terms` over `dates`, one installment each, with
     /// `events` applied.
-    fn generate(terms: &LoanTerms, dates: &[NaiveDate], events: &[LoanEventView]) -> Result<Self> {
+    fn generate(terms: &LoanTerms, dates: &[Date], events: &[LoanEventView]) -> Result<Self> {
         let months = u32::try_from(dates.len()).map_err(|_| too_large())?;
         let mut ordered: Vec<Ordered<'_>> = events
             .iter()
@@ -717,15 +717,15 @@ mod tests {
 
     use std::collections::HashMap;
 
-    use chrono::{Months, TimeDelta};
+    use jiff::ToSpan;
 
     use super::*;
 
     /// The largest amount the engine accepts, 100 M€.
     const MAX_AMOUNT: i64 = 10_000_000_000;
 
-    fn date(year: i32, month: u32, day: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(year, month, day).unwrap()
+    fn date(year: i16, month: i8, day: i8) -> Date {
+        Date::new(year, month, day).unwrap()
     }
 
     fn terms(principal: i64, annual_rate_ppm: u32, months: u32) -> LoanTerms {
@@ -749,7 +749,7 @@ mod tests {
         Uuid::from_u128(n)
     }
 
-    fn prepayment(n: u128, date: NaiveDate, amount: i64, mode: PrepaymentMode) -> LoanEventView {
+    fn prepayment(n: u128, date: Date, amount: i64, mode: PrepaymentMode) -> LoanEventView {
         LoanEventView {
             id: id(n),
             event: LoanEvent::Prepayment {
@@ -763,7 +763,7 @@ mod tests {
 
     fn rate_change(
         n: u128,
-        date: NaiveDate,
+        date: Date,
         annual_rate_ppm: u32,
         installment: LoanInstallment,
     ) -> LoanEventView {
@@ -778,13 +778,12 @@ mod tests {
     }
 
     /// The due date of installment `number` of `terms`.
-    fn due(terms: &LoanTerms, number: u32) -> NaiveDate {
+    fn due(terms: &LoanTerms, number: u32) -> Date {
         *due_dates(terms.first_due, number).last().unwrap()
     }
 
-    fn plus_days(day: NaiveDate, days: i64) -> NaiveDate {
-        day.checked_add_signed(TimeDelta::try_days(days).unwrap())
-            .unwrap()
+    fn plus_days(day: Date, days: i64) -> Date {
+        day.checked_add(days.days()).unwrap()
     }
 
     fn run(terms: &LoanTerms, events: &[LoanEventView]) -> LoanSchedule {
@@ -1276,7 +1275,7 @@ mod tests {
 
     #[test]
     fn a_loan_running_past_the_calendar_ends_on_its_last_date() {
-        let first_due = NaiveDate::MAX.checked_sub_months(Months::new(3)).unwrap();
+        let first_due = Date::MAX.checked_sub(3.months()).unwrap();
         let dates = due_dates(first_due, 12);
         assert!((1..12).contains(&dates.len()));
         let mut loan = terms(1_000_000, 75_000, 12);
@@ -1874,11 +1873,10 @@ mod tests {
                 _ => rng.between(1, 600),
             })
             .unwrap();
-            let year = i32::try_from(rng.between(2000, 2040)).unwrap();
-            let month = u32::try_from(rng.between(1, 12)).unwrap();
-            let day = u32::try_from(rng.between(1, 31)).unwrap();
-            let first_due =
-                NaiveDate::from_ymd_opt(year, month, day).unwrap_or_else(|| date(year, month, 28));
+            let year = i16::try_from(rng.between(2000, 2040)).unwrap();
+            let month = i8::try_from(rng.between(1, 12)).unwrap();
+            let day = i8::try_from(rng.between(1, 31)).unwrap();
+            let first_due = Date::new(year, month, day).unwrap_or_else(|_| date(year, month, 28));
             let formula = installment(principal, annual_rate_ppm, months).unwrap();
             let installment = if rng.between(0, 2) == 0 {
                 LoanInstallment::Contract {

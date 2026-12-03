@@ -8,11 +8,13 @@
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, FixedOffset, NaiveDate};
+use chrono::{DateTime, FixedOffset};
+use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, types::Type};
 use uuid::Uuid;
 
 use super::{check_amount, encode_schedule, invalid, parse_date};
+use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind, TransactionView,
     allocation::{
@@ -29,7 +31,7 @@ use crate::{
 /// Borrowed view of `Command::ExecuteAllocation`.
 pub(super) struct ExecuteSpec<'a> {
     pub plan_id: Uuid,
-    pub period_date: NaiveDate,
+    pub period_date: Date,
     pub occurred_at: DateTime<FixedOffset>,
     pub total: i64,
     pub moves: &'a [AllocationMove],
@@ -152,7 +154,7 @@ pub(super) fn skip_allocation(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
     plan_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
     now: i64,
 ) -> Result<()> {
     due_plan(tx, env.vault_id, plan_id, period_date)?;
@@ -168,7 +170,7 @@ pub(super) fn reopen_allocation(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
     plan_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
     now: i64,
 ) -> Result<()> {
     load_plan(tx, env.vault_id, plan_id)?;
@@ -176,7 +178,9 @@ pub(super) fn reopen_allocation(
     let run = runs
         .iter()
         .find(|run| run.period_date == period_date)
-        .ok_or_else(|| DomainError::NotFound(format!("run for {period_date}")))?;
+        .ok_or_else(|| {
+            DomainError::NotFound(format!("run for {}", when::date_text(period_date)))
+        })?;
     if runs
         .first()
         .is_some_and(|latest| latest.period_date > period_date)
@@ -196,7 +200,7 @@ pub(super) fn reopen_allocation(
     }
     tx.execute(
         "DELETE FROM allocation_runs WHERE plan_id = ?1 AND period_date = ?2",
-        params![plan_id, period_date.to_string()],
+        params![plan_id, when::date_text(period_date)],
     )?;
     Ok(())
 }
@@ -217,7 +221,7 @@ impl Core {
     pub fn pending_allocation(
         &self,
         vault_id: Uuid,
-        today: NaiveDate,
+        today: Date,
     ) -> Result<Option<PendingAllocation>> {
         let Some(plan) = vault_plan(&self.conn, vault_id)? else {
             return Ok(None);
@@ -286,7 +290,7 @@ impl Core {
             transaction_view,
         )?;
         let start = plan.schedule.start_date;
-        incomes.retain(|income| income.occurred_at.date_naive() >= start);
+        incomes.retain(|income| when::chrono_local_date(&income.occurred_at) >= start);
         load_legs(&self.conn, &mut incomes)?;
         let total = incomes
             .iter()
@@ -448,7 +452,7 @@ fn due_plan(
     tx: &Transaction<'_>,
     vault_id: Uuid,
     plan_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
 ) -> Result<AllocationPlanView> {
     let plan = load_plan(tx, vault_id, plan_id)?;
     if !plan.enabled {
@@ -459,7 +463,10 @@ fn due_plan(
     }
     let runs = decided_runs(tx, plan_id)?;
     if runs.iter().any(|run| run.period_date == period_date) {
-        return Err(DomainError::AlreadyExists(format!("run for {period_date}")));
+        return Err(DomainError::AlreadyExists(format!(
+            "run for {}",
+            when::date_text(period_date)
+        )));
     }
     if runs
         .first()
@@ -471,7 +478,7 @@ fn due_plan(
 }
 
 struct RunRow {
-    period_date: NaiveDate,
+    period_date: Date,
     outcome: RunOutcome,
     total: i64,
     command_id: Uuid,
@@ -514,7 +521,7 @@ fn insert_run(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
     plan_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
     outcome: RunOutcome,
     total: i64,
     now: i64,
@@ -525,7 +532,7 @@ fn insert_run(
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             plan_id,
-            period_date.to_string(),
+            when::date_text(period_date),
             outcome,
             total,
             env.id,

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use rusqlite::{params, params_from_iter, types::Value};
 use uuid::{Uuid, Version};
 
@@ -17,6 +17,7 @@ use super::{
     StatementAction, StatementLookalike, StatementMatchChoice, StatementOptions, StatementRow,
     StatementRowOverride, StatementRowStatus,
 };
+use crate::when;
 use crate::{
     Command, Core, Result, TransactionKind, TransactionPatch, TransactionView,
     category::OPENING_KEY,
@@ -113,7 +114,7 @@ pub(super) fn claim(
     let dates = planned
         .iter()
         .filter_map(|item| item.row.occurred_at)
-        .map(|at| at.date_naive())
+        .map(|at| when::chrono_local_date(&at))
         .filter(|day| since.is_none_or(|since| since <= *day));
     // The statements' wallets: those a claim or a move names, those the app
     // says receive statements, and those this file's rows go to.
@@ -349,11 +350,11 @@ struct Fit<'a> {
     also: &'a [Uuid],
     /// The first and last day of the file's readable rows from the start
     /// day on.
-    span: Option<(NaiveDate, NaiveDate)>,
+    span: Option<(Date, Date)>,
     /// The statements' wallets: those a claim or a move names,
     /// [`StatementOptions::statement_wallets`], and this file's.
     statements: &'a HashSet<Uuid>,
-    since: Option<NaiveDate>,
+    since: Option<Date>,
 }
 
 impl Fit<'_> {
@@ -387,7 +388,9 @@ impl Fit<'_> {
                     .map(|hints| (Found::Replace, hints))
             };
             if let Some((found, mut hints)) = fit {
-                hints.before_start = self.since.is_some_and(|since| then.date_naive() < since);
+                hints.before_start = self
+                    .since
+                    .is_some_and(|since| when::chrono_local_date(&then) < since);
                 let seconds = (at.timestamp() - then.timestamp()).abs();
                 let edge = Edge {
                     tx: local,
@@ -493,9 +496,10 @@ impl Fit<'_> {
             return Some(false);
         }
         let (first, last) = self.span?;
-        let day = tx.occurred_at.date_naive();
-        (first <= day && day <= last)
-            .then(|| (day - first).num_days() <= margin || (last - day).num_days() <= margin)
+        let day = when::chrono_local_date(&tx.occurred_at);
+        (first <= day && day <= last).then(|| {
+            when::days_between(first, day) <= margin || when::days_between(day, last) <= margin
+        })
     }
 
     /// For each wallet that is neither the statement's, nor checked, nor any
@@ -526,15 +530,15 @@ impl Fit<'_> {
                 let Some(id) = candidate.view.wallet_id else {
                     continue;
                 };
-                let day = candidate.view.occurred_at.date_naive();
+                let day = when::chrono_local_date(&candidate.view.occurred_at);
                 let unchecked = !self.also.contains(&id) && !self.statements.contains(&id);
                 if unchecked
                     && !candidate.claimed
                     && moves_out(candidate.view.kind) == Some(out)
-                    && (at.date_naive() - day).num_days().abs() <= DUPLICATE_DAYS
+                    && when::days_between(day, when::chrono_local_date(&at)).abs() <= DUPLICATE_DAYS
                     && self
                         .since
-                        .is_none_or(|since| (since - day).num_days() <= DUPLICATE_DAYS)
+                        .is_none_or(|since| when::days_between(day, since) <= DUPLICATE_DAYS)
                     && found.insert(id)
                 {
                     *counts.entry(id).or_default() += 1;
@@ -561,12 +565,12 @@ fn left_before_start(
     tx: &TransactionView,
     own: &HashSet<Uuid>,
     also: &[Uuid],
-    since: Option<NaiveDate>,
+    since: Option<Date>,
 ) -> bool {
     let Some(since) = since else {
         return false;
     };
-    let before = (since - tx.occurred_at.date_naive()).num_days();
+    let before = when::days_between(when::chrono_local_date(&tx.occurred_at), since);
     if tx.kind == TransactionKind::TransferWallet {
         let (Some(from), Some(to)) = (tx.from_id, tx.to_id) else {
             return false;

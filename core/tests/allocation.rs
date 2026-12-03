@@ -7,11 +7,11 @@
 
 mod common;
 
-use chrono::NaiveDate;
 use common::{
     sync::{base_of, pending_on, runs_of, secs},
     *,
 };
+use jiff::civil::Date;
 use sparagne_core::{
     AllocationBase, AllocationPlanPatch, AllocationPlanView, AllocationRunView, Command,
     DomainError, FlowMode, LineStatus, Receipt, RunMove, RunOutcome, Schedule,
@@ -83,7 +83,7 @@ impl Household {
     }
 
     /// Executes `period` with what the preview says.
-    fn confirm(&mut self, period: NaiveDate) -> Receipt {
+    fn confirm(&mut self, period: Date) -> Receipt {
         let (total, moves) = self.moves();
         self.fx.run(execute_cmd(self.plan, period, total, &moves))
     }
@@ -286,7 +286,10 @@ fn pending_counts_a_long_daily_backlog() {
         .unwrap()
         .unwrap();
     assert_eq!(pending.period_date, today);
-    assert_eq!(i64::from(pending.missed), (today - start).num_days());
+    assert_eq!(
+        i64::from(pending.missed),
+        i64::from((today - start).get_days())
+    );
 }
 
 #[test]

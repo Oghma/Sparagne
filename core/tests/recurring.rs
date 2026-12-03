@@ -5,15 +5,15 @@
 
 mod common;
 
-use chrono::NaiveDate;
 use common::*;
+use jiff::civil::Date;
 use sparagne_core::{
     Command, DomainError, FlowMode, Frequency, RecurringPatch, RunOutcome, Schedule,
     TransactionKind,
 };
 use uuid::Uuid;
 
-fn monthly(day: u8, start: NaiveDate, end: Option<NaiveDate>) -> Schedule {
+fn monthly(day: u8, start: Date, end: Option<Date>) -> Schedule {
     Schedule {
         frequency: Frequency::Monthly { day },
         interval: 1,
@@ -41,7 +41,7 @@ fn recurring_cmd(
     }
 }
 
-fn execute(recurring_id: Uuid, period_date: NaiveDate, secs: i64) -> Command {
+fn execute(recurring_id: Uuid, period_date: Date, secs: i64) -> Command {
     Command::ExecuteRecurring {
         recurring_id,
         period_date,
@@ -51,14 +51,14 @@ fn execute(recurring_id: Uuid, period_date: NaiveDate, secs: i64) -> Command {
     }
 }
 
-fn skip(recurring_id: Uuid, period_date: NaiveDate) -> Command {
+fn skip(recurring_id: Uuid, period_date: Date) -> Command {
     Command::SkipRecurring {
         recurring_id,
         period_date,
     }
 }
 
-fn due_dates(fx: &Fx, today: NaiveDate) -> Vec<(Uuid, Vec<NaiveDate>)> {
+fn due_dates(fx: &Fx, today: Date) -> Vec<(Uuid, Vec<Date>)> {
     let pending = fx.core.pending_recurring(fx.vault, today).unwrap();
     pending
         .into_iter()
@@ -327,7 +327,7 @@ fn a_period_can_be_handled_only_once_and_only_when_due() {
     let mut fx = setup();
     fx.run(Command::Income(entry(10_000, None, None, None, T0)));
     let id = fx.id(rent_cmd());
-    let on = |period: NaiveDate| execute(id, period, T0 + 100);
+    let on = |period: Date| execute(id, period, T0 + 100);
 
     // Not an occurrence of the schedule.
     assert!(matches!(
@@ -480,7 +480,7 @@ fn replay_rebuilds_templates_runs_and_transactions() {
     assert_eq!(fx.core.recurring_runs(fx.vault, id).unwrap().len(), 3);
 }
 
-fn schedule(frequency: Frequency, interval: u32, start: NaiveDate) -> Schedule {
+fn schedule(frequency: Frequency, interval: u32, start: Date) -> Schedule {
     Schedule {
         frequency,
         interval,

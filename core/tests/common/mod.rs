@@ -2,7 +2,8 @@
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::{DateTime, FixedOffset, NaiveDate, TimeZone, Utc};
+use chrono::{DateTime, FixedOffset, TimeZone, Utc};
+use jiff::civil::Date;
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
     Core, Currency, DomainError, Entry, FlowMode, Frequency, Receipt, Schedule, TransactionFilter,
@@ -185,17 +186,43 @@ pub fn all() -> TransactionFilter {
 // Allocation plan
 // ---------------------------------------------------------------------------
 
-pub fn day(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+pub fn day(y: i16, m: i8, d: i8) -> Date {
+    Date::new(y, m, d).unwrap()
 }
 
 /// Noon UTC of `date`: when the fixtures say an execution happened.
-pub fn noon(date: NaiveDate) -> DateTime<FixedOffset> {
-    date.and_hms_opt(12, 0, 0).unwrap().and_utc().fixed_offset()
+pub fn noon(date: Date) -> DateTime<FixedOffset> {
+    at_utc(date, 12, 0, 0)
+}
+
+/// `date` at `hour:minute:second` UTC.
+pub fn at_utc(date: Date, hour: u32, minute: u32, second: u32) -> DateTime<FixedOffset> {
+    Utc.with_ymd_and_hms(
+        i32::from(date.year()),
+        u32::from(date.month().unsigned_abs()),
+        u32::from(date.day().unsigned_abs()),
+        hour,
+        minute,
+        second,
+    )
+    .unwrap()
+    .fixed_offset()
+}
+
+/// The day `at` shows on its own clock.
+pub fn local_day(at: DateTime<FixedOffset>) -> Date {
+    use chrono::Datelike as _;
+    let date = at.date_naive();
+    Date::new(
+        i16::try_from(date.year()).unwrap(),
+        i8::try_from(date.month()).unwrap(),
+        i8::try_from(date.day()).unwrap(),
+    )
+    .unwrap()
 }
 
 /// Every month on `day_of_month`, from `start`, open-ended.
-pub fn monthly_from(day_of_month: u8, start: NaiveDate) -> Schedule {
+pub fn monthly_from(day_of_month: u8, start: Date) -> Schedule {
     Schedule {
         frequency: Frequency::Monthly { day: day_of_month },
         interval: 1,
@@ -234,7 +261,7 @@ pub fn update_plan_cmd(plan_id: Uuid, patch: AllocationPlanPatch) -> Command {
 }
 
 /// `moves` as `(flow, amount)` pairs, executed at noon of `period`.
-pub fn execute_cmd(plan_id: Uuid, period: NaiveDate, total: i64, moves: &[(Uuid, i64)]) -> Command {
+pub fn execute_cmd(plan_id: Uuid, period: Date, total: i64, moves: &[(Uuid, i64)]) -> Command {
     Command::ExecuteAllocation {
         plan_id,
         period_date: period,
@@ -248,7 +275,7 @@ pub fn execute_cmd(plan_id: Uuid, period: NaiveDate, total: i64, moves: &[(Uuid,
     }
 }
 
-pub fn skip_cmd(plan_id: Uuid, period: NaiveDate) -> Command {
+pub fn skip_cmd(plan_id: Uuid, period: Date) -> Command {
     Command::SkipAllocation {
         plan_id,
         period_date: period,
@@ -260,7 +287,7 @@ pub fn move_id(command_id: Uuid, flow: Uuid) -> Uuid {
     Uuid::new_v5(&command_id, format!("allocation:{flow}").as_bytes())
 }
 
-pub fn reopen_cmd(plan_id: Uuid, period: NaiveDate) -> Command {
+pub fn reopen_cmd(plan_id: Uuid, period: Date) -> Command {
     Command::ReopenAllocation {
         plan_id,
         period_date: period,
@@ -363,7 +390,7 @@ pub fn loan_terms(
     principal: i64,
     annual_rate_ppm: u32,
     months: u32,
-    first_due: NaiveDate,
+    first_due: Date,
 ) -> sparagne_core::loan::LoanTerms {
     sparagne_core::loan::LoanTerms {
         principal,
@@ -391,7 +418,7 @@ pub fn event_cmd(loan_id: Uuid, event: sparagne_core::loan::LoanEvent) -> Comman
 }
 
 /// A new yearly rate from `date` on, the installment worked out again.
-pub fn rate_change(date: NaiveDate, annual_rate_ppm: u32) -> sparagne_core::loan::LoanEvent {
+pub fn rate_change(date: Date, annual_rate_ppm: u32) -> sparagne_core::loan::LoanEvent {
     sparagne_core::loan::LoanEvent::RateChange {
         date,
         annual_rate_ppm,
@@ -401,7 +428,7 @@ pub fn rate_change(date: NaiveDate, annual_rate_ppm: u32) -> sparagne_core::loan
 
 /// An early repayment of `amount` on `date`, no penalty.
 pub fn prepayment(
-    date: NaiveDate,
+    date: Date,
     amount: i64,
     mode: sparagne_core::loan::PrepaymentMode,
 ) -> sparagne_core::loan::LoanEvent {
@@ -419,11 +446,7 @@ pub fn loans_of(fx: &Fx) -> Vec<sparagne_core::loan::LoanView> {
 
 /// `period` of `recurring_id` executed at its noon, with `amount` instead of
 /// the template's when given.
-pub fn execute_recurring_cmd(
-    recurring_id: Uuid,
-    period: NaiveDate,
-    amount: Option<i64>,
-) -> Command {
+pub fn execute_recurring_cmd(recurring_id: Uuid, period: Date, amount: Option<i64>) -> Command {
     Command::ExecuteRecurring {
         recurring_id,
         period_date: period,

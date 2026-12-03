@@ -11,11 +11,12 @@
 
 mod common;
 
-use chrono::{Datelike, Days, NaiveDate};
 use common::{
     sync::{exec, other_vault, pull, secs, sync, vault_of},
     *,
 };
+use jiff::ToSpan;
+use jiff::civil::Date;
 use sparagne_core::{
     Command, Core, DomainError, Frequency, RecurringView, Schedule, TransactionKind,
     TransactionView, VaultSnapshot,
@@ -95,17 +96,11 @@ fn id(n: u128) -> Uuid {
 /// months bounds, nothing of a loan may ever fail.
 const MAX_LOAN_AMOUNT: i64 = 10_000_000_000;
 
-fn plus_days(date: NaiveDate, days: i64) -> NaiveDate {
-    if days >= 0 {
-        date.checked_add_days(Days::new(u64::try_from(days).unwrap()))
-            .unwrap()
-    } else {
-        date.checked_sub_days(Days::new(u64::try_from(-days).unwrap()))
-            .unwrap()
-    }
+fn plus_days(date: Date, days: i64) -> Date {
+    date.checked_add(days.days()).unwrap()
 }
 
-fn terms(principal: i64, annual_rate_ppm: u32, months: u32, first_due: NaiveDate) -> LoanTerms {
+fn terms(principal: i64, annual_rate_ppm: u32, months: u32, first_due: Date) -> LoanTerms {
     LoanTerms {
         principal,
         annual_rate_ppm,
@@ -133,7 +128,7 @@ fn contract(amount: i64) -> LoanInstallment {
     LoanInstallment::Contract { amount }
 }
 
-fn rate_change(date: NaiveDate, annual_rate_ppm: u32, installment: LoanInstallment) -> LoanEvent {
+fn rate_change(date: Date, annual_rate_ppm: u32, installment: LoanInstallment) -> LoanEvent {
     LoanEvent::RateChange {
         date,
         annual_rate_ppm,
@@ -141,7 +136,7 @@ fn rate_change(date: NaiveDate, annual_rate_ppm: u32, installment: LoanInstallme
     }
 }
 
-fn prepayment(date: NaiveDate, amount: i64, mode: PrepaymentMode, fee: i64) -> LoanEvent {
+fn prepayment(date: Date, amount: i64, mode: PrepaymentMode, fee: i64) -> LoanEvent {
     LoanEvent::Prepayment {
         date,
         amount,
@@ -253,7 +248,7 @@ fn closed_taeg(annual_rate_ppm: u32) -> u32 {
 
 /// The nominal due dates: monthly on the first one's day, the month's last
 /// day when it is shorter, as the recurring schedule does it.
-fn nominal_dues(terms: &LoanTerms) -> Vec<NaiveDate> {
+fn nominal_dues(terms: &LoanTerms) -> Vec<Date> {
     Schedule {
         frequency: Frequency::Monthly {
             day: u8::try_from(terms.first_due.day()).unwrap(),
@@ -813,7 +808,7 @@ fn a_zero_rate_splits_the_principal_in_equal_installments_rounded_up_with_no_int
 fn due_dates_fall_on_the_same_day_of_each_month_or_on_its_last_day() {
     let core = Core::open_in_memory().unwrap();
     let s = preview(&core, &terms(100_000, 20_000, 5, day(2027, 12, 31)), &[]);
-    let dues: Vec<NaiveDate> = s.rows.iter().map(|r| r.due_date).collect();
+    let dues: Vec<Date> = s.rows.iter().map(|r| r.due_date).collect();
     assert_eq!(
         dues,
         vec![
@@ -826,7 +821,7 @@ fn due_dates_fall_on_the_same_day_of_each_month_or_on_its_last_day() {
         "the day is taken again from the first due date every month, it never drifts"
     );
     let mid = preview(&core, &terms(100_000, 20_000, 3, day(2026, 1, 30)), &[]);
-    let dues: Vec<NaiveDate> = mid.rows.iter().map(|r| r.due_date).collect();
+    let dues: Vec<Date> = mid.rows.iter().map(|r| r.due_date).collect();
     assert_eq!(
         dues,
         vec![day(2026, 1, 30), day(2026, 2, 28), day(2026, 3, 30)]
@@ -877,14 +872,11 @@ fn gen_rate(g: &mut Gen) -> u32 {
     }
 }
 
-fn gen_date(g: &mut Gen) -> NaiveDate {
-    let y = i32::try_from(g.range(2020, 2030)).unwrap();
-    let m = u32_of(g.range(1, 12));
-    let d = u32_of(g.range(1, 31));
-    (1..=d)
-        .rev()
-        .find_map(|d| NaiveDate::from_ymd_opt(y, m, d))
-        .unwrap()
+fn gen_date(g: &mut Gen) -> Date {
+    let y = i16::try_from(g.range(2020, 2030)).unwrap();
+    let m = i8::try_from(g.range(1, 12)).unwrap();
+    let d = i8::try_from(g.range(1, 31)).unwrap();
+    (1..=d).rev().find_map(|d| Date::new(y, m, d).ok()).unwrap()
 }
 
 /// Terms in the bounds the commands accept, every size of loan.
@@ -943,7 +935,7 @@ fn taeg_is_bounded(terms: &LoanTerms) -> bool {
 
 /// A date on a nominal due date or in the days after it, never past the
 /// last one.
-fn window_date(g: &mut Gen, dues: &[NaiveDate]) -> NaiveDate {
+fn window_date(g: &mut Gen, dues: &[Date]) -> Date {
     let k = g.index(dues.len());
     plus_days(dues[k], g.range(0, 27)).min(*dues.last().unwrap())
 }
@@ -2132,7 +2124,7 @@ fn schedule_of(fx: &Fx, loan_id: Uuid) -> LoanSchedule {
     fx.core.loan_schedule(fx.vault, loan_id).unwrap()
 }
 
-fn overview_of(fx: &Fx, loan_id: Uuid, today: NaiveDate) -> LoanOverview {
+fn overview_of(fx: &Fx, loan_id: Uuid, today: Date) -> LoanOverview {
     fx.core
         .loan_overview(fx.vault, today)
         .unwrap()
@@ -2143,7 +2135,7 @@ fn overview_of(fx: &Fx, loan_id: Uuid, today: NaiveDate) -> LoanOverview {
 
 /// An expense template of `amount` on the 15th of every month from `start`,
 /// on the only wallet, in Unallocated, category Mutuo.
-fn mortgage_template(fx: &mut Fx, amount: i64, start: NaiveDate, end: Option<NaiveDate>) -> Uuid {
+fn mortgage_template(fx: &mut Fx, amount: i64, start: Date, end: Option<Date>) -> Uuid {
     fx.id(Command::CreateRecurring {
         transaction_kind: TransactionKind::Expense,
         amount,
@@ -2161,7 +2153,7 @@ fn mortgage_template(fx: &mut Fx, amount: i64, start: NaiveDate, end: Option<Nai
     })
 }
 
-fn execute_cmd(recurring_id: Uuid, period: NaiveDate, amount: Option<i64>) -> Command {
+fn execute_cmd(recurring_id: Uuid, period: Date, amount: Option<i64>) -> Command {
     Command::ExecuteRecurring {
         recurring_id,
         period_date: period,
@@ -2947,7 +2939,7 @@ fn an_event_is_accepted_inside_the_nominal_window_whatever_the_schedule_makes_of
     }
     let view = loan_of(&fx, loan);
     assert_eq!(view.events.len(), 6);
-    let dates: Vec<NaiveDate> = view.events.iter().map(|e| e.event.date()).collect();
+    let dates: Vec<Date> = view.events.iter().map(|e| e.event.date()).collect();
     assert!(dates.windows(2).all(|w| w[0] <= w[1]), "by date: {dates:?}");
     assert_eq!(
         view.events[4].id.min(view.events[5].id),

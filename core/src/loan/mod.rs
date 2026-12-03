@@ -17,7 +17,7 @@
 
 pub(crate) mod math;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -66,7 +66,8 @@ pub enum LoanEvent {
     /// on `date` accrued at the old rate), the remaining number of
     /// installments unchanged.
     RateChange {
-        date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        date: Date,
         annual_rate_ppm: u32,
         installment: LoanInstallment,
     },
@@ -75,7 +76,8 @@ pub enum LoanEvent {
     /// comes before the first one), clipped to the residual: as much as the
     /// residual pays the loan off. `fee` is the penalty, a cost only.
     Prepayment {
-        date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        date: Date,
         amount: i64,
         mode: PrepaymentMode,
         fee: i64,
@@ -85,7 +87,7 @@ pub enum LoanEvent {
 impl LoanEvent {
     /// The day the event takes effect.
     #[must_use]
-    pub const fn date(&self) -> NaiveDate {
+    pub const fn date(&self) -> Date {
         match self {
             Self::RateChange { date, .. } | Self::Prepayment { date, .. } => *date,
         }
@@ -103,7 +105,8 @@ pub struct LoanTerms {
     pub months: u32,
     /// The first installment's due date; the next ones fall on the same day
     /// of each following month, the month's last day when it is shorter.
-    pub first_due: NaiveDate,
+    #[serde(with = "crate::when::serde_date")]
+    pub first_due: Date,
     pub installment: LoanInstallment,
     /// Paid once when the loan is signed (application, survey, substitute
     /// tax…), minor units, `>= 0`: they count in the TAEG and in the cost.
@@ -132,7 +135,8 @@ pub struct LoanPatch {
     #[uniffi(default = None)]
     pub months: Option<u32>,
     #[uniffi(default = None)]
-    pub first_due: Option<NaiveDate>,
+    #[serde(default, with = "crate::when::serde_date::option")]
+    pub first_due: Option<Date>,
     #[uniffi(default = None)]
     pub installment: Option<LoanInstallment>,
     #[uniffi(default = None)]
@@ -185,7 +189,7 @@ pub struct LoanView {
 pub struct LoanScheduleRow {
     /// From 1.
     pub number: u32,
-    pub due_date: NaiveDate,
+    pub due_date: Date,
     /// Interest + capital, minor units, the fee excluded.
     pub payment: i64,
     pub interest: i64,
@@ -252,7 +256,7 @@ pub struct LoanOverview {
     /// Installments of the schedule.
     pub total_count: u32,
     /// The next installment after the day, with its fee.
-    pub next_due: Option<NaiveDate>,
+    pub next_due: Option<Date>,
     pub next_payment: Option<i64>,
     /// The principal less `residual`: the installments' capital and the
     /// early repayments.
@@ -262,7 +266,7 @@ pub struct LoanOverview {
     /// The interest of the installments due after it.
     pub interest_left: i64,
     /// The last installment's due date.
-    pub end_date: Option<NaiveDate>,
+    pub end_date: Option<Date>,
     pub taeg_ppm: Option<u32>,
     pub total_cost: i64,
     /// The periods from `first_due` to the day the linked template recorded
@@ -276,6 +280,6 @@ pub struct LoanOverview {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct LinkedInstallment {
     pub recurring_id: Uuid,
-    pub due_date: NaiveDate,
+    pub due_date: Date,
     pub amount: i64,
 }

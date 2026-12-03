@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, SecondsFormat, Utc};
+use chrono::{DateTime, FixedOffset, SecondsFormat, Utc};
 use uuid::Uuid;
 
 use crate::{
@@ -25,7 +25,7 @@ use crate::{
     },
     parse_major,
     quick_add::{self, QuickAdd, QuickAddDefaults, QuickAddError, ResolvedQuickAdd},
-    statement,
+    statement, when,
 };
 
 // ---------------------------------------------------------------------------
@@ -37,6 +37,8 @@ use crate::{
 type OffsetDateTime = DateTime<FixedOffset>;
 /// `chrono::DateTime<Utc>` as it crosses the FFI.
 type UtcDateTime = DateTime<Utc>;
+/// A calendar day as it crosses the FFI; the name is the Swift typealias.
+type NaiveDate = jiff::civil::Date;
 
 /// Turns a malformed scalar into a domain error.
 ///
@@ -95,16 +97,13 @@ pub(crate) fn lift_utc_date_time(value: &str) -> Result<UtcDateTime, DomainError
 
 /// What Swift receives for a [`NaiveDate`].
 pub(crate) fn lower_naive_date(value: &NaiveDate) -> String {
-    value.format(DATE_FORMAT).to_string()
+    when::date_text(*value)
 }
 
 /// A [`NaiveDate`] from the string Swift sends.
 pub(crate) fn lift_naive_date(value: &str) -> Result<NaiveDate, DomainError> {
-    NaiveDate::parse_from_str(value, DATE_FORMAT).map_err(|_| lift_failed("date", value))
+    when::parse_date_ymd(value).map_err(|_| lift_failed("date", value))
 }
-
-/// Wire format of a bare calendar date.
-const DATE_FORMAT: &str = "%Y-%m-%d";
 
 // ---------------------------------------------------------------------------
 // Handle
@@ -614,14 +613,14 @@ mod tests {
         Schedule {
             frequency: Frequency::Daily,
             interval: 1,
-            start_date: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            start_date: NaiveDate::new(2026, 1, 1).unwrap(),
             end_date: None,
         }
     }
 
     #[test]
     fn occurrences_preview_is_capped() {
-        let from = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let from = NaiveDate::new(2026, 1, 1).unwrap();
         let all = schedule_occurrences(open_ended_daily(), from, u32::MAX).unwrap();
         assert_eq!(all.len(), to_usize(MAX_OCCURRENCES_PREVIEW));
         let few = schedule_occurrences(open_ended_daily(), from, 3).unwrap();

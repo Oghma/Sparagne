@@ -7,8 +7,8 @@
 mod common;
 
 use axum::http::StatusCode;
-use chrono::NaiveDate;
 use common::{Api, Client, T0, at, basics, entry, expense_cmd, flow_cmd, projection};
+use jiff::civil::Date;
 use sparagne_core::{
     Command, Entry, FlowMode, Frequency, Schedule, SyncReport, TransactionKind, TransactionPatch,
     sync::PushResponse,
@@ -229,7 +229,7 @@ async fn a_person_travels_with_the_row() {
             schedule: Schedule {
                 frequency: Frequency::Monthly { day: 1 },
                 interval: 1,
-                start_date: NaiveDate::from_ymd_opt(2023, 11, 1).unwrap(),
+                start_date: Date::new(2023, 11, 1).unwrap(),
                 end_date: None,
             },
             owner: Some("bob".to_string()),
@@ -239,7 +239,7 @@ async fn a_person_travels_with_the_row() {
         vault,
         Command::ExecuteRecurring {
             recurring_id: mutuo,
-            period_date: NaiveDate::from_ymd_opt(2023, 11, 1).unwrap(),
+            period_date: Date::new(2023, 11, 1).unwrap(),
             occurred_at: at(T0 + 120),
             person: Some("bob".to_string()),
             amount: None,

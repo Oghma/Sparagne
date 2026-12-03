@@ -6,12 +6,14 @@
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, FixedOffset, NaiveDate};
+use chrono::{DateTime, FixedOffset};
+use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
 use super::{check_amount, encode_schedule, invalid, parse_date, require_active_flow};
 
+use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Entry, RecurringPatch, Result, TransactionKind,
     command::explicit_person,
@@ -186,7 +188,7 @@ pub(super) fn restore_recurring(
 #[derive(Clone, Copy)]
 pub(super) struct Execution<'a> {
     pub recurring_id: Uuid,
-    pub period_date: NaiveDate,
+    pub period_date: Date,
     pub occurred_at: DateTime<FixedOffset>,
     pub person: Option<&'a str>,
     /// The period's own amount, `None` = the template's.
@@ -237,7 +239,7 @@ pub(super) fn skip_recurring(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
     recurring_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
     now: i64,
 ) -> Result<()> {
     due_template(tx, env.vault_id, recurring_id, period_date)?;
@@ -276,11 +278,7 @@ impl Core {
     ///
     /// `today` comes from the caller (system timezone): the core never guesses
     /// a timezone.
-    pub fn pending_recurring(
-        &self,
-        vault_id: Uuid,
-        today: NaiveDate,
-    ) -> Result<Vec<PendingRecurring>> {
+    pub fn pending_recurring(&self, vault_id: Uuid, today: Date) -> Result<Vec<PendingRecurring>> {
         let templates = self.list_recurring(vault_id, false)?;
         let mut stmt = self
             .conn
@@ -294,7 +292,7 @@ impl Core {
             if due.is_empty() {
                 continue;
             }
-            let handled: HashSet<NaiveDate> = stmt
+            let handled: HashSet<Date> = stmt
                 .query_map(params![template.id], |r| parse_column(r, 0, parse_date))?
                 .collect::<rusqlite::Result<_>>()?;
             due.retain(|date| !handled.contains(date));
@@ -375,7 +373,7 @@ fn due_template(
     tx: &Transaction<'_>,
     vault_id: Uuid,
     recurring_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
 ) -> Result<RecurringView> {
     let template = load_template(tx, vault_id, recurring_id)?;
     if template.archived {
@@ -389,11 +387,14 @@ fn due_template(
     }
     let handled: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM recurring_runs WHERE recurring_id = ?1 AND period_date = ?2)",
-        params![recurring_id, period_date.to_string()],
+        params![recurring_id, when::date_text(period_date)],
         |r| r.get(0),
     )?;
     if handled {
-        return Err(DomainError::AlreadyExists(format!("run for {period_date}")));
+        return Err(DomainError::AlreadyExists(format!(
+            "run for {}",
+            when::date_text(period_date)
+        )));
     }
     Ok(template)
 }
@@ -402,7 +403,7 @@ fn insert_run(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
     recurring_id: Uuid,
-    period_date: NaiveDate,
+    period_date: Date,
     outcome: RunOutcome,
     transaction_id: Option<Uuid>,
     now: i64,
@@ -413,7 +414,7 @@ fn insert_run(
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             recurring_id,
-            period_date.to_string(),
+            when::date_text(period_date),
             outcome,
             transaction_id,
             env.id,
@@ -518,14 +519,14 @@ mod tests {
             schedule: Schedule {
                 frequency: Frequency::Monthly { day: 1 },
                 interval: 1,
-                start_date: at.date_naive(),
+                start_date: when::chrono_local_date(&at),
                 end_date: None,
             },
             owner: None,
         });
         let executed = run(Command::ExecuteRecurring {
             recurring_id: template,
-            period_date: at.date_naive(),
+            period_date: when::chrono_local_date(&at),
             occurred_at: at,
             person: entry.person.clone(),
             amount: None,

@@ -8,7 +8,8 @@
 
 use std::{fmt::Write as _, path::PathBuf};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, TimeZone};
+use chrono::{DateTime, FixedOffset, TimeZone};
+use jiff::civil::Date;
 
 use crate::{
     ffi::{
@@ -227,8 +228,8 @@ fn a_lowered_date_time_lifts_back_to_the_same_second() {
     }
 }
 
-fn date(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+fn date(y: i16, m: i8, d: i8) -> Date {
+    Date::new(y, m, d).unwrap()
 }
 
 #[test]

@@ -7,7 +7,8 @@
 //! `matching` pairs them with what the vault holds; the rules, with their
 //! thresholds and known limits, are in `docs/STATEMENTS.md`.
 
-use chrono::{DateTime, FixedOffset, NaiveDate};
+use chrono::{DateTime, FixedOffset};
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -190,7 +191,7 @@ pub struct StatementOptions {
     /// it, and entries of those wallets dated more than 3 days before it,
     /// match no row.
     #[uniffi(default = None)]
-    pub since: Option<NaiveDate>,
+    pub since: Option<Date>,
     /// The other wallets the app knows receive bank statements (from the
     /// imports it remembers). With the wallets a claim or a move names, they
     /// are the statements' wallets: never advised as

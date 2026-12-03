@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -90,7 +90,7 @@ pub struct AllocationPlanView {
 pub struct PendingAllocation {
     pub plan_id: Uuid,
     /// The most recent due period: the one to execute or skip.
-    pub period_date: NaiveDate,
+    pub period_date: Date,
     /// Older due periods with no decision. Deciding `period_date` closes them
     /// too, and the incomes they saw are already in the total.
     pub missed: u32,
@@ -168,7 +168,7 @@ pub struct RunMove {
 /// One decided period of the plan.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct AllocationRunView {
-    pub period_date: NaiveDate,
+    pub period_date: Date,
     pub outcome: RunOutcome,
     /// The total the moves were worked out on; 0 for a skipped period.
     pub total: i64,

@@ -1,6 +1,7 @@
 //! Commands: the only way to change a vault.
 
-use chrono::{DateTime, FixedOffset, NaiveDate};
+use chrono::{DateTime, FixedOffset};
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -242,7 +243,8 @@ pub enum Command {
     /// schedule that has not been executed or skipped yet.
     ExecuteRecurring {
         recurring_id: Uuid,
-        period_date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        period_date: Date,
         occurred_at: DateTime<FixedOffset>,
         /// The person of the transaction; the app sends the template's owner.
         /// `None` or blank = the author, whoever owns the template: reading
@@ -264,7 +266,8 @@ pub enum Command {
     /// Marks a due period as handled without a transaction.
     SkipRecurring {
         recurring_id: Uuid,
-        period_date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        period_date: Date,
     },
 
     /// The vault's allocation plan: `lines`, in priority order, shared out of
@@ -289,7 +292,8 @@ pub enum Command {
     /// decided period; deciding it closes the older ones still due.
     ExecuteAllocation {
         plan_id: Uuid,
-        period_date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        period_date: Date,
         occurred_at: DateTime<FixedOffset>,
         /// The total the moves were worked out on; the moves add up to no
         /// more than it.
@@ -305,13 +309,15 @@ pub enum Command {
     /// saw stay in Unallocated: the next period counts from here.
     SkipAllocation {
         plan_id: Uuid,
-        period_date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        period_date: Date,
     },
     /// Undoes the decision on the plan's latest decided period: voids the
     /// transfers it made that are still live and makes the period due again.
     ReopenAllocation {
         plan_id: Uuid,
-        period_date: NaiveDate,
+        #[serde(with = "crate::when::serde_date")]
+        period_date: Date,
     },
 
     /// A loan or a mortgage; its id is the command id. `recurring_id` links

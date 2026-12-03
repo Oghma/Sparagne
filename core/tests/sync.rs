@@ -10,7 +10,7 @@
 mod common;
 
 use common::{
-    T0, all, at, create_vault, entry, flow_cmd,
+    T0, all, at, create_vault, day, entry, flow_cmd, local_day,
     sync::{ALL, exec, other_vault, projection, pull, rename, spend, sync, vault_of},
     wallet_cmd,
 };
@@ -305,7 +305,7 @@ fn two_clients_converge_on_the_server_projection() {
             schedule: Schedule {
                 frequency: Frequency::Monthly { day: 5 },
                 interval: 1,
-                start_date: at(T0).date_naive(),
+                start_date: local_day(at(T0)),
                 end_date: None,
             },
             owner: None,
@@ -606,7 +606,7 @@ fn relabelling_renames_the_people_the_outbox_named_by_the_local_name() {
             schedule: Schedule {
                 frequency: Frequency::Monthly { day: 1 },
                 interval: 1,
-                start_date: chrono::NaiveDate::from_ymd_opt(2023, 11, 1).unwrap(),
+                start_date: day(2023, 11, 1),
                 end_date: None,
             },
             owner: Some("local".to_string()),
@@ -618,7 +618,7 @@ fn relabelling_renames_the_people_the_outbox_named_by_the_local_name() {
         "local",
         Command::ExecuteRecurring {
             recurring_id: template,
-            period_date: chrono::NaiveDate::from_ymd_opt(2023, 11, 1).unwrap(),
+            period_date: day(2023, 11, 1),
             occurred_at: at(T0),
             person: Some("local".to_string()),
             amount: None,
