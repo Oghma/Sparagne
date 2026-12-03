@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -74,9 +76,17 @@ jobs:
   apple:
     # macOS 27 is the app's minimum, so its tests need a macOS 27 host with
     # Xcode 27. GitHub keys macOS images by Xcode major now, not by OS.
+    # That runner is scarce: a lost one has left this job without a single
+    # step for 15 minutes, and a missing one queues it for a day. So it runs
+    # on pushes to master, by hand, or on a pull request labelled `apple`,
+    # and it never fails the run; the Mac that builds the app is the gate.
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'apple')
     runs-on: xcode-27
+    continue-on-error: true
     # A test host that never connects hangs xcodebuild until the job's limit.
-    timeout-minutes: 60
+    timeout-minutes: 40
     env:
       XCODEGEN_VERSION: 2.46.0
       XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
