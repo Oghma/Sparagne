@@ -39,7 +39,9 @@
 // A fixture may panic on anything: there is no caller to report to.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::{DateTime, Datelike, FixedOffset, Local, Months, NaiveDate, TimeZone};
+use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDate, TimeZone};
+use jiff::ToSpan;
+use jiff::civil::Date;
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationRule, Command, CommandEnvelope, Core, Currency,
     Entry, FlowMode, Frequency, RecurringPatch, Schedule, TransactionKind,
@@ -96,7 +98,7 @@ impl Rng {
 struct Row<'a> {
     who: &'a str,
     person: Option<&'a str>,
-    day: NaiveDate,
+    day: Date,
     amount: i64,
     wallet: Uuid,
     flow: Uuid,
@@ -113,12 +115,29 @@ struct Seeder {
 
 /// `hour` o'clock on `day` in the system timezone, with the offset of that
 /// day (summer time included).
-fn at(day: NaiveDate, hour: u32) -> DateTime<FixedOffset> {
+fn at(day: Date, hour: u32) -> DateTime<FixedOffset> {
+    let day = NaiveDate::from_ymd_opt(
+        i32::from(day.year()),
+        u32::from(day.month().unsigned_abs()),
+        u32::from(day.day().unsigned_abs()),
+    )
+    .unwrap();
     Local
         .from_local_datetime(&day.and_hms_opt(hour, 0, 0).unwrap())
         .earliest()
         .unwrap()
         .fixed_offset()
+}
+
+/// The day `at` shows on its own clock.
+fn local_day(at: DateTime<FixedOffset>) -> Date {
+    let day = at.date_naive();
+    Date::new(
+        i16::try_from(day.year()).unwrap(),
+        i8::try_from(day.month()).unwrap(),
+        i8::try_from(day.day()).unwrap(),
+    )
+    .unwrap()
 }
 
 impl Seeder {
@@ -161,7 +180,7 @@ impl Seeder {
     fn transfer_wallet(
         &mut self,
         who: &str,
-        day: NaiveDate,
+        day: Date,
         amount: i64,
         from: Uuid,
         to: Uuid,
@@ -183,7 +202,7 @@ impl Seeder {
         );
     }
 
-    fn transfer_flow(&mut self, day: NaiveDate, amount: i64, from: Uuid, to: Uuid, note: &str) {
+    fn transfer_flow(&mut self, day: Date, amount: i64, from: Uuid, to: Uuid, note: &str) {
         let occurred_at = at(day, 8);
         if occurred_at > self.now {
             return;
@@ -202,7 +221,7 @@ impl Seeder {
 
     /// A monthly expense template from `start`, `row.person`'s when it names
     /// one, else its creator's.
-    fn monthly(&mut self, who: &str, row: &Row<'_>, start: NaiveDate) -> Uuid {
+    fn monthly(&mut self, who: &str, row: &Row<'_>, start: Date) -> Uuid {
         self.run(
             who,
             Command::CreateRecurring {
@@ -228,7 +247,7 @@ impl Seeder {
     /// Confirms the period of `template` that falls on `day`, when it has
     /// come, for `owner`: the app always sends the template's owner, whoever
     /// presses the button.
-    fn execute(&mut self, who: &str, template: Uuid, owner: &str, day: NaiveDate) {
+    fn execute(&mut self, who: &str, template: Uuid, owner: &str, day: Date) {
         let occurred_at = at(day, 8);
         if occurred_at > self.now {
             return;
@@ -249,7 +268,7 @@ impl Seeder {
     /// the way the app does it: the plan worked out on the incomes since the
     /// last decision, without the lines that get nothing, and a skip when no
     /// line gets anything.
-    fn allocate(&mut self, who: &str, plan: Uuid, day: NaiveDate) {
+    fn allocate(&mut self, who: &str, plan: Uuid, day: Date) {
         let occurred_at = at(day, 9);
         if occurred_at > self.now {
             return;
@@ -291,7 +310,7 @@ impl Seeder {
     }
 
     /// Skips the period of `plan` that falls on `day`, when it has come.
-    fn skip_allocation(&mut self, who: &str, plan: Uuid, day: NaiveDate) {
+    fn skip_allocation(&mut self, who: &str, plan: Uuid, day: Date) {
         if at(day, 9) > self.now {
             return;
         }
@@ -311,8 +330,8 @@ const PLAN_MONTHS: u32 = 5;
 /// The variable-rate mortgage, linked to the mortgage template, a car loan
 /// with an early repayment and a paid-off kitchen loan, archived. The template
 /// is brought to the installment of the day, as the app does after a change.
-fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: NaiveDate) {
-    let date = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
+fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
+    let date = |y, m, d| Date::new(y, m, d).unwrap();
     let terms = |principal, annual_rate_ppm, months, first_due| LoanTerms {
         principal,
         annual_rate_ppm,
@@ -433,8 +452,9 @@ fn main() {
         .unwrap();
 
     let now = Local::now().fixed_offset();
-    let this_month = now.date_naive().with_day(1).unwrap();
-    let first_month = this_month - Months::new(11);
+    let today = local_day(now);
+    let this_month = today.first_of_month();
+    let first_month = this_month.checked_sub(11.months()).unwrap();
     let mut seed = Seeder {
         core,
         vault,
@@ -455,7 +475,7 @@ fn main() {
         }
     }
 
-    let eve = at(first_month.pred_opt().unwrap(), 9);
+    let eve = at(first_month.yesterday().unwrap(), 9);
     let wallet = |seed: &mut Seeder, name: &str, opening_balance: i64| {
         seed.run(
             "matteo",
@@ -535,7 +555,7 @@ fn main() {
         "matteo",
         &row(
             "matteo",
-            first_month.with_day(12).unwrap(),
+            first_month.with().day(12).build().unwrap(),
             1_299,
             conto,
             cash,
@@ -551,7 +571,7 @@ fn main() {
             person: Some("elisa"),
             ..row(
                 "matteo",
-                first_month.with_day(5).unwrap(),
+                first_month.with().day(5).build().unwrap(),
                 4_500,
                 conto,
                 cash,
@@ -565,9 +585,9 @@ fn main() {
     // The dentist's refund comes the month after the bill, when there was one.
     let mut dentist_paid = false;
     for index in 0..12 {
-        let start = first_month + Months::new(index);
-        let day = |n: u32| start.with_day(n).unwrap();
-        let month = start.month();
+        let start = first_month.checked_add(i64::from(index).months()).unwrap();
+        let day = |n: i8| start.with().day(n).build().unwrap();
+        let month = start.month().unsigned_abs();
         let current = start == this_month;
         // Once the plan runs, the incomes wait in Unallocated for it, and the
         // fun envelope pays for the evenings out.
@@ -1049,7 +1069,7 @@ fn main() {
         },
     );
 
-    seed_loans(&mut seed, mutuo, now.date_naive());
+    seed_loans(&mut seed, mutuo, today);
 
     println!("seeded {path}");
 }

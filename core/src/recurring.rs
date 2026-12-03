@@ -3,10 +3,11 @@
 //! automatically: the app lists the due periods with `Core::pending_recurring`
 //! and the user executes or skips each one with a command.
 
-use chrono::{Datelike, NaiveDate, TimeDelta};
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::when::{add_days, days_between};
 use crate::{DomainError, Result, TransactionKind, store::str_enum};
 
 /// Rhythm of a recurring template.
@@ -37,8 +38,10 @@ pub struct Schedule {
     pub frequency: Frequency,
     /// `>= 1`.
     pub interval: u32,
-    pub start_date: NaiveDate,
-    pub end_date: Option<NaiveDate>,
+    #[serde(with = "crate::when::serde_date")]
+    pub start_date: Date,
+    #[serde(default, with = "crate::when::serde_date::option")]
+    pub end_date: Option<Date>,
 }
 
 impl Schedule {
@@ -80,7 +83,7 @@ impl Schedule {
     /// First date on or after `start_date` matching the frequency, ignoring
     /// `end_date`. `None` when the schedule is malformed or out of range.
     #[must_use]
-    pub fn first_occurrence(&self) -> Option<NaiveDate> {
+    pub fn first_occurrence(&self) -> Option<Date> {
         let start = self.start_date;
         match self.frequency {
             Frequency::Daily => Some(start),
@@ -88,31 +91,35 @@ impl Schedule {
                 if !(1..=7).contains(&weekday) {
                     return None;
                 }
-                let current = i64::from(start.weekday().number_from_monday());
+                let current = i64::from(start.weekday().to_monday_one_offset());
                 let ahead = (i64::from(weekday) - current).rem_euclid(7);
-                start.checked_add_signed(TimeDelta::try_days(ahead)?)
+                add_days(start, ahead)
             }
             Frequency::Monthly { day } => {
-                let candidate = clamped(start.year(), start.month(), day)?;
+                let candidate = clamped(start.year().into(), month_of(start), day)?;
                 if candidate >= start {
                     return Some(candidate);
                 }
-                let (year, month) = next_month(start.year(), start.month())?;
+                let (year, month) = next_month(start.year().into(), month_of(start))?;
                 clamped(year, month, day)
             }
             Frequency::Yearly { month, day } => {
-                let candidate = clamped(start.year(), u32::from(month), day)?;
+                let candidate = clamped(start.year().into(), u32::from(month), day)?;
                 if candidate >= start {
                     return Some(candidate);
                 }
-                clamped(start.year().checked_add(1)?, u32::from(month), day)
+                clamped(
+                    i32::from(start.year()).checked_add(1)?,
+                    u32::from(month),
+                    day,
+                )
             }
         }
     }
 
     /// Every period date of the schedule, ascending. Bounded by `end_date`
     /// when set, otherwise unbounded: callers stop it themselves.
-    pub fn occurrences(&self) -> impl Iterator<Item = NaiveDate> {
+    pub fn occurrences(&self) -> impl Iterator<Item = Date> {
         Occurrences {
             schedule: *self,
             first: self.first_occurrence(),
@@ -127,7 +134,7 @@ impl Schedule {
     /// the list. Without an `end_date` the list is as long as `limit`, so a
     /// caller reachable from outside the crate must cap it (the FFI export
     /// does).
-    pub fn occurrences_from(&self, from: NaiveDate, limit: usize) -> Result<Vec<NaiveDate>> {
+    pub fn occurrences_from(&self, from: Date, limit: usize) -> Result<Vec<Date>> {
         self.validate()?;
         Ok(self
             .occurrences()
@@ -138,7 +145,7 @@ impl Schedule {
 
     /// All period dates up to and including `min(today, end_date)`.
     #[must_use]
-    pub fn due_until(&self, today: NaiveDate) -> Vec<NaiveDate> {
+    pub fn due_until(&self, today: Date) -> Vec<Date> {
         let limit = match self.end_date {
             Some(end) => end.min(today),
             None => today,
@@ -148,7 +155,7 @@ impl Schedule {
 
     /// Whether `date` is one of the period dates.
     #[must_use]
-    pub fn is_occurrence(&self, date: NaiveDate) -> bool {
+    pub fn is_occurrence(&self, date: Date) -> bool {
         if self.validate().is_err() || date < self.start_date {
             return false;
         }
@@ -163,8 +170,8 @@ impl Schedule {
         }
         let interval = i64::from(self.interval);
         let steps = match self.frequency {
-            Frequency::Daily => (date - first).num_days() / interval,
-            Frequency::Weekly { .. } => (date - first).num_days() / (interval * 7),
+            Frequency::Daily => days_between(first, date) / interval,
+            Frequency::Weekly { .. } => days_between(first, date) / (interval * 7),
             Frequency::Monthly { .. } => {
                 let months = (i64::from(date.year()) - i64::from(first.year())) * 12
                     + i64::from(date.month())
@@ -184,13 +191,11 @@ impl Schedule {
     /// Period date `n` steps after `first`. The day of month is re-clamped
     /// from the originally requested day at every step, so a monthly 31 gives
     /// Jan 31, Feb 28, Mar 31 instead of drifting to 28.
-    fn nth(&self, first: NaiveDate, n: u64) -> Option<NaiveDate> {
+    fn nth(&self, first: Date, n: u64) -> Option<Date> {
         let step = i64::from(self.interval).checked_mul(i64::try_from(n).ok()?)?;
         match self.frequency {
-            Frequency::Daily => first.checked_add_signed(TimeDelta::try_days(step)?),
-            Frequency::Weekly { .. } => {
-                first.checked_add_signed(TimeDelta::try_days(step.checked_mul(7)?)?)
-            }
+            Frequency::Daily => add_days(first, step),
+            Frequency::Weekly { .. } => add_days(first, step.checked_mul(7)?),
             Frequency::Monthly { day } => {
                 let total = i64::from(first.year())
                     .checked_mul(12)?
@@ -211,15 +216,15 @@ impl Schedule {
 /// Iterator behind [`Schedule::occurrences`].
 struct Occurrences {
     schedule: Schedule,
-    first: Option<NaiveDate>,
+    first: Option<Date>,
     index: u64,
     done: bool,
 }
 
 impl Iterator for Occurrences {
-    type Item = NaiveDate;
+    type Item = Date;
 
-    fn next(&mut self) -> Option<NaiveDate> {
+    fn next(&mut self) -> Option<Date> {
         if self.done {
             return None;
         }
@@ -242,18 +247,20 @@ fn invalid(message: &str) -> DomainError {
 }
 
 /// `day` clamped to the length of `month`, as a date.
-fn clamped(year: i32, month: u32, day: u8) -> Option<NaiveDate> {
+fn clamped(year: i32, month: u32, day: u8) -> Option<Date> {
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
-    let day = u32::from(day).min(days_in_month(year, month)?);
-    NaiveDate::from_ymd_opt(year, month, day)
+    let year = i16::try_from(year).ok()?;
+    let month = i8::try_from(month).ok()?;
+    let first = Date::new(year, month, 1).ok()?;
+    let day = i8::try_from(day).ok()?.min(first.days_in_month());
+    Date::new(year, month, day).ok()
 }
 
-fn days_in_month(year: i32, month: u32) -> Option<u32> {
-    let (next_year, next_month) = next_month(year, month)?;
-    let first = NaiveDate::from_ymd_opt(next_year, next_month, 1)?;
-    Some(first.pred_opt()?.day())
+/// The month of `date`, 1..=12.
+fn month_of(date: Date) -> u32 {
+    date.month().unsigned_abs().into()
 }
 
 fn next_month(year: i32, month: u32) -> Option<(i32, u32)> {
@@ -292,7 +299,7 @@ pub struct RecurringView {
 pub struct PendingRecurring {
     pub template: RecurringView,
     /// Ascending, oldest missed period first; never empty.
-    pub due: Vec<NaiveDate>,
+    pub due: Vec<Date>,
 }
 
 /// How a period was handled.
@@ -312,7 +319,8 @@ str_enum!(RunOutcome {
 /// One handled period of a template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
 pub struct RecurringRunView {
-    pub period_date: NaiveDate,
+    #[serde(with = "crate::when::serde_date")]
+    pub period_date: Date,
     pub outcome: RunOutcome,
     /// Set only when the outcome is `Executed`.
     pub transaction_id: Option<Uuid>,
@@ -324,11 +332,11 @@ mod tests {
 
     use super::*;
 
-    fn date(y: i32, m: u32, d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    fn date(y: i16, m: i8, d: i8) -> Date {
+        Date::new(y, m, d).unwrap()
     }
 
-    fn schedule(frequency: Frequency, interval: u32, start: NaiveDate) -> Schedule {
+    fn schedule(frequency: Frequency, interval: u32, start: Date) -> Schedule {
         Schedule {
             frequency,
             interval,
@@ -337,7 +345,7 @@ mod tests {
         }
     }
 
-    fn take(s: &Schedule, n: usize) -> Vec<NaiveDate> {
+    fn take(s: &Schedule, n: usize) -> Vec<Date> {
         s.occurrences().take(n).collect()
     }
 
@@ -457,7 +465,7 @@ mod tests {
                     "{:?} on {day}",
                     s.frequency
                 );
-                day = day.succ_opt().unwrap();
+                day = day.tomorrow().unwrap();
             }
         }
     }

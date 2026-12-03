@@ -4,8 +4,9 @@
 
 mod common;
 
-use chrono::{DateTime, FixedOffset, NaiveDate, TimeZone, Utc};
+use chrono::{DateTime, FixedOffset, TimeZone, Utc};
 use common::*;
+use jiff::civil::Date;
 use sparagne_core::quick_add::{
     self, DateSpec, QuickAdd, QuickAddDefaults, QuickAddError, ResolvedQuickAdd,
 };
@@ -336,7 +337,7 @@ fn a_row_is_for_the_person_on_the_line_or_else_its_author() {
     }
 }
 
-fn day_month(day: u8, month: u8, today: NaiveDate) -> Result<NaiveDate, QuickAddError> {
+fn day_month(day: u8, month: u8, today: Date) -> Result<Date, QuickAddError> {
     DateSpec::DayMonth { day, month }.resolve(today)
 }
 
@@ -418,7 +419,7 @@ fn a_day_and_month_on_a_line_looks_back_across_the_new_year() {
         .unwrap();
     let resolved = f.resolve_at("15 cenone 31/12", now, &[]).unwrap();
     let occurred_at = expense(&resolved.command).occurred_at;
-    assert_eq!(occurred_at.date_naive(), day(2025, 12, 31));
+    assert_eq!(local_day(occurred_at), day(2025, 12, 31));
     assert_eq!(occurred_at.time(), now.time());
 }
 

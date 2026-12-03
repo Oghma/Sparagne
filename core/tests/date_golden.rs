@@ -22,7 +22,9 @@
 
 use std::{fmt::Write as _, path::PathBuf};
 
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, TimeZone};
+use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
+use jiff::ToSpan;
+use jiff::civil::Date;
 use serde::{Serialize, de::DeserializeOwned};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
@@ -79,7 +81,7 @@ fn at_offset(local: &str, offset_secs: i32) -> DateTime<FixedOffset> {
         .unwrap()
 }
 
-fn date(text: &str) -> NaiveDate {
+fn date(text: &str) -> Date {
     text.parse().unwrap()
 }
 
@@ -719,7 +721,7 @@ fn equality_and_order_look_at_the_instant_only() {
 // (e) schedules
 // ---------------------------------------------------------------------------
 
-fn dates(list: &[NaiveDate]) -> String {
+fn dates(list: &[Date]) -> String {
     let shown: Vec<String> = list.iter().map(ToString::to_string).collect();
     format!("[{}]", shown.join(", "))
 }
@@ -915,7 +917,7 @@ fn schedules_match_the_golden_file() {
             first.map_or("none".to_string(), |d| d.to_string())
         )
         .unwrap();
-        let listed: Vec<NaiveDate> = schedule.occurrences().take(14).collect();
+        let listed: Vec<Date> = schedule.occurrences().take(14).collect();
         writeln!(out, "occurrences => {}", dates(&listed)).unwrap();
         let from = match schedule.occurrences_from(date("2026-01-01"), 4) {
             Ok(list) => dates(&list),
@@ -934,11 +936,11 @@ fn schedules_match_the_golden_file() {
         // exactly those.
         let start = schedule
             .start_date
-            .pred_opt()
+            .yesterday()
             .unwrap_or(schedule.start_date);
         let last = listed.last().copied().unwrap_or(schedule.start_date);
-        let window: Vec<NaiveDate> = start
-            .iter_days()
+        let window: Vec<Date> = start
+            .series(1.day())
             .take_while(|d| *d <= last)
             .filter(|d| schedule.is_occurrence(*d))
             .collect();
@@ -952,7 +954,7 @@ fn schedules_match_the_golden_file() {
             date("2028-02-29"),
             date("9999-12-31"),
         ];
-        let hits: Vec<NaiveDate> = probes
+        let hits: Vec<Date> = probes
             .into_iter()
             .filter(|d| schedule.is_occurrence(*d))
             .collect();

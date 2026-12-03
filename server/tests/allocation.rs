@@ -7,8 +7,8 @@
 
 mod common;
 
-use chrono::NaiveDate;
 use common::{Api, Client, Projection, at, basics, flow_cmd, income_cmd, move_id, projection};
+use jiff::civil::Date;
 use sparagne_core::{
     AllocationBase, AllocationLine, AllocationMove, AllocationPlanView, AllocationRule,
     AllocationRunView, Command, Core, FlowMode, Frequency, PendingAllocation, RunOutcome, Schedule,
@@ -16,26 +16,29 @@ use sparagne_core::{
 };
 use uuid::Uuid;
 
-fn day(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+fn day(y: i16, m: i8, d: i8) -> Date {
+    Date::new(y, m, d).unwrap()
 }
 
 /// Noon UTC of a day, in seconds.
-fn on(date: NaiveDate) -> i64 {
-    date.and_hms_opt(12, 0, 0).unwrap().and_utc().timestamp()
+fn on(date: Date) -> i64 {
+    jiff::tz::Offset::UTC
+        .to_timestamp(date.at(12, 0, 0, 0))
+        .unwrap()
+        .as_second()
 }
 
 /// The periods of the fixture's plan: the 1st of January and of February.
-fn jan() -> NaiveDate {
+fn jan() -> Date {
     day(2026, 1, 1)
 }
 
-fn feb() -> NaiveDate {
+fn feb() -> Date {
     day(2026, 2, 1)
 }
 
 /// What the app asks the core on this day.
-fn today() -> NaiveDate {
+fn today() -> Date {
     day(2026, 2, 15)
 }
 
@@ -127,7 +130,7 @@ struct Fixture {
 
 /// Executes `period` on the client's current base, split in two halves
 /// between the fixture's envelopes. Returns the command id and the total.
-fn execute(client: &mut Client, f: &Fixture, period: NaiveDate) -> (Uuid, i64) {
+fn execute(client: &mut Client, f: &Fixture, period: Date) -> (Uuid, i64) {
     let total = client.core.allocation_base(f.vault).unwrap().total;
     assert!(total > 1, "something to share out");
     let half = total / 2;
@@ -154,7 +157,7 @@ fn execute(client: &mut Client, f: &Fixture, period: NaiveDate) -> (Uuid, i64) {
     (last_command(client, f.vault), total)
 }
 
-fn reopen(client: &mut Client, f: &Fixture, period: NaiveDate) -> Uuid {
+fn reopen(client: &mut Client, f: &Fixture, period: Date) -> Uuid {
     client.exec(
         f.vault,
         Command::ReopenAllocation {
@@ -165,7 +168,7 @@ fn reopen(client: &mut Client, f: &Fixture, period: NaiveDate) -> Uuid {
     last_command(client, f.vault)
 }
 
-fn income(client: &mut Client, f: &Fixture, amount: i64, date: NaiveDate) -> Uuid {
+fn income(client: &mut Client, f: &Fixture, amount: i64, date: Date) -> Uuid {
     client.exec(
         f.vault,
         income_cmd(amount, f.wallet, None, "stipendio", on(date)),

@@ -8,12 +8,14 @@ mod loan;
 mod recurring;
 mod update;
 
-use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
+use chrono::{DateTime, FixedOffset, Utc};
+use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
 use update::Leg;
 
+use crate::when;
 use crate::{
     Command, CommandEnvelope, Core, DomainError, Entry, Flow, FlowMode, Receipt, Result,
     TargetKind, TransactionKind,
@@ -124,9 +126,8 @@ fn encode_schedule(schedule: &Schedule) -> Result<String> {
     Ok(serde_json::to_string(schedule)?)
 }
 
-fn parse_date(value: &str) -> Result<NaiveDate> {
-    value
-        .parse()
+fn parse_date(value: &str) -> Result<Date> {
+    when::parse_date(value)
         .map_err(|_| DomainError::Storage(format!("invalid period date '{value}'")))
 }
 

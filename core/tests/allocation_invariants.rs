@@ -7,11 +7,12 @@
 
 mod common;
 
-use chrono::{DateTime, FixedOffset, NaiveDate, TimeZone};
+use chrono::{DateTime, FixedOffset, TimeZone};
 use common::{
     sync::{base_of, income_ids, other_vault, pending_on, runs_of, secs},
     *,
 };
+use jiff::civil::Date;
 use sparagne_core::{
     AllocationBase, AllocationLine, AllocationPlanPatch, AllocationPlanView, AllocationPreview,
     AllocationRule, AllocationRunView, Command, CommandEnvelope, Core, DomainError, FlowMode,
@@ -945,11 +946,11 @@ fn extreme_totals_balances_and_caps_never_make_the_resolver_panic() {
     assert_eq!((under.distributed, under.remainder), (0, 0));
 }
 
-fn start() -> NaiveDate {
+fn start() -> Date {
     day(2026, 1, 1)
 }
 
-fn income_on(fx: &mut Fx, amount: i64, date: NaiveDate) -> Uuid {
+fn income_on(fx: &mut Fx, amount: i64, date: Date) -> Uuid {
     income_in(fx, amount, secs(date))
 }
 
@@ -1142,7 +1143,7 @@ fn an_execution_moves_exactly_the_amounts_out_of_unallocated_and_touches_no_wall
         let plan = plan_from_start(&mut fx, lines.clone());
         for _ in 0..=g.index(3) {
             let amount = g.range(100, 50_000);
-            let date = day(2026, 1, u32::try_from(g.range(2, 28)).unwrap());
+            let date = day(2026, 1, i8::try_from(g.range(2, 28)).unwrap());
             income_on(&mut fx, amount, date);
         }
         let moves = moves_within_room(&mut g, &fx, &lines);
@@ -1340,7 +1341,7 @@ fn deciding_the_latest_due_period_closes_the_missed_ones_and_an_earlier_one_is_r
 
     // The total is the user's number: nothing in the base is no refusal.
     fx.run(execute_cmd(plan, day(2026, 4, 1), 100, &[(a, 100)]));
-    let periods: Vec<NaiveDate> = runs_of(&fx).iter().map(|r| r.period_date).collect();
+    let periods: Vec<Date> = runs_of(&fx).iter().map(|r| r.period_date).collect();
     assert_eq!(periods, vec![day(2026, 4, 1), day(2026, 3, 1)]);
 }
 
@@ -1812,7 +1813,7 @@ fn the_base_counts_only_live_incomes_into_unallocated_dated_from_the_plans_start
         occurred_at: noon(day(2026, 1, 8)),
     });
     let cash = fx.wallet;
-    let income_via = |fx: &mut Fx, wallet: Uuid, amount: i64, date: NaiveDate| {
+    let income_via = |fx: &mut Fx, wallet: Uuid, amount: i64, date: Date| {
         let income = entry(amount, Some(wallet), None, None, secs(date));
         fx.id(Command::Income(income))
     };
@@ -1972,7 +1973,7 @@ fn each_income_is_counted_exactly_once_across_consecutive_decisions() {
 
     // Recorded after the run, dated before it: what counts is when it was
     // recorded.
-    let backdated = start().and_hms_opt(6, 0, 0).unwrap().and_utc().timestamp();
+    let backdated = at_utc(start(), 6, 0, 0).timestamp();
     let i3 = income_in(&mut fx, 300, backdated);
     assert_eq!(income_ids(&base_of(&fx)), vec![i3]);
     let i4 = income_on(&mut fx, 4_000, day(2026, 2, 5));
@@ -2249,7 +2250,7 @@ fn reopen_is_refused_on_a_period_that_is_not_the_latest_decided_one() {
         transactions,
         "a skipped period had nothing to void"
     );
-    let periods: Vec<NaiveDate> = runs_of(&fx).iter().map(|r| r.period_date).collect();
+    let periods: Vec<Date> = runs_of(&fx).iter().map(|r| r.period_date).collect();
     assert_eq!(periods, vec![start()]);
     assert_eq!(flow_balance(&fx.core, fx.vault, a), 100);
 
@@ -2437,7 +2438,7 @@ fn the_amounts_of_a_preview_executed_as_moves_are_never_refused_for_a_cap() {
         let plan = plan_from_start(&mut fx, lines.clone());
         for _ in 0..=g.index(3) {
             let amount = g.range(100, 50_000);
-            let date = day(2026, 1, u32::try_from(g.range(2, 28)).unwrap());
+            let date = day(2026, 1, i8::try_from(g.range(2, 28)).unwrap());
             income_on(&mut fx, amount, date);
         }
         let base = base_of(&fx);

@@ -8,11 +8,11 @@
 mod common;
 
 use axum::http::StatusCode;
-use chrono::NaiveDate;
 use common::{
     Api, Client, basics, event_cmd, execute_recurring_cmd, expense_cmd, loan_cmd, loan_terms,
     prepayment, projection, rate_change,
 };
+use jiff::civil::Date;
 use sparagne_core::{
     Command, CommandEnvelope, Core, Frequency, Schedule, TransactionKind,
     loan::{
@@ -23,12 +23,12 @@ use sparagne_core::{
 };
 use uuid::Uuid;
 
-fn day(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+fn day(y: i16, m: i8, d: i8) -> Date {
+    Date::new(y, m, d).unwrap()
 }
 
 /// What the app asks the core on this day.
-fn today() -> NaiveDate {
+fn today() -> Date {
     day(2026, 6, 15)
 }
 

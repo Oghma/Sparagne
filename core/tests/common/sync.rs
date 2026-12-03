@@ -2,7 +2,7 @@
 //! tests. A second in-memory core plays the server through `serve_push` and
 //! `serve_pull`.
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use sparagne_core::{
     AliasView, AllocationBase, AllocationRunView, CategoryView, Command, CommandEnvelope, Core,
     FlowMode, PendingAllocation, RecurringView, SyncReport, TransactionView, VaultSnapshot,
@@ -107,7 +107,7 @@ pub fn projection(core: &Core, vault: Uuid) -> Projection {
 }
 
 /// Noon UTC of `date`, in seconds.
-pub fn secs(date: NaiveDate) -> i64 {
+pub fn secs(date: Date) -> i64 {
     noon(date).timestamp()
 }
 
@@ -123,6 +123,6 @@ pub fn runs_of(fx: &Fx) -> Vec<AllocationRunView> {
     fx.core.allocation_runs(fx.vault, 100).unwrap()
 }
 
-pub fn pending_on(fx: &Fx, today: NaiveDate) -> Option<PendingAllocation> {
+pub fn pending_on(fx: &Fx, today: Date) -> Option<PendingAllocation> {
     fx.core.pending_allocation(fx.vault, today).unwrap()
 }

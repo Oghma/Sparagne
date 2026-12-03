@@ -33,6 +33,8 @@ chrono = { version = "0.4", features = ["clock"] }
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+# The core's calendar dates, which the tests build commands with.
+jiff = "1.1"
 
 [lints]
 workspace = true

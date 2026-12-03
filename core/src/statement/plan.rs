@@ -7,8 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chrono::NaiveDate;
 use chrono_tz::Tz;
+use jiff::civil::Date;
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
 
@@ -21,6 +21,7 @@ use super::{
     StatementDescriptionRule, StatementLookalike, StatementMapping, StatementMatchChoice,
     StatementOptions, StatementRow, StatementRowOverride, StatementRowStatus,
 };
+use crate::when;
 use crate::{
     Command, Core, Currency, DomainError, Entry, Result, TransactionKind, TransactionPatch,
     normalize_category_key,
@@ -532,7 +533,7 @@ struct Context<'a> {
     currency: Currency,
     tz: Tz,
     /// Rows dated before it, in their own offset, are skipped.
-    since: Option<NaiveDate>,
+    since: Option<Date>,
     /// Normalized name or alias -> name of an active, non-system category.
     categories: HashMap<String, String>,
     /// Every wallet of the vault, whether it is archived.
@@ -807,9 +808,12 @@ impl<'a> Context<'a> {
             Err(message) => return Some(invalid("invalid_date", message)),
         };
         if let Some(since) = self.since
-            && date.at.date_naive() < since
+            && when::chrono_local_date(&date.at) < since
         {
-            let reason = format!("dated before {since}, the day the import starts");
+            let reason = format!(
+                "dated before {}, the day the import starts",
+                when::date_text(since)
+            );
             return Some(skipped("before_start", reason));
         }
         if let Some(currency) = currency

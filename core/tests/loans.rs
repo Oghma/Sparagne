@@ -8,8 +8,8 @@
 
 mod common;
 
-use chrono::NaiveDate;
 use common::{sync::other_vault, *};
+use jiff::civil::Date;
 use rusqlite::Connection;
 use sparagne_core::{
     Command, CommandEnvelope, Core, DomainError, RunOutcome, TransactionKind,
@@ -51,7 +51,7 @@ fn remove(loan_id: Uuid, event_id: Uuid) -> Command {
 }
 
 /// A monthly expense template of `amount` on `day_of_month` from `start`.
-fn expense_template(amount: i64, day_of_month: u8, start: NaiveDate) -> Command {
+fn expense_template(amount: i64, day_of_month: u8, start: Date) -> Command {
     Command::CreateRecurring {
         transaction_kind: TransactionKind::Expense,
         amount,
@@ -99,7 +99,7 @@ fn not_found(what: &str) -> DomainError {
     DomainError::NotFound(what.to_string())
 }
 
-fn overview_on(fx: &Fx, today: NaiveDate) -> Vec<LoanOverview> {
+fn overview_on(fx: &Fx, today: Date) -> Vec<LoanOverview> {
     fx.core.loan_overview(fx.vault, today).unwrap()
 }
 
@@ -222,7 +222,7 @@ fn create_refuses_terms_out_of_range_and_leaves_nothing() {
         ),
         (
             LoanTerms {
-                first_due: NaiveDate::MAX,
+                first_due: Date::MAX,
                 months: 2,
                 ..good
             },
@@ -283,7 +283,7 @@ fn create_refuses_terms_out_of_range_and_leaves_nothing() {
             ..good
         },
         LoanTerms {
-            first_due: day(262_000, 1, 31),
+            first_due: day(9_900, 1, 31),
             months: MAX_MONTHS,
             ..good
         },
@@ -1260,7 +1260,7 @@ fn registered_counts_the_live_executions_from_the_first_due_date_to_the_day() {
     let mut fx = setup();
     let template = fx.id(expense_template(94_842, 15, day(2025, 12, 1)));
     let id = fx.id(linked_loan_cmd("Mutuo", mortgage(), template));
-    let execute = |fx: &mut Fx, period: NaiveDate| -> Uuid {
+    let execute = |fx: &mut Fx, period: Date| -> Uuid {
         fx.run(execute_recurring_cmd(template, period, Some(94_842)))
             .result_id
             .unwrap()
