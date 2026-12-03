@@ -28,8 +28,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::when::OffsetDateTime;
-use chrono::{DateTime, Utc};
+use crate::when::{OffsetDateTime, unix_seconds};
+use jiff::Timestamp;
 use rusqlite::{Connection, Row, params, params_from_iter, types::Value};
 use uuid::Uuid;
 
@@ -238,7 +238,7 @@ fn find_or_push<T>(
 }
 
 /// Rejects an empty or inverted range the same way the other read queries do.
-fn check_range(from: DateTime<Utc>, to: DateTime<Utc>) -> Result<()> {
+fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
     if from >= to {
         return Err(DomainError::InvalidCommand(
             "invalid range: from must be < to".to_string(),
@@ -248,7 +248,7 @@ fn check_range(from: DateTime<Utc>, to: DateTime<Utc>) -> Result<()> {
 }
 
 /// Rejects boundaries that cannot describe consecutive half-open buckets.
-fn check_bounds(bounds: &[DateTime<Utc>], query: &str) -> Result<()> {
+fn check_bounds(bounds: &[Timestamp], query: &str) -> Result<()> {
     if bounds.len() < 2 {
         return Err(DomainError::InvalidCommand(format!(
             "{query} needs at least two boundaries"
@@ -279,13 +279,13 @@ fn bucket_of(edges: &[i64], at: i64) -> Option<usize> {
 /// free of a generated CASE ladder.
 fn bucketed(
     conn: &Connection,
-    bounds: &[DateTime<Utc>],
+    bounds: &[Timestamp],
     query: &str,
-    build: impl FnOnce(DateTime<Utc>, DateTime<Utc>) -> (String, Vec<Value>),
+    build: impl FnOnce(Timestamp, Timestamp) -> (String, Vec<Value>),
     mut each: impl FnMut(usize, &Row<'_>) -> Result<()>,
 ) -> Result<()> {
     check_bounds(bounds, query)?;
-    let edges: Vec<i64> = bounds.iter().map(|b| b.timestamp()).collect();
+    let edges: Vec<i64> = bounds.iter().map(|b| unix_seconds(*b)).collect();
     let (sql, args) = build(bounds[0], bounds[bounds.len() - 1]);
     let mut stmt = conn.prepare(&sql)?;
     let mut rows = stmt.query(params_from_iter(args.iter()))?;
@@ -310,8 +310,8 @@ fn without_openings((mut sql, mut args): (String, Vec<Value>)) -> (String, Vec<V
 /// (`transactions.person`), not who recorded them.
 fn scope(
     vault_id: Uuid,
-    from: DateTime<Utc>,
-    to: DateTime<Utc>,
+    from: Timestamp,
+    to: Timestamp,
     person: Option<&str>,
 ) -> (String, Vec<Value>) {
     let mut sql = String::from(
@@ -321,8 +321,8 @@ fn scope(
     );
     let mut args = vec![
         blob(vault_id),
-        Value::Integer(from.timestamp()),
-        Value::Integer(to.timestamp()),
+        Value::Integer(unix_seconds(from)),
+        Value::Integer(unix_seconds(to)),
     ];
     if let Some(person) = person {
         sql.push_str(" AND t.person = ?");
@@ -351,8 +351,8 @@ impl Core {
     pub fn flow_person_totals(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
+        from: Timestamp,
+        to: Timestamp,
     ) -> Result<Vec<FlowPersonTotals>> {
         check_range(from, to)?;
         let (where_sql, args) = without_openings(scope(vault_id, from, to, None));
@@ -409,8 +409,8 @@ impl Core {
     pub fn flow_transfer_totals(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
+        from: Timestamp,
+        to: Timestamp,
     ) -> Result<Vec<FlowTransferTotals>> {
         check_range(from, to)?;
         query_all(
@@ -424,7 +424,7 @@ impl Core {
                AND t.occurred_at >= ?2 AND t.occurred_at < ?3
              GROUP BY l.target_id, t.person
              ORDER BY lower(t.person), l.target_id",
-            params![blob(vault_id), from.timestamp(), to.timestamp()],
+            params![blob(vault_id), unix_seconds(from), unix_seconds(to)],
             |r| {
                 Ok(FlowTransferTotals {
                     flow_id: r.get(0)?,
@@ -441,8 +441,8 @@ impl Core {
     pub fn category_totals(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
+        from: Timestamp,
+        to: Timestamp,
         person: Option<String>,
     ) -> Result<Vec<CategoryTotals>> {
         check_range(from, to)?;
@@ -506,8 +506,8 @@ impl Core {
     pub fn flow_category_totals(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
+        from: Timestamp,
+        to: Timestamp,
         person: Option<String>,
     ) -> Result<Vec<FlowCategoryTotals>> {
         check_range(from, to)?;
@@ -573,7 +573,7 @@ impl Core {
     pub fn bucket_totals(
         &self,
         vault_id: Uuid,
-        bounds: Vec<DateTime<Utc>>,
+        bounds: Vec<Timestamp>,
         person: Option<String>,
     ) -> Result<Vec<PeriodTotals>> {
         let mut sums = vec![(0i64, 0i64, 0i64); bounds.len().saturating_sub(1)];
@@ -619,7 +619,7 @@ impl Core {
     pub fn year_breakdown(
         &self,
         vault_id: Uuid,
-        bounds: Vec<DateTime<Utc>>,
+        bounds: Vec<Timestamp>,
     ) -> Result<Vec<BucketPersonTotals>> {
         let mut slots: Vec<((usize, String), YearSlot)> = Vec::new();
         bucketed(
@@ -701,7 +701,7 @@ impl Core {
     pub fn category_bucket_totals(
         &self,
         vault_id: Uuid,
-        bounds: Vec<DateTime<Utc>>,
+        bounds: Vec<Timestamp>,
         person: Option<String>,
     ) -> Result<Vec<BucketCategoryTotals>> {
         let mut slots: BTreeMap<(usize, Uuid), CategorySlot> = BTreeMap::new();
@@ -785,7 +785,7 @@ impl Core {
     pub fn balance_breakdown(
         &self,
         vault_id: Uuid,
-        bounds: Vec<DateTime<Utc>>,
+        bounds: Vec<Timestamp>,
         target: TargetKind,
     ) -> Result<Vec<BucketTargetTotals>> {
         // The map's key order is the output order.
@@ -805,8 +805,8 @@ impl Core {
                 let args = vec![
                     Value::Text(target.as_str().to_string()),
                     blob(vault_id),
-                    Value::Integer(from.timestamp()),
-                    Value::Integer(to.timestamp()),
+                    Value::Integer(unix_seconds(from)),
+                    Value::Integer(unix_seconds(to)),
                 ];
                 (sql.to_string(), args)
             },
@@ -833,8 +833,8 @@ impl Core {
     pub fn top_expenses(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
+        from: Timestamp,
+        to: Timestamp,
         person: Option<String>,
         limit: u32,
     ) -> Result<Vec<TopExpense>> {

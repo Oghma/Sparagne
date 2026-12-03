@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, hash_map};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
 
@@ -44,7 +44,7 @@ impl Core {
         &self,
         vault_id: Uuid,
         notes: &[String],
-        since: DateTime<Utc>,
+        since: Timestamp,
     ) -> Result<Vec<Option<CategorySuggestion>>> {
         let keys: Vec<Option<String>> = notes.iter().map(|note| note_key(note)).collect();
         if keys.iter().all(Option::is_none) {
@@ -85,7 +85,7 @@ struct History {
 }
 
 impl History {
-    fn load(conn: &Connection, vault_id: Uuid, since: DateTime<Utc>) -> Result<Self> {
+    fn load(conn: &Connection, vault_id: Uuid, since: Timestamp) -> Result<Self> {
         let mut stmt = conn.prepare(
             "SELECT t.id, t.occurred_at, t.note, t.category_id, c.name
              FROM transactions t JOIN categories c ON c.id = t.category_id
@@ -95,7 +95,7 @@ impl History {
                AND t.note IS NOT NULL AND t.note <> ''
                AND c.is_system = 0 AND c.archived = 0",
         )?;
-        let mut rows = stmt.query(params![vault_id, since.timestamp()])?;
+        let mut rows = stmt.query(params![vault_id, crate::when::unix_seconds(since)])?;
         let mut history = Self {
             names: HashMap::new(),
             by_key: HashMap::new(),

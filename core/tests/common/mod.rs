@@ -2,8 +2,7 @@
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::{DateTime, TimeZone, Utc};
-use jiff::civil::Date;
+use jiff::{Timestamp, civil::Date};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
     Core, Currency, DomainError, Entry, FlowMode, Frequency, OffsetDateTime, Receipt, Schedule,
@@ -306,8 +305,8 @@ impl Fx {
     }
 }
 
-pub fn utc(secs: i64) -> DateTime<Utc> {
-    Utc.timestamp_opt(secs, 0).unwrap()
+pub fn utc(secs: i64) -> Timestamp {
+    Timestamp::from_second(secs).unwrap()
 }
 
 pub fn create_vault(core: &mut Core, author: &str, name: &str) -> Uuid {

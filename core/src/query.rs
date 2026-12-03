@@ -1,7 +1,7 @@
 //! Read side: snapshot, categories, transaction pages, log access, replay.
 
 use crate::when::{self, OffsetDateTime};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rusqlite::{params, params_from_iter, types::Value};
 use uuid::Uuid;
 
@@ -46,7 +46,7 @@ pub struct BalanceRange {
     pub low: i64,
     /// When it first gets there; `None` when `balance` is already the
     /// lowest.
-    pub low_at: Option<DateTime<Utc>>,
+    pub low_at: Option<Timestamp>,
     /// The highest, `balance` included.
     pub high: i64,
 }
@@ -196,10 +196,10 @@ pub(crate) fn load_legs(conn: &rusqlite::Connection, views: &mut [TransactionVie
 pub struct TransactionFilter {
     /// Inclusive.
     #[uniffi(default = None)]
-    pub from: Option<DateTime<Utc>>,
+    pub from: Option<Timestamp>,
     /// Exclusive.
     #[uniffi(default = None)]
-    pub to: Option<DateTime<Utc>>,
+    pub to: Option<Timestamp>,
     /// Allow-list; `None` = all kinds (minus transfers unless
     /// `include_transfers`).
     #[uniffi(default = None)]
@@ -302,7 +302,7 @@ impl Core {
     pub fn balance_ranges(
         &self,
         vault_id: Uuid,
-        from: DateTime<Utc>,
+        from: Timestamp,
         target: TargetKind,
     ) -> Result<Vec<BalanceRange>> {
         let ids = match target {
@@ -331,7 +331,7 @@ impl Core {
              ORDER BY l.target_id, t.occurred_at",
         )?;
         let mut rows = stmt.query(params![vault_id, target])?;
-        let from = from.timestamp();
+        let from = when::unix_seconds(from);
         // Rows come grouped by target and in time order, so `running` only
         // restarts when the target changes.
         let mut current: Option<(Uuid, usize)> = None;
@@ -361,7 +361,7 @@ impl Core {
             } else {
                 if running < range.low {
                     range.low = running;
-                    range.low_at = DateTime::from_timestamp(at, 0);
+                    range.low_at = when::from_unix(at);
                 }
                 range.high = range.high.max(running);
             }
@@ -426,11 +426,11 @@ impl Core {
         }
         if let Some(from) = filter.from {
             sql.push_str(" AND t.occurred_at >= ?");
-            args.push(Value::Integer(from.timestamp()));
+            args.push(Value::Integer(when::unix_seconds(from)));
         }
         if let Some(to) = filter.to {
             sql.push_str(" AND t.occurred_at < ?");
-            args.push(Value::Integer(to.timestamp()));
+            args.push(Value::Integer(when::unix_seconds(to)));
         }
         match &filter.kinds {
             Some(kinds) => {
@@ -556,7 +556,7 @@ pub(crate) fn blob(id: Uuid) -> Value {
 /// A stored instant at its stored offset; an offset out of range reads as
 /// UTC and an instant out of range as the epoch.
 pub(crate) fn to_fixed(secs: i64, offset_secs: i32) -> OffsetDateTime {
-    let instant = when::from_unix(secs).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+    let instant = when::from_unix(secs).unwrap_or(Timestamp::UNIX_EPOCH);
     OffsetDateTime::from_timestamp(instant, offset_secs)
         .unwrap_or_else(|| OffsetDateTime::utc(instant))
 }

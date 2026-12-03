@@ -17,6 +17,7 @@ use crate::{
         lower_offset_date_time, lower_utc_date_time,
     },
     loan::math::due_dates,
+    when,
 };
 
 /// Compares `actual` with `core/tests/golden/<name>`, or writes it there when
@@ -160,7 +161,7 @@ fn ffi_scalars_match_the_golden_file() {
             out,
             "{label} => offset={} utc={}",
             lower_offset_date_time(&value),
-            lower_utc_date_time(&to_utc(value)),
+            lower_utc_date_time(&value.timestamp()),
         )
         .unwrap();
     }
@@ -185,7 +186,7 @@ fn ffi_scalars_match_the_golden_file() {
             Ok(value) => format!(
                 "ok {} unix={}",
                 lower_utc_date_time(&value),
-                value.timestamp()
+                when::unix_seconds(value)
             ),
             Err(err) => format!("err {err}"),
         };
@@ -228,16 +229,14 @@ fn a_lowered_date_time_lifts_back_to_the_same_second() {
                 "{label}"
             );
         }
-        let utc = to_utc(value);
+        let utc = value.timestamp();
         let lifted = lift_utc_date_time(&lower_utc_date_time(&utc)).unwrap();
-        assert_eq!(lifted.timestamp(), utc.timestamp(), "{label}");
+        assert_eq!(
+            when::unix_seconds(lifted),
+            when::unix_seconds(utc),
+            "{label}"
+        );
     }
-}
-
-/// The same instant as the chrono `DateTime<Utc>` the FFI still carries.
-fn to_utc(value: OffsetDateTime) -> chrono::DateTime<chrono::Utc> {
-    let nanos = value.local_time().subsec_nanosecond();
-    chrono::DateTime::from_timestamp(value.unix_seconds(), u32::try_from(nanos).unwrap()).unwrap()
 }
 
 fn date(y: i16, m: i8, d: i8) -> Date {
