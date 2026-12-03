@@ -1,7 +1,7 @@
 //! App-facing read queries: vault listing, single-transaction lookup and
 //! recent picker usage.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
 
@@ -94,10 +94,10 @@ impl Core {
     pub fn recent_usage(
         &self,
         vault_id: Uuid,
-        since: DateTime<Utc>,
+        since: Timestamp,
         limit: usize,
     ) -> Result<RecentUsage> {
-        let since = since.timestamp();
+        let since = crate::when::unix_seconds(since);
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);
 
         let categories = query_all(

@@ -9,7 +9,6 @@ mod recurring;
 mod update;
 
 use crate::when::OffsetDateTime;
-use chrono::Utc;
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -32,7 +31,7 @@ impl Core {
     /// returns the original receipt (idempotency).
     pub fn execute(&mut self, env: CommandEnvelope) -> Result<Receipt> {
         let tx = self.conn.transaction()?;
-        let receipt = execute_one(&tx, &env, Utc::now().timestamp())?;
+        let receipt = execute_one(&tx, &env, when::unix_seconds(jiff::Timestamp::now()))?;
         tx.commit()?;
         Ok(receipt)
     }
@@ -59,7 +58,7 @@ impl Core {
         }
 
         let tx = self.conn.transaction()?;
-        let now = Utc::now().timestamp();
+        let now = when::unix_seconds(jiff::Timestamp::now());
         let receipts = envelopes
             .iter()
             .map(|env| execute_one(&tx, env, now))

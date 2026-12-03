@@ -7,7 +7,6 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use uuid::Uuid;
 
 use crate::{
@@ -33,9 +32,10 @@ use crate::{
 // Custom scalar types
 // ---------------------------------------------------------------------------
 
-/// `chrono::DateTime<Utc>` as it crosses the FFI. Aliases are required:
-/// `uniffi::custom_type!` only accepts a single identifier.
-type UtcDateTime = DateTime<Utc>;
+/// An instant as it crosses the FFI, written in UTC. Aliases are required:
+/// `uniffi::custom_type!` only accepts a single identifier, and the name is
+/// the Swift typealias.
+type UtcDateTime = jiff::Timestamp;
 /// A calendar day as it crosses the FFI; the name is the Swift typealias.
 type NaiveDate = jiff::civil::Date;
 
@@ -83,13 +83,13 @@ pub(crate) fn lift_offset_date_time(value: &str) -> Result<OffsetDateTime, Domai
 
 /// What Swift receives for a [`UtcDateTime`].
 pub(crate) fn lower_utc_date_time(value: &UtcDateTime) -> String {
-    value.to_rfc3339_opts(SecondsFormat::Secs, true)
+    OffsetDateTime::utc(*value).to_rfc3339_secs(true)
 }
 
 /// A [`UtcDateTime`] from the string Swift sends.
 pub(crate) fn lift_utc_date_time(value: &str) -> Result<UtcDateTime, DomainError> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|parsed| parsed.with_timezone(&Utc))
+    OffsetDateTime::parse_rfc3339_strict(value)
+        .map(OffsetDateTime::timestamp)
         .map_err(|_| lift_failed("date-time", value))
 }
 

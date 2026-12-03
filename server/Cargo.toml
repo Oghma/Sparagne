@@ -33,8 +33,6 @@ jiff = { version = "1.1", default-features = false, features = ["std"] }
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
-# core/tests/common, shared with these tests, still builds chrono's DateTime<Utc> (`utc()`); drop with the core migration.
-chrono = "0.4"
 
 [lints]
 workspace = true

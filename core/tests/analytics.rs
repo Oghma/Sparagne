@@ -7,8 +7,8 @@
 
 mod common;
 
-use chrono::{DateTime, Utc};
 use common::*;
+use jiff::Timestamp;
 use sparagne_core::{
     BucketCategoryTotals, Command, DomainError, FlowMode, TargetKind, TransactionFilter,
 };
@@ -392,7 +392,7 @@ fn open_wallet(fx: &mut Fx, author: &str, name: &str, opening: i64, secs: i64) {
 }
 
 /// Three buckets: everything before `T0`, then two stretches of ten days.
-fn year_bounds() -> Vec<DateTime<Utc>> {
+fn year_bounds() -> Vec<Timestamp> {
     vec![utc(0), utc(T0), utc(T0 + 10 * DAY), utc(T0 + 20 * DAY)]
 }
 
@@ -567,7 +567,7 @@ fn cells(rows: &[BucketCategoryTotals]) -> Vec<(u32, &str, i64, u32)> {
 }
 
 /// Three buckets of two days each: [T0, +2d), [+2d, +4d), [+4d, +6d).
-fn two_day_bounds() -> Vec<DateTime<Utc>> {
+fn two_day_bounds() -> Vec<Timestamp> {
     vec![
         utc(T0),
         utc(T0 + 2 * DAY),
@@ -700,7 +700,7 @@ fn category_bucket_totals_order_by_bucket_then_heaviest_then_name() {
 }
 
 /// `(bucket, target, delta)` in the order the query returns them.
-fn deltas(fx: &Fx, bounds: Vec<DateTime<Utc>>, target: TargetKind) -> Vec<(u32, Uuid, i64)> {
+fn deltas(fx: &Fx, bounds: Vec<Timestamp>, target: TargetKind) -> Vec<(u32, Uuid, i64)> {
     fx.core
         .balance_breakdown(fx.vault, bounds, target)
         .unwrap()
@@ -711,7 +711,7 @@ fn deltas(fx: &Fx, bounds: Vec<DateTime<Utc>>, target: TargetKind) -> Vec<(u32, 
 
 /// The epoch, then two stretches of thirty days from the day after `T0`:
 /// what the app passes, with months of a fixed length.
-fn month_bounds() -> Vec<DateTime<Utc>> {
+fn month_bounds() -> Vec<Timestamp> {
     vec![
         utc(0),
         utc(T0 + DAY),
@@ -934,7 +934,7 @@ fn shared_month_with_openings() -> Shared {
     s
 }
 
-fn month_range() -> (DateTime<Utc>, DateTime<Utc>) {
+fn month_range() -> (Timestamp, Timestamp) {
     (utc(T0 - DAY), utc(T0 + 30 * DAY))
 }
 
