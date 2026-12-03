@@ -27,6 +27,7 @@ mod store;
 mod suggest;
 pub mod sync;
 mod usage;
+mod when;
 
 pub use allocation::{
     AllocationBase, AllocationLine, AllocationMove, AllocationPlanPatch, AllocationPlanView,
