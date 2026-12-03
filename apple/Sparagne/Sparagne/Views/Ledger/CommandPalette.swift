@@ -297,7 +297,34 @@ extension CommandPaletteModel {
                 store.showWalletColumn.toggle()
             },
         ])
+        actions.append(contentsOf: flowFilterActions(store: store))
 
+        return actions
+    }
+
+    /// "Filtra per flusso: Vacanze", one per active flow but the one already
+    /// picked, and "Mostra tutti i flussi" while one is: the Mastro's flow
+    /// filter (`FlowFilterMenu`), on the Mastro.
+    private static func flowFilterActions(store: AppStore) -> [PaletteAction] {
+        let keywords = ["flow", "flusso", "busta", "filter", "filtra"]
+        var actions = store.flows.filter { $0.id != store.flowFilter }.map { flow in
+            PaletteAction(
+                id: "filter.flow.\(flow.id)",
+                title: String(localized: "Filter by Flow: \(store.flowName(flow))"),
+                keywords: keywords
+            ) {
+                store.flowFilter = flow.id
+                store.tab = .ledger
+            }
+        }
+        if store.flowFilter != nil {
+            actions.append(
+                PaletteAction(id: "filter.flow.all", title: String(localized: "Show All Flows"), keywords: keywords) {
+                    store.flowFilter = nil
+                    store.tab = .ledger
+                }
+            )
+        }
         return actions
     }
 

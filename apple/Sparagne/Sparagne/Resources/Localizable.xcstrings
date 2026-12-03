@@ -2529,6 +2529,22 @@
         }
       }
     },
+    "All flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutti i flussi"
+          }
+        }
+      }
+    },
     "All of it: %@": {
       "localizations": {
         "en": {
@@ -5801,6 +5817,22 @@
         }
       }
     },
+    "Filter by Flow: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by Flow: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtra per flusso: %@"
+          }
+        }
+      }
+    },
     "Find…": {
       "localizations": {
         "en": {
@@ -6061,6 +6093,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Flow: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flusso: %@"
+          }
+        }
+      }
+    },
+    "Flow: all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow: all"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flusso: tutti"
           }
         }
       }
@@ -11465,6 +11529,22 @@
         }
       }
     },
+    "Show All Flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All Flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra tutti i flussi"
+          }
+        }
+      }
+    },
     "Show Deleted": {
       "localizations": {
         "en": {
@@ -11509,6 +11589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra colonna wallet"
+          }
+        }
+      }
+    },
+    "Show every flow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show every flow"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra tutti i flussi"
           }
         }
       }

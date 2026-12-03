@@ -2,8 +2,8 @@ import SwiftUI
 import SparagneCore
 
 /// The line above the grid: which rows the sheet
-/// shows. Direction, PERSONA, then three chips for what is off by default:
-/// transfers, voided rows and the WALLET column. The month and the search are
+/// shows. Direction, PERSONA, the flow (`FlowFilterMenu`), then three chips
+/// for what is off by default: transfers, voided rows and the WALLET column. The month and the search are
 /// in the top bar (`TopBar`), the figures in the tab bar's status line
 /// (`SheetStatus`).
 ///
@@ -22,6 +22,8 @@ struct FilterBar: View {
             )
 
             PersonSegments(store: store)
+
+            FlowFilterMenu(store: store)
 
             Rectangle()
                 .fill(Ink.line2)
