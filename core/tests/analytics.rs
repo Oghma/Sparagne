@@ -466,8 +466,8 @@ fn year_breakdown_sums_every_envelope_and_nets_refunds() {
     assert_eq!(elisa.expense, 100 + 50);
     assert_eq!((elisa.income, elisa.opening), (0, 0));
 
-    // A refund larger than the month's expenses floors it at zero instead of
-    // going negative.
+    // A refund larger than the month's expenses takes it below zero: the
+    // floor is the reader's, once, on whatever it sums.
     let mut s = s;
     let cmd = Command::Refund(entry(70, w, Some(s.fondo), Some("Casa"), T0 + 12 * DAY));
     s.fx.run_as("elisa", cmd);
@@ -476,7 +476,73 @@ fn year_breakdown_sums_every_envelope_and_nets_refunds() {
         .iter()
         .find(|r| r.bucket == 2 && r.person == "elisa")
         .unwrap();
-    assert_eq!(late.expense, 0);
+    assert_eq!(late.expense, 40 - 70);
+}
+
+#[test]
+fn household_expense_floors_once_whoever_holds_the_refund() {
+    let mut fx = setup();
+    let w = Some(fx.wallet);
+    let cash = fx.id(flow_cmd("Cash", FlowMode::Unlimited, true, 0));
+    let varie = fx.id(flow_cmd("Varie", FlowMode::Unlimited, true, 0));
+    // One month, two people: alice spent nothing and gets a 50 refund of an
+    // earlier purchase, bob spends 100 on another envelope.
+    let cmd = Command::Refund(entry(50, w, Some(varie), Some("Casa"), T0 + 2 * DAY));
+    fx.run_as("alice", cmd);
+    let cmd = Command::Expense(entry(100, w, Some(cash), Some("Spesa"), T0 + 3 * DAY));
+    fx.run_as("bob", cmd);
+    let bounds = vec![utc(0), utc(T0), utc(T0 + 30 * DAY)];
+
+    let household = fx
+        .core
+        .bucket_totals(fx.vault, bounds.clone(), None)
+        .unwrap();
+    assert_eq!(household[1].net_expense, 50);
+
+    // The year breakdown carries each person's expense less refund, not
+    // floored, so the persons add up to the household figure.
+    let year = fx.core.year_breakdown(fx.vault, bounds.clone()).unwrap();
+    let expense = |person: &str| {
+        year.iter()
+            .find(|r| r.bucket == 1 && r.person == person)
+            .unwrap()
+            .expense
+    };
+    assert_eq!((expense("alice"), expense("bob")), (-50, 100));
+    let summed: i64 = year
+        .iter()
+        .filter(|r| r.bucket == 1)
+        .map(|r| r.expense)
+        .sum();
+    assert_eq!(summed.max(0), household[1].net_expense);
+
+    // So do the raw figures of the envelope x person matrix.
+    let (from, to) = (bounds[1], bounds[2]);
+    let matrix = fx.core.flow_person_totals(fx.vault, from, to).unwrap();
+    let raw: i64 = matrix.iter().map(|r| r.expense - r.refund).sum();
+    assert_eq!(raw.max(0), household[1].net_expense);
+
+    // And the envelopes' balances move by exactly what the year says.
+    let moved: i64 = fx
+        .core
+        .balance_breakdown(fx.vault, bounds.clone(), TargetKind::Flow)
+        .unwrap()
+        .iter()
+        .filter(|r| r.bucket == 1)
+        .map(|r| r.delta)
+        .sum();
+    assert_eq!(moved, -summed);
+
+    // One person's own view floors at their own grain, as the app's PERSONA
+    // filter reads it.
+    let alone = |person: &str| {
+        let rows = fx
+            .core
+            .bucket_totals(fx.vault, bounds.clone(), Some(person.to_string()))
+            .unwrap();
+        rows[1].net_expense
+    };
+    assert_eq!((alone("alice"), alone("bob")), (0, 100));
 }
 
 #[test]
