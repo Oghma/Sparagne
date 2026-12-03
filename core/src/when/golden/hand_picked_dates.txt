@@ -1,0 +1,28 @@
+# Hand-picked inputs; columns as in dates.txt.
+# Written from chrono 0.4.45; the header counts and digests every line,
+# the lines below it are the first ones.
+lines 24 fnv1a64 7a8ae4f3abf102c1
+"" err err
+"2026" err err
+"2026-" err err
+"2026-09" err err
+"2026-09-" err err
+"2026-9-1" ok 2026-09-01 ok 2026-09-01
+"2026 - 9 - 1" ok 2026-09-01 err
+"2026- 9- 1" ok 2026-09-01 ok 2026-09-01
+"2026 -09-01" ok 2026-09-01 err
+"+2026-09-01" ok 2026-09-01 ok 2026-09-01
+"-0001-01-01" ok -0001-01-01 ok -0001-01-01
+"+002026-09-01" ok 2026-09-01 ok 2026-09-01
+"02026-09-01" err err
+"20260901" err err
+"2026-09-01T10:00" err err
+"2026-02-29" range range
+"2024-02-29" ok 2024-02-29 ok 2024-02-29
+"2026-13-01" range range
+"2026-00-01" range range
+"2026-09-32" range range
+"+10000-01-01" range range
+"-10000-01-01" range range
+"2026-09-01x" err err
+"9999999999999999999-01-01" err err
