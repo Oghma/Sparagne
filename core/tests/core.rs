@@ -269,7 +269,7 @@ fn list_defaults_filters_and_cursor_pagination() {
     };
     let in_range = list(&fx.core, fx.vault, &range);
     assert_eq!(in_range.len(), 2);
-    assert_eq!(in_range[0].occurred_at.timestamp(), T0 + 2);
+    assert_eq!(in_range[0].occurred_at.unix_seconds(), T0 + 2);
 
     let only_expenses = TransactionFilter {
         kinds: Some(vec![TransactionKind::Expense]),

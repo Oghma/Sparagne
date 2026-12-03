@@ -5,14 +5,14 @@
 
 mod common;
 
-use chrono::{DateTime, Datelike, FixedOffset, TimeZone, Timelike};
 use common::*;
 use sparagne_core::statement::{self, STATEMENT_NAMESPACE};
 use sparagne_core::{
     AmountSign, Command, CommandEnvelope, Core, Currency, DomainError, Entry, FlowMode,
-    StatementAction, StatementDateFormat, StatementDescriptionRule, StatementFormatGuess,
-    StatementMapping, StatementMatchChoice, StatementOptions, StatementPreview, StatementReport,
-    StatementRow, StatementRowOverride, StatementRowStatus, StatementTypeRule, TransactionKind,
+    OffsetDateTime, StatementAction, StatementDateFormat, StatementDescriptionRule,
+    StatementFormatGuess, StatementMapping, StatementMatchChoice, StatementOptions,
+    StatementPreview, StatementReport, StatementRow, StatementRowOverride, StatementRowStatus,
+    StatementTypeRule, TransactionKind,
 };
 use uuid::Uuid;
 
@@ -255,16 +255,14 @@ fn archived_wallet(fx: &mut Fx, name: &str) -> Uuid {
 }
 
 /// Noon in Rome on `day` September 2026, where the bank rows sit.
-fn september(day: u32) -> DateTime<FixedOffset> {
+fn september(day: u32) -> OffsetDateTime {
     noon_in_rome(9, day)
 }
 
 /// Noon in Rome (summer time) on `day` of `month` 2026.
-fn noon_in_rome(month: u32, day: u32) -> DateTime<FixedOffset> {
-    FixedOffset::east_opt(2 * 3600)
-        .unwrap()
-        .with_ymd_and_hms(2026, month, day, 12, 0, 0)
-        .unwrap()
+fn noon_in_rome(month: u32, day: u32) -> OffsetDateTime {
+    let day = jiff::civil::Date::new(2026, month.try_into().unwrap(), day.try_into().unwrap());
+    OffsetDateTime::from_local(day.unwrap().at(12, 0, 0, 0), 2 * 3600).unwrap()
 }
 
 /// An entry typed by hand into `wallet` on `day` September.
@@ -705,8 +703,9 @@ fn a_utc_row_late_at_night_lands_on_the_next_local_day() {
     )]);
     let preview = preview_as_is(&fx, &text, &card_mapping(), &options);
     let at = row(&preview, 2).occurred_at.unwrap();
-    assert_eq!((at.month(), at.day(), at.hour()), (4, 1, 1));
-    assert_eq!(at.offset().local_minus_utc(), 2 * 3600);
+    let local = at.local();
+    assert_eq!((local.month(), local.day(), local.hour()), (4, 1, 1));
+    assert_eq!(at.offset_seconds(), 2 * 3600);
 
     import_as_is(&mut fx, &text, &card_mapping(), &options);
     let tx = fx

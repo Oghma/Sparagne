@@ -4,13 +4,14 @@
 
 mod common;
 
-use chrono::{DateTime, FixedOffset, TimeZone, Utc};
 use common::*;
 use jiff::civil::Date;
 use sparagne_core::quick_add::{
     self, DateSpec, QuickAdd, QuickAddDefaults, QuickAddError, ResolvedQuickAdd,
 };
-use sparagne_core::{Command, Currency, DomainError, Entry, FlowMode, TransactionKind};
+use sparagne_core::{
+    Command, Currency, DomainError, Entry, FlowMode, OffsetDateTime, TransactionKind,
+};
 use uuid::Uuid;
 
 /// A vault with wallets Cash, Bank, Bancoposta and flows Vacanze, Spesa.
@@ -45,7 +46,7 @@ impl Fixture {
     fn resolve_at(
         &self,
         line: &str,
-        now: DateTime<FixedOffset>,
+        now: OffsetDateTime,
         people: &[String],
     ) -> Result<ResolvedQuickAdd, QuickAddError> {
         let parsed = quick_add::parse(line, Currency::Eur).unwrap();
@@ -145,16 +146,15 @@ fn unallocated_flow_resolves_by_its_display_name() {
 #[test]
 fn yesterday_shifts_occurred_at_by_one_day_keeping_time_and_offset() {
     let f = build_fixture();
-    let offset = FixedOffset::east_opt(3600).unwrap();
-    let now = offset.from_utc_datetime(&Utc.timestamp_opt(T0, 0).unwrap().naive_utc());
+    let now = OffsetDateTime::from_unix(T0, 3600).unwrap();
     let resolved = f.resolve_at("15 pizza ieri", now, &[]).unwrap();
     let occurred_at = expense(&resolved.command).occurred_at;
     assert_eq!(
-        occurred_at.date_naive(),
-        now.date_naive().pred_opt().unwrap()
+        occurred_at.local_date(),
+        now.local_date().yesterday().unwrap()
     );
-    assert_eq!(occurred_at.time(), now.time());
-    assert_eq!(occurred_at.offset(), now.offset());
+    assert_eq!(occurred_at.local_time(), now.local_time());
+    assert_eq!(occurred_at.offset_seconds(), now.offset_seconds());
 }
 
 #[test]
@@ -413,14 +413,11 @@ fn a_two_digit_year_is_this_century_and_other_lengths_are_invalid() {
 #[test]
 fn a_day_and_month_on_a_line_looks_back_across_the_new_year() {
     let f = build_fixture();
-    let now = FixedOffset::east_opt(3600)
-        .unwrap()
-        .with_ymd_and_hms(2026, 1, 2, 9, 30, 0)
-        .unwrap();
+    let now: OffsetDateTime = "2026-01-02T09:30:00+01:00".parse().unwrap();
     let resolved = f.resolve_at("15 cenone 31/12", now, &[]).unwrap();
     let occurred_at = expense(&resolved.command).occurred_at;
     assert_eq!(local_day(occurred_at), day(2025, 12, 31));
-    assert_eq!(occurred_at.time(), now.time());
+    assert_eq!(occurred_at.local_time(), now.local_time());
 }
 
 #[test]

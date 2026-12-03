@@ -12,6 +12,7 @@ use chrono::{
 use chrono_tz::Tz;
 
 use super::StatementDateFormat;
+use crate::when::OffsetDateTime;
 
 /// Offset date-times [`StatementDateFormat::IsoDateTime`] reads besides
 /// RFC 3339.
@@ -37,7 +38,7 @@ const NOON: NaiveTime = NaiveTime::from_hms_opt(12, 0, 0).expect("noon is a vali
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct StatementDate {
     /// When the transaction happened, with the offset it keeps.
-    pub at: DateTime<FixedOffset>,
+    pub at: OffsetDateTime,
     /// What the file says, for the row's id: the UTC instant when the text
     /// fixes one (`2026-09-16T08:54:40Z`), else the wall-clock time
     /// (`2026-09-16T10:54:40`) or the date (`2026-09-16`). It does not depend
@@ -80,26 +81,33 @@ pub(super) fn parse_date(
         StatementDateFormat::Custom { pattern } => custom(text, pattern),
     };
     let utc_stamp = |instant: DateTime<Utc>| instant.to_rfc3339_opts(SecondsFormat::Secs, true);
-    match written {
-        Some(Written::Utc(instant)) => Ok(StatementDate {
-            at: in_zone(instant, tz),
-            stamp: utc_stamp(instant),
-        }),
-        Some(Written::Offset(at)) => Ok(StatementDate {
-            at,
-            stamp: utc_stamp(at.with_timezone(&Utc)),
-        }),
-        Some(Written::Local(naive)) => Ok(StatementDate {
-            at: local(naive, tz),
-            stamp: naive.format("%Y-%m-%dT%H:%M:%S").to_string(),
-        }),
-        Some(Written::Day(date)) => Ok(StatementDate {
-            at: local(date.and_time(NOON), tz),
-            stamp: date.format("%Y-%m-%d").to_string(),
-        }),
-        None if text.is_empty() => Err("the date is empty".to_string()),
-        None => Err(format!("'{text}' is not a date in the chosen format")),
-    }
+    let not_a_date = || format!("'{text}' is not a date in the chosen format");
+    let (at, stamp) = match written {
+        Some(Written::Utc(instant)) => (in_zone(instant, tz), utc_stamp(instant)),
+        Some(Written::Offset(at)) => (at, utc_stamp(at.with_timezone(&Utc))),
+        Some(Written::Local(naive)) => (
+            local(naive, tz),
+            naive.format("%Y-%m-%dT%H:%M:%S").to_string(),
+        ),
+        Some(Written::Day(date)) => (
+            local(date.and_time(NOON), tz),
+            date.format("%Y-%m-%d").to_string(),
+        ),
+        None if text.is_empty() => return Err("the date is empty".to_string()),
+        None => return Err(not_a_date()),
+    };
+    let at = from_chrono(at).ok_or_else(not_a_date)?;
+    Ok(StatementDate { at, stamp })
+}
+
+// S4: the parsing above is still chrono's; its result becomes an
+// `OffsetDateTime` here. An instant beyond jiff's range (years past ±9999) is
+// not a date; a leap second becomes the second before it, as
+// `OffsetDateTime` parses one.
+fn from_chrono(at: DateTime<FixedOffset>) -> Option<OffsetDateTime> {
+    let nanos = at.timestamp_subsec_nanos() % 1_000_000_000;
+    let timestamp = jiff::Timestamp::new(at.timestamp(), i32::try_from(nanos).ok()?).ok()?;
+    OffsetDateTime::from_timestamp(timestamp, at.offset().local_minus_utc())
 }
 
 /// `2026-09-16 08:54:40 UTC`; the ` UTC` or `Z` suffix may be missing, an

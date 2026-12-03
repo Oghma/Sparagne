@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, FixedOffset};
+use crate::when::OffsetDateTime;
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, types::Type};
 use uuid::Uuid;
@@ -32,7 +32,7 @@ use crate::{
 pub(super) struct ExecuteSpec<'a> {
     pub plan_id: Uuid,
     pub period_date: Date,
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: OffsetDateTime,
     pub total: i64,
     pub moves: &'a [AllocationMove],
     pub note: Option<&'a str>,
@@ -290,7 +290,7 @@ impl Core {
             transaction_view,
         )?;
         let start = plan.schedule.start_date;
-        incomes.retain(|income| when::chrono_local_date(&income.occurred_at) >= start);
+        incomes.retain(|income| income.occurred_at.local_date() >= start);
         load_legs(&self.conn, &mut incomes)?;
         let total = incomes
             .iter()

@@ -2,12 +2,12 @@
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::{DateTime, FixedOffset, TimeZone, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 use jiff::civil::Date;
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
-    Core, Currency, DomainError, Entry, FlowMode, Frequency, Receipt, Schedule, TransactionFilter,
-    TransactionView,
+    Core, Currency, DomainError, Entry, FlowMode, Frequency, OffsetDateTime, Receipt, Schedule,
+    TransactionFilter, TransactionView,
 };
 use uuid::Uuid;
 pub mod sync;
@@ -17,8 +17,8 @@ pub const T0: i64 = 1_700_000_000;
 /// `(id, balance)` pairs.
 pub type Balances = Vec<(Uuid, i64)>;
 
-pub fn at(secs: i64) -> DateTime<FixedOffset> {
-    Utc.timestamp_opt(secs, 0).unwrap().fixed_offset()
+pub fn at(secs: i64) -> OffsetDateTime {
+    OffsetDateTime::from_unix(secs, 0).unwrap()
 }
 
 pub struct Fx {
@@ -191,34 +191,18 @@ pub fn day(y: i16, m: i8, d: i8) -> Date {
 }
 
 /// Noon UTC of `date`: when the fixtures say an execution happened.
-pub fn noon(date: Date) -> DateTime<FixedOffset> {
+pub fn noon(date: Date) -> OffsetDateTime {
     at_utc(date, 12, 0, 0)
 }
 
 /// `date` at `hour:minute:second` UTC.
-pub fn at_utc(date: Date, hour: u32, minute: u32, second: u32) -> DateTime<FixedOffset> {
-    Utc.with_ymd_and_hms(
-        i32::from(date.year()),
-        u32::from(date.month().unsigned_abs()),
-        u32::from(date.day().unsigned_abs()),
-        hour,
-        minute,
-        second,
-    )
-    .unwrap()
-    .fixed_offset()
+pub fn at_utc(date: Date, hour: i8, minute: i8, second: i8) -> OffsetDateTime {
+    OffsetDateTime::from_local(date.at(hour, minute, second, 0), 0).unwrap()
 }
 
 /// The day `at` shows on its own clock.
-pub fn local_day(at: DateTime<FixedOffset>) -> Date {
-    use chrono::Datelike as _;
-    let date = at.date_naive();
-    Date::new(
-        i16::try_from(date.year()).unwrap(),
-        i8::try_from(date.month()).unwrap(),
-        i8::try_from(date.day()).unwrap(),
-    )
-    .unwrap()
+pub fn local_day(at: OffsetDateTime) -> Date {
+    at.local_date()
 }
 
 /// Every month on `day_of_month`, from `start`, open-ended.

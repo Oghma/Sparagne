@@ -128,6 +128,7 @@ fn text_forms_match_chrono() {
         );
         assert_eq!(ours.to_string(), theirs.to_string(), "{what}");
         assert_eq!(format!("{ours:?}"), format!("{theirs:?}"), "{what}");
+        assert_eq!(ours.to_rfc3339(), theirs.to_rfc3339(), "{what}");
         for use_z in [false, true] {
             assert_eq!(
                 ours.to_rfc3339_secs(use_z),
@@ -173,6 +174,9 @@ fn fields_match_chrono() {
             ),
             "{what}"
         );
+        let back = OffsetDateTime::from_local(ours.local(), offset).unwrap();
+        assert_eq!(back, ours, "{what}");
+        assert_eq!(back.offset_seconds(), offset, "{what}");
         if nanos == 0 {
             assert_eq!(OffsetDateTime::from_unix(secs, offset), Some(ours));
             assert_eq!(from_unix(secs), Some(ours.timestamp()));
@@ -184,6 +188,7 @@ fn fields_match_chrono() {
 /// may accept what jiff cannot hold (years past ±9999) and holds leap seconds
 /// that this type moves back to `:59`.
 fn check_parse(input: &str) {
+    check_strict_parse(input);
     let theirs = input.parse::<Chrono>();
     let ours = input.parse::<OffsetDateTime>();
     assert_eq!(OffsetDateTime::parse_rfc3339(input), ours, "{input:?}");
@@ -212,6 +217,36 @@ fn check_parse(input: &str) {
                 || OffsetDateTime::from_unix(theirs.timestamp(), 0).is_none();
             assert!(beyond_jiff, "{input:?}: chrono {theirs:?}, ours {ours}");
             assert_eq!(ours, ParseError::OutOfRange, "{input:?}");
+        }
+        (Err(theirs), Ok(ours)) => panic!("{input:?}: chrono {theirs}, ours {ours:?}"),
+    }
+}
+
+/// chrono's `parse_from_rfc3339` and [`OffsetDateTime::parse_rfc3339_strict`]
+/// accept and refuse the same strings and read the same value. Only that is
+/// compared: the FFI turns every refusal into one message, and chrono checks
+/// the length and the date before the time, so the error kind can differ.
+fn check_strict_parse(input: &str) {
+    let theirs = Chrono::parse_from_rfc3339(input);
+    let ours = OffsetDateTime::parse_rfc3339_strict(input);
+    match (theirs, ours) {
+        (Ok(theirs), Ok(ours)) if theirs.nanosecond() >= 1_000_000_000 => {
+            assert_eq!(ours.unix_seconds(), theirs.timestamp(), "{input:?}");
+            assert_eq!(ours.local_time().second(), 59, "{input:?}");
+        }
+        (Ok(theirs), Ok(ours)) => {
+            assert_same(&theirs, ours, input);
+            assert_eq!(
+                ours.to_rfc3339_secs(false),
+                theirs.to_rfc3339_opts(SecondsFormat::Secs, false),
+                "{input:?}"
+            );
+        }
+        (Err(_), Err(_)) => {}
+        (Ok(theirs), Err(ours)) => {
+            let beyond_jiff = Timestamp::from_second(theirs.timestamp()).is_err()
+                || OffsetDateTime::from_unix(theirs.timestamp(), 0).is_none();
+            assert!(beyond_jiff, "{input:?}: chrono {theirs:?}, ours {ours}");
         }
         (Err(theirs), Ok(ours)) => panic!("{input:?}: chrono {theirs}, ours {ours:?}"),
     }
@@ -357,6 +392,20 @@ fn hand_picked_strings_parse_like_chrono() {
         "-9999-01-01T00:00:00+23:00",
         "9999-12-31T23:59:59-23:00",
         "2024-03-01\u{2212}10:00:00Z",
+        // What only the strict parser refuses, or only it accepts.
+        "2024-03-01T10:00:00+02",
+        "2024-03-01T10:00:00+0200",
+        "2024-03-01T10:00:00+02::00",
+        "2024-03-01T10:00:00 +02:00",
+        " 2024-03-01T10:00:00Z",
+        "2024-03-01T10:00:00Z ",
+        "2024-03-01 10:00:00z",
+        "2024-03-01t10:00:00-00:00",
+        "2024-03-01T10:00:00\u{2212}02:00",
+        "2024-03-01T10:00:00+99:00",
+        "2024-03-01T10:00:00.5",
+        "0000-01-01T00:00:00Z",
+        "9999-12-31T23:59:59.999999999+23:59",
     ] {
         check_parse(input);
     }

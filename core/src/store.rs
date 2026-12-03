@@ -495,7 +495,7 @@ mod tests {
         let wallet = Command::CreateWallet {
             name: "Conto".to_string(),
             opening_balance: 1000,
-            occurred_at: chrono::DateTime::parse_from_rfc3339("2026-01-05T10:00:00+01:00").unwrap(),
+            occurred_at: "2026-01-05T10:00:00+01:00".parse().unwrap(),
         };
         core.execute(CommandEnvelope::new(casa, "alice", wallet))
             .unwrap();

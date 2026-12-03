@@ -1,6 +1,7 @@
 //! Read side: snapshot, categories, transaction pages, log access, replay.
 
-use chrono::{DateTime, FixedOffset, Offset, Utc};
+use crate::when::{self, OffsetDateTime};
+use chrono::{DateTime, Utc};
 use rusqlite::{params, params_from_iter, types::Value};
 use uuid::Uuid;
 
@@ -81,7 +82,7 @@ pub struct VaultSnapshot {
 pub struct TransactionView {
     pub id: Uuid,
     pub kind: TransactionKind,
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: OffsetDateTime,
     /// Absolute value: an entry's sign is its kind, a transfer takes it out
     /// of `from_id` and puts it into `to_id`.
     pub amount: i64,
@@ -552,11 +553,12 @@ pub(crate) fn blob(id: Uuid) -> Value {
     Value::Blob(id.as_bytes().to_vec())
 }
 
-pub(crate) fn to_fixed(secs: i64, offset_secs: i32) -> DateTime<FixedOffset> {
-    let tz = FixedOffset::east_opt(offset_secs).unwrap_or_else(|| Utc.fix());
-    DateTime::from_timestamp(secs, 0)
-        .unwrap_or_default()
-        .with_timezone(&tz)
+/// A stored instant at its stored offset; an offset out of range reads as
+/// UTC and an instant out of range as the epoch.
+pub(crate) fn to_fixed(secs: i64, offset_secs: i32) -> OffsetDateTime {
+    let instant = when::from_unix(secs).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+    OffsetDateTime::from_timestamp(instant, offset_secs)
+        .unwrap_or_else(|| OffsetDateTime::utc(instant))
 }
 
 fn parse_cursor(cursor: &str) -> Result<(i64, Uuid)> {

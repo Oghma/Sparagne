@@ -8,10 +8,10 @@
 
 use std::{fmt::Write as _, path::PathBuf};
 
-use chrono::{DateTime, FixedOffset, TimeZone};
 use jiff::civil::Date;
 
 use crate::{
+    OffsetDateTime,
     ffi::{
         lift_naive_date, lift_offset_date_time, lift_utc_date_time, lower_naive_date,
         lower_offset_date_time, lower_utc_date_time,
@@ -52,8 +52,8 @@ pub(crate) fn check(name: &str, actual: &str) {
 /// an offset with seconds (Rome's local mean time). Left out on purpose:
 /// leap seconds (`23:59:60`) and instants after 9999-12-30T22:00Z, which
 /// nothing the app writes can hold.
-pub(crate) fn sample_instants() -> Vec<(String, DateTime<FixedOffset>)> {
-    let mut out: Vec<(String, DateTime<FixedOffset>)> = [
+pub(crate) fn sample_instants() -> Vec<(String, OffsetDateTime)> {
+    let mut out: Vec<(String, OffsetDateTime)> = [
         "2026-09-16T10:54:40+02:00",
         "2026-09-16T10:54:40-04:00",
         "2026-09-16T10:54:40+05:30",
@@ -78,7 +78,7 @@ pub(crate) fn sample_instants() -> Vec<(String, DateTime<FixedOffset>)> {
     .map(|text| {
         (
             (*text).to_string(),
-            DateTime::parse_from_rfc3339(text).unwrap(),
+            OffsetDateTime::parse_rfc3339_strict(text).unwrap(),
         )
     })
     .collect();
@@ -88,11 +88,9 @@ pub(crate) fn sample_instants() -> Vec<(String, DateTime<FixedOffset>)> {
         ("offset +23:59:59", 86_399, "2026-01-01T00:00:00"),
         ("offset -23:59:59", -86_399, "2026-01-01T00:00:00"),
     ] {
-        let offset = FixedOffset::east_opt(offset_secs).unwrap();
-        let naive = local.parse::<chrono::NaiveDateTime>().unwrap();
         out.push((
             label.to_string(),
-            offset.from_local_datetime(&naive).single().unwrap(),
+            OffsetDateTime::from_local(local.parse().unwrap(), offset_secs).unwrap(),
         ));
     }
     out
@@ -162,7 +160,7 @@ fn ffi_scalars_match_the_golden_file() {
             out,
             "{label} => offset={} utc={}",
             lower_offset_date_time(&value),
-            lower_utc_date_time(&value.with_timezone(&chrono::Utc)),
+            lower_utc_date_time(&to_utc(value)),
         )
         .unwrap();
     }
@@ -173,8 +171,8 @@ fn ffi_scalars_match_the_golden_file() {
             Ok(value) => format!(
                 "ok {} unix={} offset={}",
                 lower_offset_date_time(&value),
-                value.timestamp(),
-                value.offset().local_minus_utc()
+                value.unix_seconds(),
+                value.offset_seconds()
             ),
             Err(err) => format!("err {err}"),
         };
@@ -214,18 +212,32 @@ fn a_lowered_date_time_lifts_back_to_the_same_second() {
         // keeps the wall clock, so an offset with seconds (local mean time)
         // comes back as another instant, and one within 30 s of a day is
         // lowered as `±24:00`, which does not lift: the golden file pins both.
-        let offset = value.offset().local_minus_utc();
+        let offset = value.offset_seconds();
         if offset % 60 == 0 {
-            assert_eq!(lifted.unwrap().timestamp(), value.timestamp(), "{label}");
+            assert_eq!(
+                lifted.unwrap().unix_seconds(),
+                value.unix_seconds(),
+                "{label}"
+            );
         } else if offset.abs() > 86_340 {
             assert!(lifted.is_err(), "{label}");
         } else {
-            assert_ne!(lifted.unwrap().timestamp(), value.timestamp(), "{label}");
+            assert_ne!(
+                lifted.unwrap().unix_seconds(),
+                value.unix_seconds(),
+                "{label}"
+            );
         }
-        let utc = value.with_timezone(&chrono::Utc);
+        let utc = to_utc(value);
         let lifted = lift_utc_date_time(&lower_utc_date_time(&utc)).unwrap();
         assert_eq!(lifted.timestamp(), utc.timestamp(), "{label}");
     }
+}
+
+/// The same instant as the chrono `DateTime<Utc>` the FFI still carries.
+fn to_utc(value: OffsetDateTime) -> chrono::DateTime<chrono::Utc> {
+    let nanos = value.local_time().subsec_nanosecond();
+    chrono::DateTime::from_timestamp(value.unix_seconds(), u32::try_from(nanos).unwrap()).unwrap()
 }
 
 fn date(y: i16, m: i8, d: i8) -> Date {

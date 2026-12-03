@@ -8,7 +8,8 @@ mod loan;
 mod recurring;
 mod update;
 
-use chrono::{DateTime, FixedOffset, Utc};
+use crate::when::OffsetDateTime;
+use chrono::Utc;
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -215,7 +216,7 @@ pub(crate) fn log_row(
             env.author,
             env.command.kind_name(),
             serde_json::to_string(&env.command)?,
-            env.command.occurred_at().map(|d| d.timestamp()),
+            env.command.occurred_at().map(|d| d.unix_seconds()),
             created_at,
             status,
             rejection,
@@ -540,7 +541,7 @@ fn create_wallet(
     env: &CommandEnvelope,
     name: &str,
     opening_balance: i64,
-    occurred_at: DateTime<FixedOffset>,
+    occurred_at: OffsetDateTime,
     now: i64,
 ) -> Result<Uuid> {
     require_vault(tx, env.vault_id)?;
@@ -581,7 +582,7 @@ fn create_flow(
     mode: FlowMode,
     allow_negative: bool,
     opening_allocation: i64,
-    occurred_at: DateTime<FixedOffset>,
+    occurred_at: OffsetDateTime,
     now: i64,
 ) -> Result<Uuid> {
     require_vault(tx, env.vault_id)?;
@@ -695,7 +696,7 @@ fn transfer_wallet(
     from: Uuid,
     to: Uuid,
     note: Option<&str>,
-    occurred_at: DateTime<FixedOffset>,
+    occurred_at: OffsetDateTime,
 ) -> Result<Uuid> {
     check_transfer(tx, env.vault_id, amount, from, to)?;
     resolve_wallet(tx, env.vault_id, Some(from))?;
@@ -725,7 +726,7 @@ fn post_transfer_flow(
     to: Uuid,
     category_id: Uuid,
     note: Option<String>,
-    occurred_at: DateTime<FixedOffset>,
+    occurred_at: OffsetDateTime,
 ) -> Result<Uuid> {
     check_transfer(tx, env.vault_id, amount, from, to)?;
     // Both flows must exist before either is refused as archived.
@@ -761,7 +762,7 @@ fn post(
     legs: [Leg; 2],
     category_id: Uuid,
     note: Option<String>,
-    occurred_at: DateTime<FixedOffset>,
+    occurred_at: OffsetDateTime,
     person: &str,
 ) -> Result<()> {
     for leg in &legs {
@@ -775,8 +776,8 @@ fn post(
             id,
             env.vault_id,
             kind,
-            occurred_at.timestamp(),
-            occurred_at.offset().local_minus_utc(),
+            occurred_at.unix_seconds(),
+            occurred_at.offset_seconds(),
             legs[1].amount.abs(),
             category_id,
             note,

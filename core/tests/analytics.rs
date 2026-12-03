@@ -1165,7 +1165,10 @@ fn the_filter_selects_one_person_and_can_read_oldest_first() {
         },
     );
     assert_eq!(matteo.len(), 4);
-    let times: Vec<i64> = matteo.iter().map(|t| t.occurred_at.timestamp()).collect();
+    let times: Vec<i64> = matteo
+        .iter()
+        .map(|t| t.occurred_at.unix_seconds())
+        .collect();
     assert!(times.windows(2).all(|w| w[0] <= w[1]), "{times:?}");
     assert!(matteo.iter().all(|t| t.created_by == "matteo"));
 }
@@ -1196,7 +1199,7 @@ fn ascending_pages_walk_forward_through_the_month() {
         .items
         .iter()
         .chain(second.items.iter())
-        .map(|t| t.occurred_at.timestamp())
+        .map(|t| t.occurred_at.unix_seconds())
         .collect();
     assert_eq!(times.len(), 5);
     assert!(times.windows(2).all(|w| w[0] <= w[1]), "{times:?}");

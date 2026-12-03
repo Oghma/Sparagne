@@ -22,14 +22,13 @@
 
 use std::{fmt::Write as _, path::PathBuf};
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
 use jiff::ToSpan;
 use jiff::civil::Date;
 use serde::{Serialize, de::DeserializeOwned};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
-    Core, Currency, Entry, FlowMode, Frequency, RecurringPatch, Schedule, TransactionFilter,
-    TransactionKind, TransactionPatch,
+    Core, Currency, Entry, FlowMode, Frequency, OffsetDateTime, RecurringPatch, Schedule,
+    TransactionFilter, TransactionKind, TransactionPatch,
     loan::{LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanTerms, PrepaymentMode},
     quick_add::{DateSpec, QuickAdd, QuickAddDefaults},
 };
@@ -67,18 +66,13 @@ fn check(name: &str, actual: &str) {
     }
 }
 
-fn at(text: &str) -> DateTime<FixedOffset> {
-    DateTime::parse_from_rfc3339(text).unwrap()
+fn at(text: &str) -> OffsetDateTime {
+    OffsetDateTime::parse_rfc3339_strict(text).unwrap()
 }
 
 /// `local` wall-clock time at an offset of `offset_secs`, seconds and all.
-fn at_offset(local: &str, offset_secs: i32) -> DateTime<FixedOffset> {
-    let naive = local.parse::<NaiveDateTime>().unwrap();
-    FixedOffset::east_opt(offset_secs)
-        .unwrap()
-        .from_local_datetime(&naive)
-        .single()
-        .unwrap()
+fn at_offset(local: &str, offset_secs: i32) -> OffsetDateTime {
+    OffsetDateTime::from_local(local.parse().unwrap(), offset_secs).unwrap()
 }
 
 fn date(text: &str) -> Date {
@@ -112,7 +106,7 @@ fn round_tripped<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(
 /// Instants with every offset shape and fraction length, before 1970 and at
 /// the ends of the calendar the app can reach. Leap seconds and instants
 /// after 9999-12-30T22:00Z are left out on purpose: nothing writes them.
-fn instants() -> Vec<(&'static str, DateTime<FixedOffset>)> {
+fn instants() -> Vec<(&'static str, OffsetDateTime)> {
     vec![
         ("+02:00", at("2026-09-16T10:54:40+02:00")),
         ("-04:00", at("2026-09-16T10:54:40-04:00")),
@@ -145,7 +139,7 @@ fn instants() -> Vec<(&'static str, DateTime<FixedOffset>)> {
     ]
 }
 
-fn entry(occurred_at: DateTime<FixedOffset>) -> Entry {
+fn entry(occurred_at: OffsetDateTime) -> Entry {
     Entry {
         amount: 1234,
         wallet_id: Some(id(1)),
@@ -507,7 +501,7 @@ fn serialization_matches_the_golden_file() {
         // Offsets with seconds are written rounded to the minute, so they do
         // not read back as the same value: no round trip for them.
         let expense = Command::Expense(entry(instant));
-        let text = if instant.offset().local_minus_utc() % 60 == 0 {
+        let text = if instant.offset_seconds() % 60 == 0 {
             round_tripped(&expense)
         } else {
             json(&expense)
@@ -709,10 +703,12 @@ fn equality_and_order_look_at_the_instant_only() {
             "\"2026-09-16T05:00:00-04:00\"",
         ]
     );
-    assert_eq!(rome.timestamp(), 1_789_548_880);
-    assert_eq!(at("1969-12-31T23:59:59.5Z").timestamp(), -1);
+    assert_eq!(rome.unix_seconds(), 1_789_548_880);
+    assert_eq!(at("1969-12-31T23:59:59.5Z").unix_seconds(), -1);
     assert_eq!(
-        at("1969-12-31T23:59:59.5Z").timestamp_subsec_nanos(),
+        at("1969-12-31T23:59:59.5Z")
+            .local_time()
+            .subsec_nanosecond(),
         500_000_000
     );
 }
@@ -1206,7 +1202,7 @@ fn dump_views(core: &Core, vaults: &[Uuid]) -> String {
                 tx.id,
                 tx.kind,
                 json(&tx.occurred_at),
-                tx.occurred_at.timestamp(),
+                tx.occurred_at.unix_seconds(),
                 tx.amount,
                 tx.voided
             )
