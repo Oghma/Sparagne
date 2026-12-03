@@ -14,6 +14,7 @@ struct SummaryCards: View {
     let kpis: MonthKPIs
     /// `nil` without an enabled recurring expense: its card says so.
     let fixedCosts: FixedCosts?
+    let store: AppStore
 
     var body: some View {
         // Always five across: an adaptive grid opens a sixth, empty column on
@@ -66,12 +67,14 @@ struct SummaryCards: View {
         KPICard(
             title: String(localized: "Income \u{00B7} \(name)"),
             value: LedgerMoney.bare(kpis.income),
-            caption: kpis.previous.map { String(localized: "\(LedgerMoney.bare($0.income)) in \(previousName)") }
+            caption: kpis.previous.map { String(localized: "\(LedgerMoney.bare($0.income)) in \(previousName)") },
+            action: open(.income(month: year.upTo))
         )
         KPICard(
             title: String(localized: "Expenses \u{00B7} \(name)"),
             value: LedgerMoney.bare(kpis.expenses),
-            caption: kpis.previous.map { String(localized: "\(LedgerMoney.bare($0.expenses)) in \(previousName)") }
+            caption: kpis.previous.map { String(localized: "\(LedgerMoney.bare($0.expenses)) in \(previousName)") },
+            action: open(.expenses(month: year.upTo))
         )
         KPICard(
             title: String(localized: "Savings \u{00B7} \(name)"),
@@ -88,8 +91,13 @@ struct SummaryCards: View {
         KPICard(
             title: String(localized: "Fixed costs \u{00B7} monthly"),
             value: fixedCosts.map { "\u{2248} " + LedgerMoney.bare($0.monthly) } ?? TransactionRow.placeholder,
-            caption: fixedCaption
+            caption: fixedCaption,
+            action: open(.fixedCosts)
         )
+    }
+
+    private func open(_ target: SummaryCardTarget) -> () -> Void {
+        { [store] in target.open(in: store) }
     }
 
     /// "≈" as the Ricorrenze status line writes it: a weekly template is
@@ -140,8 +148,15 @@ private struct KPICard: View {
     var captionTint: Color = Ink.text2
     /// What the figure counts, on hover.
     var help: String?
+    /// A click; `nil` leaves the card inert and not looking clickable.
+    var action: (() -> Void)?
 
     var body: some View {
+        card
+            .cardLink(action)
+    }
+
+    private var card: some View {
         Panel {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -160,7 +175,37 @@ private struct KPICard: View {
         // three separate swipes.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AccessibilityText.card(title: title, value: value, caption: caption))
-        .help(ifAny: help)
+        .help(ifAny: action == nil ? help : String(localized: "Show in the ledger"))
+    }
+}
+
+/// A card that opens something: a plain button over it, the raised ground
+/// on hover, and the button trait. Without an action the card is returned as
+/// it is.
+private struct CardLink: ViewModifier {
+    let action: () -> Void
+    @State private var hovered: Bool?
+
+    func body(content: Content) -> some View {
+        Button(action: action) {
+            content
+                .overlay {
+                    RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                        .fill(Ink.hi.opacity(hovered == true ? 0.5 : 0))
+                        .allowsHitTesting(false)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: Metrics.cardRadius))
+        }
+        .buttonStyle(.plain)
+        .hoverId($hovered, true)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func cardLink(_ action: (() -> Void)?) -> some View {
+        if let action { modifier(CardLink(action: action)) } else { self }
     }
 }
 
@@ -172,6 +217,7 @@ struct FlowCards: View {
     let cards: [FlowCard]
     /// The month on screen, which every card's last line is about.
     let month: MonthKey
+    let store: AppStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -183,7 +229,7 @@ struct FlowCards: View {
                 Spacer(minLength: 0)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 8)], spacing: 8) {
-                ForEach(cards) { FlowCardView(card: $0, month: month) }
+                ForEach(cards) { FlowCardView(card: $0, month: month, store: store) }
             }
         }
     }
@@ -194,8 +240,15 @@ struct FlowCards: View {
 private struct FlowCardView: View {
     let card: FlowCard
     let month: MonthKey
+    let store: AppStore
 
     var body: some View {
+        panel
+            .cardLink { SummaryCardTarget.flow(card, month: month).open(in: store) }
+            .help(String(localized: "Show in the ledger"))
+    }
+
+    private var panel: some View {
         Panel {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {

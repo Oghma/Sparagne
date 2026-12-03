@@ -29,7 +29,7 @@ struct SummaryView: View {
             }
 
             if let kpis = year.kpis {
-                SummaryCards(year: year, kpis: kpis, fixedCosts: store.fixedCosts)
+                SummaryCards(year: year, kpis: kpis, fixedCosts: store.fixedCosts, store: store)
             }
 
             if isBlank {
@@ -39,7 +39,7 @@ struct SummaryView: View {
                     .padding(.top, 4)
             } else {
                 if !store.flowCards.isEmpty {
-                    FlowCards(cards: store.flowCards, month: year.upTo)
+                    FlowCards(cards: store.flowCards, month: year.upTo, store: store)
                 }
                 YearTable(year: year)
                 peopleAndEnvelopes
