@@ -68,6 +68,15 @@ struct LedgerCSVTests {
         #expect(LedgerCSV.fileName(vault: "Casa Nostra", month: month, direction: .income) == "casa-nostra-2026-08-income.csv")
     }
 
+    @Test("Filtered to one flow, the file name ends with the flow's name, written as the vault's is")
+    func fileNameWithFlow() {
+        let month = MonthKey(year: 2026, month: 10)
+        #expect(
+            LedgerCSV.fileName(vault: "Casa", month: month, direction: .expenses, flow: "Viaggi Estate")
+                == "casa-2026-10-expenses-viaggi-estate.csv"
+        )
+    }
+
     @Test("The export carries the wallet column only while the grid is showing it")
     func walletColumnFollowsTheGrid() {
         #expect(LedgerCSV.render([]) == LedgerCSV.header + "\r\n")

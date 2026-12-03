@@ -24,12 +24,19 @@ nonisolated enum LedgerCSV {
         return text
     }
 
-    /// `<vault>-<yyyy>-<mm>-<direction>.csv`, e.g. `main-2026-08-expenses.csv`.
-    /// Uses `LedgerDirection`'s raw value rather than its localized label, so
-    /// the file name stays stable across locales.
-    static func fileName(vault: String, month: MonthKey, direction: LedgerDirection) -> String {
-        let slug = vault.lowercased().replacingOccurrences(of: " ", with: "-")
-        return String(format: "%@-%04d-%02d-%@.csv", slug, month.year, month.month, direction.rawValue)
+    /// `<vault>-<yyyy>-<mm>-<direction>.csv`, e.g. `main-2026-08-expenses.csv`,
+    /// and `-<flow>` after it while the Mastro is filtered to one flow:
+    /// `casa-2026-10-expenses-vacanze.csv`. Uses `LedgerDirection`'s raw
+    /// value rather than its localized label, so the file name stays stable
+    /// across locales.
+    static func fileName(vault: String, month: MonthKey, direction: LedgerDirection, flow: String? = nil) -> String {
+        let name = String(format: "%@-%04d-%02d-%@", slug(vault), month.year, month.month, direction.rawValue)
+        guard let flow else { return name + ".csv" }
+        return name + "-" + slug(flow) + ".csv"
+    }
+
+    private static func slug(_ name: String) -> String {
+        name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
 
     // MARK: - Every transaction (File > Export All Transactions…)

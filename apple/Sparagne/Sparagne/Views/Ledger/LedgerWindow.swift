@@ -82,7 +82,8 @@ struct LedgerWindow: View {
                 exportFileName = LedgerCSV.fileName(
                     vault: store.currentVault?.name ?? "",
                     month: store.month,
-                    direction: store.direction
+                    direction: store.direction,
+                    flow: store.flowFilterName
                 )
                 showsCSVExporter = true
             }
