@@ -316,6 +316,97 @@ fn list_defaults_filters_and_cursor_pagination() {
 }
 
 #[test]
+fn flow_filter_keeps_the_flow_rows_and_both_ends_of_its_moves() {
+    let mut fx = setup();
+    let w = Some(fx.wallet);
+    let bank = fx.id(wallet_cmd("Bank", 0));
+    let a = fx.id(flow_cmd("Vacanze", FlowMode::Unlimited, true, 0));
+    let b = fx.id(flow_cmd("Casa", FlowMode::Unlimited, true, 0));
+    fx.run(Command::Income(entry(1000, w, None, None, T0)));
+    let expense = fx.id(Command::Expense(entry(40, w, Some(a), None, T0 + 1)));
+    let refund = fx.id(Command::Refund(entry(10, w, Some(a), None, T0 + 2)));
+    let move_in = fx.id(Command::TransferFlow {
+        amount: 300,
+        from_flow_id: b,
+        to_flow_id: a,
+        note: None,
+        occurred_at: at(T0 + 3),
+    });
+    let move_out = fx.id(Command::TransferFlow {
+        amount: 50,
+        from_flow_id: a,
+        to_flow_id: b,
+        note: None,
+        occurred_at: at(T0 + 4),
+    });
+    fx.run(Command::TransferWallet {
+        amount: 5,
+        from_wallet_id: fx.wallet,
+        to_wallet_id: bank,
+        note: None,
+        occurred_at: at(T0 + 5),
+    });
+    let voided = fx.id(Command::Expense(entry(7, w, Some(a), None, T0 + 6)));
+    fx.run(Command::VoidTransaction {
+        transaction_id: voided,
+    });
+    fx.run(Command::Expense(entry(20, w, Some(b), None, T0 + 7)));
+
+    let ids = |filter: &TransactionFilter| -> Vec<Uuid> {
+        list(&fx.core, fx.vault, filter)
+            .iter()
+            .map(|t| t.id)
+            .collect()
+    };
+    let on_a = TransactionFilter {
+        flow_id: Some(a),
+        include_transfers: true,
+        ascending: true,
+        ..Default::default()
+    };
+    assert_eq!(ids(&on_a), vec![expense, refund, move_in, move_out]);
+
+    let with_voided = TransactionFilter {
+        include_voided: true,
+        ..on_a.clone()
+    };
+    assert_eq!(
+        ids(&with_voided),
+        vec![expense, refund, move_in, move_out, voided]
+    );
+
+    let without_transfers = TransactionFilter {
+        include_transfers: false,
+        ..on_a.clone()
+    };
+    assert_eq!(ids(&without_transfers), vec![expense, refund]);
+
+    // The wallet move has wallet legs only: never under a flow, even when
+    // the kinds ask for it.
+    let wallet_moves = TransactionFilter {
+        kinds: Some(vec![TransactionKind::TransferWallet]),
+        ..with_voided.clone()
+    };
+    assert!(ids(&wallet_moves).is_empty());
+
+    // A cursor carries the filter: the pages add up to the same rows.
+    let mut seen = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let page = fx
+            .core
+            .list_transactions(fx.vault, &with_voided, 2, cursor.as_deref())
+            .unwrap();
+        seen.extend(page.items.iter().map(|t| t.id));
+        match page.next_cursor {
+            Some(c) => cursor = Some(c),
+            None => break,
+        }
+    }
+    assert_eq!(seen, vec![expense, refund, move_in, move_out, voided]);
+}
+
+#[test]
 fn names_are_trimmed_and_unique_case_insensitive() {
     let mut fx = setup();
     let bank = fx.id(wallet_cmd("  Bank ", 0));
