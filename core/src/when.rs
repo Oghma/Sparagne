@@ -24,6 +24,9 @@
 //! [`serde_date`] keep chrono's `NaiveDate` text, which logs and the database
 //! hold. jiff's own differs: it writes `-000001` for year -1 and reads neither
 //! `2026-9-1` nor surrounding spaces.
+//!
+//! chrono is no longer a dependency: what it wrote and read is recorded in
+//! `when/golden/`, and the tests hold this module to it.
 use std::cmp::Ordering;
 use std::fmt::{self, Write as _};
 use std::hash::{Hash, Hasher};
