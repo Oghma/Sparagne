@@ -463,3 +463,163 @@ fn known_examples() {
     assert_eq!(utc.to_rfc3339_secs(true), "1970-01-01T00:00:00Z");
     assert_eq!(utc.local(), jiff::civil::date(1970, 1, 1).at(0, 0, 0, 0));
 }
+
+// ---- calendar dates --------------------------------------------------------
+
+/// A date in jiff's calendar, mostly near today, sometimes at the far ends.
+fn sample_date(rng: &mut Rng) -> chrono::NaiveDate {
+    let year = match rng.below(4) {
+        0 => rng.range(-9999, 9999),
+        1 => rng.range(0, 99),
+        2 => rng.pick(&[-9999, -1, 0, 1, 1969, 1970, 2024, 9999]),
+        _ => rng.range(1900, 2100),
+    };
+    let year = i32::try_from(year).unwrap();
+    let month = u32::try_from(rng.range(1, 12)).unwrap();
+    let day = u32::try_from(rng.range(1, 31)).unwrap();
+    (1..=day)
+        .rev()
+        .find_map(|d| chrono::NaiveDate::from_ymd_opt(year, month, d))
+        .unwrap()
+}
+
+fn jiff_of(date: chrono::NaiveDate) -> Date {
+    ymd(
+        i64::from(date.year()),
+        i64::from(date.month()),
+        i64::from(date.day()),
+    )
+    .unwrap()
+}
+
+/// Whether two parse results agree; beyond jiff's calendar is the one place
+/// chrono may accept alone.
+fn same_date<E: fmt::Debug>(
+    input: &str,
+    theirs: Result<chrono::NaiveDate, E>,
+    ours: Result<Date, ParseError>,
+) {
+    match (&theirs, &ours) {
+        (Ok(t), Ok(o)) => assert_eq!(jiff_of(*t), *o, "{input:?}"),
+        (Err(_), Err(_)) => {}
+        (Ok(t), Err(ParseError::OutOfRange)) if !(-9999..=9999).contains(&t.year()) => {}
+        _ => panic!("{input:?}: chrono {theirs:?}, ours {ours:?}"),
+    }
+}
+
+/// Both date parsers take or refuse `input` as chrono does, with the same day.
+fn check_date_parse(input: &str) {
+    same_date(input, input.parse::<chrono::NaiveDate>(), parse_date(input));
+    same_date(
+        input,
+        chrono::NaiveDate::parse_from_str(input, "%Y-%m-%d"),
+        parse_date_ymd(input),
+    );
+}
+
+#[derive(Serialize)]
+struct Wrapped(#[serde(with = "super::serde_date")] Date);
+
+#[test]
+fn dates_read_and_write_like_chrono() {
+    const ALPHABET: &[char] = &['0', '1', '2', '9', '-', '+', ' ', '\t', 'T', 'x', 'é'];
+    let mut rng = Rng(11);
+    for _ in 0..SAMPLES {
+        let theirs = sample_date(&mut rng);
+        let ours = jiff_of(theirs);
+        let text = theirs.to_string();
+        assert_eq!(date_text(ours), text);
+        assert_eq!(date_text(ours), theirs.format("%Y-%m-%d").to_string());
+        assert_eq!(
+            serde_json::to_string(&Wrapped(ours)).unwrap(),
+            serde_json::to_string(&theirs).unwrap()
+        );
+        assert_eq!(parse_date(&text), Ok(ours));
+        assert_eq!(parse_date_ymd(&text), Ok(ours));
+        check_date_parse(&text);
+        check_date_parse(&format!(" {text} "));
+        check_date_parse(&text.replace("-0", "-"));
+        check_date_parse(&format!("+{text}"));
+        let mut chars: Vec<char> = text.chars().collect();
+        for _ in 0..rng.range(1, 3) {
+            let at = usize::try_from(rng.below(chars.len() as u64 + 1)).unwrap();
+            match rng.below(3) {
+                0 if at < chars.len() => {
+                    chars.remove(at);
+                }
+                1 if at < chars.len() => chars[at] = rng.pick(ALPHABET),
+                _ => chars.insert(at, rng.pick(ALPHABET)),
+            }
+        }
+        check_date_parse(&chars.into_iter().collect::<String>());
+    }
+    for input in [
+        "",
+        "2026",
+        "2026-",
+        "2026-09",
+        "2026-09-",
+        "2026-9-1",
+        "2026 - 9 - 1",
+        "2026- 9- 1",
+        "2026 -09-01",
+        "+2026-09-01",
+        "-0001-01-01",
+        "+002026-09-01",
+        "02026-09-01",
+        "20260901",
+        "2026-09-01T10:00",
+        "2026-02-29",
+        "2024-02-29",
+        "2026-13-01",
+        "2026-00-01",
+        "2026-09-32",
+        "+10000-01-01",
+        "-10000-01-01",
+        "2026-09-01x",
+        "9999999999999999999-01-01",
+    ] {
+        check_date_parse(input);
+    }
+}
+
+#[test]
+fn optional_dates_read_null_and_missing_as_none() {
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct Holder {
+        #[serde(default, with = "super::serde_date::option")]
+        day: Option<Date>,
+    }
+    let some = Holder {
+        day: Some(jiff::civil::date(-1, 3, 4)),
+    };
+    let json = serde_json::to_string(&some).unwrap();
+    assert_eq!(json, r#"{"day":"-0001-03-04"}"#);
+    assert_eq!(serde_json::from_str::<Holder>(&json).unwrap(), some);
+    assert_eq!(
+        serde_json::to_string(&Holder { day: None }).unwrap(),
+        r#"{"day":null}"#
+    );
+    for json in [r#"{"day":null}"#, "{}"] {
+        assert_eq!(
+            serde_json::from_str::<Holder>(json).unwrap(),
+            Holder { day: None }
+        );
+    }
+    assert!(serde_json::from_str::<Holder>(r#"{"day":"2026-02-30"}"#).is_err());
+    assert!(serde_json::from_str::<Holder>(r#"{"day":20260901}"#).is_err());
+}
+
+#[test]
+fn day_arithmetic_matches_chrono() {
+    let mut rng = Rng(12);
+    for _ in 0..SAMPLES {
+        let (a, b) = (sample_date(&mut rng), sample_date(&mut rng));
+        assert_eq!(days_between(jiff_of(a), jiff_of(b)), (b - a).num_days());
+        let n = rng.range(-1_000_000, 1_000_000);
+        let theirs = a
+            .checked_add_signed(chrono::TimeDelta::try_days(n).unwrap())
+            .filter(|d| (-9999..=9999).contains(&d.year()));
+        assert_eq!(add_days(jiff_of(a), n), theirs.map(jiff_of), "{a} + {n}");
+    }
+}
