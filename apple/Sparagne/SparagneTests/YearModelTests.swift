@@ -569,6 +569,33 @@ struct YearModelTests {
         #expect(projection.averageExpense == 150_000)
     }
 
+    @Test("The projected year adds the average of the finished months for every month still to come")
+    func projectedYear() throws {
+        let april = MonthKey(year: 2026, month: 4)
+        let projection = try #require(Self.build(rows: Self.threeMonths, upTo: april, today: april).projection)
+        // Income 3.000,00 a month; expenses 1.000,00 + 2.000,00 + 1.500,01 = 4.500,01,
+        // an average of 1.500,00 with the third of a cent dropped. The live month's
+        // own rows (500,00 in) are ignored: April is projected at the average.
+        #expect(projection.averageIncome == 300_000)
+        #expect(projection.yearIncome == 900_000 + 300_000 * 9)
+        #expect(projection.yearExpense == 450_001 + 150_000 * 9)
+        #expect(projection.yearSavings == projection.yearIncome - projection.yearExpense)
+    }
+
+    @Test("A projected year that loses money rounds toward zero")
+    func projectedYearLosingMoney() throws {
+        let april = MonthKey(year: 2026, month: 4)
+        let rows = [
+            Self.row(1, "matteo", expense: 4),
+            Self.row(2, "matteo", expense: 3),
+            Self.row(3, "matteo", expense: 3),
+        ]
+        let projection = try #require(Self.build(rows: rows, upTo: april, today: april).projection)
+        #expect(projection.yearIncome == 0)
+        #expect(projection.yearExpense == 10 + 3 * 9)
+        #expect(projection.yearSavings == -37)
+    }
+
     @Test("A wallet opened in a finished month raises TOTALE, not the pace")
     func projectionIgnoresOpenings() throws {
         let april = MonthKey(year: 2026, month: 4)

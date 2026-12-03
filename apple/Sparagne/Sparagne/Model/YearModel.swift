@@ -117,6 +117,18 @@ struct Projection: Hashable, Sendable {
     let yearEnd: Int64
     /// Over the same finished months.
     let averageExpense: Int64
+    /// Over the same finished months.
+    let averageIncome: Int64
+    /// The year's income if the months still to come, the live one
+    /// included, earn the average: the finished months' income plus
+    /// `averageIncome` for each.
+    let yearIncome: Int64
+    /// The same for the year's expenses.
+    let yearExpense: Int64
+    /// `yearIncome - yearExpense`, so the three captions add up. It is the
+    /// year's savings, not the chart's TOTALE: the openings posted in the
+    /// year and the cents the pace cannot split are not in it.
+    var yearSavings: Int64 { yearIncome - yearExpense }
 }
 
 /// How many months TOTALE would last with nothing coming in: the
@@ -272,11 +284,19 @@ struct YearSummary: Sendable {
         guard let last = finished.last else { return nil }
         let count = Int64(finished.count)
         let monthlyGrowth = finished.reduce(0) { $0 + $1.savings } / count
+        let incomeSoFar = finished.reduce(0) { $0 + $1.income }
+        let expenseSoFar = finished.reduce(0) { $0 + $1.expense }
+        let averageIncome = incomeSoFar / count
+        let averageExpense = expenseSoFar / count
+        let ahead = 12 - count
         return Projection(
             finishedMonths: finished.count,
             monthlyGrowth: monthlyGrowth,
             yearEnd: last.total + monthlyGrowth * (12 - count),
-            averageExpense: finished.reduce(0) { $0 + $1.expense } / count
+            averageExpense: averageExpense,
+            averageIncome: averageIncome,
+            yearIncome: incomeSoFar + averageIncome * ahead,
+            yearExpense: expenseSoFar + averageExpense * ahead
         )
     }
 
