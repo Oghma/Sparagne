@@ -26,12 +26,25 @@ struct SummaryCards: View {
 
     @ViewBuilder
     private var yearCards: some View {
-        KPICard(title: String(localized: "Income \u{00B7} \(yearName)"), value: LedgerMoney.bare(year.yearIncome))
-        KPICard(title: String(localized: "Expenses \u{00B7} \(yearName)"), value: LedgerMoney.bare(year.yearExpense))
+        KPICard(
+            title: String(localized: "Income \u{00B7} \(yearName)"),
+            value: LedgerMoney.bare(year.yearIncome),
+            caption: projected(\.yearIncome),
+            help: projectionHelp
+        )
+        KPICard(
+            title: String(localized: "Expenses \u{00B7} \(yearName)"),
+            value: LedgerMoney.bare(year.yearExpense),
+            caption: projected(\.yearExpense),
+            help: projectionHelp
+        )
         KPICard(
             title: String(localized: "Savings \u{00B7} \(yearName)"),
             value: LedgerMoney.bare(year.yearSavings),
-            tint: year.yearSavings >= 0 ? Ink.positive : Ink.negative
+            tint: year.yearSavings >= 0 ? Ink.positive : Ink.negative,
+            caption: projected(\.yearSavings),
+            captionTint: (year.projection?.yearSavings ?? 0) >= 0 ? Ink.text2 : Ink.negative,
+            help: projectionHelp
         )
         KPICard(
             title: String(localized: "Savings rate \u{00B7} \(yearName)"),
@@ -87,6 +100,16 @@ struct SummaryCards: View {
         guard let fixedCosts else { return String(localized: "no recurring expenses") }
         guard let share = fixedCosts.shareOfIncome else { return nil }
         return String(localized: "\(SummaryText.percent(share)) of average income")
+    }
+
+    /// "≈ 52.300,00 a fine anno", with the chart's rule: only in the month of
+    /// today, once a month has finished.
+    private func projected(_ figure: KeyPath<Projection, Int64>) -> String? {
+        year.projection.map { String(localized: "\u{2248} \(LedgerMoney.bare($0[keyPath: figure])) by year end") }
+    }
+
+    private var projectionHelp: String? {
+        year.projection.map { SummaryText.projectionHelp(finishedMonths: $0.finishedMonths, liveMonth: year.upTo.month) }
     }
 
     /// `"2026"`, as a string: a number would be grouped, `"2.026"`.
@@ -193,7 +216,7 @@ private struct FlowCardView: View {
                         .foregroundStyle(figure < 0 ? Ink.negative : Ink.text)
                     Spacer(minLength: 8)
                     if let gauge = card.gauge {
-                        Text(String(localized: "of \(LedgerMoney.bare(gauge.cap)) \u{00B7} \(percent(gauge))"))
+                        Text(capLine(gauge))
                             .font(Face.row)
                             .foregroundStyle(Ink.text3)
                     }
@@ -229,11 +252,16 @@ private struct FlowCardView: View {
     /// "+400,00 / −312,00 a ottobre": what came in and what went out.
     private var moves: String {
         let monthName = SummaryText.monthName(month.month)
-        guard card.monthIncome != 0 || card.monthExpense != 0 else {
+        guard card.monthMoves != .none else {
             return String(localized: "no moves in \(monthName)")
         }
-        let figures = SummaryText.signed(PanelMoney.bare(card.monthIncome), positive: true)
-            + " / " + PanelMoney.bare(-card.monthExpense)
+        let figures = switch card.monthMoves {
+        case .none: ""
+        case let .incomeOnly(income): SummaryText.signed(PanelMoney.bare(income), positive: true)
+        case let .expenseOnly(expense): PanelMoney.bare(-expense)
+        case let .both(income, expense):
+            SummaryText.signed(PanelMoney.bare(income), positive: true) + " / " + PanelMoney.bare(-expense)
+        }
         return String(localized: "\(figures) in \(monthName)")
     }
 
@@ -246,7 +274,18 @@ private struct FlowCardView: View {
             )
         } ?? LedgerMoney.amount(card.balance)
         let complete = card.isComplete ? String(localized: "complete") : nil
-        return [figures, complete, moves].compactMap(\.self).joined(separator: ", ")
+        let toGo = card.remaining.map { String(localized: "\(LedgerMoney.amount($0)) to go") }
+        return [figures, toGo, complete, moves].compactMap(\.self).joined(separator: ", ")
+    }
+
+    /// "di 5.000,00 · mancano 3.000,00"; a full cap has nothing left to
+    /// miss, so it keeps the percent.
+    private func capLine(_ gauge: FundGauge) -> String {
+        let cap = LedgerMoney.bare(gauge.cap)
+        guard let remaining = card.remaining else {
+            return String(localized: "of \(cap) \u{00B7} \(percent(gauge))")
+        }
+        return String(localized: "of \(cap) \u{00B7} \(LedgerMoney.bare(remaining)) to go")
     }
 
     private func percent(_ gauge: FundGauge) -> String {

@@ -59,6 +59,16 @@ enum SummaryText {
         String(localized: "The line under it reads the month on screen and the eleven before, so a yearly expense counts once")
     }
 
+    /// The year captions' hover: the months the average is read from, and
+    /// the ones it is spread over. The finished months are the first
+    /// `finishedMonths` of the year, so the live one follows them.
+    static func projectionHelp(finishedMonths: Int, liveMonth: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        let from = monthName(1, locale: locale)
+        let to = monthName(finishedMonths, locale: locale)
+        let live = monthName(liveMonth, locale: locale)
+        return String(localized: "Average of the finished months (\(from)\u{2013}\(to)) for the months to come, \(live) included")
+    }
+
     /// What the autonomy card divides, on hover.
     static var autonomyHelp: String {
         String(localized: "Total over the average month of expenses of the last twelve finished months: how long the money lasts with nothing coming in")
