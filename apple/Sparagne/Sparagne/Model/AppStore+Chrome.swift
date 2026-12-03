@@ -17,9 +17,9 @@ extension AppStore {
     /// the grid consumes).
     ///
     /// The list has to be one the row is in: `direction`, USCITE for an
-    /// expense or a refund and ENTRATE for an income, with nothing searched.
-    /// PERSONA stays as it is, since the RIEPILOGO was read with it. The
-    /// selection waits for the reload the month or the direction queue, and
+    /// expense or a refund and ENTRATE for an income, on every flow, with
+    /// nothing searched. PERSONA stays as it is, since the RIEPILOGO was read
+    /// with it. The selection waits for the reload the list queues, and
     /// `reload()` makes it; on a vault only read there is none, and the grid
     /// only scrolls.
     ///
@@ -27,25 +27,54 @@ extension AppStore {
     /// up on the old month's rows with the row already asked for.
     func reveal(transactionId: Uuid, occurredAt: OffsetDateTime, direction list: LedgerDirection = .expenses) {
         guard let date = CoreDate.date(occurredAt) else { return }
-        let target = MonthKey(date)
-        let queuesReload = month != target || direction != list
-        let searched = !searchText.isEmpty
-        month = target
-        direction = list
-        searchText = ""
+        let change = showList(month: MonthKey(date), direction: list, flow: nil, clearPerson: false)
         revealedRow = transactionId
         tab = .ledger
-        guard !queuesReload else { return }
+        guard !change.queuesReload else { return }
         // The month on screen already: a search narrowed it, and the list
         // has to come back whole; otherwise the row is there now, or not
         // in this list at all (voided, past the first page).
-        if searched {
+        if change.searched {
             scheduleReload()
         } else if rows.contains(where: { $0.id == transactionId }) {
             selectRevealedRow()
         } else {
             revealedRow = nil
         }
+    }
+
+    /// A card of the RIEPILOGO was clicked: the Mastro on `month` and
+    /// `direction`, filtered to `flow` (`nil`, every flow), with nothing
+    /// searched and no row asked for. `clearPerson` drops PERSONA too, for
+    /// a card that counts the household's figures whatever PERSONA says.
+    /// The list is set before the tab, as `reveal` does.
+    func openLedger(month target: MonthKey, direction list: LedgerDirection, flow: Uuid? = nil, clearPerson: Bool = false) {
+        let change = showList(month: target, direction: list, flow: flow, clearPerson: clearPerson)
+        revealedRow = nil
+        tab = .ledger
+        // Only the search changed, which reloads nothing by itself (the
+        // window debounces it): the list has to come back whole.
+        if !change.queuesReload, change.searched { scheduleReload() }
+    }
+
+    /// Points the Mastro's filters at one list, search cleared. Whether a
+    /// filter change queued a reload, and whether a search was cleared,
+    /// which queues none.
+    private func showList(
+        month target: MonthKey,
+        direction list: LedgerDirection,
+        flow: Uuid?,
+        clearPerson: Bool
+    ) -> (queuesReload: Bool, searched: Bool) {
+        let queuesReload = month != target || direction != list || flowFilter != flow
+            || (clearPerson && person != nil)
+        let searched = !searchText.isEmpty
+        month = target
+        direction = list
+        flowFilter = flow
+        if clearPerson { person = nil }
+        searchText = ""
+        return (queuesReload, searched)
     }
 
     /// A chip of the RIEPILOGO's strip was clicked: the tab that deals with
