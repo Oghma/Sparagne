@@ -14,7 +14,6 @@ use axum::{
     http::{StatusCode, header::AUTHORIZATION, request::Parts},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::Utc;
 use rand::Rng;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -56,7 +55,7 @@ impl FromRequestParts<AppState> for CurrentUser {
             .ok_or_else(ApiError::unauthorized)?;
         let token_hash = digest(token);
         let lookup = token_hash.clone();
-        let now = Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         let user = state
             .run(move |state| state.db().user_for_token(&lookup, now))
             .await?
@@ -86,7 +85,7 @@ pub async fn register(
     let response = state
         .run(move |state| {
             let hash = hash_password(state, &credentials.password)?;
-            let now = Utc::now().timestamp();
+            let now = jiff::Timestamp::now().as_second();
             let db = state.db();
             let user = db.insert_user(&username, &hash, now)?;
             issue_token(state, &db, &user.id, &user.username, now)
@@ -118,7 +117,7 @@ pub async fn login(
                 return Err(ApiError::unauthorized());
             };
             state.limiter().login_succeeded(&user.username, from);
-            let now = Utc::now().timestamp();
+            let now = jiff::Timestamp::now().as_second();
             issue_token(state, &state.db(), &user.id, &user.username, now)
         })
         .await?;

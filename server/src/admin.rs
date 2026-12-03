@@ -11,7 +11,6 @@ use std::{
 };
 
 use argon2::Argon2;
-use chrono::{DateTime, Utc};
 use thiserror::Error;
 
 use crate::{
@@ -131,7 +130,7 @@ fn add(
     validate_username(&username)?;
     let password = read_password(input)?;
     let hash = hash_with(&Argon2::default(), &password)?;
-    db.insert_user(&username, &hash, Utc::now().timestamp())?;
+    db.insert_user(&username, &hash, jiff::Timestamp::now().as_second())?;
     writeln!(output, "created user {username}")?;
     Ok(())
 }
@@ -158,9 +157,9 @@ fn passwd(
 
 fn list(db: &ServerDb, output: &mut impl Write) -> Result<(), AdminError> {
     for (username, created_at) in db.users()? {
-        let created = DateTime::<Utc>::from_timestamp(created_at, 0).map_or_else(
-            || created_at.to_string(),
-            |at| at.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        let created = jiff::Timestamp::from_second(created_at).map_or_else(
+            |_| created_at.to_string(),
+            |at| at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
         );
         writeln!(output, "{username}\t{created}")?;
     }

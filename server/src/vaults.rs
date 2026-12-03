@@ -3,7 +3,6 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::extract::State;
-use chrono::Utc;
 use serde::Deserialize;
 use sparagne_core::{
     Command, CommandEnvelope,
@@ -186,9 +185,12 @@ fn claim(
         }
         core.execute(envelope)?
     };
-    state
-        .db()
-        .set_membership(vault_id, user.id, MemberRole::Owner, Utc::now().timestamp())?;
+    state.db().set_membership(
+        vault_id,
+        user.id,
+        MemberRole::Owner,
+        jiff::Timestamp::now().as_second(),
+    )?;
     Ok(PushResult {
         command_id,
         outcome: PushOutcome::Applied {

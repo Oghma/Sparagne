@@ -3,7 +3,6 @@
 //! everyone else can leave on their own.
 
 use axum::{extract::State, http::StatusCode};
-use chrono::Utc;
 use sparagne_core::sync::{MemberEntry, MemberRole, SetMemberRequest};
 use uuid::Uuid;
 
@@ -52,7 +51,12 @@ pub async fn set(
             if db.membership(vault_id, target.id)? == Some(MemberRole::Owner) {
                 return Err(ApiError::forbidden());
             }
-            db.set_membership(vault_id, target.id, request.role, Utc::now().timestamp())
+            db.set_membership(
+                vault_id,
+                target.id,
+                request.role,
+                jiff::Timestamp::now().as_second(),
+            )
         })
         .await?;
     Ok(StatusCode::NO_CONTENT)
