@@ -69,11 +69,11 @@ struct EnvelopeYear: Hashable, Sendable {
                 capKind: FundGauge.Kind(flow.mode),
                 balance: balance[flow.id, default: 0],
                 income: flowLines.reduce(0) { $0 + $1.income } + flowMoves.reduce(0) { $0 + $1.movedIn },
-                // The core nets expense against refund per envelope and
-                // person; the envelope's figure is the sum of those.
-                expense: flowLines.reduce(0) { $0 + $1.netExpense } + flowMoves.reduce(0) { $0 + $1.movedOut },
+                // Refunds net against expenses on the envelope as a whole,
+                // floored once there; each person's cell floors their own.
+                expense: LedgerSummary.netExpense(flowLines) + flowMoves.reduce(0) { $0 + $1.movedOut },
                 expenseByPerson: people.map { name in
-                    flowLines.filter { $0.person == name }.reduce(0) { $0 + $1.netExpense }
+                    LedgerSummary.netExpense(flowLines.filter { $0.person == name })
                         + flowMoves.filter { $0.person == name }.reduce(0) { $0 + $1.movedOut }
                 }
             )

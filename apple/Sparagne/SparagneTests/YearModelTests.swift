@@ -123,6 +123,23 @@ struct YearModelTests {
         #expect(january.savings == 335_000)
     }
 
+    @Test("One person's refund lowers the household's USCITE, floored once on the sum")
+    func refundsFloorOnceOnTheHousehold() {
+        // Elisa spent nothing in January and got a 50 refund; matteo spent
+        // 100. The core sends elisa's expense unfloored, at -50.
+        let rows = [Self.row(1, "elisa", expense: -50), Self.row(1, "matteo", expense: 100)]
+        let january = Self.build(rows: rows).months[0]
+        #expect(january.expense == 50)
+        // Each person's column floors their own sum, as PERSONA reads it.
+        #expect(january.byPerson.map(\.expense) == [0, 100])
+        #expect(Self.build(rows: rows, person: "elisa").months[0].expense == 0)
+        // A month where the refunds win outright spends nothing.
+        let refunded = Self.build(rows: [Self.row(2, "elisa", expense: -30)]).months[1]
+        #expect(refunded.expense == 0)
+        let previous = Self.build(rows: [], previousRows: rows).previousYear[1]
+        #expect(previous.expense == 50)
+    }
+
     @Test("TOTALE is FONDO CASSA plus RISPARMIO, every month")
     func totalIdentityHolds() {
         let year = Self.build(rows: Self.household)

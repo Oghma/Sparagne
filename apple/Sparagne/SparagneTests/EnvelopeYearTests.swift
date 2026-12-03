@@ -94,6 +94,25 @@ struct EnvelopeYearTests {
         #expect(casa.expenseByPerson == [0, 0])
     }
 
+    @Test("One person's refund lowers the envelope's expense, floored once on the envelope")
+    func refundsFloorOnceOnTheEnvelope() throws {
+        // Elisa got back 5.000 on Spesa and spent nothing from it; Matteo
+        // spent 20.000. Each pair's own figure floors at zero.
+        let year = EnvelopeYear.build(
+            flows: Self.flows,
+            flowPerson: [
+                FlowPersonTotals(flowId: "Spesa", person: "elisa", income: 0, expense: 0, refund: 5_000, netExpense: 0),
+                Self.line("Spesa", "matteo", netExpense: 20_000),
+            ],
+            balances: [],
+            upTo: Self.june,
+            people: ["elisa", "matteo"]
+        )
+        let spesa = try #require(year.rows.first { $0.id == "Spesa" })
+        #expect(spesa.expense == 15_000)
+        #expect(spesa.expenseByPerson == [0, 20_000])
+    }
+
     @Test("A move between envelopes comes into the one it reaches and goes out of the one it leaves, for whoever made it")
     func movesAreInAndOut() throws {
         let year = EnvelopeYear.build(

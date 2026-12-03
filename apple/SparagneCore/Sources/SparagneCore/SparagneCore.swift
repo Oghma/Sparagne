@@ -2499,7 +2499,9 @@ public struct BucketCategoryTotals: Equatable, Hashable, Codable {
      */
     public var isSystem: Bool
     /**
-     * `max(expense - refund, 0)` inside the bucket.
+     * `max(expense - refund, 0)` inside the bucket, for the category on its
+     * own: the cells of a month sum to more than its household expense by
+     * what the refunds gave back beyond their category's expenses.
      */
     public var netExpense: Int64
     /**
@@ -2518,7 +2520,9 @@ public struct BucketCategoryTotals: Equatable, Hashable, Codable {
          * reaches this row, its balances being neither earned nor spent.
          */isSystem: Bool, 
         /**
-         * `max(expense - refund, 0)` inside the bucket.
+         * `max(expense - refund, 0)` inside the bucket, for the category on its
+         * own: the cells of a month sum to more than its household expense by
+         * what the refunds gave back beyond their category's expenses.
          */netExpense: Int64, 
         /**
          * Expense and refund rows behind the figure, voided excluded.
@@ -2605,9 +2609,11 @@ public struct BucketPersonTotals: Equatable, Hashable, Codable {
      */
     public var opening: Int64
     /**
-     * `max(expense - refund, 0)` on every envelope, Cash among them: each one
-     * is money kept for something, and what it pays out is spent all the
-     * same.
+     * Expense less refund on every envelope, Cash among them: each one is
+     * money kept for something, and what it pays out is spent all the same.
+     * Not floored, so it is negative when the person's refunds exceed their
+     * expenses: the reader sums the persons it shows and floors the sum at
+     * zero once (module doc).
      */
     public var expense: Int64
 
@@ -2628,9 +2634,11 @@ public struct BucketPersonTotals: Equatable, Hashable, Codable {
          * income counts positive, an expense negative.
          */opening: Int64, 
         /**
-         * `max(expense - refund, 0)` on every envelope, Cash among them: each one
-         * is money kept for something, and what it pays out is spent all the
-         * same.
+         * Expense less refund on every envelope, Cash among them: each one is
+         * money kept for something, and what it pays out is spent all the same.
+         * Not floored, so it is negative when the person's refunds exceed their
+         * expenses: the reader sums the persons it shows and floors the sum at
+         * zero once (module doc).
          */expense: Int64) {
         self.bucket = bucket
         self.person = person
