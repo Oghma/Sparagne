@@ -27,7 +27,7 @@ cli = ["uniffi/cli"]
 
 [dependencies]
 # Dates and times; the zone database is bundled so every host sees the same rules.
-jiff = { version = "1.1", features = ["serde", "tzdb-bundle-always"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "serde", "tz-fat", "perf-inline", "tzdb-bundle-always"] }
 rusqlite = { version = "0.43", features = ["bundled", "uuid"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
