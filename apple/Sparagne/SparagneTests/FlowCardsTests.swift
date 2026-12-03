@@ -112,4 +112,46 @@ struct FlowCardsTests {
         #expect(cards.map(\.monthIncome) == [50_000, 200_000])
         #expect(cards.map(\.monthExpense) == [0, 92_000])
     }
+
+    @Test("The month line keeps only the side that moved")
+    func monthLine() {
+        let cards = Self.cards(
+            [TestFlow.make("Nulla"), TestFlow.make("Dentro"), TestFlow.make("Fuori"), TestFlow.make("Entrambi")],
+            flowPerson: [
+                FlowPersonTotals(flowId: "Dentro", person: "matteo", income: 40_000, expense: 0, refund: 0, netExpense: 0),
+                FlowPersonTotals(flowId: "Fuori", person: "matteo", income: 0, expense: 13_235, refund: 0, netExpense: 13_235),
+                FlowPersonTotals(flowId: "Entrambi", person: "matteo", income: 40_000, expense: 31_200, refund: 0, netExpense: 31_200),
+            ]
+        )
+        let byName = Dictionary(uniqueKeysWithValues: cards.map { ($0.name, $0.monthMoves) })
+        #expect(byName["Nulla"] == FlowCard.MonthMoves.none)
+        #expect(byName["Dentro"] == .incomeOnly(40_000))
+        #expect(byName["Fuori"] == .expenseOnly(13_235))
+        #expect(byName["Entrambi"] == .both(income: 40_000, expense: 31_200))
+    }
+
+    @Test("What is left to the cap: on the balance, on the income, nothing on an open or a full flow")
+    func remaining() {
+        let cards = Self.cards(
+            [
+                TestFlow.make("Vacanze", mode: .netCapped(cap: 500_000)),
+                TestFlow.make("Auto", mode: .incomeCapped(cap: 100_000), incomeTotal: 40_000),
+                TestFlow.make("Cash"),
+                TestFlow.make("Emergenza", mode: .netCapped(cap: 100)),
+                TestFlow.make("Troppo", mode: .netCapped(cap: 100)),
+            ],
+            balances: [
+                BucketTargetTotals(bucket: 1, targetId: "Vacanze", delta: 200_000),
+                BucketTargetTotals(bucket: 1, targetId: "Emergenza", delta: 100),
+                BucketTargetTotals(bucket: 1, targetId: "Troppo", delta: 250),
+            ]
+        )
+        let byName = Dictionary(uniqueKeysWithValues: cards.map { ($0.name, $0.remaining) })
+        #expect(byName["Vacanze"] == 300_000)
+        #expect(byName["Auto"] == 60_000)
+        #expect(byName["Cash"] == .some(nil))
+        #expect(byName["Emergenza"] == .some(nil))
+        // Over the cap is never a negative remainder.
+        #expect(byName["Troppo"] == .some(nil))
+    }
 }

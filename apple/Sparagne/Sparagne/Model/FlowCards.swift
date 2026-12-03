@@ -22,6 +22,30 @@ struct FlowCard: Identifiable, Hashable, Sendable {
     /// A cap reached: the card says so and goes after the open flows.
     var isComplete: Bool { gauge.map { $0.filled >= $0.cap } ?? false }
 
+    /// What is left to fill before the cap, `nil` on an open or a complete
+    /// flow. On a cap on the income it reads the core's income as of today.
+    var remaining: Int64? {
+        guard let gauge, gauge.filled < gauge.cap else { return nil }
+        return gauge.cap - gauge.filled
+    }
+
+    /// What the month line says: only the side that moved.
+    enum MonthMoves: Hashable, Sendable {
+        case none
+        case incomeOnly(Int64)
+        case expenseOnly(Int64)
+        case both(income: Int64, expense: Int64)
+    }
+
+    var monthMoves: MonthMoves {
+        switch (monthIncome != 0, monthExpense != 0) {
+        case (false, false): .none
+        case (true, false): .incomeOnly(monthIncome)
+        case (false, true): .expenseOnly(monthExpense)
+        case (true, true): .both(income: monthIncome, expense: monthExpense)
+        }
+    }
+
     /// The cards of `flows` in the order the RIEPILOGO draws them: first
     /// the capped flows still filling, which ask for money, then the open
     /// ones, then the capped ones already full. The vault's order within
