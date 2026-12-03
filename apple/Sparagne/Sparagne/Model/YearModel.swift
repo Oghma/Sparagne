@@ -51,7 +51,9 @@ extension FundGauge {
 struct PersonMonth: Hashable, Sendable {
     /// Income other than opening balances.
     let income: Int64
-    /// Net expense on every envelope.
+    /// Net expense on every envelope, floored at zero on the person's own
+    /// month: the persons add up to the household's USCITE unless one of
+    /// them got back more than they spent.
     let expense: Int64
     /// The person's share of TOTALE at the end of the month.
     let total: Int64
@@ -66,9 +68,11 @@ struct YearMonth: Hashable, Sendable {
     let isFuture: Bool
     /// ENTRATE: income without the opening balances.
     let income: Int64
-    /// USCITE: net expense on every envelope. Each one is money kept for
-    /// something, the house, the holidays or nothing in particular as Cash,
-    /// and a bill paid from the house's is spent all the same.
+    /// USCITE: net expense on every envelope, floored at zero once on the
+    /// household's month, so it matches the Mastro's month panel. Each
+    /// envelope is money kept for something, the house, the holidays or
+    /// nothing in particular as Cash, and a bill paid from the house's is
+    /// spent all the same.
     let expense: Int64
     /// FONDO CASSA: the TOTALE of the month before, plus this month's
     /// opening balances.
@@ -484,7 +488,7 @@ struct YearSummary: Sendable {
                 let monthRows = previousRows.filter { $0.bucket == UInt32(bucket) }
                 return MonthFlow(
                     income: monthRows.reduce(0) { $0 + $1.income },
-                    expense: monthRows.reduce(0) { $0 + $1.expense }
+                    expense: Self.netExpense(monthRows)
                 )
             }
         )
@@ -502,6 +506,13 @@ struct YearSummary: Sendable {
         return people.sorted { $0.lowercased() < $1.lowercased() }
     }
 
+    /// The rows' expense less refund, floored at zero once on the sum: the
+    /// core leaves each person's figure unfloored, so a refund one person
+    /// gets lowers the household's month like the side panel's.
+    private static func netExpense(_ rows: [BucketPersonTotals]) -> Int64 {
+        max(rows.reduce(0) { $0 + $1.expense }, 0)
+    }
+
     /// One month of `rows`, everybody's or one person's, on from `previous`,
     /// the TOTALE of the month before. FONDO CASSA is that TOTALE plus the
     /// wallets opened in the month.
@@ -510,7 +521,7 @@ struct YearSummary: Sendable {
         after previous: Int64
     ) -> (figures: PersonMonth, carried: Int64) {
         let income = rows.reduce(0) { $0 + $1.income }
-        let expense = rows.reduce(0) { $0 + $1.expense }
+        let expense = Self.netExpense(rows)
         let carried = previous + rows.reduce(0) { $0 + $1.opening }
         let total = carried + income - expense
         return (PersonMonth(income: income, expense: expense, total: total), carried)

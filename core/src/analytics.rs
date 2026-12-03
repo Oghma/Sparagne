@@ -3,14 +3,28 @@
 //! consecutive ranges so that a whole year costs one query: the app works the
 //! boundaries out in the system timezone, so the core never has to know about
 //! calendars or offsets. Voided rows are always out, and so are transfers
-//! except in [`Core::balance_breakdown`], which follows the money;
-//! `net_expense` is `max(expense - refund, 0)`. A wallet's opening balance is
-//! posted as an income (an expense when negative) on Unallocated with the
-//! system category `Opening`, but it is neither earned nor spent: every
-//! income, expense and savings figure leaves it out (`without_openings`), so
-//! they all agree, while [`Core::year_breakdown`] reads it on purpose, for
-//! FONDO CASSA, and [`Core::balance_breakdown`] counts it as money that is
-//! there.
+//! except in [`Core::balance_breakdown`], which follows the money.
+//!
+//! Refunds net against expenses, and the net is floored at zero once, at
+//! the grain the figure is read at: `net_expense` is `max(expense - refund,
+//! 0)` of its own row. A household figure floors the household's sum, as
+//! [`Core::bucket_totals`] does with no person, never a sum of per-person or
+//! per-pair floors, so a refund of an earlier purchase lowers the month's
+//! expense whoever gets it. Hence [`BucketPersonTotals::expense`] is not
+//! floored at all. The per-pair rows (the envelope x person matrix, the
+//! category rows, the envelope x category ribbons, the months x categories
+//! grid) floor their `net_expense` for the pair shown on its own, and all but
+//! the grid also carry the raw `expense` and `refund`: a reader that adds
+//! pairs up sums those and floors the sum. Pair floors summed instead exceed
+//! the household figure by what the refunds gave back beyond their own pair's
+//! expenses, and agree with it while no pair has more refunds than expenses.
+//!
+//! A wallet's opening balance is posted as an income (an expense when
+//! negative) on Unallocated with the system category `Opening`, but it is
+//! neither earned nor spent: every income, expense and savings figure leaves
+//! it out (`without_openings`), so they all agree, while
+//! [`Core::year_breakdown`] reads it on purpose, for FONDO CASSA, and
+//! [`Core::balance_breakdown`] counts it as money that is there.
 
 use std::collections::BTreeMap;
 
@@ -117,9 +131,11 @@ pub struct BucketPersonTotals {
     /// Opening balances of wallets (system category `Opening`), signed: an
     /// income counts positive, an expense negative.
     pub opening: i64,
-    /// `max(expense - refund, 0)` on every envelope, Cash among them: each one
-    /// is money kept for something, and what it pays out is spent all the
-    /// same.
+    /// Expense less refund on every envelope, Cash among them: each one is
+    /// money kept for something, and what it pays out is spent all the same.
+    /// Not floored, so it is negative when the person's refunds exceed their
+    /// expenses: the reader sums the persons it shows and floors the sum at
+    /// zero once (module doc).
     pub expense: i64,
 }
 
@@ -134,7 +150,9 @@ pub struct BucketCategoryTotals {
     /// `true` for `Uncategorized`, which the app localizes; `Opening` never
     /// reaches this row, its balances being neither earned nor spent.
     pub is_system: bool,
-    /// `max(expense - refund, 0)` inside the bucket.
+    /// `max(expense - refund, 0)` inside the bucket, for the category on its
+    /// own: the cells of a month sum to more than its household expense by
+    /// what the refunds gave back beyond their category's expenses.
     pub net_expense: i64,
     /// Expense and refund rows behind the figure, voided excluded.
     pub count: u32,
@@ -166,7 +184,8 @@ pub struct BucketTargetTotals {
     pub delta: i64,
 }
 
-/// What [`BucketPersonTotals`] is folded from; each group nets at the end.
+/// What [`BucketPersonTotals`] is folded from; each group nets at the end,
+/// unfloored.
 #[derive(Default)]
 struct YearSlot {
     income: i64,
@@ -592,6 +611,10 @@ impl Core {
     /// legs, like [`Core::flow_person_totals`], so a future split lands on both
     /// envelopes. Only pairs with movement come back; the app fills the gaps
     /// with zeros.
+    ///
+    /// `expense` is each person's expense less refund, not floored, so the
+    /// persons of a bucket sum to the household's figure: floored at zero,
+    /// that sum is [`Core::bucket_totals`]' `net_expense` with no person.
     pub fn year_breakdown(
         &self,
         vault_id: Uuid,
@@ -653,7 +676,7 @@ impl Core {
                 person,
                 income: slot.income,
                 opening: slot.opening,
-                expense: (slot.expense - slot.refund).max(0),
+                expense: slot.expense - slot.refund,
             })
             .collect();
         out.sort_by(|a, b| {
@@ -756,8 +779,8 @@ impl Core {
     /// envelope side, the deltas of every envelope in a bucket sum to
     /// `income + opening - expense` of [`Core::year_breakdown`] for that
     /// bucket, summed over its persons: transfers between envelopes net to
-    /// zero. That holds while nobody's refunds in the bucket exceed their
-    /// expenses, where `year_breakdown` floors at zero.
+    /// zero. `year_breakdown` does not floor, so this holds whatever the
+    /// refunds.
     pub fn balance_breakdown(
         &self,
         vault_id: Uuid,

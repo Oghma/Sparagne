@@ -288,10 +288,16 @@ struct LedgerSummary: Sendable {
     func totals(for person: String) -> (income: Int64, netExpense: Int64, savings: Int64) {
         let rows = flowPerson.filter { $0.person == person }
         let income = rows.reduce(0) { $0 + $1.income }
-        // Refunds net off per envelope, so the floor at zero is applied there
-        // and summed, not re-applied to the total.
-        let net = rows.reduce(0) { $0 + $1.netExpense }
+        let net = Self.netExpense(rows)
         return (income, net, income - net)
+    }
+
+    /// Expense less refund over `rows`, floored at zero once on the sum, as
+    /// the core's `bucket_totals` floors a month: a refund on one envelope
+    /// lowers what another spent, instead of being lost to that envelope's
+    /// own floor.
+    static func netExpense(_ rows: [FlowPersonTotals]) -> Int64 {
+        max(rows.reduce(0) { $0 + $1.expense - $1.refund }, 0)
     }
 
     /// Net expense on one envelope for one person; the cells of the
@@ -302,9 +308,10 @@ struct LedgerSummary: Sendable {
             .reduce(0) { $0 + $1.netExpense }
     }
 
-    /// Net expense on one envelope, all people.
+    /// Net expense on one envelope, all people, floored once on the
+    /// envelope: one person's refund lowers what another spent from it.
     func netExpense(flow: Uuid) -> Int64 {
-        flowPerson.filter { $0.flowId == flow }.reduce(0) { $0 + $1.netExpense }
+        Self.netExpense(flowPerson.filter { $0.flowId == flow })
     }
 
     /// Net expense by person, largest first: "chi ha speso cosa".
