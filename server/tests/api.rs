@@ -6,7 +6,6 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use chrono::Utc;
 use common::{Api, PASSWORD, T0, applied, at, entry, flow_cmd, rejection, wallet_cmd};
 use serde_json::{Value, json};
 use sparagne_core::{
@@ -59,7 +58,7 @@ async fn register_returns_a_token_that_opens_the_api() {
     assert_eq!(res.status, StatusCode::CREATED);
     let token: TokenResponse = res.json();
     assert_eq!(token.username, "alice");
-    assert!(token.expires_at > Utc::now().timestamp());
+    assert!(token.expires_at > jiff::Timestamp::now().as_second());
     assert!(!token.token.is_empty());
 
     let vaults = api.get("/vaults", &token.token).await;

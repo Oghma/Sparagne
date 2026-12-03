@@ -1288,6 +1288,7 @@ dependencies = [
  "base64",
  "chrono",
  "http-body-util",
+ "jiff",
  "rand",
  "rusqlite",
  "serde",
