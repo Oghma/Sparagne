@@ -808,7 +808,7 @@ impl<'a> Context<'a> {
             Err(message) => return Some(invalid("invalid_date", message)),
         };
         if let Some(since) = self.since
-            && when::chrono_local_date(&date.at) < since
+            && date.at.local_date() < since
         {
             let reason = format!(
                 "dated before {}, the day the import starts",

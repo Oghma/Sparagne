@@ -7,7 +7,6 @@
 
 mod common;
 
-use chrono::{DateTime, FixedOffset, TimeZone};
 use common::{
     sync::{base_of, income_ids, other_vault, pending_on, runs_of, secs},
     *,
@@ -1973,7 +1972,7 @@ fn each_income_is_counted_exactly_once_across_consecutive_decisions() {
 
     // Recorded after the run, dated before it: what counts is when it was
     // recorded.
-    let backdated = at_utc(start(), 6, 0, 0).timestamp();
+    let backdated = at_utc(start(), 6, 0, 0).unix_seconds();
     let i3 = income_in(&mut fx, 300, backdated);
     assert_eq!(income_ids(&base_of(&fx)), vec![i3]);
     let i4 = income_on(&mut fx, 4_000, day(2026, 2, 5));
@@ -2020,27 +2019,17 @@ fn the_start_of_the_plan_is_read_in_the_incomes_own_offset() {
     let mut fx = setup();
     let e = envelope(&mut fx, "E", FlowMode::Unlimited);
     plan_from_start(&mut fx, vec![fixed(e, 10)]);
-    let income_at = |fx: &mut Fx, amount: i64, at: DateTime<FixedOffset>| {
+    let income_at = |fx: &mut Fx, amount: i64, at: &str| {
         let mut income = entry(amount, None, None, None, 0);
-        income.occurred_at = at;
+        income.occurred_at = at.parse().unwrap();
         fx.id(Command::Income(income))
     };
-    let rome = FixedOffset::east_opt(2 * 3600).unwrap();
-    let new_york = FixedOffset::west_opt(5 * 3600).unwrap();
     // Half past midnight on the start day in Rome is still the day before
     // in UTC: the income counts.
-    let counted = income_at(
-        &mut fx,
-        100,
-        rome.with_ymd_and_hms(2026, 1, 1, 0, 30, 0).unwrap(),
-    );
+    let counted = income_at(&mut fx, 100, "2026-01-01T00:30:00+02:00");
     // Half past eleven the night before in New York is already the start
     // day in UTC: it does not.
-    income_at(
-        &mut fx,
-        200,
-        new_york.with_ymd_and_hms(2025, 12, 31, 23, 30, 0).unwrap(),
-    );
+    income_at(&mut fx, 200, "2025-12-31T23:30:00-05:00");
 
     let base = base_of(&fx);
     assert_eq!(income_ids(&base), vec![counted]);

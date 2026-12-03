@@ -81,7 +81,7 @@ pub(super) fn claim(
     let instants: Vec<i64> = seekers
         .iter()
         .filter_map(|&at| planned[at].row.occurred_at)
-        .map(|at| at.timestamp())
+        .map(|at| at.unix_seconds())
         .collect();
     let (Some(&earliest), Some(&latest)) = (instants.iter().min(), instants.iter().max()) else {
         return Ok(Vec::new());
@@ -114,7 +114,7 @@ pub(super) fn claim(
     let dates = planned
         .iter()
         .filter_map(|item| item.row.occurred_at)
-        .map(|at| when::chrono_local_date(&at))
+        .map(|at| at.local_date())
         .filter(|day| since.is_none_or(|since| since <= *day));
     // The statements' wallets: those a claim or a move names, those the app
     // says receive statements, and those this file's rows go to.
@@ -224,9 +224,9 @@ const LEG_DAYS: i64 = 1;
 fn leg_edge(out: &StatementRow, other: &StatementRow, local: usize) -> Option<Edge> {
     let same = out.account.as_deref().map(account_key) == other.account.as_deref().map(account_key);
     let (at, then) = (out.occurred_at?, other.occurred_at?);
-    let days = (at.date_naive() - then.date_naive()).num_days().abs();
+    let days = when::days_between(then.local_date(), at.local_date()).abs();
     (!same && days <= LEG_DAYS).then(|| {
-        let seconds = (at.timestamp() - then.timestamp()).abs();
+        let seconds = (at.unix_seconds() - then.unix_seconds()).abs();
         Edge {
             tx: local,
             cost: days * DAY_COST + seconds * 3,
@@ -368,7 +368,7 @@ impl Fit<'_> {
         for (local, &tx) in txs.iter().enumerate() {
             let candidate = &candidates[tx];
             let then = candidate.view.occurred_at;
-            let days = (at.date_naive() - then.date_naive()).num_days().abs();
+            let days = when::days_between(then.local_date(), at.local_date()).abs();
             // What fits, near the edges or not, and whether it is the other
             // wallet's statement row.
             let fit = if candidate.view.kind == TransactionKind::TransferWallet {
@@ -388,10 +388,8 @@ impl Fit<'_> {
                     .map(|hints| (Found::Replace, hints))
             };
             if let Some((found, mut hints)) = fit {
-                hints.before_start = self
-                    .since
-                    .is_some_and(|since| when::chrono_local_date(&then) < since);
-                let seconds = (at.timestamp() - then.timestamp()).abs();
+                hints.before_start = self.since.is_some_and(|since| then.local_date() < since);
+                let seconds = (at.unix_seconds() - then.unix_seconds()).abs();
                 let edge = Edge {
                     tx: local,
                     cost: days * DAY_COST + seconds * 3 + found.rank(),
@@ -399,7 +397,7 @@ impl Fit<'_> {
                     days,
                     hints,
                 };
-                edges.push((edge, then.timestamp(), candidate.view.id));
+                edges.push((edge, then.unix_seconds(), candidate.view.id));
             }
         }
         edges.sort_by_key(|(edge, then, id)| (edge.cost, *then, *id));
@@ -496,7 +494,7 @@ impl Fit<'_> {
             return Some(false);
         }
         let (first, last) = self.span?;
-        let day = when::chrono_local_date(&tx.occurred_at);
+        let day = tx.occurred_at.local_date();
         (first <= day && day <= last).then(|| {
             when::days_between(first, day) <= margin || when::days_between(day, last) <= margin
         })
@@ -530,12 +528,12 @@ impl Fit<'_> {
                 let Some(id) = candidate.view.wallet_id else {
                     continue;
                 };
-                let day = when::chrono_local_date(&candidate.view.occurred_at);
+                let day = candidate.view.occurred_at.local_date();
                 let unchecked = !self.also.contains(&id) && !self.statements.contains(&id);
                 if unchecked
                     && !candidate.claimed
                     && moves_out(candidate.view.kind) == Some(out)
-                    && when::days_between(day, when::chrono_local_date(&at)).abs() <= DUPLICATE_DAYS
+                    && when::days_between(day, at.local_date()).abs() <= DUPLICATE_DAYS
                     && self
                         .since
                         .is_none_or(|since| when::days_between(day, since) <= DUPLICATE_DAYS)
@@ -570,7 +568,7 @@ fn left_before_start(
     let Some(since) = since else {
         return false;
     };
-    let before = when::days_between(when::chrono_local_date(&tx.occurred_at), since);
+    let before = when::days_between(tx.occurred_at.local_date(), since);
     if tx.kind == TransactionKind::TransferWallet {
         let (Some(from), Some(to)) = (tx.from_id, tx.to_id) else {
             return false;

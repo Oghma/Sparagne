@@ -232,8 +232,8 @@ fn parse_date_matches_the_golden_file() {
                     Ok(date) => format!(
                         "at={} unix={} offset={} stamp={}",
                         serde_json::to_string(&date.at).unwrap(),
-                        date.at.timestamp(),
-                        date.at.offset().local_minus_utc(),
+                        date.at.unix_seconds(),
+                        date.at.offset_seconds(),
                         date.stamp
                     ),
                     Err(message) => format!("err {message}"),

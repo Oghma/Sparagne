@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, FixedOffset};
+use crate::when::OffsetDateTime;
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
@@ -189,7 +189,7 @@ pub(super) fn restore_recurring(
 pub(super) struct Execution<'a> {
     pub recurring_id: Uuid,
     pub period_date: Date,
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: OffsetDateTime,
     pub person: Option<&'a str>,
     /// The period's own amount, `None` = the template's.
     pub amount: Option<i64>,
@@ -459,8 +459,6 @@ fn normalize_category(input: Option<&str>) -> Result<Option<String>> {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use chrono::TimeZone;
-
     use super::*;
     use crate::{Command, Currency, FlowMode, TransactionView, recurring::Frequency};
 
@@ -484,10 +482,7 @@ mod tests {
                 .result_id
                 .unwrap()
         };
-        let at = FixedOffset::east_opt(3600)
-            .unwrap()
-            .with_ymd_and_hms(2026, 1, 1, 9, 0, 0)
-            .unwrap();
+        let at: OffsetDateTime = "2026-01-01T09:00:00+01:00".parse().unwrap();
         let wallet = run(Command::CreateWallet {
             name: "Cash".to_string(),
             opening_balance: 10_000,
@@ -519,14 +514,14 @@ mod tests {
             schedule: Schedule {
                 frequency: Frequency::Monthly { day: 1 },
                 interval: 1,
-                start_date: when::chrono_local_date(&at),
+                start_date: at.local_date(),
                 end_date: None,
             },
             owner: None,
         });
         let executed = run(Command::ExecuteRecurring {
             recurring_id: template,
-            period_date: when::chrono_local_date(&at),
+            period_date: at.local_date(),
             occurred_at: at,
             person: entry.person.clone(),
             amount: None,

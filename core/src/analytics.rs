@@ -28,7 +28,8 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, FixedOffset, Utc};
+use crate::when::OffsetDateTime;
+use chrono::{DateTime, Utc};
 use rusqlite::{Connection, Row, params, params_from_iter, types::Value};
 use uuid::Uuid;
 
@@ -109,7 +110,7 @@ pub struct FlowCategoryTotals {
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct TopExpense {
     pub transaction_id: Uuid,
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: OffsetDateTime,
     pub note: Option<String>,
     pub category: String,
     pub category_is_system: bool,

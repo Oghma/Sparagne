@@ -7,7 +7,7 @@
 //! `matching` pairs them with what the vault holds; the rules, with their
 //! thresholds and known limits, are in `docs/STATEMENTS.md`.
 
-use chrono::{DateTime, FixedOffset};
+use crate::when::OffsetDateTime;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -324,7 +324,7 @@ pub struct StatementRow {
     pub command_id: Uuid,
     pub status: StatementRowStatus,
     pub kind: Option<TransactionKind>,
-    pub occurred_at: Option<DateTime<FixedOffset>>,
+    pub occurred_at: Option<OffsetDateTime>,
     /// Minor units, always positive.
     pub amount: i64,
     /// The amount had more decimals than the currency and was rounded.

@@ -24,11 +24,6 @@
 //! [`serde_date`] keep chrono's `NaiveDate` text, which logs and the database
 //! hold. jiff's own differs: it writes `-000001` for year -1 and reads neither
 //! `2026-9-1` nor surrounding spaces.
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "OffsetDateTime is not wired in yet")
-)]
-
 use std::cmp::Ordering;
 use std::fmt::{self, Write as _};
 use std::hash::{Hash, Hasher};
@@ -66,6 +61,14 @@ impl OffsetDateTime {
         Some(Self { timestamp, offset })
     }
 
+    /// `timestamp` written in UTC.
+    pub fn utc(timestamp: Timestamp) -> Self {
+        Self {
+            timestamp,
+            offset: Offset::UTC,
+        }
+    }
+
     pub fn timestamp(self) -> Timestamp {
         self.timestamp
     }
@@ -78,6 +81,15 @@ impl OffsetDateTime {
 
     pub fn offset_seconds(self) -> i32 {
         self.offset.seconds()
+    }
+
+    /// The wall clock `local` at `offset_secs` east of UTC, as chrono's
+    /// `FixedOffset::from_local_datetime`; `None` when the offset is out of
+    /// range or the instant beyond jiff's.
+    pub fn from_local(local: DateTime, offset_secs: i32) -> Option<Self> {
+        let offset = Self::from_unix(0, offset_secs)?.offset;
+        let timestamp = offset.to_timestamp(local).ok()?;
+        Some(Self { timestamp, offset })
     }
 
     /// The wall-clock date and time at the offset.
@@ -98,6 +110,21 @@ impl OffsetDateTime {
         parse_relaxed(s)
     }
 
+    /// chrono's `DateTime::parse_from_rfc3339`, stricter than
+    /// [`Self::parse_rfc3339`]: a four-digit year, two-digit fields, `Z` or
+    /// `+HH:MM` with its colon, no surrounding spaces; `T`, `t` or a space
+    /// still separates date and time. The FFI reads Swift's strings with it.
+    pub fn parse_rfc3339_strict(s: &str) -> Result<Self, ParseError> {
+        parse_strict(s)
+    }
+
+    /// chrono's `to_rfc3339()`: the serde form, but a zero offset is `+00:00`.
+    pub fn to_rfc3339(self) -> String {
+        let mut out = String::with_capacity(32);
+        self.write_rfc3339(&mut out, false);
+        out
+    }
+
     /// Whole seconds, the fraction cut off: chrono's
     /// `to_rfc3339_opts(SecondsFormat::Secs, use_z)`.
     pub fn to_rfc3339_secs(self, use_z: bool) -> String {
@@ -110,13 +137,14 @@ impl OffsetDateTime {
         out
     }
 
-    /// The serde form: chrono's `to_rfc3339_opts(SecondsFormat::AutoSi, true)`.
-    fn write_rfc3339(self, w: &mut impl fmt::Write) {
+    /// chrono's `to_rfc3339_opts(SecondsFormat::AutoSi, use_z)`; serde writes
+    /// it with `use_z`.
+    fn write_rfc3339(self, w: &mut impl fmt::Write, use_z: bool) {
         let local = self.local();
         write_date(w, local.date());
         let _ = w.write_char('T');
         write_time(w, local.time());
-        write_rfc3339_offset(w, self.offset_seconds(), true);
+        write_rfc3339_offset(w, self.offset_seconds(), use_z);
     }
 }
 
@@ -190,31 +218,6 @@ pub fn add_days(date: Date, days: i64) -> Option<Date> {
 pub fn days_between(earlier: Date, later: Date) -> i64 {
     // Two dates of the calendar are always fewer than 2^31 days apart.
     i64::from(later.since(earlier).map_or(0, |span| span.get_days()))
-}
-
-/// The local date of a chrono date-time, until those move to jiff too.
-/// Dates past jiff's calendar are pinned to its first or last day.
-pub fn chrono_local_date(at: &chrono::DateTime<chrono::FixedOffset>) -> Date {
-    use chrono::Datelike as _;
-    let day = at.date_naive();
-    let fallback = if day.year() < 0 { Date::MIN } else { Date::MAX };
-    to_date(
-        i64::from(day.year()),
-        i64::from(day.month()),
-        i64::from(day.day()),
-    )
-    .unwrap_or(fallback)
-}
-
-/// The same day as a chrono date, for code still on chrono date-times.
-pub fn to_chrono_date(date: Date) -> chrono::NaiveDate {
-    // jiff's calendar lies inside chrono's, so this always succeeds.
-    chrono::NaiveDate::from_ymd_opt(
-        i32::from(date.year()),
-        date.month().unsigned_abs().into(),
-        date.day().unsigned_abs().into(),
-    )
-    .unwrap_or_default()
 }
 
 /// serde for a [`Date`] field, as chrono's `NaiveDate` did it: write
@@ -372,7 +375,7 @@ impl Serialize for OffsetDateTime {
         struct Rfc3339(OffsetDateTime);
         impl fmt::Display for Rfc3339 {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                self.0.write_rfc3339(f);
+                self.0.write_rfc3339(f, true);
                 Ok(())
             }
         }
@@ -630,9 +633,90 @@ fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
     if !s.trim_start().is_empty() {
         return Err(ParseError::TooLong);
     }
+    assemble([year, month, day, hour, minute, second, nano], offset_secs)
+}
 
-    // Every field was range-checked above, so these conversions hold; a
-    // failure means a year or instant beyond jiff's range.
+/// chrono's `scan::char`: exactly `c`, nothing skipped.
+fn exactly(s: &str, c: char) -> Result<&str, ParseError> {
+    match s.strip_prefix(c) {
+        Some(rest) => Ok(rest),
+        None if s.is_empty() => Err(ParseError::TooShort),
+        None => Err(ParseError::Invalid),
+    }
+}
+
+/// Exactly `width` digits, checked against `range`.
+fn fixed(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
+    let (s, v) = number(s, width, width)?;
+    if !range.contains(&v) {
+        return Err(ParseError::OutOfRange);
+    }
+    Ok((s, v))
+}
+
+/// chrono's `scan::timezone_offset` as its `parse_rfc3339` calls it: `Z`, or
+/// a sign (U+2212 too), two-digit hours, one colon and two-digit minutes,
+/// within ±23:59.
+fn strict_offset(mut s: &str) -> Scan<'_, i64> {
+    const MAX_RFC3339_OFFSET: i64 = (23 * 60 + 59) * 60;
+    let negative = match s.chars().next() {
+        Some('Z' | 'z') => return Ok((&s[1..], 0)),
+        Some('+') => false,
+        Some('-' | '\u{2212}') => true,
+        Some(_) => return Err(ParseError::Invalid),
+        None => return Err(ParseError::TooShort),
+    };
+    s = &s[s.chars().next().map_or(0, char::len_utf8)..];
+    let hours = match s.as_bytes() {
+        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i64::from((h1 - b'0') * 10 + (h2 - b'0')),
+        [_, _, ..] => return Err(ParseError::Invalid),
+        _ => return Err(ParseError::TooShort),
+    };
+    s = exactly(&s[2..], ':')?;
+    let minutes = match s.as_bytes() {
+        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => i64::from((m1 - b'0') * 10 + (m2 - b'0')),
+        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(ParseError::OutOfRange),
+        [_, _, ..] => return Err(ParseError::Invalid),
+        _ => return Err(ParseError::TooShort),
+    };
+    let secs = hours * 3600 + minutes * 60;
+    if secs > MAX_RFC3339_OFFSET {
+        return Err(ParseError::OutOfRange);
+    }
+    Ok((&s[2..], if negative { -secs } else { secs }))
+}
+
+/// A port of chrono's `parse_rfc3339` plus the checks of its
+/// `DateTime::parse_from_rfc3339`.
+fn parse_strict(s: &str) -> Result<OffsetDateTime, ParseError> {
+    let (s, year) = number(s, 4, 4)?;
+    let s = exactly(s, '-')?;
+    let (s, month) = fixed(s, 2, 1..=12)?;
+    let s = exactly(s, '-')?;
+    let (s, day) = fixed(s, 2, 1..=31)?;
+    let s = match s.as_bytes().first() {
+        Some(b't' | b'T' | b' ') => &s[1..],
+        Some(_) => return Err(ParseError::Invalid),
+        None => return Err(ParseError::TooShort),
+    };
+    let (s, hour) = fixed(s, 2, 0..=23)?;
+    let s = exactly(s, ':')?;
+    let (s, minute) = fixed(s, 2, 0..=59)?;
+    let s = exactly(s, ':')?;
+    let (s, second) = fixed(s, 2, 0..=60)?;
+    let (s, nano) = fraction(s)?;
+    let (s, offset_secs) = strict_offset(s)?;
+    if !s.is_empty() {
+        return Err(ParseError::TooLong);
+    }
+    assemble([year, month, day, hour, minute, second, nano], offset_secs)
+}
+
+/// The value both parsers read, once every field passed its range check.
+fn assemble(fields: [i64; 7], offset_secs: i64) -> Result<OffsetDateTime, ParseError> {
+    let [year, month, day, hour, minute, second, nano] = fields;
+    // Every field was range-checked by the parser, so these conversions
+    // hold; a failure means a year or instant beyond jiff's range.
     let narrow = |v: i64| i8::try_from(v).map_err(|_| ParseError::OutOfRange);
     let year = i16::try_from(year).map_err(|_| ParseError::OutOfRange)?;
     let date = Date::new(year, narrow(month)?, narrow(day)?).map_err(|_| ParseError::OutOfRange)?;

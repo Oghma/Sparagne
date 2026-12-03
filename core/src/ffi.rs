@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use chrono::{DateTime, FixedOffset, SecondsFormat, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 use uuid::Uuid;
 
 use crate::{
@@ -25,17 +25,16 @@ use crate::{
     },
     parse_major,
     quick_add::{self, QuickAdd, QuickAddDefaults, QuickAddError, ResolvedQuickAdd},
-    statement, when,
+    statement,
+    when::{self, OffsetDateTime},
 };
 
 // ---------------------------------------------------------------------------
 // Custom scalar types
 // ---------------------------------------------------------------------------
 
-/// `chrono::DateTime<FixedOffset>` as it crosses the FFI. Aliases are required:
+/// `chrono::DateTime<Utc>` as it crosses the FFI. Aliases are required:
 /// `uniffi::custom_type!` only accepts a single identifier.
-type OffsetDateTime = DateTime<FixedOffset>;
-/// `chrono::DateTime<Utc>` as it crosses the FFI.
 type UtcDateTime = DateTime<Utc>;
 /// A calendar day as it crosses the FFI; the name is the Swift typealias.
 type NaiveDate = jiff::civil::Date;
@@ -56,7 +55,6 @@ uniffi::custom_type!(Uuid, String, {
 });
 
 uniffi::custom_type!(OffsetDateTime, String, {
-    remote,
     lower: |value| lower_offset_date_time(&value),
     try_lift: |value| Ok(lift_offset_date_time(&value)?),
 });
@@ -75,12 +73,12 @@ uniffi::custom_type!(NaiveDate, String, {
 
 /// What Swift receives for an [`OffsetDateTime`].
 pub(crate) fn lower_offset_date_time(value: &OffsetDateTime) -> String {
-    value.to_rfc3339_opts(SecondsFormat::Secs, false)
+    value.to_rfc3339_secs(false)
 }
 
 /// An [`OffsetDateTime`] from the string Swift sends.
 pub(crate) fn lift_offset_date_time(value: &str) -> Result<OffsetDateTime, DomainError> {
-    DateTime::parse_from_rfc3339(value).map_err(|_| lift_failed("date-time", value))
+    OffsetDateTime::parse_rfc3339_strict(value).map_err(|_| lift_failed("date-time", value))
 }
 
 /// What Swift receives for a [`UtcDateTime`].
@@ -634,7 +632,7 @@ mod tests {
             flow_id: None,
             category: None,
             note: Some(note.to_string()),
-            occurred_at: DateTime::parse_from_rfc3339("2026-10-23T12:00:00+02:00").unwrap(),
+            occurred_at: "2026-10-23T12:00:00+02:00".parse().unwrap(),
             person: None,
         })
     }
@@ -648,7 +646,7 @@ mod tests {
         let wallet = Command::CreateWallet {
             name: "Cash".to_string(),
             opening_balance: 10_000,
-            occurred_at: DateTime::parse_from_rfc3339("2026-10-01T00:00:00+02:00").unwrap(),
+            occurred_at: "2026-10-01T00:00:00+02:00".parse().unwrap(),
         };
         let envelope = |command| new_envelope(vault, "alice".to_string(), command);
         handle.execute(envelope(wallet)).unwrap();

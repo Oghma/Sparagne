@@ -1,6 +1,6 @@
 //! Commands: the only way to change a vault.
 
-use chrono::{DateTime, FixedOffset};
+use crate::when::OffsetDateTime;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -53,7 +53,7 @@ pub struct Entry {
     /// Free text resolved by key, then alias; blank = Uncategorized.
     pub category: Option<String>,
     pub note: Option<String>,
-    pub occurred_at: DateTime<FixedOffset>,
+    pub occurred_at: OffsetDateTime,
     /// Who the row is for, when that is not the author: a member of the vault
     /// recording on someone else's behalf. `None` or blank = the author.
     ///
@@ -96,7 +96,7 @@ pub enum Command {
     CreateWallet {
         name: String,
         opening_balance: i64,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
     },
     RenameWallet {
         wallet_id: Uuid,
@@ -117,7 +117,7 @@ pub enum Command {
         mode: FlowMode,
         allow_negative: bool,
         opening_allocation: i64,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
     },
     /// Only the given fields change. A new cap must already hold for the
     /// current balance (net) or the cumulative income (income-capped);
@@ -184,14 +184,14 @@ pub enum Command {
         from_wallet_id: Uuid,
         to_wallet_id: Uuid,
         note: Option<String>,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
     },
     TransferFlow {
         amount: i64,
         from_flow_id: Uuid,
         to_flow_id: Uuid,
         note: Option<String>,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
     },
     /// Partial update; the patch must carry at least one field. The kind
     /// never changes (void and recreate instead). Caps and non-negativity are
@@ -245,7 +245,7 @@ pub enum Command {
         recurring_id: Uuid,
         #[serde(with = "crate::when::serde_date")]
         period_date: Date,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
         /// The person of the transaction; the app sends the template's owner.
         /// `None` or blank = the author, whoever owns the template: reading
         /// the owner when the command is applied would let a later change of
@@ -294,7 +294,7 @@ pub enum Command {
         plan_id: Uuid,
         #[serde(with = "crate::when::serde_date")]
         period_date: Date,
-        occurred_at: DateTime<FixedOffset>,
+        occurred_at: OffsetDateTime,
         /// The total the moves were worked out on; the moves add up to no
         /// more than it.
         total: i64,
@@ -379,7 +379,7 @@ pub struct TransactionPatch {
     #[uniffi(default = None)]
     pub amount: Option<i64>,
     #[uniffi(default = None)]
-    pub occurred_at: Option<DateTime<FixedOffset>>,
+    pub occurred_at: Option<OffsetDateTime>,
     /// Entries only; blank = Uncategorized.
     #[uniffi(default = None)]
     pub category: Option<String>,
@@ -519,7 +519,7 @@ impl Command {
 
     /// When the user says it happened, for transaction-like commands.
     #[must_use]
-    pub fn occurred_at(&self) -> Option<DateTime<FixedOffset>> {
+    pub fn occurred_at(&self) -> Option<OffsetDateTime> {
         match self {
             Self::CreateWallet { occurred_at, .. }
             | Self::CreateFlow { occurred_at, .. }

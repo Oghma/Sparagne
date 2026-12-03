@@ -52,7 +52,7 @@ pub(super) fn update_transaction(
         None => row.note,
     };
     let (occurred_at, occurred_offset) = match patch.occurred_at {
-        Some(when) => (when.timestamp(), when.offset().local_minus_utc()),
+        Some(when) => (when.unix_seconds(), when.offset_seconds()),
         None => (row.occurred_at, row.occurred_offset),
     };
     // Transfers never get here with a person (see `transfer_legs`). A blank

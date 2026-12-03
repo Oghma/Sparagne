@@ -108,7 +108,7 @@ pub fn projection(core: &Core, vault: Uuid) -> Projection {
 
 /// Noon UTC of `date`, in seconds.
 pub fn secs(date: Date) -> i64 {
-    noon(date).timestamp()
+    noon(date).unix_seconds()
 }
 
 pub fn income_ids(base: &AllocationBase) -> Vec<Uuid> {

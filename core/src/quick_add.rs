@@ -10,12 +10,11 @@
 //! tf> importo >da >a [nota] [data]        transfer between flows
 //! ```
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
 use jiff::civil::Date;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::when::{add_days, chrono_local_date, days_between, to_chrono_date, ymd};
+use crate::when::{OffsetDateTime, add_days, days_between, ymd};
 use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_major};
 
 /// Error raised while parsing or resolving a quick-add line.
@@ -592,7 +591,7 @@ impl Core {
         &self,
         vault_id: Uuid,
         parsed: &QuickAdd,
-        now: DateTime<FixedOffset>,
+        now: OffsetDateTime,
         defaults: &QuickAddDefaults,
         people: &[String],
     ) -> Result<ResolvedQuickAdd, QuickAddError> {
@@ -721,17 +720,14 @@ impl Core {
 /// wall-clock time and offset; `now` unchanged when there is no token.
 fn resolve_occurred_at(
     date: &Option<DateSpec>,
-    now: DateTime<FixedOffset>,
-) -> Result<DateTime<FixedOffset>, QuickAddError> {
+    now: OffsetDateTime,
+) -> Result<OffsetDateTime, QuickAddError> {
     let Some(spec) = date else {
         return Ok(now);
     };
-    let resolved_date = spec.resolve(chrono_local_date(&now))?;
-    let naive = NaiveDateTime::new(to_chrono_date(resolved_date), now.time());
-    let offset = *now.offset();
-    offset
-        .from_local_datetime(&naive)
-        .single()
+    let resolved_date = spec.resolve(now.local_date())?;
+    let local = resolved_date.to_datetime(now.local_time());
+    OffsetDateTime::from_local(local, now.offset_seconds())
         .ok_or_else(|| QuickAddError::invalid_date("ambiguous local time"))
 }
 

@@ -39,12 +39,12 @@
 // A fixture may panic on anything: there is no caller to report to.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDate, TimeZone};
-use jiff::ToSpan;
 use jiff::civil::Date;
+use jiff::tz::TimeZone;
+use jiff::{Timestamp, ToSpan};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationRule, Command, CommandEnvelope, Core, Currency,
-    Entry, FlowMode, Frequency, RecurringPatch, Schedule, TransactionKind,
+    Entry, FlowMode, Frequency, OffsetDateTime, RecurringPatch, Schedule, TransactionKind,
     loan::{LoanEvent, LoanInstallment, LoanTerms, PrepaymentMode},
 };
 use uuid::Uuid;
@@ -109,35 +109,22 @@ struct Row<'a> {
 struct Seeder {
     core: Core,
     vault: Uuid,
-    now: DateTime<FixedOffset>,
+    now: OffsetDateTime,
     rng: Rng,
+}
+
+/// `instant` with the offset the system timezone gives it.
+fn in_system_zone(instant: Timestamp) -> OffsetDateTime {
+    let offset = TimeZone::system().to_offset(instant);
+    OffsetDateTime::from_timestamp(instant, offset.seconds()).unwrap()
 }
 
 /// `hour` o'clock on `day` in the system timezone, with the offset of that
 /// day (summer time included).
-fn at(day: Date, hour: u32) -> DateTime<FixedOffset> {
-    let day = NaiveDate::from_ymd_opt(
-        i32::from(day.year()),
-        u32::from(day.month().unsigned_abs()),
-        u32::from(day.day().unsigned_abs()),
-    )
-    .unwrap();
-    Local
-        .from_local_datetime(&day.and_hms_opt(hour, 0, 0).unwrap())
-        .earliest()
-        .unwrap()
-        .fixed_offset()
-}
-
-/// The day `at` shows on its own clock.
-fn local_day(at: DateTime<FixedOffset>) -> Date {
-    let day = at.date_naive();
-    Date::new(
-        i16::try_from(day.year()).unwrap(),
-        i8::try_from(day.month()).unwrap(),
-        i8::try_from(day.day()).unwrap(),
-    )
-    .unwrap()
+fn at(day: Date, hour: i8) -> OffsetDateTime {
+    let local = day.at(hour, 0, 0, 0);
+    let instant = TimeZone::system().to_ambiguous_timestamp(local).earlier();
+    in_system_zone(instant.unwrap())
 }
 
 impl Seeder {
@@ -451,8 +438,8 @@ fn main() {
         .result_id
         .unwrap();
 
-    let now = Local::now().fixed_offset();
-    let today = local_day(now);
+    let now = in_system_zone(Timestamp::now());
+    let today = now.local_date();
     let this_month = today.first_of_month();
     let first_month = this_month.checked_sub(11.months()).unwrap();
     let mut seed = Seeder {

@@ -57,6 +57,7 @@ pub use statement::{
 pub use store::Core;
 pub use suggest::CategorySuggestion;
 pub use sync::{SyncReport, SyncState};
+pub use when::OffsetDateTime;
 
 // Imported through the crate root by the modules, never from outside.
 pub(crate) use analytics::{
