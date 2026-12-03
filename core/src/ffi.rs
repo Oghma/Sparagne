@@ -55,25 +55,53 @@ uniffi::custom_type!(Uuid, String, {
 
 uniffi::custom_type!(OffsetDateTime, String, {
     remote,
-    lower: |value| value.to_rfc3339_opts(SecondsFormat::Secs, false),
-    try_lift: |value| Ok(DateTime::parse_from_rfc3339(&value)
-        .map_err(|_| lift_failed("date-time", &value))?),
+    lower: |value| lower_offset_date_time(&value),
+    try_lift: |value| Ok(lift_offset_date_time(&value)?),
 });
 
 uniffi::custom_type!(UtcDateTime, String, {
     remote,
-    lower: |value| value.to_rfc3339_opts(SecondsFormat::Secs, true),
-    try_lift: |value| Ok(DateTime::parse_from_rfc3339(&value)
-        .map(|parsed| parsed.with_timezone(&Utc))
-        .map_err(|_| lift_failed("date-time", &value))?),
+    lower: |value| lower_utc_date_time(&value),
+    try_lift: |value| Ok(lift_utc_date_time(&value)?),
 });
 
 uniffi::custom_type!(NaiveDate, String, {
     remote,
-    lower: |value| value.format(DATE_FORMAT).to_string(),
-    try_lift: |value| Ok(NaiveDate::parse_from_str(&value, DATE_FORMAT)
-        .map_err(|_| lift_failed("date", &value))?),
+    lower: |value| lower_naive_date(&value),
+    try_lift: |value| Ok(lift_naive_date(&value)?),
 });
+
+/// What Swift receives for an [`OffsetDateTime`].
+pub(crate) fn lower_offset_date_time(value: &OffsetDateTime) -> String {
+    value.to_rfc3339_opts(SecondsFormat::Secs, false)
+}
+
+/// An [`OffsetDateTime`] from the string Swift sends.
+pub(crate) fn lift_offset_date_time(value: &str) -> Result<OffsetDateTime, DomainError> {
+    DateTime::parse_from_rfc3339(value).map_err(|_| lift_failed("date-time", value))
+}
+
+/// What Swift receives for a [`UtcDateTime`].
+pub(crate) fn lower_utc_date_time(value: &UtcDateTime) -> String {
+    value.to_rfc3339_opts(SecondsFormat::Secs, true)
+}
+
+/// A [`UtcDateTime`] from the string Swift sends.
+pub(crate) fn lift_utc_date_time(value: &str) -> Result<UtcDateTime, DomainError> {
+    DateTime::parse_from_rfc3339(value)
+        .map(|parsed| parsed.with_timezone(&Utc))
+        .map_err(|_| lift_failed("date-time", value))
+}
+
+/// What Swift receives for a [`NaiveDate`].
+pub(crate) fn lower_naive_date(value: &NaiveDate) -> String {
+    value.format(DATE_FORMAT).to_string()
+}
+
+/// A [`NaiveDate`] from the string Swift sends.
+pub(crate) fn lift_naive_date(value: &str) -> Result<NaiveDate, DomainError> {
+    NaiveDate::parse_from_str(value, DATE_FORMAT).map_err(|_| lift_failed("date", value))
+}
 
 /// Wire format of a bare calendar date.
 const DATE_FORMAT: &str = "%Y-%m-%d";

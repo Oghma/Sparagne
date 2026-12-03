@@ -77,3 +77,6 @@ pub(crate) use usage::{PeriodTotals, RecentUsage, VaultView};
 pub type Result<T> = std::result::Result<T, DomainError>;
 
 uniffi::setup_scaffolding!();
+
+#[cfg(test)]
+mod date_golden;

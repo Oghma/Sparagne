@@ -1,0 +1,685 @@
+# Europe/Rome
+DateTimeUtc "2026-09-16 08:54:40 UTC" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40 utc" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40UTC" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40Z" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.250Z" => at="2026-09-16T10:54:40.250+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.123456789Z" => at="2026-09-16T10:54:40.123456789+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54" => at="2026-09-16T10:54:00+02:00" unix=1789548840 offset=7200 stamp=2026-09-16T08:54:00Z
+DateTimeUtc "2026-09-16T10:54:40+02:00" => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T10:54:40.5-04:00" => at="2026-09-16T16:54:40.500+02:00" unix=1789570480 offset=7200 stamp=2026-09-16T14:54:40Z
+DateTimeUtc "2026-03-31 23:30:00 UTC" => at="2026-04-01T01:30:00+02:00" unix=1774999800 offset=7200 stamp=2026-03-31T23:30:00Z
+DateTimeUtc "2026-03-29 00:59:59 UTC" => at="2026-03-29T01:59:59+01:00" unix=1774745999 offset=3600 stamp=2026-03-29T00:59:59Z
+DateTimeUtc "2026-03-29 01:00:00 UTC" => at="2026-03-29T03:00:00+02:00" unix=1774746000 offset=7200 stamp=2026-03-29T01:00:00Z
+DateTimeUtc "2026-10-25 00:30:00 UTC" => at="2026-10-25T02:30:00+02:00" unix=1792888200 offset=7200 stamp=2026-10-25T00:30:00Z
+DateTimeUtc "2026-10-25 01:30:00 UTC" => at="2026-10-25T02:30:00+01:00" unix=1792891800 offset=3600 stamp=2026-10-25T01:30:00Z
+DateTimeUtc "1969-12-31 23:59:59.5 UTC" => at="1970-01-01T00:59:59.500+01:00" unix=-1 offset=3600 stamp=1969-12-31T23:59:59Z
+DateTimeUtc "1880-05-01 10:00:00 UTC" => at="1880-05-01T10:49:56+00:50" unix=-2829650400 offset=2996 stamp=1880-05-01T10:00:00Z
+DateTimeUtc "0001-01-01 00:00:00 UTC" => at="0001-01-01T00:49:56+00:50" unix=-62135596800 offset=2996 stamp=0001-01-01T00:00:00Z
+DateTimeUtc "9999-12-30 12:00:00 UTC" => at="9999-12-30T13:00:00+01:00" unix=253402171200 offset=3600 stamp=9999-12-30T12:00:00Z
+DateTimeUtc "  2026-09-16 08:54:40 UTC  " => at="2026-09-16T10:54:40+02:00" unix=1789548880 offset=7200 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+DateTimeUtc "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+DateTimeUtc "" => err the date is empty
+IsoDate "2026-09-16" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+IsoDate "2026-9-6" => at="2026-09-06T12:00:00+02:00" unix=1788688800 offset=7200 stamp=2026-09-06
+IsoDate "2024-02-29" => at="2024-02-29T12:00:00+01:00" unix=1709204400 offset=3600 stamp=2024-02-29
+IsoDate "2026-02-29" => err '2026-02-29' is not a date in the chosen format
+IsoDate "2026-03-29" => at="2026-03-29T12:00:00+02:00" unix=1774778400 offset=7200 stamp=2026-03-29
+IsoDate "2026-10-25" => at="2026-10-25T12:00:00+01:00" unix=1792926000 offset=3600 stamp=2026-10-25
+IsoDate "2026-10-04" => at="2026-10-04T12:00:00+02:00" unix=1791108000 offset=7200 stamp=2026-10-04
+IsoDate "2026-04-05" => at="2026-04-05T12:00:00+02:00" unix=1775383200 offset=7200 stamp=2026-04-05
+IsoDate "1880-05-01" => at="1880-05-01T12:00:00+00:50" unix=-2829646196 offset=2996 stamp=1880-05-01
+IsoDate "1969-12-31" => at="1969-12-31T12:00:00+01:00" unix=-46800 offset=3600 stamp=1969-12-31
+IsoDate "0001-01-01" => at="0001-01-01T12:00:00+00:50" unix=-62135556596 offset=2996 stamp=0001-01-01
+IsoDate "9999-12-30" => at="9999-12-30T12:00:00+01:00" unix=253402167600 offset=3600 stamp=9999-12-30
+IsoDate "2026-09-16T08:00" => err '2026-09-16T08:00' is not a date in the chosen format
+IsoDate "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+IsoDate "" => err the date is empty
+IsoDateTime "2026-09-16T08:54:40-04:00" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40+05:30" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16T08:54:40+00:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16 08:54:40+0530" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40.5+02:00" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16T08:54:40.250+0200" => at="2026-09-16T08:54:40.250+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16 08:54:40.123456789-04:00" => at="2026-09-16T08:54:40.123456789-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40" => at="2026-09-16T08:54:40+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16 08:54:40.5" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16T08:54" => at="2026-09-16T08:54:00+02:00" unix=1789541640 offset=7200 stamp=2026-09-16T08:54:00
+IsoDateTime "2026-12-16 08:54" => at="2026-12-16T08:54:00+01:00" unix=1797407640 offset=3600 stamp=2026-12-16T08:54:00
+IsoDateTime "2026-03-29T02:00:00" => at="2026-03-29T03:00:00+02:00" unix=1774746000 offset=7200 stamp=2026-03-29T02:00:00
+IsoDateTime "2026-03-29T02:30:00" => at="2026-03-29T03:30:00+02:00" unix=1774747800 offset=7200 stamp=2026-03-29T02:30:00
+IsoDateTime "2026-03-29T02:59:59" => at="2026-03-29T03:59:59+02:00" unix=1774749599 offset=7200 stamp=2026-03-29T02:59:59
+IsoDateTime "2026-03-29T03:00:00" => at="2026-03-29T03:00:00+02:00" unix=1774746000 offset=7200 stamp=2026-03-29T03:00:00
+IsoDateTime "2026-10-25T02:30:00" => at="2026-10-25T02:30:00+02:00" unix=1792888200 offset=7200 stamp=2026-10-25T02:30:00
+IsoDateTime "2026-10-25T03:00:00" => at="2026-10-25T03:00:00+01:00" unix=1792893600 offset=3600 stamp=2026-10-25T03:00:00
+IsoDateTime "2026-03-08T02:30:00" => at="2026-03-08T02:30:00+01:00" unix=1772933400 offset=3600 stamp=2026-03-08T02:30:00
+IsoDateTime "2026-11-01T01:30:00" => at="2026-11-01T01:30:00+01:00" unix=1793493000 offset=3600 stamp=2026-11-01T01:30:00
+IsoDateTime "2026-10-04T02:00:00" => at="2026-10-04T02:00:00+02:00" unix=1791072000 offset=7200 stamp=2026-10-04T02:00:00
+IsoDateTime "2026-10-04T02:15:00" => at="2026-10-04T02:15:00+02:00" unix=1791072900 offset=7200 stamp=2026-10-04T02:15:00
+IsoDateTime "2026-10-04T02:30:00" => at="2026-10-04T02:30:00+02:00" unix=1791073800 offset=7200 stamp=2026-10-04T02:30:00
+IsoDateTime "2026-04-05T01:45:00" => at="2026-04-05T01:45:00+02:00" unix=1775346300 offset=7200 stamp=2026-04-05T01:45:00
+IsoDateTime "2026-04-05T02:00:00" => at="2026-04-05T02:00:00+02:00" unix=1775347200 offset=7200 stamp=2026-04-05T02:00:00
+IsoDateTime "1880-05-01T10:00:00" => at="1880-05-01T10:00:00+00:50" unix=-2829653396 offset=2996 stamp=1880-05-01T10:00:00
+IsoDateTime "1969-12-31T23:59:59.5" => at="1969-12-31T23:59:59.500+01:00" unix=-3601 offset=3600 stamp=1969-12-31T23:59:59
+IsoDateTime "0001-01-01T00:00:00" => at="0001-01-01T00:00:00+00:50" unix=-62135599796 offset=2996 stamp=0001-01-01T00:00:00
+IsoDateTime "9999-12-30T12:00:00" => at="9999-12-30T12:00:00+01:00" unix=253402167600 offset=3600 stamp=9999-12-30T12:00:00
+IsoDateTime "2026-09-16T08:54:40 UTC" => err '2026-09-16T08:54:40 UTC' is not a date in the chosen format
+IsoDateTime "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+IsoDateTime "" => err the date is empty
+DayMonthYear "16/09/2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+DayMonthYear "16.09.2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+DayMonthYear "16-09-2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+DayMonthYear "16/9/26" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+DayMonthYear "1/2/99" => at="2099-02-01T12:00:00+01:00" unix=4073626800 offset=3600 stamp=2099-02-01
+DayMonthYear "29/02/2024" => at="2024-02-29T12:00:00+01:00" unix=1709204400 offset=3600 stamp=2024-02-29
+DayMonthYear "29/02/2026" => err '29/02/2026' is not a date in the chosen format
+DayMonthYear "31/04/2026" => err '31/04/2026' is not a date in the chosen format
+DayMonthYear "01/01/0001" => at="2001-01-01T12:00:00+01:00" unix=978346800 offset=3600 stamp=2001-01-01
+DayMonthYear "30/12/9999" => at="9999-12-30T12:00:00+01:00" unix=253402167600 offset=3600 stamp=9999-12-30
+DayMonthYear "16/09" => err '16/09' is not a date in the chosen format
+DayMonthYear "16 09 2026" => err '16 09 2026' is not a date in the chosen format
+DayMonthYear "1/2/203" => err '1/2/203' is not a date in the chosen format
+DayMonthYear "" => err the date is empty
+MonthDayYear "09/16/2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+MonthDayYear "2/29/24" => at="2024-02-29T12:00:00+01:00" unix=1709204400 offset=3600 stamp=2024-02-29
+MonthDayYear "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+MonthDayYear "12.31.2026" => at="2026-12-31T12:00:00+01:00" unix=1798714800 offset=3600 stamp=2026-12-31
+Custom { pattern: "%d %b %Y %H:%M" } "16 Sep 2026 07:05" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 sep 2026 07:05" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 September 2026 07:05" => err '16 September 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "16 Set 2026 07:05" => err '16 Set 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "29 Mar 2026 02:30" => at="2026-03-29T03:30:00+02:00" unix=1774747800 offset=7200 stamp=2026-03-29T02:30:00
+Custom { pattern: "%d %B %Y" } "16 September 2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 settembre 2026" => err '16 settembre 2026' is not a date in the chosen format
+Custom { pattern: "%e %b %Y" } " 6 Sep 2026" => at="2026-09-06T12:00:00+02:00" unix=1788688800 offset=7200 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "6 Sep 2026" => at="2026-09-06T12:00:00+02:00" unix=1788688800 offset=7200 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "20260916" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "2026916" => err '2026916' is not a date in the chosen format
+Custom { pattern: "%Y%m%d" } "202609160" => err '202609160' is not a date in the chosen format
+Custom { pattern: "%y-%m-%d" } "26-09-16" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%y-%m-%d" } "99-12-31" => at="1999-12-31T12:00:00+01:00" unix=946638000 offset=3600 stamp=1999-12-31
+Custom { pattern: "%y-%m-%d" } "69-01-01" => at="2069-01-01T12:00:00+01:00" unix=3124263600 offset=3600 stamp=2069-01-01
+Custom { pattern: "%y-%m-%d" } "68-01-01" => at="2068-01-01T12:00:00+01:00" unix=3092641200 offset=3600 stamp=2068-01-01
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09" => at="2026-09-16T07:05:09+02:00" unix=1789535109 offset=7200 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.5" => at="2026-09-16T07:05:09.500+02:00" unix=1789535109 offset=7200 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.123456789" => at="2026-09-16T07:05:09.123456789+02:00" unix=1789535109 offset=7200 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.250" => at="2026-09-16T07:05:09.250+02:00" unix=1789535109 offset=7200 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.5" => err '16/09/2026 07:05:09.5' is not a date in the chosen format
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0000" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0530" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T01:35:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 -04:00" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T11:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 Z" => err '16.09.2026 07:05 Z' is not a date in the chosen format
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 PM" => at="2026-09-16T19:05:00+02:00" unix=1789578300 offset=7200 stamp=2026-09-16T19:05:00
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 am" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T07:05:00
+Custom { pattern: "%A %d %B %Y" } "Wednesday 16 September 2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%A %d %B %Y" } "Monday 16 September 2026" => err 'Monday 16 September 2026' is not a date in the chosen format
+Custom { pattern: "%a, %d %b %Y %H:%M:%S %z" } "Wed, 16 Sep 2026 07:05:00 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%j/%Y" } "259/2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%s" } "1789563880" => at="2026-09-16T13:04:40Z" unix=1789563880 offset=0 stamp=2026-09-16T13:04:40Z
+Custom { pattern: "%d/%m/%Y" } "16/09/2026" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%d/%m/%Y" } "16/09/2026 07:05" => err '16/09/2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d/%m/%Y" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "%H:%M" } "07:05" => err '07:05' is not a date in the chosen format
+Custom { pattern: "%Y-%m-%d %H" } "2026-09-16 07" => at="2026-09-16T12:00:00+02:00" unix=1789552800 offset=7200 stamp=2026-09-16
+Custom { pattern: "%Q" } "2026" => err '2026' is not a date in the chosen format
+Custom { pattern: "" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "" } "" => err the date is empty
+Custom { pattern: "  " } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+
+# America/New_York
+DateTimeUtc "2026-09-16 08:54:40 UTC" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40 utc" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40UTC" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40Z" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.250Z" => at="2026-09-16T04:54:40.250-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.123456789Z" => at="2026-09-16T04:54:40.123456789-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54" => at="2026-09-16T04:54:00-04:00" unix=1789548840 offset=-14400 stamp=2026-09-16T08:54:00Z
+DateTimeUtc "2026-09-16T10:54:40+02:00" => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T10:54:40.5-04:00" => at="2026-09-16T10:54:40.500-04:00" unix=1789570480 offset=-14400 stamp=2026-09-16T14:54:40Z
+DateTimeUtc "2026-03-31 23:30:00 UTC" => at="2026-03-31T19:30:00-04:00" unix=1774999800 offset=-14400 stamp=2026-03-31T23:30:00Z
+DateTimeUtc "2026-03-29 00:59:59 UTC" => at="2026-03-28T20:59:59-04:00" unix=1774745999 offset=-14400 stamp=2026-03-29T00:59:59Z
+DateTimeUtc "2026-03-29 01:00:00 UTC" => at="2026-03-28T21:00:00-04:00" unix=1774746000 offset=-14400 stamp=2026-03-29T01:00:00Z
+DateTimeUtc "2026-10-25 00:30:00 UTC" => at="2026-10-24T20:30:00-04:00" unix=1792888200 offset=-14400 stamp=2026-10-25T00:30:00Z
+DateTimeUtc "2026-10-25 01:30:00 UTC" => at="2026-10-24T21:30:00-04:00" unix=1792891800 offset=-14400 stamp=2026-10-25T01:30:00Z
+DateTimeUtc "1969-12-31 23:59:59.5 UTC" => at="1969-12-31T18:59:59.500-05:00" unix=-1 offset=-18000 stamp=1969-12-31T23:59:59Z
+DateTimeUtc "1880-05-01 10:00:00 UTC" => at="1880-05-01T05:03:58-04:56" unix=-2829650400 offset=-17762 stamp=1880-05-01T10:00:00Z
+DateTimeUtc "0001-01-01 00:00:00 UTC" => at="0000-12-31T19:03:58-04:56" unix=-62135596800 offset=-17762 stamp=0001-01-01T00:00:00Z
+DateTimeUtc "9999-12-30 12:00:00 UTC" => at="9999-12-30T07:00:00-05:00" unix=253402171200 offset=-18000 stamp=9999-12-30T12:00:00Z
+DateTimeUtc "  2026-09-16 08:54:40 UTC  " => at="2026-09-16T04:54:40-04:00" unix=1789548880 offset=-14400 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+DateTimeUtc "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+DateTimeUtc "" => err the date is empty
+IsoDate "2026-09-16" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+IsoDate "2026-9-6" => at="2026-09-06T12:00:00-04:00" unix=1788710400 offset=-14400 stamp=2026-09-06
+IsoDate "2024-02-29" => at="2024-02-29T12:00:00-05:00" unix=1709226000 offset=-18000 stamp=2024-02-29
+IsoDate "2026-02-29" => err '2026-02-29' is not a date in the chosen format
+IsoDate "2026-03-29" => at="2026-03-29T12:00:00-04:00" unix=1774800000 offset=-14400 stamp=2026-03-29
+IsoDate "2026-10-25" => at="2026-10-25T12:00:00-04:00" unix=1792944000 offset=-14400 stamp=2026-10-25
+IsoDate "2026-10-04" => at="2026-10-04T12:00:00-04:00" unix=1791129600 offset=-14400 stamp=2026-10-04
+IsoDate "2026-04-05" => at="2026-04-05T12:00:00-04:00" unix=1775404800 offset=-14400 stamp=2026-04-05
+IsoDate "1880-05-01" => at="1880-05-01T12:00:00-04:56" unix=-2829625438 offset=-17762 stamp=1880-05-01
+IsoDate "1969-12-31" => at="1969-12-31T12:00:00-05:00" unix=-25200 offset=-18000 stamp=1969-12-31
+IsoDate "0001-01-01" => at="0001-01-01T12:00:00-04:56" unix=-62135535838 offset=-17762 stamp=0001-01-01
+IsoDate "9999-12-30" => at="9999-12-30T12:00:00-05:00" unix=253402189200 offset=-18000 stamp=9999-12-30
+IsoDate "2026-09-16T08:00" => err '2026-09-16T08:00' is not a date in the chosen format
+IsoDate "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+IsoDate "" => err the date is empty
+IsoDateTime "2026-09-16T08:54:40-04:00" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40+05:30" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16T08:54:40+00:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16 08:54:40+0530" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40.5+02:00" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16T08:54:40.250+0200" => at="2026-09-16T08:54:40.250+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16 08:54:40.123456789-04:00" => at="2026-09-16T08:54:40.123456789-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16 08:54:40.5" => at="2026-09-16T08:54:40.500-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16T08:54" => at="2026-09-16T08:54:00-04:00" unix=1789563240 offset=-14400 stamp=2026-09-16T08:54:00
+IsoDateTime "2026-12-16 08:54" => at="2026-12-16T08:54:00-05:00" unix=1797429240 offset=-18000 stamp=2026-12-16T08:54:00
+IsoDateTime "2026-03-29T02:00:00" => at="2026-03-29T02:00:00-04:00" unix=1774764000 offset=-14400 stamp=2026-03-29T02:00:00
+IsoDateTime "2026-03-29T02:30:00" => at="2026-03-29T02:30:00-04:00" unix=1774765800 offset=-14400 stamp=2026-03-29T02:30:00
+IsoDateTime "2026-03-29T02:59:59" => at="2026-03-29T02:59:59-04:00" unix=1774767599 offset=-14400 stamp=2026-03-29T02:59:59
+IsoDateTime "2026-03-29T03:00:00" => at="2026-03-29T03:00:00-04:00" unix=1774767600 offset=-14400 stamp=2026-03-29T03:00:00
+IsoDateTime "2026-10-25T02:30:00" => at="2026-10-25T02:30:00-04:00" unix=1792909800 offset=-14400 stamp=2026-10-25T02:30:00
+IsoDateTime "2026-10-25T03:00:00" => at="2026-10-25T03:00:00-04:00" unix=1792911600 offset=-14400 stamp=2026-10-25T03:00:00
+IsoDateTime "2026-03-08T02:30:00" => at="2026-03-08T03:30:00-04:00" unix=1772955000 offset=-14400 stamp=2026-03-08T02:30:00
+IsoDateTime "2026-11-01T01:30:00" => at="2026-11-01T01:30:00-04:00" unix=1793511000 offset=-14400 stamp=2026-11-01T01:30:00
+IsoDateTime "2026-10-04T02:00:00" => at="2026-10-04T02:00:00-04:00" unix=1791093600 offset=-14400 stamp=2026-10-04T02:00:00
+IsoDateTime "2026-10-04T02:15:00" => at="2026-10-04T02:15:00-04:00" unix=1791094500 offset=-14400 stamp=2026-10-04T02:15:00
+IsoDateTime "2026-10-04T02:30:00" => at="2026-10-04T02:30:00-04:00" unix=1791095400 offset=-14400 stamp=2026-10-04T02:30:00
+IsoDateTime "2026-04-05T01:45:00" => at="2026-04-05T01:45:00-04:00" unix=1775367900 offset=-14400 stamp=2026-04-05T01:45:00
+IsoDateTime "2026-04-05T02:00:00" => at="2026-04-05T02:00:00-04:00" unix=1775368800 offset=-14400 stamp=2026-04-05T02:00:00
+IsoDateTime "1880-05-01T10:00:00" => at="1880-05-01T10:00:00-04:56" unix=-2829632638 offset=-17762 stamp=1880-05-01T10:00:00
+IsoDateTime "1969-12-31T23:59:59.5" => at="1969-12-31T23:59:59.500-05:00" unix=17999 offset=-18000 stamp=1969-12-31T23:59:59
+IsoDateTime "0001-01-01T00:00:00" => at="0001-01-01T00:00:00-04:56" unix=-62135579038 offset=-17762 stamp=0001-01-01T00:00:00
+IsoDateTime "9999-12-30T12:00:00" => at="9999-12-30T12:00:00-05:00" unix=253402189200 offset=-18000 stamp=9999-12-30T12:00:00
+IsoDateTime "2026-09-16T08:54:40 UTC" => err '2026-09-16T08:54:40 UTC' is not a date in the chosen format
+IsoDateTime "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+IsoDateTime "" => err the date is empty
+DayMonthYear "16/09/2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+DayMonthYear "16.09.2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+DayMonthYear "16-09-2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+DayMonthYear "16/9/26" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+DayMonthYear "1/2/99" => at="2099-02-01T12:00:00-05:00" unix=4073648400 offset=-18000 stamp=2099-02-01
+DayMonthYear "29/02/2024" => at="2024-02-29T12:00:00-05:00" unix=1709226000 offset=-18000 stamp=2024-02-29
+DayMonthYear "29/02/2026" => err '29/02/2026' is not a date in the chosen format
+DayMonthYear "31/04/2026" => err '31/04/2026' is not a date in the chosen format
+DayMonthYear "01/01/0001" => at="2001-01-01T12:00:00-05:00" unix=978368400 offset=-18000 stamp=2001-01-01
+DayMonthYear "30/12/9999" => at="9999-12-30T12:00:00-05:00" unix=253402189200 offset=-18000 stamp=9999-12-30
+DayMonthYear "16/09" => err '16/09' is not a date in the chosen format
+DayMonthYear "16 09 2026" => err '16 09 2026' is not a date in the chosen format
+DayMonthYear "1/2/203" => err '1/2/203' is not a date in the chosen format
+DayMonthYear "" => err the date is empty
+MonthDayYear "09/16/2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+MonthDayYear "2/29/24" => at="2024-02-29T12:00:00-05:00" unix=1709226000 offset=-18000 stamp=2024-02-29
+MonthDayYear "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+MonthDayYear "12.31.2026" => at="2026-12-31T12:00:00-05:00" unix=1798736400 offset=-18000 stamp=2026-12-31
+Custom { pattern: "%d %b %Y %H:%M" } "16 Sep 2026 07:05" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 sep 2026 07:05" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 September 2026 07:05" => err '16 September 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "16 Set 2026 07:05" => err '16 Set 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "29 Mar 2026 02:30" => at="2026-03-29T02:30:00-04:00" unix=1774765800 offset=-14400 stamp=2026-03-29T02:30:00
+Custom { pattern: "%d %B %Y" } "16 September 2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 settembre 2026" => err '16 settembre 2026' is not a date in the chosen format
+Custom { pattern: "%e %b %Y" } " 6 Sep 2026" => at="2026-09-06T12:00:00-04:00" unix=1788710400 offset=-14400 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "6 Sep 2026" => at="2026-09-06T12:00:00-04:00" unix=1788710400 offset=-14400 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "20260916" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "2026916" => err '2026916' is not a date in the chosen format
+Custom { pattern: "%Y%m%d" } "202609160" => err '202609160' is not a date in the chosen format
+Custom { pattern: "%y-%m-%d" } "26-09-16" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%y-%m-%d" } "99-12-31" => at="1999-12-31T12:00:00-05:00" unix=946659600 offset=-18000 stamp=1999-12-31
+Custom { pattern: "%y-%m-%d" } "69-01-01" => at="2069-01-01T12:00:00-05:00" unix=3124285200 offset=-18000 stamp=2069-01-01
+Custom { pattern: "%y-%m-%d" } "68-01-01" => at="2068-01-01T12:00:00-05:00" unix=3092662800 offset=-18000 stamp=2068-01-01
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09" => at="2026-09-16T07:05:09-04:00" unix=1789556709 offset=-14400 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.5" => at="2026-09-16T07:05:09.500-04:00" unix=1789556709 offset=-14400 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.123456789" => at="2026-09-16T07:05:09.123456789-04:00" unix=1789556709 offset=-14400 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.250" => at="2026-09-16T07:05:09.250-04:00" unix=1789556709 offset=-14400 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.5" => err '16/09/2026 07:05:09.5' is not a date in the chosen format
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0000" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0530" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T01:35:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 -04:00" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T11:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 Z" => err '16.09.2026 07:05 Z' is not a date in the chosen format
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 PM" => at="2026-09-16T19:05:00-04:00" unix=1789599900 offset=-14400 stamp=2026-09-16T19:05:00
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 am" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T07:05:00
+Custom { pattern: "%A %d %B %Y" } "Wednesday 16 September 2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%A %d %B %Y" } "Monday 16 September 2026" => err 'Monday 16 September 2026' is not a date in the chosen format
+Custom { pattern: "%a, %d %b %Y %H:%M:%S %z" } "Wed, 16 Sep 2026 07:05:00 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%j/%Y" } "259/2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%s" } "1789563880" => at="2026-09-16T13:04:40Z" unix=1789563880 offset=0 stamp=2026-09-16T13:04:40Z
+Custom { pattern: "%d/%m/%Y" } "16/09/2026" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%d/%m/%Y" } "16/09/2026 07:05" => err '16/09/2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d/%m/%Y" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "%H:%M" } "07:05" => err '07:05' is not a date in the chosen format
+Custom { pattern: "%Y-%m-%d %H" } "2026-09-16 07" => at="2026-09-16T12:00:00-04:00" unix=1789574400 offset=-14400 stamp=2026-09-16
+Custom { pattern: "%Q" } "2026" => err '2026' is not a date in the chosen format
+Custom { pattern: "" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "" } "" => err the date is empty
+Custom { pattern: "  " } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+
+# UTC
+DateTimeUtc "2026-09-16 08:54:40 UTC" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40 utc" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40UTC" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.250Z" => at="2026-09-16T08:54:40.250Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.123456789Z" => at="2026-09-16T08:54:40.123456789Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54" => at="2026-09-16T08:54:00Z" unix=1789548840 offset=0 stamp=2026-09-16T08:54:00Z
+DateTimeUtc "2026-09-16T10:54:40+02:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T10:54:40.5-04:00" => at="2026-09-16T14:54:40.500Z" unix=1789570480 offset=0 stamp=2026-09-16T14:54:40Z
+DateTimeUtc "2026-03-31 23:30:00 UTC" => at="2026-03-31T23:30:00Z" unix=1774999800 offset=0 stamp=2026-03-31T23:30:00Z
+DateTimeUtc "2026-03-29 00:59:59 UTC" => at="2026-03-29T00:59:59Z" unix=1774745999 offset=0 stamp=2026-03-29T00:59:59Z
+DateTimeUtc "2026-03-29 01:00:00 UTC" => at="2026-03-29T01:00:00Z" unix=1774746000 offset=0 stamp=2026-03-29T01:00:00Z
+DateTimeUtc "2026-10-25 00:30:00 UTC" => at="2026-10-25T00:30:00Z" unix=1792888200 offset=0 stamp=2026-10-25T00:30:00Z
+DateTimeUtc "2026-10-25 01:30:00 UTC" => at="2026-10-25T01:30:00Z" unix=1792891800 offset=0 stamp=2026-10-25T01:30:00Z
+DateTimeUtc "1969-12-31 23:59:59.5 UTC" => at="1969-12-31T23:59:59.500Z" unix=-1 offset=0 stamp=1969-12-31T23:59:59Z
+DateTimeUtc "1880-05-01 10:00:00 UTC" => at="1880-05-01T10:00:00Z" unix=-2829650400 offset=0 stamp=1880-05-01T10:00:00Z
+DateTimeUtc "0001-01-01 00:00:00 UTC" => at="0001-01-01T00:00:00Z" unix=-62135596800 offset=0 stamp=0001-01-01T00:00:00Z
+DateTimeUtc "9999-12-30 12:00:00 UTC" => at="9999-12-30T12:00:00Z" unix=253402171200 offset=0 stamp=9999-12-30T12:00:00Z
+DateTimeUtc "  2026-09-16 08:54:40 UTC  " => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+DateTimeUtc "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+DateTimeUtc "" => err the date is empty
+IsoDate "2026-09-16" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+IsoDate "2026-9-6" => at="2026-09-06T12:00:00Z" unix=1788696000 offset=0 stamp=2026-09-06
+IsoDate "2024-02-29" => at="2024-02-29T12:00:00Z" unix=1709208000 offset=0 stamp=2024-02-29
+IsoDate "2026-02-29" => err '2026-02-29' is not a date in the chosen format
+IsoDate "2026-03-29" => at="2026-03-29T12:00:00Z" unix=1774785600 offset=0 stamp=2026-03-29
+IsoDate "2026-10-25" => at="2026-10-25T12:00:00Z" unix=1792929600 offset=0 stamp=2026-10-25
+IsoDate "2026-10-04" => at="2026-10-04T12:00:00Z" unix=1791115200 offset=0 stamp=2026-10-04
+IsoDate "2026-04-05" => at="2026-04-05T12:00:00Z" unix=1775390400 offset=0 stamp=2026-04-05
+IsoDate "1880-05-01" => at="1880-05-01T12:00:00Z" unix=-2829643200 offset=0 stamp=1880-05-01
+IsoDate "1969-12-31" => at="1969-12-31T12:00:00Z" unix=-43200 offset=0 stamp=1969-12-31
+IsoDate "0001-01-01" => at="0001-01-01T12:00:00Z" unix=-62135553600 offset=0 stamp=0001-01-01
+IsoDate "9999-12-30" => at="9999-12-30T12:00:00Z" unix=253402171200 offset=0 stamp=9999-12-30
+IsoDate "2026-09-16T08:00" => err '2026-09-16T08:00' is not a date in the chosen format
+IsoDate "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+IsoDate "" => err the date is empty
+IsoDateTime "2026-09-16T08:54:40-04:00" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40+05:30" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16T08:54:40+00:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16 08:54:40+0530" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40.5+02:00" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16T08:54:40.250+0200" => at="2026-09-16T08:54:40.250+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16 08:54:40.123456789-04:00" => at="2026-09-16T08:54:40.123456789-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16 08:54:40.5" => at="2026-09-16T08:54:40.500Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16T08:54" => at="2026-09-16T08:54:00Z" unix=1789548840 offset=0 stamp=2026-09-16T08:54:00
+IsoDateTime "2026-12-16 08:54" => at="2026-12-16T08:54:00Z" unix=1797411240 offset=0 stamp=2026-12-16T08:54:00
+IsoDateTime "2026-03-29T02:00:00" => at="2026-03-29T02:00:00Z" unix=1774749600 offset=0 stamp=2026-03-29T02:00:00
+IsoDateTime "2026-03-29T02:30:00" => at="2026-03-29T02:30:00Z" unix=1774751400 offset=0 stamp=2026-03-29T02:30:00
+IsoDateTime "2026-03-29T02:59:59" => at="2026-03-29T02:59:59Z" unix=1774753199 offset=0 stamp=2026-03-29T02:59:59
+IsoDateTime "2026-03-29T03:00:00" => at="2026-03-29T03:00:00Z" unix=1774753200 offset=0 stamp=2026-03-29T03:00:00
+IsoDateTime "2026-10-25T02:30:00" => at="2026-10-25T02:30:00Z" unix=1792895400 offset=0 stamp=2026-10-25T02:30:00
+IsoDateTime "2026-10-25T03:00:00" => at="2026-10-25T03:00:00Z" unix=1792897200 offset=0 stamp=2026-10-25T03:00:00
+IsoDateTime "2026-03-08T02:30:00" => at="2026-03-08T02:30:00Z" unix=1772937000 offset=0 stamp=2026-03-08T02:30:00
+IsoDateTime "2026-11-01T01:30:00" => at="2026-11-01T01:30:00Z" unix=1793496600 offset=0 stamp=2026-11-01T01:30:00
+IsoDateTime "2026-10-04T02:00:00" => at="2026-10-04T02:00:00Z" unix=1791079200 offset=0 stamp=2026-10-04T02:00:00
+IsoDateTime "2026-10-04T02:15:00" => at="2026-10-04T02:15:00Z" unix=1791080100 offset=0 stamp=2026-10-04T02:15:00
+IsoDateTime "2026-10-04T02:30:00" => at="2026-10-04T02:30:00Z" unix=1791081000 offset=0 stamp=2026-10-04T02:30:00
+IsoDateTime "2026-04-05T01:45:00" => at="2026-04-05T01:45:00Z" unix=1775353500 offset=0 stamp=2026-04-05T01:45:00
+IsoDateTime "2026-04-05T02:00:00" => at="2026-04-05T02:00:00Z" unix=1775354400 offset=0 stamp=2026-04-05T02:00:00
+IsoDateTime "1880-05-01T10:00:00" => at="1880-05-01T10:00:00Z" unix=-2829650400 offset=0 stamp=1880-05-01T10:00:00
+IsoDateTime "1969-12-31T23:59:59.5" => at="1969-12-31T23:59:59.500Z" unix=-1 offset=0 stamp=1969-12-31T23:59:59
+IsoDateTime "0001-01-01T00:00:00" => at="0001-01-01T00:00:00Z" unix=-62135596800 offset=0 stamp=0001-01-01T00:00:00
+IsoDateTime "9999-12-30T12:00:00" => at="9999-12-30T12:00:00Z" unix=253402171200 offset=0 stamp=9999-12-30T12:00:00
+IsoDateTime "2026-09-16T08:54:40 UTC" => err '2026-09-16T08:54:40 UTC' is not a date in the chosen format
+IsoDateTime "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+IsoDateTime "" => err the date is empty
+DayMonthYear "16/09/2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+DayMonthYear "16.09.2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+DayMonthYear "16-09-2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+DayMonthYear "16/9/26" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+DayMonthYear "1/2/99" => at="2099-02-01T12:00:00Z" unix=4073630400 offset=0 stamp=2099-02-01
+DayMonthYear "29/02/2024" => at="2024-02-29T12:00:00Z" unix=1709208000 offset=0 stamp=2024-02-29
+DayMonthYear "29/02/2026" => err '29/02/2026' is not a date in the chosen format
+DayMonthYear "31/04/2026" => err '31/04/2026' is not a date in the chosen format
+DayMonthYear "01/01/0001" => at="2001-01-01T12:00:00Z" unix=978350400 offset=0 stamp=2001-01-01
+DayMonthYear "30/12/9999" => at="9999-12-30T12:00:00Z" unix=253402171200 offset=0 stamp=9999-12-30
+DayMonthYear "16/09" => err '16/09' is not a date in the chosen format
+DayMonthYear "16 09 2026" => err '16 09 2026' is not a date in the chosen format
+DayMonthYear "1/2/203" => err '1/2/203' is not a date in the chosen format
+DayMonthYear "" => err the date is empty
+MonthDayYear "09/16/2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+MonthDayYear "2/29/24" => at="2024-02-29T12:00:00Z" unix=1709208000 offset=0 stamp=2024-02-29
+MonthDayYear "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+MonthDayYear "12.31.2026" => at="2026-12-31T12:00:00Z" unix=1798718400 offset=0 stamp=2026-12-31
+Custom { pattern: "%d %b %Y %H:%M" } "16 Sep 2026 07:05" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 sep 2026 07:05" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 September 2026 07:05" => err '16 September 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "16 Set 2026 07:05" => err '16 Set 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "29 Mar 2026 02:30" => at="2026-03-29T02:30:00Z" unix=1774751400 offset=0 stamp=2026-03-29T02:30:00
+Custom { pattern: "%d %B %Y" } "16 September 2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 settembre 2026" => err '16 settembre 2026' is not a date in the chosen format
+Custom { pattern: "%e %b %Y" } " 6 Sep 2026" => at="2026-09-06T12:00:00Z" unix=1788696000 offset=0 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "6 Sep 2026" => at="2026-09-06T12:00:00Z" unix=1788696000 offset=0 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "20260916" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "2026916" => err '2026916' is not a date in the chosen format
+Custom { pattern: "%Y%m%d" } "202609160" => err '202609160' is not a date in the chosen format
+Custom { pattern: "%y-%m-%d" } "26-09-16" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%y-%m-%d" } "99-12-31" => at="1999-12-31T12:00:00Z" unix=946641600 offset=0 stamp=1999-12-31
+Custom { pattern: "%y-%m-%d" } "69-01-01" => at="2069-01-01T12:00:00Z" unix=3124267200 offset=0 stamp=2069-01-01
+Custom { pattern: "%y-%m-%d" } "68-01-01" => at="2068-01-01T12:00:00Z" unix=3092644800 offset=0 stamp=2068-01-01
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09" => at="2026-09-16T07:05:09Z" unix=1789542309 offset=0 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.5" => at="2026-09-16T07:05:09.500Z" unix=1789542309 offset=0 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.123456789" => at="2026-09-16T07:05:09.123456789Z" unix=1789542309 offset=0 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.250" => at="2026-09-16T07:05:09.250Z" unix=1789542309 offset=0 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.5" => err '16/09/2026 07:05:09.5' is not a date in the chosen format
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0000" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0530" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T01:35:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 -04:00" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T11:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 Z" => err '16.09.2026 07:05 Z' is not a date in the chosen format
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 PM" => at="2026-09-16T19:05:00Z" unix=1789585500 offset=0 stamp=2026-09-16T19:05:00
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 am" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00
+Custom { pattern: "%A %d %B %Y" } "Wednesday 16 September 2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%A %d %B %Y" } "Monday 16 September 2026" => err 'Monday 16 September 2026' is not a date in the chosen format
+Custom { pattern: "%a, %d %b %Y %H:%M:%S %z" } "Wed, 16 Sep 2026 07:05:00 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%j/%Y" } "259/2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%s" } "1789563880" => at="2026-09-16T13:04:40Z" unix=1789563880 offset=0 stamp=2026-09-16T13:04:40Z
+Custom { pattern: "%d/%m/%Y" } "16/09/2026" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%d/%m/%Y" } "16/09/2026 07:05" => err '16/09/2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d/%m/%Y" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "%H:%M" } "07:05" => err '07:05' is not a date in the chosen format
+Custom { pattern: "%Y-%m-%d %H" } "2026-09-16 07" => at="2026-09-16T12:00:00Z" unix=1789560000 offset=0 stamp=2026-09-16
+Custom { pattern: "%Q" } "2026" => err '2026' is not a date in the chosen format
+Custom { pattern: "" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "" } "" => err the date is empty
+Custom { pattern: "  " } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+
+# Australia/Lord_Howe
+DateTimeUtc "2026-09-16 08:54:40 UTC" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40 utc" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40UTC" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40Z" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.250Z" => at="2026-09-16T19:24:40.250+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.123456789Z" => at="2026-09-16T19:24:40.123456789+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54" => at="2026-09-16T19:24:00+10:30" unix=1789548840 offset=37800 stamp=2026-09-16T08:54:00Z
+DateTimeUtc "2026-09-16T10:54:40+02:00" => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T10:54:40.5-04:00" => at="2026-09-17T01:24:40.500+10:30" unix=1789570480 offset=37800 stamp=2026-09-16T14:54:40Z
+DateTimeUtc "2026-03-31 23:30:00 UTC" => at="2026-04-01T10:30:00+11:00" unix=1774999800 offset=39600 stamp=2026-03-31T23:30:00Z
+DateTimeUtc "2026-03-29 00:59:59 UTC" => at="2026-03-29T11:59:59+11:00" unix=1774745999 offset=39600 stamp=2026-03-29T00:59:59Z
+DateTimeUtc "2026-03-29 01:00:00 UTC" => at="2026-03-29T12:00:00+11:00" unix=1774746000 offset=39600 stamp=2026-03-29T01:00:00Z
+DateTimeUtc "2026-10-25 00:30:00 UTC" => at="2026-10-25T11:30:00+11:00" unix=1792888200 offset=39600 stamp=2026-10-25T00:30:00Z
+DateTimeUtc "2026-10-25 01:30:00 UTC" => at="2026-10-25T12:30:00+11:00" unix=1792891800 offset=39600 stamp=2026-10-25T01:30:00Z
+DateTimeUtc "1969-12-31 23:59:59.5 UTC" => at="1970-01-01T09:59:59.500+10:00" unix=-1 offset=36000 stamp=1969-12-31T23:59:59Z
+DateTimeUtc "1880-05-01 10:00:00 UTC" => at="1880-05-01T20:36:20+10:36" unix=-2829650400 offset=38180 stamp=1880-05-01T10:00:00Z
+DateTimeUtc "0001-01-01 00:00:00 UTC" => at="0001-01-01T10:36:20+10:36" unix=-62135596800 offset=38180 stamp=0001-01-01T00:00:00Z
+DateTimeUtc "9999-12-30 12:00:00 UTC" => at="9999-12-30T23:00:00+11:00" unix=253402171200 offset=39600 stamp=9999-12-30T12:00:00Z
+DateTimeUtc "  2026-09-16 08:54:40 UTC  " => at="2026-09-16T19:24:40+10:30" unix=1789548880 offset=37800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+DateTimeUtc "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+DateTimeUtc "" => err the date is empty
+IsoDate "2026-09-16" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+IsoDate "2026-9-6" => at="2026-09-06T12:00:00+10:30" unix=1788658200 offset=37800 stamp=2026-09-06
+IsoDate "2024-02-29" => at="2024-02-29T12:00:00+11:00" unix=1709168400 offset=39600 stamp=2024-02-29
+IsoDate "2026-02-29" => err '2026-02-29' is not a date in the chosen format
+IsoDate "2026-03-29" => at="2026-03-29T12:00:00+11:00" unix=1774746000 offset=39600 stamp=2026-03-29
+IsoDate "2026-10-25" => at="2026-10-25T12:00:00+11:00" unix=1792890000 offset=39600 stamp=2026-10-25
+IsoDate "2026-10-04" => at="2026-10-04T12:00:00+11:00" unix=1791075600 offset=39600 stamp=2026-10-04
+IsoDate "2026-04-05" => at="2026-04-05T12:00:00+10:30" unix=1775352600 offset=37800 stamp=2026-04-05
+IsoDate "1880-05-01" => at="1880-05-01T12:00:00+10:36" unix=-2829681380 offset=38180 stamp=1880-05-01
+IsoDate "1969-12-31" => at="1969-12-31T12:00:00+10:00" unix=-79200 offset=36000 stamp=1969-12-31
+IsoDate "0001-01-01" => at="0001-01-01T12:00:00+10:36" unix=-62135591780 offset=38180 stamp=0001-01-01
+IsoDate "9999-12-30" => at="9999-12-30T12:00:00+11:00" unix=253402131600 offset=39600 stamp=9999-12-30
+IsoDate "2026-09-16T08:00" => err '2026-09-16T08:00' is not a date in the chosen format
+IsoDate "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+IsoDate "" => err the date is empty
+IsoDateTime "2026-09-16T08:54:40-04:00" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40+05:30" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16T08:54:40+00:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16 08:54:40+0530" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40.5+02:00" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16T08:54:40.250+0200" => at="2026-09-16T08:54:40.250+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16 08:54:40.123456789-04:00" => at="2026-09-16T08:54:40.123456789-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40" => at="2026-09-16T08:54:40+10:30" unix=1789511080 offset=37800 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16 08:54:40.5" => at="2026-09-16T08:54:40.500+10:30" unix=1789511080 offset=37800 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16T08:54" => at="2026-09-16T08:54:00+10:30" unix=1789511040 offset=37800 stamp=2026-09-16T08:54:00
+IsoDateTime "2026-12-16 08:54" => at="2026-12-16T08:54:00+11:00" unix=1797371640 offset=39600 stamp=2026-12-16T08:54:00
+IsoDateTime "2026-03-29T02:00:00" => at="2026-03-29T02:00:00+11:00" unix=1774710000 offset=39600 stamp=2026-03-29T02:00:00
+IsoDateTime "2026-03-29T02:30:00" => at="2026-03-29T02:30:00+11:00" unix=1774711800 offset=39600 stamp=2026-03-29T02:30:00
+IsoDateTime "2026-03-29T02:59:59" => at="2026-03-29T02:59:59+11:00" unix=1774713599 offset=39600 stamp=2026-03-29T02:59:59
+IsoDateTime "2026-03-29T03:00:00" => at="2026-03-29T03:00:00+11:00" unix=1774713600 offset=39600 stamp=2026-03-29T03:00:00
+IsoDateTime "2026-10-25T02:30:00" => at="2026-10-25T02:30:00+11:00" unix=1792855800 offset=39600 stamp=2026-10-25T02:30:00
+IsoDateTime "2026-10-25T03:00:00" => at="2026-10-25T03:00:00+11:00" unix=1792857600 offset=39600 stamp=2026-10-25T03:00:00
+IsoDateTime "2026-03-08T02:30:00" => at="2026-03-08T02:30:00+11:00" unix=1772897400 offset=39600 stamp=2026-03-08T02:30:00
+IsoDateTime "2026-11-01T01:30:00" => at="2026-11-01T01:30:00+11:00" unix=1793457000 offset=39600 stamp=2026-11-01T01:30:00
+IsoDateTime "2026-10-04T02:00:00" => at="2026-10-04T03:00:00+11:00" unix=1791043200 offset=39600 stamp=2026-10-04T02:00:00
+IsoDateTime "2026-10-04T02:15:00" => at="2026-10-04T03:15:00+11:00" unix=1791044100 offset=39600 stamp=2026-10-04T02:15:00
+IsoDateTime "2026-10-04T02:30:00" => at="2026-10-04T02:30:00+11:00" unix=1791041400 offset=39600 stamp=2026-10-04T02:30:00
+IsoDateTime "2026-04-05T01:45:00" => at="2026-04-05T01:45:00+11:00" unix=1775313900 offset=39600 stamp=2026-04-05T01:45:00
+IsoDateTime "2026-04-05T02:00:00" => at="2026-04-05T02:00:00+10:30" unix=1775316600 offset=37800 stamp=2026-04-05T02:00:00
+IsoDateTime "1880-05-01T10:00:00" => at="1880-05-01T10:00:00+10:36" unix=-2829688580 offset=38180 stamp=1880-05-01T10:00:00
+IsoDateTime "1969-12-31T23:59:59.5" => at="1969-12-31T23:59:59.500+10:00" unix=-36001 offset=36000 stamp=1969-12-31T23:59:59
+IsoDateTime "0001-01-01T00:00:00" => at="0001-01-01T00:00:00+10:36" unix=-62135634980 offset=38180 stamp=0001-01-01T00:00:00
+IsoDateTime "9999-12-30T12:00:00" => at="9999-12-30T12:00:00+11:00" unix=253402131600 offset=39600 stamp=9999-12-30T12:00:00
+IsoDateTime "2026-09-16T08:54:40 UTC" => err '2026-09-16T08:54:40 UTC' is not a date in the chosen format
+IsoDateTime "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+IsoDateTime "" => err the date is empty
+DayMonthYear "16/09/2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+DayMonthYear "16.09.2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+DayMonthYear "16-09-2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+DayMonthYear "16/9/26" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+DayMonthYear "1/2/99" => at="2099-02-01T12:00:00+11:00" unix=4073590800 offset=39600 stamp=2099-02-01
+DayMonthYear "29/02/2024" => at="2024-02-29T12:00:00+11:00" unix=1709168400 offset=39600 stamp=2024-02-29
+DayMonthYear "29/02/2026" => err '29/02/2026' is not a date in the chosen format
+DayMonthYear "31/04/2026" => err '31/04/2026' is not a date in the chosen format
+DayMonthYear "01/01/0001" => at="2001-01-01T12:00:00+11:00" unix=978310800 offset=39600 stamp=2001-01-01
+DayMonthYear "30/12/9999" => at="9999-12-30T12:00:00+11:00" unix=253402131600 offset=39600 stamp=9999-12-30
+DayMonthYear "16/09" => err '16/09' is not a date in the chosen format
+DayMonthYear "16 09 2026" => err '16 09 2026' is not a date in the chosen format
+DayMonthYear "1/2/203" => err '1/2/203' is not a date in the chosen format
+DayMonthYear "" => err the date is empty
+MonthDayYear "09/16/2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+MonthDayYear "2/29/24" => at="2024-02-29T12:00:00+11:00" unix=1709168400 offset=39600 stamp=2024-02-29
+MonthDayYear "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+MonthDayYear "12.31.2026" => at="2026-12-31T12:00:00+11:00" unix=1798678800 offset=39600 stamp=2026-12-31
+Custom { pattern: "%d %b %Y %H:%M" } "16 Sep 2026 07:05" => at="2026-09-16T07:05:00+10:30" unix=1789504500 offset=37800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 sep 2026 07:05" => at="2026-09-16T07:05:00+10:30" unix=1789504500 offset=37800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 September 2026 07:05" => err '16 September 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "16 Set 2026 07:05" => err '16 Set 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "29 Mar 2026 02:30" => at="2026-03-29T02:30:00+11:00" unix=1774711800 offset=39600 stamp=2026-03-29T02:30:00
+Custom { pattern: "%d %B %Y" } "16 September 2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 settembre 2026" => err '16 settembre 2026' is not a date in the chosen format
+Custom { pattern: "%e %b %Y" } " 6 Sep 2026" => at="2026-09-06T12:00:00+10:30" unix=1788658200 offset=37800 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "6 Sep 2026" => at="2026-09-06T12:00:00+10:30" unix=1788658200 offset=37800 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "20260916" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "2026916" => err '2026916' is not a date in the chosen format
+Custom { pattern: "%Y%m%d" } "202609160" => err '202609160' is not a date in the chosen format
+Custom { pattern: "%y-%m-%d" } "26-09-16" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%y-%m-%d" } "99-12-31" => at="1999-12-31T12:00:00+11:00" unix=946602000 offset=39600 stamp=1999-12-31
+Custom { pattern: "%y-%m-%d" } "69-01-01" => at="2069-01-01T12:00:00+11:00" unix=3124227600 offset=39600 stamp=2069-01-01
+Custom { pattern: "%y-%m-%d" } "68-01-01" => at="2068-01-01T12:00:00+11:00" unix=3092605200 offset=39600 stamp=2068-01-01
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09" => at="2026-09-16T07:05:09+10:30" unix=1789504509 offset=37800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.5" => at="2026-09-16T07:05:09.500+10:30" unix=1789504509 offset=37800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.123456789" => at="2026-09-16T07:05:09.123456789+10:30" unix=1789504509 offset=37800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.250" => at="2026-09-16T07:05:09.250+10:30" unix=1789504509 offset=37800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.5" => err '16/09/2026 07:05:09.5' is not a date in the chosen format
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0000" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0530" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T01:35:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 -04:00" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T11:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 Z" => err '16.09.2026 07:05 Z' is not a date in the chosen format
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 PM" => at="2026-09-16T19:05:00+10:30" unix=1789547700 offset=37800 stamp=2026-09-16T19:05:00
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 am" => at="2026-09-16T07:05:00+10:30" unix=1789504500 offset=37800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%A %d %B %Y" } "Wednesday 16 September 2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%A %d %B %Y" } "Monday 16 September 2026" => err 'Monday 16 September 2026' is not a date in the chosen format
+Custom { pattern: "%a, %d %b %Y %H:%M:%S %z" } "Wed, 16 Sep 2026 07:05:00 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%j/%Y" } "259/2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%s" } "1789563880" => at="2026-09-16T13:04:40Z" unix=1789563880 offset=0 stamp=2026-09-16T13:04:40Z
+Custom { pattern: "%d/%m/%Y" } "16/09/2026" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%d/%m/%Y" } "16/09/2026 07:05" => err '16/09/2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d/%m/%Y" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "%H:%M" } "07:05" => err '07:05' is not a date in the chosen format
+Custom { pattern: "%Y-%m-%d %H" } "2026-09-16 07" => at="2026-09-16T12:00:00+10:30" unix=1789522200 offset=37800 stamp=2026-09-16
+Custom { pattern: "%Q" } "2026" => err '2026' is not a date in the chosen format
+Custom { pattern: "" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "" } "" => err the date is empty
+Custom { pattern: "  " } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+
+# Asia/Kolkata
+DateTimeUtc "2026-09-16 08:54:40 UTC" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40 utc" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40UTC" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40Z" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.250Z" => at="2026-09-16T14:24:40.250+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T08:54:40.123456789Z" => at="2026-09-16T14:24:40.123456789+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54:40" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16 08:54" => at="2026-09-16T14:24:00+05:30" unix=1789548840 offset=19800 stamp=2026-09-16T08:54:00Z
+DateTimeUtc "2026-09-16T10:54:40+02:00" => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "2026-09-16T10:54:40.5-04:00" => at="2026-09-16T20:24:40.500+05:30" unix=1789570480 offset=19800 stamp=2026-09-16T14:54:40Z
+DateTimeUtc "2026-03-31 23:30:00 UTC" => at="2026-04-01T05:00:00+05:30" unix=1774999800 offset=19800 stamp=2026-03-31T23:30:00Z
+DateTimeUtc "2026-03-29 00:59:59 UTC" => at="2026-03-29T06:29:59+05:30" unix=1774745999 offset=19800 stamp=2026-03-29T00:59:59Z
+DateTimeUtc "2026-03-29 01:00:00 UTC" => at="2026-03-29T06:30:00+05:30" unix=1774746000 offset=19800 stamp=2026-03-29T01:00:00Z
+DateTimeUtc "2026-10-25 00:30:00 UTC" => at="2026-10-25T06:00:00+05:30" unix=1792888200 offset=19800 stamp=2026-10-25T00:30:00Z
+DateTimeUtc "2026-10-25 01:30:00 UTC" => at="2026-10-25T07:00:00+05:30" unix=1792891800 offset=19800 stamp=2026-10-25T01:30:00Z
+DateTimeUtc "1969-12-31 23:59:59.5 UTC" => at="1970-01-01T05:29:59.500+05:30" unix=-1 offset=19800 stamp=1969-12-31T23:59:59Z
+DateTimeUtc "1880-05-01 10:00:00 UTC" => at="1880-05-01T15:21:10+05:21" unix=-2829650400 offset=19270 stamp=1880-05-01T10:00:00Z
+DateTimeUtc "0001-01-01 00:00:00 UTC" => at="0001-01-01T05:53:28+05:53" unix=-62135596800 offset=21208 stamp=0001-01-01T00:00:00Z
+DateTimeUtc "9999-12-30 12:00:00 UTC" => at="9999-12-30T17:30:00+05:30" unix=253402171200 offset=19800 stamp=9999-12-30T12:00:00Z
+DateTimeUtc "  2026-09-16 08:54:40 UTC  " => at="2026-09-16T14:24:40+05:30" unix=1789548880 offset=19800 stamp=2026-09-16T08:54:40Z
+DateTimeUtc "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+DateTimeUtc "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+DateTimeUtc "" => err the date is empty
+IsoDate "2026-09-16" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+IsoDate "2026-9-6" => at="2026-09-06T12:00:00+05:30" unix=1788676200 offset=19800 stamp=2026-09-06
+IsoDate "2024-02-29" => at="2024-02-29T12:00:00+05:30" unix=1709188200 offset=19800 stamp=2024-02-29
+IsoDate "2026-02-29" => err '2026-02-29' is not a date in the chosen format
+IsoDate "2026-03-29" => at="2026-03-29T12:00:00+05:30" unix=1774765800 offset=19800 stamp=2026-03-29
+IsoDate "2026-10-25" => at="2026-10-25T12:00:00+05:30" unix=1792909800 offset=19800 stamp=2026-10-25
+IsoDate "2026-10-04" => at="2026-10-04T12:00:00+05:30" unix=1791095400 offset=19800 stamp=2026-10-04
+IsoDate "2026-04-05" => at="2026-04-05T12:00:00+05:30" unix=1775370600 offset=19800 stamp=2026-04-05
+IsoDate "1880-05-01" => at="1880-05-01T12:00:00+05:21" unix=-2829662470 offset=19270 stamp=1880-05-01
+IsoDate "1969-12-31" => at="1969-12-31T12:00:00+05:30" unix=-63000 offset=19800 stamp=1969-12-31
+IsoDate "0001-01-01" => at="0001-01-01T12:00:00+05:53" unix=-62135574808 offset=21208 stamp=0001-01-01
+IsoDate "9999-12-30" => at="9999-12-30T12:00:00+05:30" unix=253402151400 offset=19800 stamp=9999-12-30
+IsoDate "2026-09-16T08:00" => err '2026-09-16T08:00' is not a date in the chosen format
+IsoDate "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+IsoDate "" => err the date is empty
+IsoDateTime "2026-09-16T08:54:40-04:00" => at="2026-09-16T08:54:40-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40+05:30" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40Z" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16T08:54:40+00:00" => at="2026-09-16T08:54:40Z" unix=1789548880 offset=0 stamp=2026-09-16T08:54:40Z
+IsoDateTime "2026-09-16 08:54:40+0530" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T03:24:40Z
+IsoDateTime "2026-09-16T08:54:40.5+02:00" => at="2026-09-16T08:54:40.500+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16T08:54:40.250+0200" => at="2026-09-16T08:54:40.250+02:00" unix=1789541680 offset=7200 stamp=2026-09-16T06:54:40Z
+IsoDateTime "2026-09-16 08:54:40.123456789-04:00" => at="2026-09-16T08:54:40.123456789-04:00" unix=1789563280 offset=-14400 stamp=2026-09-16T12:54:40Z
+IsoDateTime "2026-09-16T08:54:40" => at="2026-09-16T08:54:40+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16 08:54:40.5" => at="2026-09-16T08:54:40.500+05:30" unix=1789529080 offset=19800 stamp=2026-09-16T08:54:40
+IsoDateTime "2026-09-16T08:54" => at="2026-09-16T08:54:00+05:30" unix=1789529040 offset=19800 stamp=2026-09-16T08:54:00
+IsoDateTime "2026-12-16 08:54" => at="2026-12-16T08:54:00+05:30" unix=1797391440 offset=19800 stamp=2026-12-16T08:54:00
+IsoDateTime "2026-03-29T02:00:00" => at="2026-03-29T02:00:00+05:30" unix=1774729800 offset=19800 stamp=2026-03-29T02:00:00
+IsoDateTime "2026-03-29T02:30:00" => at="2026-03-29T02:30:00+05:30" unix=1774731600 offset=19800 stamp=2026-03-29T02:30:00
+IsoDateTime "2026-03-29T02:59:59" => at="2026-03-29T02:59:59+05:30" unix=1774733399 offset=19800 stamp=2026-03-29T02:59:59
+IsoDateTime "2026-03-29T03:00:00" => at="2026-03-29T03:00:00+05:30" unix=1774733400 offset=19800 stamp=2026-03-29T03:00:00
+IsoDateTime "2026-10-25T02:30:00" => at="2026-10-25T02:30:00+05:30" unix=1792875600 offset=19800 stamp=2026-10-25T02:30:00
+IsoDateTime "2026-10-25T03:00:00" => at="2026-10-25T03:00:00+05:30" unix=1792877400 offset=19800 stamp=2026-10-25T03:00:00
+IsoDateTime "2026-03-08T02:30:00" => at="2026-03-08T02:30:00+05:30" unix=1772917200 offset=19800 stamp=2026-03-08T02:30:00
+IsoDateTime "2026-11-01T01:30:00" => at="2026-11-01T01:30:00+05:30" unix=1793476800 offset=19800 stamp=2026-11-01T01:30:00
+IsoDateTime "2026-10-04T02:00:00" => at="2026-10-04T02:00:00+05:30" unix=1791059400 offset=19800 stamp=2026-10-04T02:00:00
+IsoDateTime "2026-10-04T02:15:00" => at="2026-10-04T02:15:00+05:30" unix=1791060300 offset=19800 stamp=2026-10-04T02:15:00
+IsoDateTime "2026-10-04T02:30:00" => at="2026-10-04T02:30:00+05:30" unix=1791061200 offset=19800 stamp=2026-10-04T02:30:00
+IsoDateTime "2026-04-05T01:45:00" => at="2026-04-05T01:45:00+05:30" unix=1775333700 offset=19800 stamp=2026-04-05T01:45:00
+IsoDateTime "2026-04-05T02:00:00" => at="2026-04-05T02:00:00+05:30" unix=1775334600 offset=19800 stamp=2026-04-05T02:00:00
+IsoDateTime "1880-05-01T10:00:00" => at="1880-05-01T10:00:00+05:21" unix=-2829669670 offset=19270 stamp=1880-05-01T10:00:00
+IsoDateTime "1969-12-31T23:59:59.5" => at="1969-12-31T23:59:59.500+05:30" unix=-19801 offset=19800 stamp=1969-12-31T23:59:59
+IsoDateTime "0001-01-01T00:00:00" => at="0001-01-01T00:00:00+05:53" unix=-62135618008 offset=21208 stamp=0001-01-01T00:00:00
+IsoDateTime "9999-12-30T12:00:00" => at="9999-12-30T12:00:00+05:30" unix=253402151400 offset=19800 stamp=9999-12-30T12:00:00
+IsoDateTime "2026-09-16T08:54:40 UTC" => err '2026-09-16T08:54:40 UTC' is not a date in the chosen format
+IsoDateTime "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+IsoDateTime "" => err the date is empty
+DayMonthYear "16/09/2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+DayMonthYear "16.09.2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+DayMonthYear "16-09-2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+DayMonthYear "16/9/26" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+DayMonthYear "1/2/99" => at="2099-02-01T12:00:00+05:30" unix=4073610600 offset=19800 stamp=2099-02-01
+DayMonthYear "29/02/2024" => at="2024-02-29T12:00:00+05:30" unix=1709188200 offset=19800 stamp=2024-02-29
+DayMonthYear "29/02/2026" => err '29/02/2026' is not a date in the chosen format
+DayMonthYear "31/04/2026" => err '31/04/2026' is not a date in the chosen format
+DayMonthYear "01/01/0001" => at="2001-01-01T12:00:00+05:30" unix=978330600 offset=19800 stamp=2001-01-01
+DayMonthYear "30/12/9999" => at="9999-12-30T12:00:00+05:30" unix=253402151400 offset=19800 stamp=9999-12-30
+DayMonthYear "16/09" => err '16/09' is not a date in the chosen format
+DayMonthYear "16 09 2026" => err '16 09 2026' is not a date in the chosen format
+DayMonthYear "1/2/203" => err '1/2/203' is not a date in the chosen format
+DayMonthYear "" => err the date is empty
+MonthDayYear "09/16/2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+MonthDayYear "2/29/24" => at="2024-02-29T12:00:00+05:30" unix=1709188200 offset=19800 stamp=2024-02-29
+MonthDayYear "16/09/2026" => err '16/09/2026' is not a date in the chosen format
+MonthDayYear "12.31.2026" => at="2026-12-31T12:00:00+05:30" unix=1798698600 offset=19800 stamp=2026-12-31
+Custom { pattern: "%d %b %Y %H:%M" } "16 Sep 2026 07:05" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 sep 2026 07:05" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%d %b %Y %H:%M" } "16 September 2026 07:05" => err '16 September 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "16 Set 2026 07:05" => err '16 Set 2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d %b %Y %H:%M" } "29 Mar 2026 02:30" => at="2026-03-29T02:30:00+05:30" unix=1774731600 offset=19800 stamp=2026-03-29T02:30:00
+Custom { pattern: "%d %B %Y" } "16 September 2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%d %B %Y" } "16 settembre 2026" => err '16 settembre 2026' is not a date in the chosen format
+Custom { pattern: "%e %b %Y" } " 6 Sep 2026" => at="2026-09-06T12:00:00+05:30" unix=1788676200 offset=19800 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "6 Sep 2026" => at="2026-09-06T12:00:00+05:30" unix=1788676200 offset=19800 stamp=2026-09-06
+Custom { pattern: "%e %b %Y" } "16 Sep 2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "20260916" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%Y%m%d" } "2026916" => err '2026916' is not a date in the chosen format
+Custom { pattern: "%Y%m%d" } "202609160" => err '202609160' is not a date in the chosen format
+Custom { pattern: "%y-%m-%d" } "26-09-16" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%y-%m-%d" } "99-12-31" => at="1999-12-31T12:00:00+05:30" unix=946621800 offset=19800 stamp=1999-12-31
+Custom { pattern: "%y-%m-%d" } "69-01-01" => at="2069-01-01T12:00:00+05:30" unix=3124247400 offset=19800 stamp=2069-01-01
+Custom { pattern: "%y-%m-%d" } "68-01-01" => at="2068-01-01T12:00:00+05:30" unix=3092625000 offset=19800 stamp=2068-01-01
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09" => at="2026-09-16T07:05:09+05:30" unix=1789522509 offset=19800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.5" => at="2026-09-16T07:05:09.500+05:30" unix=1789522509 offset=19800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.f" } "16/09/2026 07:05:09.123456789" => at="2026-09-16T07:05:09.123456789+05:30" unix=1789522509 offset=19800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.250" => at="2026-09-16T07:05:09.250+05:30" unix=1789522509 offset=19800 stamp=2026-09-16T07:05:09
+Custom { pattern: "%d/%m/%Y %H:%M:%S%.3f" } "16/09/2026 07:05:09.5" => err '16/09/2026 07:05:09.5' is not a date in the chosen format
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0000" => at="2026-09-16T07:05:00Z" unix=1789542300 offset=0 stamp=2026-09-16T07:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 +0530" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T01:35:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 -04:00" => at="2026-09-16T07:05:00-04:00" unix=1789556700 offset=-14400 stamp=2026-09-16T11:05:00Z
+Custom { pattern: "%d.%m.%Y %H:%M %z" } "16.09.2026 07:05 Z" => err '16.09.2026 07:05 Z' is not a date in the chosen format
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d-%m-%Y %H:%M %:z" } "16-09-2026 07:05 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%Y-%m-%dT%H:%M:%S%#z" } "2026-09-16T07:05:00+02:00" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 PM" => at="2026-09-16T19:05:00+05:30" unix=1789565700 offset=19800 stamp=2026-09-16T19:05:00
+Custom { pattern: "%d/%m/%Y %I:%M %p" } "16/09/2026 07:05 am" => at="2026-09-16T07:05:00+05:30" unix=1789522500 offset=19800 stamp=2026-09-16T07:05:00
+Custom { pattern: "%A %d %B %Y" } "Wednesday 16 September 2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%A %d %B %Y" } "Monday 16 September 2026" => err 'Monday 16 September 2026' is not a date in the chosen format
+Custom { pattern: "%a, %d %b %Y %H:%M:%S %z" } "Wed, 16 Sep 2026 07:05:00 +0200" => at="2026-09-16T07:05:00+02:00" unix=1789535100 offset=7200 stamp=2026-09-16T05:05:00Z
+Custom { pattern: "%j/%Y" } "259/2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%s" } "1789563880" => at="2026-09-16T13:04:40Z" unix=1789563880 offset=0 stamp=2026-09-16T13:04:40Z
+Custom { pattern: "%d/%m/%Y" } "16/09/2026" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%d/%m/%Y" } "16/09/2026 07:05" => err '16/09/2026 07:05' is not a date in the chosen format
+Custom { pattern: "%d/%m/%Y" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "%H:%M" } "07:05" => err '07:05' is not a date in the chosen format
+Custom { pattern: "%Y-%m-%d %H" } "2026-09-16 07" => at="2026-09-16T12:00:00+05:30" unix=1789540200 offset=19800 stamp=2026-09-16
+Custom { pattern: "%Q" } "2026" => err '2026' is not a date in the chosen format
+Custom { pattern: "" } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+Custom { pattern: "" } "" => err the date is empty
+Custom { pattern: "  " } "2026-09-16" => err '2026-09-16' is not a date in the chosen format
+
