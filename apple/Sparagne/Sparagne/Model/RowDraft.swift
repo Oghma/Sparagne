@@ -76,13 +76,15 @@ struct RowDraft {
     }
 
     /// A new line: today if the month on screen is the current one, its first
-    /// day otherwise, the sticky envelope already filled in, and the author
-    /// as its person, which is who a row is for unless the cell says another.
+    /// day otherwise, the flow filtered on or else the sticky envelope
+    /// already filled in, so a row typed under the filter stays on screen,
+    /// and the author as its person, which is who a row is for unless the
+    /// cell says another.
     static func blank(in store: AppStore) -> RowDraft {
         var draft = RowDraft()
         let now = Date()
         draft.day = MonthKey(now) == store.month ? now : store.month.start()
-        draft.flowId = store.defaultFlowId
+        draft.flowId = store.flowFilter ?? store.defaultFlowId
         if store.showWalletColumn { draft.wallet = store.defaultWalletName ?? "" }
         draft.person = store.currentAuthor
         return draft

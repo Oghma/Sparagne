@@ -27,10 +27,11 @@ struct LedgerLinesTests {
         kind: TransactionKind = .expense,
         note: String,
         category: String? = "Casa",
-        owner: String = "matteo"
+        owner: String = "matteo",
+        flowId: Uuid? = nil
     ) -> DuePeriod {
         let template = RecurringFixture.template(
-            "tpl-\(note)", kind: kind, amount: 78_000, category: category, note: note, owner: owner
+            "tpl-\(note)", kind: kind, amount: 78_000, flowId: flowId, category: category, note: note, owner: owner
         )
         return DuePeriod(template: template, date: date)
     }
@@ -51,6 +52,8 @@ struct LedgerLinesTests {
         _ due: [DuePeriod],
         direction: LedgerDirection = .expenses,
         person: String? = nil,
+        flow: Uuid? = nil,
+        unallocatedId: Uuid? = nil,
         search: String = "",
         hasMoreRows: Bool = false
     ) -> [String] {
@@ -61,6 +64,8 @@ struct LedgerLinesTests {
                 month: october,
                 direction: direction,
                 person: person,
+                flow: flow,
+                unallocatedId: unallocatedId,
                 search: search,
                 hasMoreRows: hasMoreRows,
                 timeZone: zone
@@ -159,6 +164,19 @@ struct LedgerLinesTests {
         #expect(Self.interleave([], due, person: "elisa") == ["p:palestra"])
         #expect(Self.interleave([], due, person: "matteo") == ["p:mutuo"])
         #expect(Self.interleave([], due, person: "bob").isEmpty)
+    }
+
+    @Test("Under the flow filter a period shows for its template's flow only, a template with no flow being on Unallocated")
+    func flow() {
+        let due = [
+            Self.due("2026-10-01", note: "mutuo", flowId: "casa"),
+            Self.due("2026-10-02", note: "palestra"),
+            Self.due("2026-10-03", note: "treno", flowId: "viaggi"),
+        ]
+        #expect(Self.interleave([], due, unallocatedId: "unalloc") == ["p:mutuo", "p:palestra", "p:treno"])
+        #expect(Self.interleave([], due, flow: "casa", unallocatedId: "unalloc") == ["p:mutuo"])
+        #expect(Self.interleave([], due, flow: "unalloc", unallocatedId: "unalloc") == ["p:palestra"])
+        #expect(Self.interleave([], due, flow: "altro", unallocatedId: "unalloc").isEmpty)
     }
 
     @Test("On a day that already has rows, the period comes after them, before the next day's")

@@ -395,10 +395,26 @@ final class AppStore {
     /// person's last row away, leaves the cell being typed into alone: the
     /// rows that went are `LedgerEditor.rowsChanged`'s to deal with.
     var person: String? {
-        willSet { if newValue != person, !clearingStalePerson { ledgerEditor.finish() } }
+        willSet { if newValue != person, !clearingStaleFilter { ledgerEditor.finish() } }
         didSet {
             if person != oldValue {
-                if !clearingStalePerson { ledgerEditor.reset() }
+                if !clearingStaleFilter { ledgerEditor.reset() }
+                filtersChanged()
+            }
+        }
+    }
+    /// The Mastro's flow filter: `nil` is every flow. Like PERSONA, a change
+    /// saves the cell first and starts the new line over, which then lands
+    /// on the flow picked (`RowDraft.blank`). The moves to and from the flow
+    /// are listed in either direction, whatever the Trasferimenti chip says
+    /// (`filter`). Not remembered: flow ids belong to one vault, and a vault
+    /// switch clears it; so does a reload that no longer finds the flow
+    /// among the active ones.
+    var flowFilter: Uuid? {
+        willSet { if newValue != flowFilter, !clearingStaleFilter { ledgerEditor.finish() } }
+        didSet {
+            if flowFilter != oldValue {
+                if !clearingStaleFilter { ledgerEditor.reset() }
                 filtersChanged()
             }
         }
@@ -494,9 +510,9 @@ final class AppStore {
     @ObservationIgnored private(set) var loadGeneration = 0
     /// The reload whose rows are on screen, by its `loadGeneration`.
     @ObservationIgnored private(set) var deliveredGeneration = 0
-    /// A PERSONA filter the reload found stale is being cleared: the store's
-    /// doing, not the user's, so the Mastro's cell is left as it is.
-    @ObservationIgnored private var clearingStalePerson = false
+    /// A PERSONA or flow filter the reload found stale is being cleared: the
+    /// store's doing, not the user's, so the Mastro's cell is left as it is.
+    @ObservationIgnored private var clearingStaleFilter = false
     /// The filter the rows on screen were loaded with. The next page has to
     /// continue that query, not whatever the search field says now.
     @ObservationIgnored private var loadedFilter: TransactionFilter?
@@ -685,6 +701,11 @@ final class AppStore {
         allocationRuns = []
         categoryUsage = [:]
         selection.clear()
+        // It names a flow of the vault being left; the reload below fetches
+        // the whole month, so the queued one only repeats it.
+        clearingStaleFilter = true
+        flowFilter = nil
+        clearingStaleFilter = false
         // It names a row of the vault being left.
         revealedRow = nil
         tabFilter = ""
@@ -783,9 +804,15 @@ final class AppStore {
             // selected, or the ledger shows an empty month with no way back.
             // Clearing it queues the reload that fetches the whole month.
             if let person, !peopleInRows.contains(person) {
-                clearingStalePerson = true
+                clearingStaleFilter = true
                 self.person = nil
-                clearingStalePerson = false
+                clearingStaleFilter = false
+            }
+            // The same for a flow archived or deleted since it was picked.
+            if let flowFilter, !flows.contains(where: { $0.id == flowFilter }) {
+                clearingStaleFilter = true
+                self.flowFilter = nil
+                clearingStaleFilter = false
             }
         }
     }
@@ -964,16 +991,24 @@ final class AppStore {
         let bounds = month.bounds()
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Transfers belong to neither direction; the View menu adds them to
-        // whichever one is showing rather than replacing it.
-        let kinds = showTransfers
-            ? direction.kinds + [.transferWallet, .transferFlow]
-            : direction.kinds
+        // whichever one is showing rather than replacing it. Under a flow
+        // filter the moves in and out of the flow are always there: they are
+        // half of what its card counts. A wallet move never has a flow leg,
+        // so it could not match anyway.
+        let kinds: [TransactionKind] = if showTransfers {
+            direction.kinds + [.transferWallet, .transferFlow]
+        } else if flowFilter != nil {
+            direction.kinds + [.transferFlow]
+        } else {
+            direction.kinds
+        }
         return TransactionFilter(
             from: bounds.from,
             to: bounds.to,
             kinds: kinds,
             includeVoided: showVoided,
-            includeTransfers: showTransfers,
+            includeTransfers: showTransfers || flowFilter != nil,
+            flowId: flowFilter,
             text: text.isEmpty ? nil : text,
             person: person,
             ascending: true

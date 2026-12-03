@@ -15,6 +15,8 @@ extension AppStore {
             month: month,
             direction: direction,
             person: person,
+            flow: flowFilter,
+            unallocatedId: flows.first(where: \.isUnallocated)?.id,
             search: searchText,
             hasMoreRows: nextCursor != nil
         )
@@ -41,5 +43,14 @@ extension AppStore {
             return names.wallet(walletId) ?? TransactionRow.placeholder
         }
         return wallets.count == 1 ? wallets[0].name : TransactionRow.placeholder
+    }
+}
+
+extension AppStore {
+    /// The name of the flow the Mastro is filtered to, as the filter bar and
+    /// the ⌘E file name write it; `nil` with no flow filter.
+    var flowFilterName: String? {
+        guard let flowFilter, let flow = flows.first(where: { $0.id == flowFilter }) else { return nil }
+        return flowName(flow)
     }
 }

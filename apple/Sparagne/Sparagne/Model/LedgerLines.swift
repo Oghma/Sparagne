@@ -23,8 +23,10 @@ enum LedgerLines {
     /// is in `direction`: an income template under ENTRATE, an expense one
     /// under USCITE. It is for the template's owner, the person the row will
     /// be for once recorded, so the PERSONA filter (`person`, `nil` for
-    /// everybody) keeps only the owner's. A search narrows the periods as it
-    /// narrows the rows, by note and category.
+    /// everybody) keeps only the owner's. The flow filter (`flow`) keeps the
+    /// templates on that flow, a template with no flow being on Unallocated
+    /// (`unallocatedId`). A search narrows the periods as it narrows the
+    /// rows, by note and category.
     ///
     /// Same day as stored rows: the period goes after them. It is not written
     /// yet, so it comes last among the day's entries, where the next row
@@ -40,6 +42,8 @@ enum LedgerLines {
         month: MonthKey,
         direction: LedgerDirection,
         person: String? = nil,
+        flow: Uuid? = nil,
+        unallocatedId: Uuid? = nil,
         search: String = "",
         hasMoreRows: Bool = false,
         timeZone: TimeZone = .current
@@ -51,6 +55,7 @@ enum LedgerLines {
                 period.date.hasPrefix(prefix)
                     && direction.kinds.contains(period.template.kind)
                     && (person.map { $0 == period.template.owner } ?? true)
+                    && (flow.map { $0 == (period.template.flowId ?? unallocatedId) } ?? true)
                     && matches(period.template, needle)
             }
             // `NaiveDate` is `yyyy-MM-dd`, so the strings sort as the days do;
@@ -90,6 +95,8 @@ extension LedgerLines {
         var month: MonthKey
         var direction: LedgerDirection
         var person: String?
+        var flow: Uuid?
+        var unallocatedId: Uuid?
         var search: String
         var hasMoreRows: Bool
     }
@@ -116,6 +123,8 @@ extension LedgerLines {
                 month: input.month,
                 direction: input.direction,
                 person: input.person,
+                flow: input.flow,
+                unallocatedId: input.unallocatedId,
                 search: input.search,
                 hasMoreRows: input.hasMoreRows,
                 timeZone: timeZone
