@@ -17,9 +17,9 @@ use crate::{
 
 mod amount;
 mod csv;
-mod dates;
 #[cfg(test)]
 mod date_golden;
+mod dates;
 mod guess;
 mod matching;
 mod plan;

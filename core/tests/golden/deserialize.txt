@@ -1,0 +1,122 @@
+# occurred_at of an expense
+"2026-09-16T10:54:40+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16T10:54:40Z" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40z" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40+00:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40-00:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16t10:54:40+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16 10:54:40+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16 10:54:40 +02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16T10:54:40+0200" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16T10:54:40-0400" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40-04:00"}
+"2026-09-16T10:54:40+02" => refused
+"2026-09-16T10:54:40UTC" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40 UTC" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40utc" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40Z"}
+"2026-09-16T10:54:40.5+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40.500+02:00"}
+"2026-09-16T10:54:40.25+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40.250+02:00"}
+"2026-09-16T10:54:40.123456789+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40.123456789+02:00"}
+"2026-09-16T10:54:40.1234567891+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40.123456789+02:00"}
+"2026-09-16T10:54:40,5+02:00" => refused
+"2026-09-16T10:54+02:00" => refused
+"2026-09-16T10:54:40" => refused
+"2026-09-16" => refused
+" 2026-09-16T10:54:40+02:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"2026-09-16T10:54:40+02:00 " => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"2026-09-16T10:54:40+02:00"}
+"" => refused
+"2026-02-29T10:54:40+02:00" => refused
+"2026-09-16T24:00:00+02:00" => refused
+"2026-09-16T10:54:40+24:00" => refused
+"1880-05-01T10:00:00+00:50" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"1880-05-01T10:00:00+00:50"}
+"1969-12-31T23:59:59.5Z" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"1969-12-31T23:59:59.500Z"}
+"0001-01-01T00:00:00Z" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"0001-01-01T00:00:00Z"}
+"9999-12-30T12:00:00-04:00" => ok {"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null,"occurred_at":"9999-12-30T12:00:00-04:00"}
+
+# occurred_at of a patch
+"2026-09-16T10:54:40+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40Z" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40z" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40+00:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40-00:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16t10:54:40+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16 10:54:40+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16 10:54:40 +02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40+0200" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40-0400" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40-04:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40+02" => refused
+"2026-09-16T10:54:40UTC" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40 UTC" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40utc" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40.5+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40.500+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40.25+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40.250+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40.123456789+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40.123456789+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40.1234567891+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40.123456789+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40,5+02:00" => refused
+"2026-09-16T10:54+02:00" => refused
+"2026-09-16T10:54:40" => refused
+"2026-09-16" => refused
+" 2026-09-16T10:54:40+02:00" => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"2026-09-16T10:54:40+02:00 " => ok {"amount":null,"occurred_at":"2026-09-16T10:54:40+02:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"" => refused
+"2026-02-29T10:54:40+02:00" => refused
+"2026-09-16T24:00:00+02:00" => refused
+"2026-09-16T10:54:40+24:00" => refused
+"1880-05-01T10:00:00+00:50" => ok {"amount":null,"occurred_at":"1880-05-01T10:00:00+00:50","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"1969-12-31T23:59:59.5Z" => ok {"amount":null,"occurred_at":"1969-12-31T23:59:59.500Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"0001-01-01T00:00:00Z" => ok {"amount":null,"occurred_at":"0001-01-01T00:00:00Z","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+"9999-12-30T12:00:00-04:00" => ok {"amount":null,"occurred_at":"9999-12-30T12:00:00-04:00","category":null,"note":null,"wallet_id":null,"flow_id":null,"from_id":null,"to_id":null}
+
+# period_date of a skip
+"2026-09-01" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2026-09-01"}
+"2026-9-1" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2026-09-01"}
+"+2026-09-01" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2026-09-01"}
+" 2026-09-01" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2026-09-01"}
+"2026-09-01 " => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2026-09-01"}
+"20260901" => refused
+"2026-02-29" => refused
+"2024-02-29" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"2024-02-29"}
+"2026-09-01T00:00:00" => refused
+"2026/09/01" => refused
+"0001-01-01" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"0001-01-01"}
+"1969-12-31" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"1969-12-31"}
+"9999-12-31" => ok {"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009","period_date":"9999-12-31"}
+"" => refused
+
+# start_date and end_date of a schedule
+"2026-09-01" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-09-01","end_date":"2026-09-01"}
+"2026-9-1" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-09-01","end_date":"2026-09-01"}
+"+2026-09-01" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-09-01","end_date":"2026-09-01"}
+" 2026-09-01" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-09-01","end_date":"2026-09-01"}
+"2026-09-01 " => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-09-01","end_date":"2026-09-01"}
+"20260901" => refused
+"2026-02-29" => refused
+"2024-02-29" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2024-02-29","end_date":"2024-02-29"}
+"2026-09-01T00:00:00" => refused
+"2026/09/01" => refused
+"0001-01-01" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"0001-01-01","end_date":"0001-01-01"}
+"1969-12-31" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"1969-12-31","end_date":"1969-12-31"}
+"9999-12-31" => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"9999-12-31","end_date":"9999-12-31"}
+"" => refused
+
+# date of a loan event
+"2026-09-01" => ok {"event":"prepayment","date":"2026-09-01","amount":1,"mode":"lower","fee":0}
+"2026-9-1" => ok {"event":"prepayment","date":"2026-09-01","amount":1,"mode":"lower","fee":0}
+"+2026-09-01" => ok {"event":"prepayment","date":"2026-09-01","amount":1,"mode":"lower","fee":0}
+" 2026-09-01" => ok {"event":"prepayment","date":"2026-09-01","amount":1,"mode":"lower","fee":0}
+"2026-09-01 " => ok {"event":"prepayment","date":"2026-09-01","amount":1,"mode":"lower","fee":0}
+"20260901" => refused
+"2026-02-29" => refused
+"2024-02-29" => ok {"event":"prepayment","date":"2024-02-29","amount":1,"mode":"lower","fee":0}
+"2026-09-01T00:00:00" => refused
+"2026/09/01" => refused
+"0001-01-01" => ok {"event":"prepayment","date":"0001-01-01","amount":1,"mode":"lower","fee":0}
+"1969-12-31" => ok {"event":"prepayment","date":"1969-12-31","amount":1,"mode":"lower","fee":0}
+"9999-12-31" => ok {"event":"prepayment","date":"9999-12-31","amount":1,"mode":"lower","fee":0}
+"" => refused
+
+# fields left out
+{"kind":"expense","amount":1,"wallet_id":null,"flow_id":null,"category":null,"note":null} => refused
+{"kind":"skip_recurring","recurring_id":"0192f0c8-0000-7000-8000-000000000009"} => refused
+{"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-01-01"} => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-01-01","end_date":null}
+{"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-01-01","end_date":null} => ok {"frequency":{"unit":"daily"},"interval":1,"start_date":"2026-01-01","end_date":null}
+{"frequency":{"unit":"daily"},"interval":1,"start_date":null,"end_date":null} => refused

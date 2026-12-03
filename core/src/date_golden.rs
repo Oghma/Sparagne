@@ -29,8 +29,8 @@ pub(crate) fn check(name: &str, actual: &str) {
         std::fs::write(&path, actual).unwrap();
         return;
     }
-    let expected = std::fs::read_to_string(&path)
-        .unwrap_or_else(|err| panic!("{}: {err}", path.display()));
+    let expected =
+        std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display()));
     if expected != actual {
         let first = expected
             .lines()
@@ -183,7 +183,11 @@ fn ffi_scalars_match_the_golden_file() {
     out.push_str("\n# lift UtcDateTime\n");
     for text in LIFT_DATE_TIMES {
         let shown = match lift_utc_date_time(text) {
-            Ok(value) => format!("ok {} unix={}", lower_utc_date_time(&value), value.timestamp()),
+            Ok(value) => format!(
+                "ok {} unix={}",
+                lower_utc_date_time(&value),
+                value.timestamp()
+            ),
             Err(err) => format!("err {err}"),
         };
         writeln!(out, "{text:?} => {shown}").unwrap();
@@ -247,7 +251,13 @@ fn loan_due_dates_match_the_golden_file() {
     ] {
         let dates = due_dates(first, months);
         let shown: Vec<String> = dates.iter().map(lower_naive_date).collect();
-        writeln!(out, "{} x{months} => [{}]", lower_naive_date(&first), shown.join(", ")).unwrap();
+        writeln!(
+            out,
+            "{} x{months} => [{}]",
+            lower_naive_date(&first),
+            shown.join(", ")
+        )
+        .unwrap();
     }
     let long = due_dates(date(2026, 1, 31), 600);
     writeln!(
