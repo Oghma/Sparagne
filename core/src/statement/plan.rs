@@ -7,14 +7,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chrono_tz::Tz;
 use jiff::civil::Date;
+use jiff::tz::TimeZone;
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
 
 use super::amount::{Amount, parse_amount};
 use super::csv::{self, Record};
-use super::dates::{StatementDate, parse_date};
+use super::dates::{StatementDate, parse_date, time_zone};
 use super::matching;
 use super::{
     AmountSign, STATEMENT_NAMESPACE, StatementAction, StatementDateFormat,
@@ -531,7 +531,7 @@ struct Context<'a> {
     wallet_id: Uuid,
     flow_id: Option<Uuid>,
     currency: Currency,
-    tz: Tz,
+    tz: TimeZone,
     /// Rows dated before it, in their own offset, are skipped.
     since: Option<Date>,
     /// Normalized name or alias -> name of an active, non-system category.
@@ -617,7 +617,7 @@ impl<'a> Context<'a> {
                 ));
             }
         }
-        let tz: Tz = options.timezone.parse().map_err(|_| {
+        let tz = time_zone(&options.timezone).ok_or_else(|| {
             DomainError::InvalidName(format!("unknown timezone '{}'", options.timezone))
         })?;
         if let StatementDateFormat::Custom { pattern } = &mapping.date_format
@@ -731,7 +731,11 @@ impl<'a> Context<'a> {
         let type_value = optional(self.columns.kind);
         let status = optional(self.columns.status);
         let currency = optional(self.columns.currency);
-        let date = parse_date(field(self.columns.date), &self.mapping.date_format, self.tz);
+        let date = parse_date(
+            field(self.columns.date),
+            &self.mapping.date_format,
+            &self.tz,
+        );
         let amount = parse_amount(
             field(self.columns.amount),
             self.mapping.decimal_comma,

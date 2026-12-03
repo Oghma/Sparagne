@@ -8,9 +8,8 @@
 
 use std::fmt::Write as _;
 
-use chrono_tz::Tz;
-
-use super::{StatementDateFormat, dates::parse_date};
+use super::StatementDateFormat;
+use super::dates::{parse_date, time_zone};
 use crate::date_golden::check;
 
 const ZONES: [&str; 5] = [
@@ -224,11 +223,11 @@ fn cases() -> Vec<(StatementDateFormat, Vec<&'static str>)> {
 fn parse_date_matches_the_golden_file() {
     let mut out = String::new();
     for zone in ZONES {
-        let tz: Tz = zone.parse().unwrap();
+        let tz = time_zone(zone).unwrap();
         writeln!(out, "# {zone}").unwrap();
         for (format, texts) in cases() {
             for text in texts {
-                let shown = match parse_date(text, &format, tz) {
+                let shown = match parse_date(text, &format, &tz) {
                     Ok(date) => format!(
                         "at={} unix={} offset={} stamp={}",
                         serde_json::to_string(&date.at).unwrap(),

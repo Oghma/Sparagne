@@ -25,6 +25,7 @@ mod guess;
 mod matching;
 mod plan;
 mod presets;
+mod strptime;
 
 /// Namespace of every command id a statement row gets. Generated once for the
 /// statement import and frozen: changing it would make the next import of a
