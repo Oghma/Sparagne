@@ -1773,7 +1773,9 @@ fn the_overview_counts_each_payers_runs_by_month_and_sums_their_amounts() {
     // November 2026.
     assert_eq!(overview.paid_count, 16);
     assert_eq!(overview.registered_months, Some(11));
-    assert_eq!(overview.registered_amount, 11 * 79_000 + 12 * 22_020);
+    // The amount is over the months due, like `due_amount`: December's
+    // run waits for its installment.
+    assert_eq!(overview.registered_amount, 11 * 79_000 + 11 * 22_020);
     assert_eq!(overview.due_amount, 16 * 101_020);
     // The contract installment ends the loan early with a smaller last
     // one, below Matteo's 790,00: the only warning.

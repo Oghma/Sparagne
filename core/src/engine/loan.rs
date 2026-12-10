@@ -5,7 +5,7 @@
 //! a warning of the schedule, so a rebase that reorders events never turns
 //! an accepted command into a refused one.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
@@ -737,13 +737,13 @@ fn month_of(date: Date) -> Month {
 /// transaction is still live and whose month lies between the month of
 /// `first_due` and the month of `today`, counted by month rather than by
 /// date (a template moved to another day keeps its earlier runs), with the
-/// sum of those transactions' own amounts and the months they fall in.
+/// sum of those transactions' own amounts, and that sum month by month.
 fn registered(
     conn: &Connection,
     recurring_id: Uuid,
     first_due: Date,
     today: Date,
-) -> Result<(PayerOverview, BTreeSet<Month>)> {
+) -> Result<(PayerOverview, BTreeMap<Month, i64>)> {
     let runs = query_all(
         conn,
         "SELECT r.period_date, t.amount
@@ -755,12 +755,13 @@ fn registered(
     let span = month_of(first_due)..=month_of(today);
     let mut count = 0_u32;
     let mut amount = 0_i64;
-    let mut months = BTreeSet::new();
+    let mut months = BTreeMap::new();
     for (date, row_amount) in runs {
         if span.contains(&month_of(date)) {
             count = count.saturating_add(1);
             amount = amount.saturating_add(row_amount);
-            months.insert(month_of(date));
+            let month: &mut i64 = months.entry(month_of(date)).or_default();
+            *month = month.saturating_add(row_amount);
         }
     }
     let overview = PayerOverview {
@@ -791,7 +792,7 @@ fn overview(
     loan: &LoanView,
     schedule: LoanSchedule,
     today: Date,
-    registered: Vec<(PayerOverview, BTreeSet<Month>)>,
+    registered: Vec<(PayerOverview, BTreeMap<Month, i64>)>,
 ) -> LoanOverview {
     let paid = schedule
         .rows
@@ -808,22 +809,26 @@ fn overview(
     let due_amount = done.iter().fold(0_i64, |sum, row| {
         sum.saturating_add(row.payment).saturating_add(row.fee)
     });
+    let due_months = done
+        .iter()
+        .map(|row| month_of(row.due_date))
+        .collect::<BTreeSet<_>>();
     let registered_months = (!registered.is_empty()).then(|| {
-        let every = done
+        let every = due_months
             .iter()
-            .map(|row| month_of(row.due_date))
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .filter(|month| registered.iter().all(|(_, months)| months.contains(month)))
+            .filter(|month| registered.iter().all(|(_, months)| months.contains_key(month)))
             .count();
         u32::try_from(every).unwrap_or(u32::MAX)
     });
+    // Over the months `due_amount` covers, so the two compare.
+    let registered_amount = registered
+        .iter()
+        .flat_map(|(_, months)| months.iter())
+        .filter(|(month, _)| due_months.contains(month))
+        .fold(0_i64, |sum, (_, amount)| sum.saturating_add(*amount));
     let mut warnings = schedule.warnings.clone();
     warnings.extend(fixed_parts_warnings(loan, &schedule.rows));
     let payers: Vec<PayerOverview> = registered.into_iter().map(|(payer, _)| payer).collect();
-    let registered_amount = payers.iter().fold(0_i64, |sum, payer| {
-        sum.saturating_add(payer.registered_amount)
-    });
     LoanOverview {
         loan_id: loan.id,
         residual,

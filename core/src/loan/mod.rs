@@ -334,7 +334,10 @@ pub struct LoanOverview {
     /// The schedule's months up to the day in which every payer recorded
     /// its period; `None` without payers.
     pub registered_months: Option<u32>,
-    /// The sum of `payers`' `registered_amount`.
+    /// What the payers recorded in the months of the installments due on
+    /// or before the day, the months `due_amount` covers: a run made before
+    /// its month's due date, or after the loan's end, is in a payer's
+    /// `registered_amount` but not here.
     pub registered_amount: i64,
     /// Payment + fee of the installments due on or before the day.
     pub due_amount: i64,

@@ -1088,10 +1088,14 @@ fn each_payer_counts_its_live_runs_by_month_with_the_rows_own_amounts() {
 
     // By month: on January 10th the run of the 5th counts although the
     // loan's first due date is the 31st, and so does the one of the 16th.
+    let january = on(&fx, day(2026, 1, 10));
     assert_eq!(
-        on(&fx, day(2026, 1, 10)).payers,
+        january.payers,
         vec![recorded(matteo, 1, 79_000), recorded(elisa, 1, 22_020)]
     );
+    // The amount recorded is over the months of the installments due, like
+    // the amount due: nothing of nothing before the first one.
+    assert_eq!((january.registered_amount, january.due_amount), (0, 0));
     // Before the loan's first month nothing counts.
     let december = on(&fx, day(2025, 12, 31));
     assert_eq!(

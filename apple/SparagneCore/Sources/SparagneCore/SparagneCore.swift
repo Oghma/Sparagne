@@ -4018,7 +4018,10 @@ public struct LoanOverview: Equatable, Hashable, Codable {
      */
     public var registeredMonths: UInt32?
     /**
-     * The sum of `payers`' `registered_amount`.
+     * What the payers recorded in the months of the installments due on
+     * or before the day, the months `due_amount` covers: a run made before
+     * its month's due date, or after the loan's end, is in a payer's
+     * `registered_amount` but not here.
      */
     public var registeredAmount: Int64
     /**
@@ -4064,7 +4067,10 @@ public struct LoanOverview: Equatable, Hashable, Codable {
          * its period; `None` without payers.
          */registeredMonths: UInt32?, 
         /**
-         * The sum of `payers`' `registered_amount`.
+         * What the payers recorded in the months of the installments due on
+         * or before the day, the months `due_amount` covers: a run made before
+         * its month's due date, or after the loan's end, is in a payer's
+         * `registered_amount` but not here.
          */registeredAmount: Int64, 
         /**
          * Payment + fee of the installments due on or before the day.
