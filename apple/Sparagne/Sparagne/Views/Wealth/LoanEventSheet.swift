@@ -42,7 +42,7 @@ struct LoanEventSheet: View {
     }
     private var day: NaiveDate { CoreDate.day(draft.date) }
     private var template: RecurringView? {
-        loan.recurringId.flatMap { id in store.recurringTemplates.first { $0.id == id } }
+        loan.payers.first.flatMap { payer in store.recurringTemplates.first { $0.id == payer.recurringId } }
     }
 
     var body: some View {
@@ -328,7 +328,7 @@ struct LoanEventSheet: View {
     /// A repayment's expense goes where the installments go: the linked
     /// template's wallet, flow and category, else the new loan's defaults.
     private static func expenseTarget(_ loan: LoanView, store: AppStore) -> LoanLedgerTarget {
-        let template = loan.recurringId.flatMap { id in store.recurringTemplates.first { $0.id == id } }
+        let template = loan.payers.first.flatMap { payer in store.recurringTemplates.first { $0.id == payer.recurringId } }
         guard let template else { return LoanTargetRows.defaults(store) }
         return LoanLedgerTarget(
             walletId: template.walletId ?? store.defaultWalletId,
