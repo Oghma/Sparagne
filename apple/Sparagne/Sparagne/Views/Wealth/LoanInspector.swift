@@ -249,12 +249,10 @@ struct LoanInspector: View {
                     ))
                 }
                 // What the schedule says of itself; what the ledger recorded
-                // is information, under Pagamento, not a warning.
-                ForEach(
-                    LoanFacts.issues(figures, recordable: nil).filter { if case .schedule = $0 { true } else { false } },
-                    id: \.self
-                ) { issue in
-                    FormNote(WealthText.issue(issue), tone: .warning, indented: false)
+                // is information, under Pagamento, not a warning, and so are
+                // fixed parts above a shorter last installment.
+                ForEach(LoanFacts.issues(figures), id: \.self) { issue in
+                    FormNote(WealthText.issue(issue), tone: issue.isInformation ? .plain : .warning, indented: false)
                 }
             }
         }
@@ -434,6 +432,19 @@ struct LoanInspector: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(template?.archived == true ? Ink.text3 : Ink.text)
                 .lineLimit(1)
+            if let template {
+                // «Apri ricorrenza»: the Ricorrenze tab, as the Riepilogo's
+                // fixed-costs card opens it.
+                SetupIconButton(
+                    symbol: "arrow.up.forward",
+                    help: String(localized: "Open recurring entry"),
+                    label: String(localized: "Open \(RecurringTitle.of(template))"),
+                    symbolSize: 9,
+                    symbolWeight: .semibold
+                ) {
+                    SummaryCardTarget.recurring.open(in: store)
+                }
+            }
         }
         .font(Face.row)
         .frame(minHeight: 22)

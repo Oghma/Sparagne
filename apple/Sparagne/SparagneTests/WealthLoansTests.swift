@@ -126,7 +126,7 @@ struct WealthLoansTests {
         #expect(overview.nextDue == "2026-12-01")
         #expect(overview.nextPayment == 10_050)
         #expect(overview.endDate == "2027-01-01")
-        #expect(overview.registeredCount == nil)
+        #expect(overview.registeredMonths == nil)
 
         // Before the first installment the whole principal is owed.
         let early = LoanFacts.overview(of: loan, schedule: schedule, today: "2026-09-15")
@@ -134,56 +134,36 @@ struct WealthLoansTests {
         #expect(early.paidCount == 0)
     }
 
-    @Test("Warnings and installments the ledger misses are issues; an archived loan has none")
+    @Test("The schedule's warnings are issues, what the payers recorded is not, and an archived loan has none")
     func issues() throws {
-        let first: NaiveDate = "2024-03-01"
         let overview = F.overview(registered: 21, warnings: [.balloon(amount: 120_000)])
-        #expect(LoanFacts.issues(overview, recordable: 33)
-            == [.schedule(.balloon(amount: 120_000)), .unregistered(registered: 21, due: 33)])
-        #expect(LoanFacts.issues(F.overview(registered: 33), recordable: 33).isEmpty)
-        // Without the template's periods, every installment due.
-        #expect(LoanFacts.issues(F.overview(registered: 21), recordable: nil) == [.unregistered(registered: 21, due: 33)])
-        // No linked template: nothing to compare.
-        #expect(LoanFacts.issues(F.overview(registered: nil), recordable: nil).isEmpty)
+        #expect(LoanFacts.issues(overview) == [.schedule(.balloon(amount: 120_000))])
+        #expect(LoanFacts.issues(F.overview(registered: 0)).isEmpty)
 
-        let template = RecurringFixture.template(amount: 77_188, schedule: RecurringFixture.schedule(from: first))
-        let linked = F.loan(id: "a", recurringId: template.id)
+        let template = RecurringFixture.template(amount: 77_188, schedule: RecurringFixture.schedule(from: "2024-03-01"))
         let rows = LoanRow.rows(
-            loans: [linked, F.loan(id: "b", archived: true)],
-            overview: [F.overview(loanId: "a", registered: 21), F.overview(loanId: "b", registered: 0)],
+            loans: [F.loan(id: "a", recurringId: template.id), F.loan(id: "b", archived: true)],
+            overview: [
+                F.overview(loanId: "a", registered: 21),
+                F.overview(loanId: "b", registered: 0, warnings: [.balloon(amount: 1)]),
+            ],
             schedules: [:],
-            templates: [template],
-            today: F.today,
-            occurrences: RecurringFixture.core
+            today: F.today
         )
-        #expect(rows[0].issues == [.unregistered(registered: 21, due: 33)])
+        #expect(rows[0].issues.isEmpty)
         #expect(rows[1].issues.isEmpty)
     }
 
-    @Test("The ledger is asked for the template's periods from the first installment to today")
-    func recordableOnTheTemplatesDays() {
-        let first: NaiveDate = "2024-03-05"
-        let onTheFirst = RecurringFixture.schedule(.monthly(day: 1), from: "2024-03-01")
-        // A template on the 1st, a loan due on the 5th: on 3 November the
-        // core counts the run of 1 November, and so does what it is held
-        // to, though the installment of the 5th is not due yet.
-        #expect(LoanFacts.recordable(template: onTheFirst, firstDue: first, today: "2026-11-03", occurrences: RecurringFixture.core) == 32)
-        #expect(LoanFacts.recordable(template: onTheFirst, firstDue: first, today: "2026-11-06", occurrences: RecurringFixture.core) == 32)
-        // The run of 1 March 2024 comes before the first installment: the
-        // core leaves it out, and so does this.
-        #expect(LoanFacts.recordable(template: onTheFirst, firstDue: first, today: "2024-03-31", occurrences: RecurringFixture.core) == 0)
-        #expect(LoanFacts.recordable(template: onTheFirst, firstDue: first, today: "2024-04-01", occurrences: RecurringFixture.core) == 1)
-
-        // A template on the 5th, a loan due on the 1st: between the 1st and
-        // the 5th the month's run is not due, and nothing is missing.
-        let onTheFifth = RecurringFixture.schedule(.monthly(day: 5), from: "2024-03-05")
-        #expect(LoanFacts.recordable(template: onTheFifth, firstDue: "2024-03-01", today: "2026-11-03", occurrences: RecurringFixture.core) == 32)
-        #expect(LoanFacts.recordable(template: onTheFifth, firstDue: "2024-03-01", today: "2026-11-05", occurrences: RecurringFixture.core) == 33)
-
-        // A template made today for a loan already running: none yet.
-        let fresh = RecurringFixture.schedule(.monthly(day: 1), from: "2026-12-01", until: "2049-02-01")
-        #expect(LoanFacts.recordable(template: fresh, firstDue: "2024-03-01", today: F.today, occurrences: RecurringFixture.core) == 0)
-        #expect(LoanFacts.issues(F.overview(paid: 33, registered: 0), recordable: 0).isEmpty)
+    @Test("Fixed parts above a shorter last installment are information: the table's icon leaves them out")
+    func fixedPartsAreInformation() {
+        let warning = LoanIssue.schedule(.fixedPartsAboveInstallment(number: 299))
+        #expect(warning.isInformation)
+        #expect(!LoanIssue.schedule(.balloon(amount: 1)).isInformation)
+        let overview = F.overview(warnings: [.fixedPartsAboveInstallment(number: 299), .balloon(amount: 5)])
+        #expect(LoanFacts.issues(overview).count == 2)
+        let row = LoanRow.rows(loans: [F.loan()], overview: [overview], schedules: [:], today: F.today)[0]
+        #expect(row.issues == [.schedule(.balloon(amount: 5))])
+        #expect(WealthText.issue(warning).contains("299"))
     }
 
     @Test("A loan sheet stands while its loan is there, and goes with it")

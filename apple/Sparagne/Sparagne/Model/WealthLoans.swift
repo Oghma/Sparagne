@@ -2,15 +2,21 @@ import Foundation
 import SparagneCore
 
 /// Something about a loan worth a look: the table's warning icon, and the
-/// notes of its inspector.
+/// notes of its inspector. What the payers recorded is not one: history
+/// older than the vault, skipped months and edited rows are normal, and the
+/// inspector says it as information.
 enum LoanIssue: Equatable, Hashable, Sendable {
     /// What the schedule says of itself: an installment that never covers
     /// the interest, a balloon, a repayment cut to the debt, an event after
-    /// the end.
+    /// the end, fixed parts above an installment.
     case schedule(LoanWarning)
-    /// The installments due by today that the linked template has not
-    /// recorded in the ledger: `registered` of `due`.
-    case unregistered(registered: UInt32, due: UInt32)
+
+    /// Information rather than a problem: fixed parts above a shorter last
+    /// installment are what a loan ending early gives. The table leaves it
+    /// out of its icon; the inspector says it quietly.
+    var isInformation: Bool {
+        if case .schedule(.fixedPartsAboveInstallment) = self { true } else { false }
+    }
 }
 
 /// What the Patrimonio reads off a loan beside the core's overview: the rate
@@ -48,40 +54,10 @@ enum LoanFacts {
         return previous
     }
 
-    /// The schedule's warnings, then the installments the ledger misses.
-    /// A loan with no linked template has nothing to compare: the
-    /// installments are the user's to record. `recordable` is what the
-    /// template could have recorded by today (`recordable(template:...)`);
-    /// without it, every installment due.
-    static func issues(_ overview: LoanOverview, recordable: UInt32?) -> [LoanIssue] {
-        var issues = overview.warnings.map(LoanIssue.schedule)
-        if let registered = overview.registeredCount {
-            let due = recordable ?? overview.paidCount
-            if registered < due { issues.append(.unregistered(registered: registered, due: due)) }
-        }
-        return issues
+    /// The schedule's warnings, as the overview gives them.
+    static func issues(_ overview: LoanOverview) -> [LoanIssue] {
+        overview.warnings.map(LoanIssue.schedule)
     }
-
-    /// The periods of the linked template from the loan's first installment
-    /// to today: what the core's registered count reaches when each one was
-    /// recorded, since it counts the template's runs dated in that span.
-    /// Counted on the template's own days, not the loan's: a template on the
-    /// 1st and a loan due on the 5th agree all month, and a template made
-    /// for a loan already running asks nothing of the months before it.
-    static func recordable(
-        template: Schedule,
-        firstDue: NaiveDate,
-        today: NaiveDate,
-        occurrences: ScheduleOccurrences
-    ) -> UInt32 {
-        let from = max(firstDue, template.startDate)
-        guard from <= today, let dates = try? occurrences(template, from, Self.periodLimit) else { return 0 }
-        return UInt32(dates.filter { $0 <= today }.count)
-    }
-
-    /// The core returns at most this many periods: eighty years of a
-    /// monthly template.
-    private static let periodLimit: UInt32 = 1_000
 
     /// The overview of a loan the core's leaves out (an archived one), from
     /// its schedule, as of `today`: the installments due on or before it are
@@ -145,7 +121,8 @@ struct LoanRow: Identifiable, Equatable, Sendable {
     let residual: Int64?
     /// The last installment's due date.
     let end: NaiveDate?
-    /// Empty for an archived loan.
+    /// What the warning icon says; empty for an archived loan, and without
+    /// the information-only ones (`LoanIssue.isInformation`).
     let issues: [LoanIssue]
 
     /// How much of the schedule is behind: the meter under `paid/total`.
@@ -157,9 +134,9 @@ struct LoanRow: Identifiable, Equatable, Sendable {
     /// The loans as the table lists them: the running ones in the vault's
     /// order (by name), then the archived ones. `overview` covers the
     /// running loans; `schedules` stands in for the ones it leaves out,
-    /// when the tab has loaded theirs. `templates` gives the linked
-    /// templates' schedules, whose periods (`occurrences`, the core's) the
-    /// ledger is asked for; without them, every installment due.
+    /// when the tab has loaded theirs. `templates` and `occurrences` are no
+    /// longer read: what the payers recorded is the inspector's, not a
+    /// warning.
     static func rows(
         loans: [LoanView],
         overview: [LoanOverview],
@@ -169,14 +146,8 @@ struct LoanRow: Identifiable, Equatable, Sendable {
         occurrences: ScheduleOccurrences? = nil
     ) -> [LoanRow] {
         let byLoan = Dictionary(overview.map { ($0.loanId, $0) }, uniquingKeysWith: { first, _ in first })
-        let cadences = Dictionary(templates.map { ($0.id, $0.schedule) }, uniquingKeysWith: { first, _ in first })
         let ordered = loans.filter { !$0.archived } + loans.filter(\.archived)
         return ordered.map { loan in
-            let recordable: UInt32? = if let occurrences, let cadence = loan.recurringId.flatMap({ cadences[$0] }) {
-                LoanFacts.recordable(template: cadence, firstDue: loan.terms.firstDue, today: today, occurrences: occurrences)
-            } else {
-                nil
-            }
             let schedule = schedules[loan.id]
             let figures = byLoan[loan.id] ?? schedule.map { LoanFacts.overview(of: loan, schedule: $0, today: today) }
             let last = schedule?.rows.last.map { $0.payment + $0.fee }
@@ -199,7 +170,7 @@ struct LoanRow: Identifiable, Equatable, Sendable {
                 end: figures?.endDate,
                 issues: loan.archived
                     ? []
-                    : figures.map { LoanFacts.issues($0, recordable: recordable) } ?? []
+                    : (figures.map(LoanFacts.issues) ?? []).filter { !$0.isInformation }
             )
         }
     }

@@ -16,12 +16,16 @@ enum SheetStatus {
 
     /// `2 prestiti · rate al mese 1.039,80`: the loans still being repaid,
     /// and what their next installments take out of the wallets, fees
-    /// included (`WealthFigures`). Nothing to say without one.
+    /// included (`WealthFigures`). Under PERSONA, the loans the person owes
+    /// a part of and their parts of the installments. Nothing to say
+    /// without one.
     private static func wealth(_ store: AppStore) -> [StatusItem] {
         let figures = WealthFigures.build(
             wallets: store.snapshot?.wallets ?? [],
             loans: store.loans,
-            overview: store.loanOverview
+            overview: store.loanOverview,
+            summary: store.wealthSummary,
+            person: store.person
         )
         guard figures.activeLoans > 0 else { return [] }
         return [

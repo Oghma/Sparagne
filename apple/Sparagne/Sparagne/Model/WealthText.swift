@@ -61,11 +61,7 @@ enum WealthText {
     /// One issue as a sentence, for the table's icon and the inspector.
     static func issue(_ issue: LoanIssue) -> String {
         switch issue {
-        case .schedule(let warning):
-            return self.warning(warning)
-        case .unregistered(let registered, let due):
-            let missing = String(localized: "\(Int(due - registered)) installments not recorded in the ledger")
-            return "\(missing): \(String(localized: "\(Int(registered)) of \(Int(due))"))"
+        case .schedule(let warning): self.warning(warning)
         }
     }
 
@@ -80,7 +76,9 @@ enum WealthText {
         case .eventAfterEnd:
             String(localized: "An event falls after the end of the loan.")
         case .fixedPartsAboveInstallment(let number):
-            String(localized: "From installment \(Int(number)) on, the fixed parts add up to more than the installment: they are cut to it.")
+            // Information, not a fault: a loan that ends early has a
+            // smaller last installment, below what a payer pays every month.
+            String(localized: "From installment \(Int(number)) the installment is smaller than the fixed parts: they pay all of it, the other payers nothing.")
         }
     }
 
