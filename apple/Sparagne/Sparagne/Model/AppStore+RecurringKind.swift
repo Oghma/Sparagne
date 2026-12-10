@@ -114,13 +114,12 @@ extension AppStore {
         }
         // Whoever pays any part of a loan: the copy would leave the loan on
         // the archived template.
-        if loans.contains(where: { $0.payers.contains { $0.recurringId == templateId } }) {
+        if loanPaid(by: templateId) != nil {
             return .failure(.linkedToLoan)
         }
-        // A transfer's owner is whoever created it and is never named again,
-        // so one who left does not hold it back; the copy of an entry
-        // template names the owner.
-        if template.kind != .transferWallet, ownerHasLeft(template) { return .failure(.ownerLeft) }
+        // The copy of an entry template names the owner; a transfer's, who
+        // created it, is never named again (`ownerHasLeft`).
+        if ownerHasLeft(template) { return .failure(.ownerLeft) }
         let runs = try await core.read { try $0.recurringRuns(vaultId: vault.id, recurringId: templateId) }
         let decided = Set(runs.map(\.periodDate))
         let undecided = try RecurringNext.due(

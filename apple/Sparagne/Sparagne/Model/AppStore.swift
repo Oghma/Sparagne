@@ -1432,8 +1432,8 @@ final class AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return }
         let now = Date()
         let periods = duePeriods
-        let held = periods.filter { holdsBack($0.template) }
-        let commands = periods.filter { !holdsBack($0.template) }.map {
+        let held = periods.filter { ownerHasLeft($0.template) }
+        let commands = periods.filter { !ownerHasLeft($0.template) }.map {
             execution($0.template.id, owner: $0.template.owner, periodDate: $0.date, now: now)
         }
         var refused = false
@@ -1453,14 +1453,6 @@ final class AppStore {
     private func isTransferTemplate(_ id: Uuid) -> Bool {
         (pendingRecurringItems.first { $0.template.id == id }?.template
             ?? recurringTemplates.first { $0.id == id })?.kind == .transferWallet
-    }
-
-    /// Whether the periods of `template` stay on the due list: its owner left
-    /// the vault. Not a transfer's: it is recorded without a person, so
-    /// whoever presses Registra is its author, and the owner it carries (the
-    /// one who created it) does not matter.
-    private func holdsBack(_ template: RecurringView) -> Bool {
-        template.kind != .transferWallet && ownerHasLeft(template)
     }
 
     /// The owner of a template, from the due list or the templates, both of

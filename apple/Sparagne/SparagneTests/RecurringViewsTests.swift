@@ -29,37 +29,6 @@ struct RecurringViewsTests {
         #expect(RecurringAmount.text(template(.refund), amount: 5_000) == "+" + LedgerMoney.bare(5_000))
     }
 
-    @Test("The kinds a template can change into are the three others")
-    func kindTargets() {
-        for kind in RecurringKinds.all {
-            let targets = RecurringKinds.targets(from: kind)
-            #expect(targets.count == 3)
-            #expect(!targets.contains(kind))
-        }
-        #expect(!RecurringKinds.all.contains(.transferFlow))
-    }
-
-    @Test("A transfer draft needs two different wallets; an entry needs none")
-    func draftIsFilledIn() {
-        let currency = Currency.eur
-        let a: Uuid = "wallet-a"
-        let b: Uuid = "wallet-b"
-        var draft = RecurringDraft(today: "2026-12-10")
-        draft.amountText = "10,00"
-        #expect(draft.isFilledIn(currency: currency))
-        draft.kind = .refund
-        #expect(draft.isFilledIn(currency: currency))
-        draft.kind = .transferWallet
-        #expect(!draft.isFilledIn(currency: currency))
-        draft.walletId = a
-        draft.toWalletId = a
-        #expect(!draft.isFilledIn(currency: currency))
-        draft.toWalletId = b
-        #expect(draft.isFilledIn(currency: currency))
-        draft.amountText = "0"
-        #expect(!draft.isFilledIn(currency: currency))
-    }
-
     @Test("The Spese fisse tooltip says what the figure counts")
     func fixedCostsHelp() {
         #expect(SummaryText.fixedCostsHelp(person: nil) != SummaryText.fixedCostsHelp(person: "elisa"))

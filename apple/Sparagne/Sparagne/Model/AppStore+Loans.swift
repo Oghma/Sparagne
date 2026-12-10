@@ -288,6 +288,12 @@ extension AppStore {
         LoanLink.linkable(recurringTemplates, loans: loans, for: loan)
     }
 
+    /// The loan that records its installments, or part of them, through the
+    /// template with `templateId`, if any: its amount then follows the plan.
+    func loanPaid(by templateId: Uuid) -> LoanView? {
+        loans.first { loan in loan.payers.contains { $0.recurringId == templateId } }
+    }
+
     // MARK: - Recording the installments
 
     /// What recording the period of `recurringId` due on `periodDate` writes

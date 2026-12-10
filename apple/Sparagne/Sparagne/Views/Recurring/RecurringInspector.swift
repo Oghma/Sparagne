@@ -67,7 +67,7 @@ struct RecurringInspector: View {
     /// The loan whose installments the template records: its amount follows
     /// the loan's plan.
     private var loanPaid: LoanView? { template.flatMap { store.loanPaid(by: $0.id) } }
-    private var isTransfer: Bool { RecurringKinds.isTransfer(draft.kind) }
+    private var isTransfer: Bool { draft.isTransfer }
     private var isNew: Bool { template == nil }
     /// Archived templates are restored before they are edited.
     private var editable: Bool { store.canWrite && !(template?.archived ?? false) && !working }
@@ -103,7 +103,7 @@ struct RecurringInspector: View {
             Button(String(localized: "Change Kind")) { changeKind(request) }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: { request in
-            if RecurringKinds.isTransfer(request.kind) {
+            if request.kind == .transferWallet {
                 Text(String(localized: "The template is archived and a transfer starts on \(RecurringDayText.short(request.start, today: today)). It has no flow, category or owner. This cannot be undone."))
             } else {
                 Text(String(localized: "The template is archived and a new one starts on \(RecurringDayText.short(request.start, today: today)). This cannot be undone."))
@@ -146,7 +146,7 @@ struct RecurringInspector: View {
             canWrite: store.canWrite,
             today: today
         )) {
-            kindChange = if let template { await store.recurringKindStart(template.id, to: template.kind) } else { nil }
+            kindChange = if let template { await store.recurringKindStart(template.id) } else { nil }
         }
     }
 
@@ -190,7 +190,9 @@ struct RecurringInspector: View {
     /// "Change to…" and its submenu: the three other kinds, off with the
     /// reason under them while the template cannot change kind, or has
     /// edits not saved, which the copy, made from the saved template, would
-    /// drop. A transfer asks for its wallets first (`destinationPopover`).
+    /// drop. A transfer asks for its destination first
+    /// (`destinationPopover`), and is off for a template with no wallet to
+    /// take the money from.
     private func kindItem(_ template: RecurringView) -> some View {
         let reason: String? = if isDirty {
             String(localized: "Save or cancel the changes first")
@@ -201,11 +203,16 @@ struct RecurringInspector: View {
         } else {
             nil
         }
+        let noSource = template.walletId == nil
         return Menu(String(localized: "Change to\u{2026}")) {
-            if let reason { Text(reason) }
-            ForEach(RecurringKinds.targets(from: template.kind), id: \.self) { target in
+            if let reason {
+                Text(reason)
+            } else if noSource {
+                Text(RecurringKindChange.Refusal.needsSourceWallet.reason)
+            }
+            ForEach(RecurringDraft.kinds.filter { $0 != template.kind }, id: \.self) { target in
                 Button(Self.kindItemTitle(target)) { chooseKind(target, template: template) }
-                    .disabled(reason != nil || kindChange == nil)
+                    .disabled(reason != nil || kindChange == nil || (target == .transferWallet && noSource))
             }
         }
     }
@@ -229,14 +236,15 @@ struct RecurringInspector: View {
         }
     }
 
-    /// An entry kind goes straight to the question; a transfer asks for the
-    /// wallets first.
+    /// An entry kind goes straight to the question; a transfer asks for its
+    /// destination first, the template's wallet being its source.
     private func chooseKind(_ kind: TransactionKind, template: RecurringView) {
         guard case .success(let start) = kindChange else { return }
-        if RecurringKinds.isTransfer(kind) {
+        if kind == .transferWallet {
+            guard let source = template.walletId else { return }
             destinationDraft = DestinationDraft(
-                from: template.walletId ?? store.defaultWalletId,
-                to: store.wallets.first { $0.id != (template.walletId ?? store.defaultWalletId) }?.id,
+                from: source,
+                to: store.wallets.first { $0.id != source }?.id,
                 start: start
             )
             choosingDestination = true
@@ -245,22 +253,18 @@ struct RecurringInspector: View {
         }
     }
 
-    /// The popover under "…" that asks a template becoming a transfer for
-    /// where the money goes from and to.
+    /// The popover under "…" that asks a template becoming a transfer where
+    /// the money goes: it comes from the template's own wallet.
     private var destinationPopover: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "Which wallets does it move between?"))
                 .font(Face.ui(12.5, .semibold))
                 .foregroundStyle(Ink.text)
             FormRow(String(localized: "From")) {
-                FormMenu(
-                    label: String(localized: "From"),
-                    value: destinationDraft.from.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder
-                ) {
-                    ForEach(store.wallets.filter { $0.id != destinationDraft.to }, id: \.id) { wallet in
-                        Button(wallet.name) { destinationDraft.from = wallet.id }
-                    }
-                }
+                Text(destinationDraft.from.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder)
+                    .font(Face.ui(12.5))
+                    .foregroundStyle(Ink.text2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             FormRow(String(localized: "To")) {
                 FormMenu(
@@ -281,7 +285,6 @@ struct RecurringInspector: View {
                     confirmingKind = KindChangeRequest(
                         kind: .transferWallet,
                         start: destinationDraft.start,
-                        from: destinationDraft.from,
                         destination: destinationDraft.to
                     )
                 }
@@ -327,8 +330,8 @@ struct RecurringInspector: View {
             }
 
             SegmentedStrip(
-                options: RecurringKinds.all,
-                selection: $draft.kind,
+                options: RecurringDraft.kinds,
+                selection: Binding(get: { draft.kind }, set: { draft.setKind($0) }),
                 label: Self.kindLabel,
                 name: String(localized: "Kind"),
                 fixed: true
@@ -560,7 +563,7 @@ struct RecurringInspector: View {
                     Button(String(localized: "Cancel")) { draft = RecurringDraft(template: template) }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .keyboardShortcut(shortcut(.cancelAction))
-                    if draft.isFilledIn(currency: currency), isPreviewValid {
+                    if draft.isValid(currency: currency), isPreviewValid {
                         Button(String(localized: "Save")) { save(template) }
                             .buttonStyle(.chrome(.primary, small: true))
                             .keyboardShortcut(shortcut(.defaultAction))
@@ -575,13 +578,13 @@ struct RecurringInspector: View {
             Button(String(localized: "Create")) { create() }
                 .buttonStyle(.chrome(.primary, small: true))
                 .keyboardShortcut(shortcut(.defaultAction))
-                .disabled(!draft.isFilledIn(currency: currency) || !isPreviewValid)
+                .disabled(!draft.isValid(currency: currency) || !isPreviewValid)
         }
     }
 
     private var isDirty: Bool {
         guard let template else { return false }
-        return draft.isDirty(against: template, currency: currency) || draft.destinationPatch(against: template) != nil
+        return draft.isDirty(against: template, currency: currency)
     }
 
     /// ↩ and esc for the footer's buttons, except while the CATEGORY list is
@@ -601,8 +604,7 @@ struct RecurringInspector: View {
     // MARK: - Actions
 
     private func save(_ template: RecurringView) {
-        var patch = draft.patch(against: template, currency: currency)
-        patch.toWalletId = draft.destinationPatch(against: template)
+        let patch = draft.patch(against: template, currency: currency)
         $working.run { await store.updateRecurring(template.id, patch: patch) }
     }
 
@@ -610,9 +612,19 @@ struct RecurringInspector: View {
     /// envelope gone since) keeps the draft, so it can be fixed.
     private func create() {
         $working.run {
-            if let created = await store.createRecurringOfAnyKind(draft, currency: currency) {
-                finishedCreating(created)
-            }
+            guard let new = draft.creation(currency: currency) else { return }
+            let created = await store.createRecurring(
+                kind: new.kind,
+                amount: new.amount,
+                walletId: new.walletId,
+                flowId: new.flowId,
+                category: new.category,
+                note: new.note,
+                schedule: new.schedule,
+                owner: new.owner,
+                toWalletId: new.toWalletId
+            )
+            if let created { finishedCreating(created) }
         }
     }
 
@@ -622,12 +634,7 @@ struct RecurringInspector: View {
     private func changeKind(_ request: KindChangeRequest) {
         guard let template else { return }
         $working.run {
-            let copy = await store.changeRecurringKind(
-                template.id,
-                to: request.kind,
-                from: request.from,
-                destination: request.destination
-            )
+            let copy = await store.changeRecurringKind(template.id, to: request.kind, toWalletId: request.destination)
             if let copy { finishedCreating(copy) }
         }
     }
@@ -668,11 +675,10 @@ private struct KindChangeKey: Equatable {
 }
 
 /// A kind change waiting for its confirmation: the kind, the day the copy
-/// starts and, for a transfer, the wallets.
+/// starts and, for a transfer, its destination.
 private struct KindChangeRequest: Identifiable {
     let kind: TransactionKind
     let start: NaiveDate
-    var from: Uuid?
     var destination: Uuid?
 
     var id: String { "\(kind)" }

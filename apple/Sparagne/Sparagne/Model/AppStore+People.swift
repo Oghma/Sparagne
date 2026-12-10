@@ -67,8 +67,13 @@ extension AppStore {
     /// can be skipped but not recorded: the server would refuse the row
     /// (`not_a_member`) and the period would fall due again, every time,
     /// until the template is given another owner.
+    ///
+    /// Never a transfer's: it is recorded without a person, so whoever
+    /// presses Registra is its author, and the owner it carries (the one
+    /// who created it) does not matter.
     func ownerHasLeft(_ template: RecurringView) -> Bool {
-        Self.ownerHasLeft(template.owner, members: currentMembers, author: currentAuthor)
+        template.kind != .transferWallet
+            && Self.ownerHasLeft(template.owner, members: currentMembers, author: currentAuthor)
     }
 
     /// The rule behind `ownerHasLeft`, apart from the store: the members are
