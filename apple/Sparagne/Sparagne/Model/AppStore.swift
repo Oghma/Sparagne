@@ -761,6 +761,7 @@ final class AppStore {
             loans = []
             loanOverview = []
             linkedInstallments = []
+            clearWealth()
             ledgerEditor.rowsChanged()
             return
         }
@@ -790,6 +791,7 @@ final class AppStore {
             loans = loaded.loans
             loanOverview = loaded.loanOverview
             linkedInstallments = loaded.linkedInstallments
+            takeWealth(from: loaded)
             summary = Self.summary(month: month, from: loaded)
             let year = Self.year(month: month, from: loaded, person: person, today: MonthKey(Date()))
             self.year = year
