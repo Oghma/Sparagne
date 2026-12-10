@@ -138,6 +138,13 @@ struct LoanLinkTests {
         #expect(NaiveDay.lastOfMonth("2028-02-10") == "2028-02-29")
     }
 
+    @Test("Unlinking asks first, naming every payer it takes off")
+    func unlinkMessage() {
+        let message = LoanInspector.unlinkMessage(["Mutuo Elisa", "Mutuo Matteo"])
+        #expect(message.contains("\u{00AB}Mutuo Elisa\u{00BB}"))
+        #expect(message.contains("\u{00AB}Mutuo Matteo\u{00BB}"))
+    }
+
     @Test("A payer whose part of the current installment is zero is idle; the monthly totals leave it out")
     func idlePayers() {
         let installments = [

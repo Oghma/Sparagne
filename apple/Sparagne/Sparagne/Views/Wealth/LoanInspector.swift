@@ -21,6 +21,8 @@ struct LoanInspector: View {
     @State private var schedule: LoanSchedule?
     /// A command in flight: the buttons wait for it.
     @State private var working = false
+    /// «Scollega» pressed: the alert names the payers it takes off.
+    @State private var confirmingUnlink = false
 
     /// An archived loan is restored before it changes.
     private var editable: Bool { store.canWrite && !loan.archived }
@@ -69,6 +71,26 @@ struct LoanInspector: View {
         .task(id: loan) {
             schedule = await store.loanSchedule(loan.id)
         }
+        .alert(
+            String(localized: "Unlink \u{00AB}\(loan.name)\u{00BB} from who pays it?"),
+            isPresented: $confirmingUnlink
+        ) {
+            Button(String(localized: "Unlink"), role: .destructive) {
+                $working.run { await store.linkLoan(loan, to: nil) }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(Self.unlinkMessage(loan.payers.map { payer in
+                template(payer.recurringId).map(RecurringTitle.of) ?? payer.recurringId
+            }))
+        }
+    }
+
+    /// What «Scollega» does to `payers`, by their titles: off the loan, each
+    /// keeps the amount and the end it has.
+    static func unlinkMessage(_ payers: [String]) -> String {
+        let names = payers.map { "\u{00AB}\($0)\u{00BB}" }.formatted(.list(type: .and))
+        return String(localized: "\(names) will no longer follow the plan: each keeps its amount and its end.")
     }
 
     // MARK: - Heading
@@ -403,9 +425,7 @@ struct LoanInspector: View {
                     } else {
                         Button(String(localized: "Who pays\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
                             .buttonStyle(.chrome(small: true))
-                        Button(String(localized: "Unlink")) {
-                            $working.run { await store.linkLoan(loan, to: nil) }
-                        }
+                        Button(String(localized: "Unlink\u{2026}")) { confirmingUnlink = true }
                         .buttonStyle(.chrome(small: true))
                         .help(String(localized: "Takes every payer off the loan"))
                     }
