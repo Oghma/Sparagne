@@ -332,6 +332,11 @@ actor CoreActor {
                 loans: try handle.loans(vaultId: vaultId),
                 loanOverview: try handle.loanOverview(vaultId: vaultId, today: request.today),
                 linkedInstallments: try handle.linkedInstallments(vaultId: vaultId),
+                assets: try handle.assets(vaultId: vaultId),
+                // The Patrimonio falls back to the loans' own figures
+                // without it: a summary the core cannot work out must not
+                // blank the whole window.
+                wealthSummary: try? handle.wealthSummary(vaultId: vaultId, today: request.today),
                 flowPerson: try handle.flowPersonTotals(
                     vaultId: vaultId,
                     from: request.monthFrom,
@@ -532,8 +537,14 @@ struct VaultLoad: Sendable {
     let loans: [LoanView]
     /// Every active loan as of `today`: residual, progress, next installment.
     let loanOverview: [LoanOverview]
-    /// The amount each linked template's due date should be recorded with.
+    /// Each payer template's part of each due date: what its period is
+    /// recorded with.
     let linkedInstallments: [LinkedInstallment]
+    /// Every home, archived included, by name.
+    let assets: [AssetView]
+    /// The Patrimonio's figures as of `today`, the household's and each
+    /// person's; `nil` when the core could not work them out.
+    let wealthSummary: WealthSummary?
     let flowPerson: [FlowPersonTotals]
     /// The moves between envelopes of the month on screen, by envelope and
     /// person: with `flowPerson`, what the RIEPILOGO's flow cards say came in
