@@ -1,0 +1,13 @@
+{
+  "Archive home": {"en": "Archive home", "it": "Archivia casa"},
+  "From installment %lld the installment is smaller than the fixed parts: they pay all of it, the other payers nothing.": {
+    "en": "From installment %lld the installment is smaller than the fixed parts: they pay all of it, the other payers nothing.",
+    "it": "Dalla rata %lld la rata è più piccola delle quote fisse: la pagano tutta, gli altri non pagano nulla."
+  },
+  "Open %@": {"en": "Open %@", "it": "Apri %@"},
+  "Open recurring entry": {"en": "Open recurring entry", "it": "Apri ricorrenza"},
+  "Put a loan on a home": {"en": "Put a loan on a home", "it": "Collega prestito a casa"},
+  "Restore home": {"en": "Restore home", "it": "Ripristina casa"},
+  "Set a loan's owners": {"en": "Set a loan's owners", "it": "Imposta intestatari del prestito"},
+  "Set who pays a loan": {"en": "Set who pays a loan", "it": "Imposta chi paga il prestito"}
+}
