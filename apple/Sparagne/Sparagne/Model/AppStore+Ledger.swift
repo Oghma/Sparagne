@@ -18,7 +18,8 @@ extension AppStore {
             flow: flowFilter,
             unallocatedId: flows.first(where: \.isUnallocated)?.id,
             search: searchText,
-            hasMoreRows: nextCursor != nil
+            hasMoreRows: nextCursor != nil,
+            showTransfers: showTransfers
         )
     }
 
