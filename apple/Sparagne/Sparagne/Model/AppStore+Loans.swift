@@ -439,7 +439,7 @@ enum LoanLink {
     /// What `template` needs to say `schedule`: its part of the current
     /// installment (`currentInstallment` split among `payers` as the core
     /// splits it; the whole of it when `payers` does not list the template)
-    /// and the last due date as its end. Its start,
+    /// and its period of the last due month as its end (`lastPeriod`). Its start,
     /// cadence and everything else stay: a template linked as it was keeps
     /// the periods it already recorded, its day too: the installments are
     /// matched to its periods by month (`installmentAmount`).
@@ -459,7 +459,8 @@ enum LoanLink {
             // A part of zero cannot be a template's amount: it stays.
             if amount > 0, amount != template.amount { patch.amount = amount }
         }
-        if let end = schedule.rows.last?.dueDate, end != template.schedule.endDate {
+        if let last = schedule.rows.last?.dueDate, case let end = lastPeriod(of: template, in: last),
+           end != template.schedule.endDate {
             if end >= template.schedule.startDate {
                 var moved = template.schedule
                 moved.endDate = end
@@ -469,6 +470,19 @@ enum LoanLink {
             }
         }
         return patch
+    }
+
+    /// The end that keeps `template`'s period of the month of `lastDue`:
+    /// `lastDue` itself, or for a monthly template on a later day its day of
+    /// that month (the month's last when shorter). A template on the 16th
+    /// paying a loan due on the 5th records the last installment too.
+    static func lastPeriod(of template: RecurringView, in lastDue: NaiveDate) -> NaiveDate {
+        guard case .monthly(let day) = template.schedule.frequency,
+              let due = NaiveDay.components(lastDue), Int(day) > due.day,
+              let monthEnd = NaiveDay.lastOfMonth(lastDue),
+              let period = NaiveDay.adding(Int(day) - due.day, to: lastDue)
+        else { return lastDue }
+        return min(period, monthEnd)
     }
 
     /// `templateId`'s part of `installment` among `payers`

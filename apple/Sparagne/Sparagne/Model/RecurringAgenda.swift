@@ -35,6 +35,15 @@ enum NaiveDay {
         return calendar.dateComponents([.day], from: from, to: to).day
     }
 
+    /// The last day of `day`'s month.
+    static func lastOfMonth(_ day: NaiveDate) -> NaiveDate? {
+        guard let date = CoreDate.localDay(day, timeZone: CoreDate.utc),
+              let range = calendar.range(of: .day, in: .month, for: date),
+              let today = components(day)?.day
+        else { return nil }
+        return adding(range.count - today, to: day)
+    }
+
     /// The year, month and day of a `yyyy-MM-dd`, for seeding a new
     /// template's day of the month or of the week from today.
     static func components(_ day: NaiveDate) -> (year: Int, month: Int, day: Int, isoWeekday: Int)? {

@@ -297,8 +297,9 @@ struct HouseDraftTests {
             LoanPayer(recurringId: "elisa", part: .rest),
         ]
         let elisa = RecurringFixture.template("elisa", amount: 101_020, schedule: RecurringFixture.schedule(.monthly(day: 5), from: "2026-01-05", until: "2026-02-05"))
-        let matteo = RecurringFixture.template("matteo", amount: 79_000, schedule: RecurringFixture.schedule(.monthly(day: 16), from: "2026-01-16", until: "2026-02-05"))
+        let matteo = RecurringFixture.template("matteo", amount: 79_000, schedule: RecurringFixture.schedule(.monthly(day: 16), from: "2026-01-16", until: "2026-02-16"))
         #expect(LoanLink.alignment(of: elisa, to: schedule, today: "2026-01-10", payers: payers).amount == 22_020)
+        // On the 16th it ends on its period of the last due month.
         #expect(LoanLink.alignment(of: matteo, to: schedule, today: "2026-01-10", payers: payers).isEmpty)
         #expect(LoanLink.alignment(of: elisa, to: schedule, today: "2026-01-10").isEmpty)
     }

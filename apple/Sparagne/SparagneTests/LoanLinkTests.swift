@@ -121,6 +121,23 @@ struct LoanLinkTests {
         #expect(patch.enabled == nil)
     }
 
+    @Test("A template on a later day than the loan's ends on its period of the last due month, which it records too")
+    func laterDayKeepsItsLastPeriod() {
+        var late = Self.template(start: "2026-01-16", end: nil)
+        late.schedule.frequency = .monthly(day: 16)
+        let patch = LoanLink.alignment(of: late, to: Self.schedule, today: "2025-12-01")
+        #expect(patch.schedule?.endDate == "2026-03-16")
+        #expect(LoanLink.lastPeriod(of: late, in: "2026-02-05") == "2026-02-16")
+        // A day the month lacks: its last day.
+        late.schedule.frequency = .monthly(day: 31)
+        #expect(LoanLink.lastPeriod(of: late, in: "2026-02-05") == "2026-02-28")
+        // On the due day or before it: the last due date.
+        #expect(LoanLink.lastPeriod(of: Self.template(), in: "2026-03-05") == "2026-03-05")
+        late.schedule.frequency = .monthly(day: 1)
+        #expect(LoanLink.lastPeriod(of: late, in: "2026-03-05") == "2026-03-05")
+        #expect(NaiveDay.lastOfMonth("2028-02-10") == "2028-02-29")
+    }
+
     @Test("A template starting after the loan's end is paused rather than ended: the core would refuse that end")
     func endBeforeStartIsLeftOut() {
         let late = Self.template(amount: 34_200, start: "2026-06-05", end: nil)
