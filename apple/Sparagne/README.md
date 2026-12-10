@@ -22,13 +22,14 @@ which is the only thing that talks to `CoreHandle`).
 | `Sparagne/Views/QuickAdd/` | The ⌘K panel: the parsed line as chips, and the command palette after `>` |
 | `Sparagne/Views/Summary/` | The Riepilogo tab: the to-do strip, KPI cards, cap bars, the month-by-month table, the people and envelopes cards, two charts, the `CashFlowSankeyCard`, the category list, the heaviest expenses and the months × categories grid |
 | `Sparagne/Views/Recurring/` | The Ricorrenze tab: to confirm, next 30 days, templates table and inspector |
-| `Sparagne/Views/Wealth/` | The Patrimonio tab (⌘5): `WealthTab` (the three cards, the table and the inspector), `LoanTable`, `LoanInspector` with its `LoanChartView`, the `LoanSheet` (new and edit), `LoanEventSheet` and `LoanScheduleSheet`, `WealthPieces` |
+| `Sparagne/Views/Wealth/` | The Patrimonio tab (⌘5): `WealthTab` (the three cards, the table and the inspector), `HouseTable` (the Case card), `LoanTable`, `LoanInspector` with its `LoanChartView` and the Casa group, the `LoanSheet` (new and edit, with «Casa», «Intestato a» and the «Chi paga le rate» list `PayersField`), `AssetSheet` (a home) with `OwnersField`, `LoanEventSheet` and `LoanScheduleSheet`, `WealthShown` (the household's or one person's figures), `WealthPieces` |
 | `Sparagne/Views/Setup/` | The Setup tab (⌘6, ⌘⇧C): vault card, wallets, envelopes and categories as editable tables, the merge sheet |
 | `Sparagne/Model/YearModel.swift` | `YearSummary.build`, the arithmetic behind the Riepilogo; beside it in `Model/` `CashFlowSankey` and `SankeyLayout` (the cash-flow graph and its geometry), `SummaryCategories`, `CategoryHeat`, `EnvelopeYear`, `FixedCosts` and `SummaryTodo` |
 | `Sparagne/Views/Chrome/PersonSegments.swift` | The person control, shared by the Mastro's filter bar and the Riepilogo's heading |
-| `Sparagne/Model/AppStore+Loans.swift`, `LoanDraft.swift` | The loan commands (create with its template in one batch, events, linking, keeping the template at the current installment) and the form as typed, turned into terms with the error of each field |
-| `Sparagne/Model/Wealth*.swift` | The Patrimonio's arithmetic and words, tested without a window: `WealthFigures` (liquidity, debt, net worth), `WealthLoans`, `WealthChart`, `WealthEventEffect`, `WealthText` |
-| `Sparagne/Model/` (other) | Pure models, tested without a window: `LedgerLines` (due periods among the rows), `LedgerCursor` (where each key moves the grid's cursor), `LedgerEditor` (the cell being typed into, written when it is left), `RowDraft`, `SheetStats`, `QuickAddTokens`, `SyncPillState`, `RecurringAgenda` / `RecurringDraft` / `RecurringNext` / `RecurringMonthly`, `ScheduleDraft` (the Quando that Ricorrenze and Riparto both edit) |
+| `Sparagne/Model/AppStore+Loans.swift`, `LoanDraft.swift`, `PayersDraft.swift` | The loan commands (create with its payers' templates in one batch, events, payers, keeping every payer template at its part of the current installment) and the form as typed, turned into terms with the error of each field; `PayersDraft` checks the parts (shares add up, one rest, fixed above the installment) and previews each payer's part |
+| `Sparagne/Model/AppStore+Assets.swift`, `AssetDraft.swift`, `OwnersDraft.swift` | The home commands (create, edit, archive, set a loan's home and owners) and the forms as typed |
+| `Sparagne/Model/Wealth*.swift` | The Patrimonio's arithmetic and words, tested without a window: `WealthFigures` (liquidity, debt, net worth with the homes, as the core's `wealth_summary` gives them), `WealthLoans`, `WealthChart`, `WealthEventEffect`, `WealthText` |
+| `Sparagne/Model/` (other) | Pure models, tested without a window: `LedgerLines` (due periods among the rows), `LedgerCursor` (where each key moves the grid's cursor), `LedgerEditor` (the cell being typed into, written when it is left), `RowDraft`, `SheetStats`, `QuickAddTokens`, `SyncPillState`, `RecurringAgenda` / `RecurringDraft` / `RecurringNext` / `RecurringMonthly` (refunds net, transfers nowhere) / `RecurringKindChange`, `ScheduleDraft` (the Quando that Ricorrenze and Riparto both edit) |
 | `Sparagne/Views/ManagementSheet.swift` | Vault picker plus wallet and envelope balances and management (⌘⇧M); the window has no sidebar |
 | `Sparagne/Views/Sheets.swift` | Onboarding, new wallet/envelope, rename and edit-envelope sheets |
 | `Sparagne/Views/SyncViews.swift` | The rejected-changes and share sheets (the sync status is the top bar's `SyncPill`) |
@@ -128,7 +129,15 @@ transfer's CATEGORY and PERSON cells cannot be typed into.
 
 ### Recurring templates
 
-The inspector's "…" menu has Change to Income… / Change to Expense…. It asks for
+A template is an expense, an income, a refund or a transfer between two wallets
+(From / To, no envelope, category or person). A refund shows with `+` in the
+refund colour and lowers the monthly and agenda totals; a transfer shows as
+"A → B" and counts nowhere. A template that pays a loan shows "rata di …" in
+the inspector, its amount is read-only ("segue il piano") and it cannot change
+kind; each of a loan's payers records its own part.
+
+The inspector's "…" menu has Change to… with the other kinds (Expense, Income,
+Refund, Transfer; a destination popover for a transfer). It asks for
 confirmation and has no undo: the template is archived, and a copy of the other
 kind starts from the first period after the last one recorded or skipped.
 It is refused while periods are waiting, when the owner has left, with unsaved
@@ -158,7 +167,8 @@ are git-ignored; regenerate the project with `xcodegen generate` any time
 ## Demo data
 
 The core's fixture writes a year of a two-person household, up to today,
-into a database of its own. The app opens it with `-SparagneDatabase
+into a database of its own, with a home owned half each, its mortgage paid
+by two templates, a refund and a transfer template and a car loan. The app opens it with `-SparagneDatabase
 demo.sqlite` (the **Sparagne Demo** scheme passes it) and never syncs it; the
 top bar shows a DEMO badge next to the vault and the sync pill says "Local
 only". `-SparagneTab summary|ledger|recurring|setup` opens the window on one

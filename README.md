@@ -140,17 +140,50 @@ no cap and may go below zero, which is only pointed out, and the flows stay
 as they are: the money changes wallet, not flow. The balances are again
 those of the date chosen.
 
+### Recurring refunds and transfers
+
+A template in Ricorrenze can be an expense, an income, a **refund** (money that
+comes back against a category, such as an employer paying a train pass back
+every month) or a **transfer** between two wallets (a standing withdrawal or
+a monthly saving). A refund is recorded as an ordinary refund row and lowers
+the fixed costs and the month's expenses; a transfer has a source and a
+destination wallet and no envelope, category or person, and counts as neither
+income nor expense. A due period records the template's amount or the one
+typed, in the Ricorrenze tab or from the Mastro's due rows (a transfer there
+shows only with the Transfers chip on). The kind of a template can be changed
+with Change to… as before, now among the four. These kinds are new commands:
+upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §6.5).
+
 ### Wealth
 
 The Patrimonio tab (⌘5) sets the wallets' money against what the loans and
-mortgages still owe, as of today (it ignores the month and the person on
-screen). Three cards: the liquidity, the sum of the wallets' balances; the
-remaining debt, the residual of every running loan; and the net worth,
-liquidity minus debt. Below, the loans table (name, installment, TAN,
-progress, remaining debt, end; the paid-off ones tagged, the archived ones
-last) and, for the selected loan, an inspector with its terms, TAEG, what
-has been repaid, the interest paid and still to pay, the total cost, the
+mortgages still owe, as of today (it ignores the month on screen; the person
+control narrows it to one person's part). Three cards: the liquidity, the sum
+of the wallets' balances; the remaining debt, the residual of every running
+loan; and the net worth, which counts the homes: the liquidity minus the
+debts that are not on a home (the «liquido» line under the card), plus each
+home's equity. Below, the homes table, the loans table (name, installment,
+TAN, progress, remaining debt, end; the paid-off ones tagged, the archived
+ones last) and, for the selected loan, an inspector with its terms, TAEG,
+what has been repaid, the interest paid and still to pay, the total cost, the
 residual-debt chart, its events and the full amortization schedule.
+
+A **home** has a name, the deed price (the price on the deed and nothing else:
+no notary, agency or taxes), the deed date and who it belongs to. Its value
+is that fixed price from the deed date on; the net worth never follows the
+market. Its equity is the price minus the residual debt of the loans on it,
+and may be negative, which is shown and not clamped. Several loans may be on
+one home; archiving the home takes it out of the net worth and its loans fall
+back to counting as plain debt, and restoring it puts it back.
+
+**Owners** are shares in percent that add up to 100, for a home and for a loan
+that is on no home («Intestato a»). A loan on a home takes the home's owners.
+A loan made before owners existed belongs to whoever created it, marked «da
+confermare» until someone sets it. Under the person control the cards, the
+homes and the loans show that person's part: the liquidity is their own
+(what the Riepilogo's totals give, transfers included), and their parts, in
+whole cents with the leftover cents going by largest remainder, add up to the
+household's figures exactly.
 
 A loan is entered with the amount, the TAN or the TAEG, the duration, the
 first installment's date, and the installment either worked out or typed as
@@ -183,25 +216,37 @@ the TAN. Typing only the TAEG gives the TAN back as an estimate: exact with
 no fees, otherwise it overstates the installment. The total cost, on the
 other hand, comes from the real schedule, events included.
 
-A loan can be linked to a recurring entry, created from the loan form or an
-existing one (a mortgage already in Ricorrenze). The installment is then
-recorded at the schedule's amount for that due date, the fee included,
-whichever way it is confirmed (Ricorrenze, the Mastro's due rows, Register
-All), so a rate change reaches the ledger; the entry's template keeps the
-current installment and the last due date, updated with every change to the
-loan (an amount typed by hand on the template is overwritten as soon as it is
-linked or made, and kept at the schedule's installment from then on). A
-linked template must be monthly (every month, interval 1), on any day. A linked entry cannot change kind. The progress is by date, since the
-bank debits by itself and installments from before Sparagne count; "recorded
-X of Y" next to it checks the ledger. Because the commands are new, upgrade
-every Mac that syncs before creating a loan or recording a linked
-installment (`docs/DEPLOY.md` §6.4).
+A loan can be paid by one or several recurring entries (**«Chi paga le
+rate»**), created from the loan form or taken from existing ones (a mortgage
+already in Ricorrenze). Each payer has a part of the installment: a
+percentage, a fixed amount, or the rest of what the others leave. A couple
+that pays a mortgage from two accounts, one a fixed 790,00 on the 16th and
+the other whatever is left on the 5th, has two templates: with an
+installment of 1.010,20 the parts are 790,00 and 220,20, and when the rate
+changes only the rest moves. Percentages that leave no rest must add up to
+100. A payer that is alone takes the whole installment. Each template is
+recorded at its part of the schedule's amount for that due date, the fee
+included, whichever way it is confirmed (Ricorrenze, the Mastro's due rows,
+Register All), so a rate change reaches the ledger; every template keeps its
+current part and the last due date, updated with every change to the loan
+(an amount typed by hand on the template is overwritten as soon as it is
+linked or made, and kept at the schedule's part from then on). A payer's
+template must be a monthly expense (every month, interval 1), on any day,
+and cannot change kind while it pays. A fixed part above the installment is
+cut to it and pointed out in a warning. «Chi paga» and «Intestato a» are
+two different splits of the same loan: the first says whose account the
+installments leave, the second whose debt it is. The progress is by date,
+since the bank debits by itself and installments from before Sparagne count;
+"recorded X of Y" next to it checks the ledger, counting by month, per payer.
+Because the commands are new, upgrade every Mac that syncs before creating a
+loan or recording a linked installment (`docs/DEPLOY.md` §6.4), and again
+before the homes, the owners and the payers (§6.5).
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to
 the seller, a loan to the shop); interest is not pro rata between due
 dates, so an early repayment takes effect at the next installment; and the
-net worth counts no assets yet, only the wallets and the debt. A loan
+only asset is a home, at its deed price. A loan
 change that records an expense or creates a template is sent as one batch,
 atomic on this Mac only: if the server refuses one command of it (another
 member archived the loan meanwhile), the others stay and the refused-changes

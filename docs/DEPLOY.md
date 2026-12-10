@@ -441,3 +441,56 @@ together: the **new kinds** (as in §6.3) and the **new field** (as in
   limits and `trust_proxy` included (`none`, `any` or the list of
   `SPARAGNE_TRUSTED_PROXIES`): that is where to check that the proxy is
   seen the way it should be.
+
+### 6.5 Moving to schema v7 (homes, owners, loan payers, recurring refunds and transfers)
+
+This version takes the core's schema to version 7: a new table `assets`
+(the homes), `loan_payers` (the templates that pay a loan, each with its
+part), two new columns of `loans` (`asset_id`, `owners`), a new column of
+`recurring_templates` (`to_wallet_id`, the destination of a transfer), and
+**seven new command kinds** in the log: `create_asset`, `update_asset`,
+`archive_asset`, `restore_asset`, `set_loan_asset`, `set_loan_owners` and
+`set_loan_payers`. Two existing commands also take a wider value:
+`create_recurring` and `update_recurring` accept the refund and transfer
+kinds, and `to_wallet_id`. The migration has one data step: the template a
+loan was linked to (`loans.recurring_id`, which is dropped) becomes its one
+payer, taking every installment, so the real mortgage's link survives as a
+single payer. The order matters, and it is **the same as §6.2 to §6.4**:
+
+1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
+   or `backup.sh` without Docker, and/or a snapshot of the container. Ask
+   before writing anything on a machine that is not yours.
+2. **The server first, then the apps.** An old server refuses with `400`
+   the whole push of an app that carries a command kind it does not know,
+   so that Mac stops syncing altogether until the server is upgraded. For
+   the widened values it is loud too: the old engine refuses a refund or
+   transfer template command one by one (`rejected`, shown in the refused
+   changes). Nothing is dropped silently. The release is one: tag it on the
+   merged master, let `release.yml` build the server image, upgrade the
+   server (§6; without Docker, `pct exec 114 -- /root/update.sh <version>`
+   or `sh /root/update.sh <version>` on the machine) and check
+   `/health` behind the proxy before touching any Mac.
+3. **Then every Mac, right away.** An old app cannot pull a vault whose log
+   holds one of the new kinds: it stops with a sync divergence until it is
+   upgraded. **Never open a version 7 app on a Mac that holds the real vault
+   before the server is on version 7**: the local migration of the app's own
+   database is irreversible, and a vault that has migrated cannot be pulled
+   from an old server's log without the new kinds being understood both
+   ways.
+4. **Nobody creates a home, sets owners or payers, or creates a refund or a
+   transfer template until every Mac of the vault runs the new app.** Until
+   then, work as before: a loan already linked to a template keeps working
+   on every version of the app that ran before this one.
+5. **Going back is a restore.** A v7 database does not open with a binary
+   or an app of the previous version (§6 point 2): going back means putting
+   the old binary back **and** restoring (§5) the backup of point 1, losing
+   what reached the server in the meantime. The same holds for the local
+   database of an app already upgraded, which must be restored from its own
+   backup (File › Export, or the copy of the vault made before).
+6. **After the upgrade**, on the Mac that holds the real vault, open the
+   mortgage and check «Chi paga le rate»: the template that was linked is
+   the one payer, taking the whole installment. To split it between two
+   templates (a fixed part and the rest), set the second payer there; the
+   templates' amounts then follow their parts. The loans that existed
+   before have no owner set: they show as the creator's, «da confermare»,
+   until someone sets them or puts them on a home.
