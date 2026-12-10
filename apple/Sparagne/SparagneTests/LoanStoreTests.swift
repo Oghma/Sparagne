@@ -251,7 +251,7 @@ struct LoanStoreTests {
         #expect(try await Self.outbox(store) == before + 2)
     }
 
-    @Test("An archived loan stays in the list, and a restored one drives its template again")
+    @Test("An archived loan stays in the list and no longer sets its template's amount; a restored one drives its template again")
     func archiveAndRestore() async throws {
         let store = try await Self.vault()
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store))))
@@ -262,10 +262,15 @@ struct LoanStoreTests {
         // An archived loan still holds its template: no other loan may link it.
         let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         #expect(store.linkableRecurring(for: nil).allSatisfy { $0.id != templateId })
+        // Nothing follows an archived loan's plan: its payer's amount is
+        // typed again, while the loan still refuses its kind change.
+        #expect(store.loanPaid(by: templateId) != nil)
+        #expect(store.loanSettingAmount(of: templateId) == nil)
 
         #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), false))
         #expect(store.presentedError == nil)
         #expect(!(try Self.loan(store, "Cucina").archived))
+        #expect(store.loanSettingAmount(of: templateId)?.name == "Cucina")
     }
 
     // MARK: - An early repayment's expense

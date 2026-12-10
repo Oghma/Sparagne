@@ -299,6 +299,13 @@ extension AppStore {
         loans.first { loan in loan.payers.contains { $0.recurringId == templateId } }
     }
 
+    /// The active loan that sets the template's amount, if any: nothing
+    /// follows the plan of an archived one, so its payers' amounts are
+    /// typed like any other (`loanPaid` still names it, for the refusals).
+    func loanSettingAmount(of templateId: Uuid) -> LoanView? {
+        loanPaid(by: templateId).flatMap { $0.archived ? nil : $0 }
+    }
+
     // MARK: - Recording the installments
 
     /// What recording the period of `recurringId` due on `periodDate` writes

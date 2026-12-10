@@ -67,6 +67,8 @@ struct RecurringInspector: View {
     /// The loan whose installments the template records: its amount follows
     /// the loan's plan.
     private var loanPaid: LoanView? { template.flatMap { store.loanPaid(by: $0.id) } }
+    /// The active loan whose plan sets the amount: the field is locked.
+    private var amountLoan: LoanView? { template.flatMap { store.loanSettingAmount(of: $0.id) } }
     private var isTransfer: Bool { draft.isTransfer }
     private var isNew: Bool { template == nil }
     /// Archived templates are restored before they are edited.
@@ -305,11 +307,11 @@ struct RecurringInspector: View {
                     .textFieldStyle(.plain)
                     .labelsHidden()
                     .font(Face.ui(22, .semibold))
-                    .foregroundStyle(loanPaid == nil ? Ink.text : Ink.text2)
+                    .foregroundStyle(amountLoan == nil ? Ink.text : Ink.text2)
                     .accessibilityLabel(String(localized: "Amount"))
                     // A loan's installment is the plan's, and keep-in-line
                     // writes it over whatever is typed.
-                    .disabled(loanPaid != nil)
+                    .disabled(amountLoan != nil)
                 Text(verbatim: "€")
                     .font(Face.ui(13))
                     .foregroundStyle(Ink.text3)
@@ -322,7 +324,7 @@ struct RecurringInspector: View {
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.14)).padding(-3))
             .padding(3)
 
-            if let loan = loanPaid {
+            if let loan = amountLoan {
                 Text(String(localized: "Pays an installment of \(loan.name): the amount follows the plan"))
                     .font(Face.footnote)
                     .foregroundStyle(Ink.text2)
