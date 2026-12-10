@@ -151,7 +151,8 @@ destination wallet and no envelope, category or person, and counts as neither
 income nor expense. A due period records the template's amount or the one
 typed, in the Ricorrenze tab or from the Mastro's due rows (a transfer there
 shows only with the Transfers chip on). The kind of a template can be changed
-with Change to… as before, now among the four. These kinds are new commands:
+with Change to… as before, now among the four; a template becomes a transfer
+from its own wallet. These kinds are new commands:
 upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §6.5).
 
 ### Wealth

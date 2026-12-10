@@ -132,16 +132,21 @@ transfer's CATEGORY and PERSON cells cannot be typed into.
 A template is an expense, an income, a refund or a transfer between two wallets
 (From / To, no envelope, category or person). A refund shows with `+` in the
 refund colour and lowers the monthly and agenda totals; a transfer shows as
-"A → B" and counts nowhere. A template that pays a loan shows "rata di …" in
-the inspector, its amount is read-only ("segue il piano") and it cannot change
-kind; each of a loan's payers records its own part.
+"A → B" and counts nowhere. A template that pays a loan says "Paga una rata
+di …" in the inspector, its amount is read-only ("segue il piano") and it
+cannot change kind; each of a loan's payers records its own part. The arrow
+beside a payer in the loan inspector («Apri ricorrenza») opens the Ricorrenze
+tab on that template.
 
 The inspector's "…" menu has Change to… with the other kinds (Expense, Income,
-Refund, Transfer; a destination popover for a transfer). It asks for
+Refund, Transfer). A transfer takes the money from the template's own wallet
+and asks for the destination in a popover; a template with no wallet cannot
+become one. It asks for
 confirmation and has no undo: the template is archived, and a copy of the other
 kind starts from the first period after the last one recorded or skipped.
-It is refused while periods are waiting, when the owner has left, with unsaved
-edits, for an archived template, in a read-only vault, and when no periods are
+It is refused while periods are waiting, when the owner has left (not for a
+transfer, which names no owner), with unsaved edits, for an archived template,
+for one that pays a loan, in a read-only vault, and when no periods are
 left. Restoring the archived original brings its missed periods back. As with
 an entry, the server judges the archive and the copy on their own: if it takes
 the archive and refuses the copy, the template is left archived with no copy, the
