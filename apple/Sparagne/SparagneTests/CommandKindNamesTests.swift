@@ -21,11 +21,13 @@ struct CommandKindNamesTests {
         "skip_allocation", "reopen_allocation",
         "create_loan", "update_loan", "set_loan_recurring", "archive_loan", "restore_loan",
         "add_loan_event", "remove_loan_event",
+        "set_loan_payers", "set_loan_owners", "set_loan_asset",
+        "create_asset", "update_asset", "archive_asset", "restore_asset",
     ]
 
-    @Test("Every one of the 43 command kinds has its own name")
+    @Test("Every one of the 50 command kinds has its own name")
     func everyKindIsNamed() {
-        #expect(Self.kinds.count == 43)
+        #expect(Self.kinds.count == 50)
         let names = Self.kinds.map(CommandKindNames.name(for:))
         for (kind, name) in zip(Self.kinds, names) {
             #expect(name != kind, "\(kind) has no name")
