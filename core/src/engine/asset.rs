@@ -161,9 +161,7 @@ fn asset_view(r: &Row<'_>) -> rusqlite::Result<AssetView> {
 pub(super) fn read_assets(conn: &Connection, vault_id: Uuid) -> Result<Vec<AssetView>> {
     query_all(
         conn,
-        &format!(
-            "SELECT {ASSET_COLUMNS} FROM assets WHERE vault_id = ?1 ORDER BY lower(name), id"
-        ),
+        &format!("SELECT {ASSET_COLUMNS} FROM assets WHERE vault_id = ?1 ORDER BY lower(name), id"),
         params![vault_id],
         asset_view,
     )

@@ -26,10 +26,9 @@ use jiff::ToSpan;
 use jiff::civil::Date;
 use serde::{Serialize, de::DeserializeOwned};
 use sparagne_core::{
-    AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
-    Core, Currency, Entry, FlowMode, Frequency, OffsetDateTime, RecurringPatch, Schedule,
-    TransactionFilter, TransactionKind, TransactionPatch,
-    AssetKind, AssetPatch, OwnerShare,
+    AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, AssetKind, AssetPatch,
+    Command, CommandEnvelope, Core, Currency, Entry, FlowMode, Frequency, OffsetDateTime,
+    OwnerShare, RecurringPatch, Schedule, TransactionFilter, TransactionKind, TransactionPatch,
     loan::{
         LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanPayer, LoanTerms, PayerPart,
         PrepaymentMode,

@@ -10,8 +10,7 @@ use common::{sync::other_vault, *};
 use jiff::civil::Date;
 use rusqlite::Connection;
 use sparagne_core::{
-    AssetKind, AssetPatch, AssetView, Command, Core, DomainError, OwnerShare,
-    loan::MAX_LOAN_AMOUNT,
+    AssetKind, AssetPatch, AssetView, Command, Core, DomainError, OwnerShare, loan::MAX_LOAN_AMOUNT,
 };
 use uuid::Uuid;
 
@@ -139,7 +138,10 @@ fn create_refuses_a_bad_home_and_leaves_nothing() {
             home("Casa", MAX_LOAN_AMOUNT + 1, date, half_and_half()),
             invalid_amount(&format!("value must be at most {MAX_LOAN_AMOUNT}")),
         ),
-        (home("Casa", 1, date, Vec::new()), invalid("owners must be 1..=8")),
+        (
+            home("Casa", 1, date, Vec::new()),
+            invalid("owners must be 1..=8"),
+        ),
         (home("Casa", 1, date, nine), invalid("owners must be 1..=8")),
         (
             home("Casa", 1, date, owners(&[("", 10_000)])),
@@ -161,7 +163,12 @@ fn create_refuses_a_bad_home_and_leaves_nothing() {
         refused(&mut fx, cmd, &err);
     }
     assert!(assets_of(&fx).is_empty());
-    fx.run(home("Casa", MAX_LOAN_AMOUNT, date, owners(&[("bob", 10_000)])));
+    fx.run(home(
+        "Casa",
+        MAX_LOAN_AMOUNT,
+        date,
+        owners(&[("bob", 10_000)]),
+    ));
 }
 
 #[test]
@@ -226,7 +233,10 @@ fn update_changes_only_the_fields_the_patch_carries() {
         ..AssetPatch::default()
     };
     for (cmd, err) in [
-        (update(id, AssetPatch::default()), invalid("nothing to update")),
+        (
+            update(id, AssetPatch::default()),
+            invalid("nothing to update"),
+        ),
         (
             update(Uuid::now_v7(), value(1)),
             DomainError::NotFound("asset".to_string()),

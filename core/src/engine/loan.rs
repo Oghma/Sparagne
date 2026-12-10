@@ -19,8 +19,8 @@ use crate::{
     asset::{FULL_SHARE_BP, OwnerShare, normalize_owners},
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
-        LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, MAX_LOAN_AMOUNT, MAX_MONTHS,
-        MAX_RATE_PPM, LoanWarning, PayerOverview, PayerPart, math, payers,
+        LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, LoanWarning,
+        MAX_LOAN_AMOUNT, MAX_MONTHS, MAX_RATE_PPM, PayerOverview, PayerPart, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
     store::{parse_column, query_all},

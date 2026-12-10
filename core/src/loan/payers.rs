@@ -36,7 +36,10 @@ pub(crate) fn parts(due: i64, payers: &[LoanPayer]) -> Vec<i64> {
             remainders.push((exact % i128::from(FULL_SHARE_BP), index));
         }
     }
-    if let Some(rest) = payers.iter().position(|payer| payer.part == PayerPart::Rest) {
+    if let Some(rest) = payers
+        .iter()
+        .position(|payer| payer.part == PayerPart::Rest)
+    {
         out[rest] = left;
         return out;
     }

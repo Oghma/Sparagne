@@ -1485,9 +1485,15 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
             set_payers(archived_loan, vec![rest_payer(elisa)]),
             invalid("loan is archived"),
         ),
-        (set_payers(loan, nine), invalid("a loan has at most 8 payers")),
         (
-            set_payers(loan, vec![share_payer(elisa, 5_000), share_payer(elisa, 5_000)]),
+            set_payers(loan, nine),
+            invalid("a loan has at most 8 payers"),
+        ),
+        (
+            set_payers(
+                loan,
+                vec![share_payer(elisa, 5_000), share_payer(elisa, 5_000)],
+            ),
             invalid("a recurring pays a loan once"),
         ),
         (
@@ -1495,7 +1501,10 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
             invalid("the shares must sum to 10000 without a payer taking the rest"),
         ),
         (
-            set_payers(loan, vec![share_payer(elisa, 5_000), share_payer(matteo, 5_001)]),
+            set_payers(
+                loan,
+                vec![share_payer(elisa, 5_000), share_payer(matteo, 5_001)],
+            ),
             invalid("the shares must sum to 10000 without a payer taking the rest"),
         ),
         (
@@ -1530,7 +1539,10 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
             invalid_amount(&format!("a fixed part must be 1..={MAX_LOAN_AMOUNT}")),
         ),
         (
-            set_payers(loan, vec![fixed_payer(matteo, 79_000), rest_payer(Uuid::now_v7())]),
+            set_payers(
+                loan,
+                vec![fixed_payer(matteo, 79_000), rest_payer(Uuid::now_v7())],
+            ),
             not_found("recurring"),
         ),
         (
@@ -1538,7 +1550,10 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
             not_found("recurring"),
         ),
         (
-            set_payers(loan, vec![share_payer(matteo, 5_000), share_payer(salary, 5_000)]),
+            set_payers(
+                loan,
+                vec![share_payer(matteo, 5_000), share_payer(salary, 5_000)],
+            ),
             invalid("a loan links an expense recurring"),
         ),
         (
@@ -1546,7 +1561,10 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
             invalid("recurring is archived"),
         ),
         (
-            set_payers(loan, vec![fixed_payer(matteo, 100), rest_payer(taken_template)]),
+            set_payers(
+                loan,
+                vec![fixed_payer(matteo, 100), rest_payer(taken_template)],
+            ),
             invalid("recurring is linked to another loan"),
         ),
         (
@@ -1557,7 +1575,14 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
     for (cmd, err) in cases {
         refused(&mut fx, cmd, &err);
     }
-    assert!(loans_of(&fx).iter().find(|l| l.id == loan).unwrap().payers.is_empty());
+    assert!(
+        loans_of(&fx)
+            .iter()
+            .find(|l| l.id == loan)
+            .unwrap()
+            .payers
+            .is_empty()
+    );
     assert_eq!(
         loans_of(&fx).iter().find(|l| l.id == other).unwrap().payers,
         vec![rest_payer(taken_template)]
@@ -1626,10 +1651,12 @@ fn shares_split_by_largest_remainder() {
     ));
     fx.run(set_payers(
         loan,
-        templates.iter().map(|&t| share_payer(t, 3_333)).take(2).chain(
-            std::iter::once(share_payer(templates[2], 3_334)),
-        )
-        .collect(),
+        templates
+            .iter()
+            .map(|&t| share_payer(t, 3_333))
+            .take(2)
+            .chain(std::iter::once(share_payer(templates[2], 3_334)))
+            .collect(),
     ));
     let linked = fx.core.linked_installments(fx.vault).unwrap();
     // 100,01 × 33,33% = 33,333333, × 33,34% = 33,343334: 33,33 + 33,33 +
@@ -1645,8 +1672,14 @@ fn fixed_parts_above_the_installment_are_cut_and_warned() {
     let a = fx.id(rent_cmd());
     let b = fx.id(rent_cmd());
     // 1.000,00 in 10 installments of 100,00, no interest.
-    let loan = fx.id(loan_cmd("Divano", loan_terms(100_000, 0, 10, day(2026, 1, 10))));
-    fx.run(set_payers(loan, vec![fixed_payer(a, 12_000), rest_payer(b)]));
+    let loan = fx.id(loan_cmd(
+        "Divano",
+        loan_terms(100_000, 0, 10, day(2026, 1, 10)),
+    ));
+    fx.run(set_payers(
+        loan,
+        vec![fixed_payer(a, 12_000), rest_payer(b)],
+    ));
     let linked = fx.core.linked_installments(fx.vault).unwrap();
     assert_eq!((linked[0].amount, linked[1].amount), (10_000, 0));
     let overview = overview_on(&fx, day(2026, 1, 1)).remove(0);
@@ -1658,8 +1691,17 @@ fn fixed_parts_above_the_installment_are_cut_and_warned() {
     fx.run(set_payers(loan, vec![fixed_payer(a, 9_000), rest_payer(b)]));
     assert!(overview_on(&fx, day(2026, 1, 1))[0].warnings.is_empty());
     // The schedule itself never carries it.
-    fx.run(set_payers(loan, vec![fixed_payer(a, 12_000), rest_payer(b)]));
-    assert!(fx.core.loan_schedule(fx.vault, loan).unwrap().warnings.is_empty());
+    fx.run(set_payers(
+        loan,
+        vec![fixed_payer(a, 12_000), rest_payer(b)],
+    ));
+    assert!(
+        fx.core
+            .loan_schedule(fx.vault, loan)
+            .unwrap()
+            .warnings
+            .is_empty()
+    );
 }
 
 /// The real vault's story: Matteo's template recorded Jan-Aug on the 5th,
@@ -1701,7 +1743,11 @@ fn the_overview_counts_each_payers_runs_by_month_and_sums_their_amounts() {
         transaction_id: voided,
     });
     for month in 1..=12 {
-        fx.run(execute_recurring_cmd(elisa, day(2026, month, 5), Some(22_020)));
+        fx.run(execute_recurring_cmd(
+            elisa,
+            day(2026, month, 5),
+            Some(22_020),
+        ));
     }
 
     let today = day(2026, 12, 10);
@@ -1731,7 +1777,13 @@ fn the_overview_counts_each_payers_runs_by_month_and_sums_their_amounts() {
     assert_eq!(overview.due_amount, 16 * 101_020);
     // The contract installment ends the loan early with a smaller last
     // one, below Matteo's 790,00: the only warning.
-    let last = fx.core.loan_schedule(fx.vault, loan).unwrap().rows.pop().unwrap();
+    let last = fx
+        .core
+        .loan_schedule(fx.vault, loan)
+        .unwrap()
+        .rows
+        .pop()
+        .unwrap();
     assert!(last.payment + last.fee < 79_000);
     assert_eq!(
         overview.warnings,
@@ -1801,7 +1853,10 @@ fn set_loan_owners_keeps_a_valid_list_and_refuses_the_others() {
     };
     assert_eq!(first(&fx), (owners(&[("alice", 10_000)]), false));
 
-    fx.run(set_owners(loan, owners(&[(" matteo ", 7_000), ("elisa", 3_000)])));
+    fx.run(set_owners(
+        loan,
+        owners(&[(" matteo ", 7_000), ("elisa", 3_000)]),
+    ));
     assert_eq!(
         first(&fx),
         (owners(&[("matteo", 7_000), ("elisa", 3_000)]), true)
@@ -1826,7 +1881,10 @@ fn set_loan_owners_keeps_a_valid_list_and_refuses_the_others() {
     let archived = fx.id(loan_cmd("Vecchio", mortgage()));
     fx.run(Command::ArchiveLoan { loan_id: archived });
     for (cmd, err) in [
-        (set_owners(loan, Vec::new()), invalid("owners must be 1..=8")),
+        (
+            set_owners(loan, Vec::new()),
+            invalid("owners must be 1..=8"),
+        ),
         (set_owners(loan, nine), invalid("owners must be 1..=8")),
         (
             set_owners(loan, owners(&[("  ", 10_000)])),
@@ -1864,7 +1922,10 @@ fn set_loan_owners_keeps_a_valid_list_and_refuses_the_others() {
 #[test]
 fn a_loan_on_an_active_home_takes_the_homes_owners() {
     let mut fx = setup();
-    let casa = fx.id(home_cmd("Casa", owners(&[("matteo", 5_000), ("elisa", 5_000)])));
+    let casa = fx.id(home_cmd(
+        "Casa",
+        owners(&[("matteo", 5_000), ("elisa", 5_000)]),
+    ));
     let mutuo = fx.id(loan_cmd("Mutuo", mortgage()));
     let lavori = fx.id(loan_cmd("Lavori", mortgage()));
     let by_id = |fx: &Fx, id: Uuid| loans_of(fx).into_iter().find(|l| l.id == id).unwrap();
@@ -1960,7 +2021,10 @@ fn a_replayed_log_gives_the_same_payers_owners_and_homes() {
     let mut fx = setup();
     let matteo = fx.id(expense_template(79_000, 16, day(2026, 1, 1)));
     let elisa = fx.id(expense_template(101_020, 5, day(2026, 1, 1)));
-    let casa = fx.id(home_cmd("Casa", owners(&[("matteo", 5_000), ("elisa", 5_000)])));
+    let casa = fx.id(home_cmd(
+        "Casa",
+        owners(&[("matteo", 5_000), ("elisa", 5_000)]),
+    ));
     let mutuo = fx.id(linked_loan_cmd("Mutuo", real_mortgage(), elisa));
     let auto = fx.id(loan_cmd("Auto", mortgage()));
     fx.run(set_payers(
@@ -2022,7 +2086,8 @@ fn the_old_link_replayed_writes_the_row_the_migration_writes() {
              FROM loan_payers ORDER BY recurring_id",
         )
         .unwrap();
-    let rows: Vec<(Uuid, i64, Uuid, Option<i64>, Option<i64>)> = stmt
+    type PayerRow = (Uuid, i64, Uuid, Option<i64>, Option<i64>);
+    let rows: Vec<PayerRow> = stmt
         .query_map([], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
         })
