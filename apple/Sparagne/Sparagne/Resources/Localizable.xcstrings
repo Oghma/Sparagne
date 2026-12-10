@@ -937,46 +937,6 @@
         }
       }
     },
-    "%lld installments not recorded in the ledger": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld installment not recorded in the ledger"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld installments not recorded in the ledger"
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld rata non registrata nel Mastro"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld rate non registrate nel Mastro"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld loans": {
       "localizations": {
         "en": {
@@ -3129,6 +3089,22 @@
         }
       }
     },
+    "Archive home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivia casa"
+          }
+        }
+      }
+    },
     "Archive loan": {
       "localizations": {
         "en": {
@@ -3793,22 +3769,6 @@
         }
       }
     },
-    "Change to Expense…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change to Expense…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambia in uscita…"
-          }
-        }
-      }
-    },
     "Change to Income": {
       "localizations": {
         "en": {
@@ -3825,22 +3785,6 @@
         }
       }
     },
-    "Change to Income…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change to Income…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambia in entrata…"
-          }
-        }
-      }
-    },
     "Change to Refund": {
       "localizations": {
         "en": {
@@ -3853,6 +3797,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambia in rimborso"
+          }
+        }
+      }
+    },
+    "Change to a refund?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change to a refund?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiare in rimborso?"
+          }
+        }
+      }
+    },
+    "Change to a transfer?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change to a transfer?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiare in trasferimento?"
           }
         }
       }
@@ -3885,6 +3861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiare in entrata?"
+          }
+        }
+      }
+    },
+    "Change to…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change to…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia in…"
           }
         }
       }
@@ -4213,6 +4205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contiene"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua"
           }
         }
       }
@@ -6473,22 +6481,6 @@
         }
       }
     },
-    "From installment %lld on, the fixed parts add up to more than the installment: they are cut to it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From installment %lld on, the fixed parts add up to more than the installment: they are cut to it."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dalla rata %lld le quote fisse superano la rata: sono ridotte alla rata."
-          }
-        }
-      }
-    },
     "From installment %lld on, the installment does not cover the interest: the debt never goes down.": {
       "localizations": {
         "en": {
@@ -6501,6 +6493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dalla rata %lld la rata non copre gli interessi: il debito non scende mai."
+          }
+        }
+      }
+    },
+    "From installment %lld the installment is smaller than the fixed parts: they pay all of it, the other payers nothing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From installment %lld the installment is smaller than the fixed parts: they pay all of it, the other payers nothing."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalla rata %lld la rata è più piccola delle quote fisse: la pagano tutta, gli altri non pagano nulla."
           }
         }
       }
@@ -6533,6 +6541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riceve"
+          }
+        }
+      }
+    },
+    "Give it a wallet first: a transfer takes the money from one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give it a wallet first: a transfer takes the money from one"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagli prima un portafoglio: un trasferimento prende i soldi da uno"
           }
         }
       }
@@ -7213,6 +7237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riga non valida"
+          }
+        }
+      }
+    },
+    "It already is of that kind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It already is of that kind"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È già di questo tipo"
           }
         }
       }
@@ -10009,6 +10049,22 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri %@"
+          }
+        }
+      }
+    },
     "Open home": {
       "localizations": {
         "en": {
@@ -10021,6 +10077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri casa"
+          }
+        }
+      }
+    },
+    "Open recurring entry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open recurring entry"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri ricorrenza"
           }
         }
       }
@@ -10265,6 +10337,22 @@
         }
       }
     },
+    "Pays an installment of %@: the amount follows the plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pays an installment of %@: the amount follows the plan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga una rata di %@: l'importo segue il piano"
+          }
+        }
+      }
+    },
     "Penalties": {
       "localizations": {
         "en": {
@@ -10441,6 +10529,22 @@
         }
       }
     },
+    "Pick the wallet the transfer goes to, other than its own": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the wallet the transfer goes to, other than its own"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli il portafoglio di destinazione, diverso da quello di partenza"
+          }
+        }
+      }
+    },
     "Possible duplicate": {
       "localizations": {
         "en": {
@@ -10533,6 +10637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avanzamento"
+          }
+        }
+      }
+    },
+    "Put a loan on a home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put a loan on a home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega prestito a casa"
           }
         }
       }
@@ -11337,6 +11457,22 @@
         }
       }
     },
+    "Restore home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina casa"
+          }
+        }
+      }
+    },
     "Restore loan": {
       "localizations": {
         "en": {
@@ -12001,6 +12137,38 @@
         }
       }
     },
+    "Set a loan's owners": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a loan's owners"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta intestatari del prestito"
+          }
+        }
+      }
+    },
+    "Set who pays a loan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set who pays a loan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta chi paga il prestito"
+          }
+        }
+      }
+    },
     "Setup": {
       "localizations": {
         "en": {
@@ -12257,18 +12425,34 @@
         }
       }
     },
-    "Show in Recurring": {
+    "Show in Recurring. Net of refunds, transfers left out, a shared loan counted once": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show in Recurring"
+            "value": "Show in Recurring. Net of refunds, transfers left out, a shared loan counted once"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra in Ricorrenze"
+            "value": "Mostra in Ricorrenze. Al netto dei rimborsi, senza i trasferimenti, un prestito condiviso contato una volta"
+          }
+        }
+      }
+    },
+    "Show in Recurring. Only this person's templates, net of refunds, transfers left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Recurring. Only this person's templates, net of refunds, transfers left out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra in Ricorrenze. Solo i modelli di questa persona, al netto dei rimborsi, senza i trasferimenti"
           }
         }
       }
@@ -13757,6 +13941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Non si può annullare."
+          }
+        }
+      }
+    },
+    "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. L'operazione non si può annullare."
           }
         }
       }
@@ -15605,6 +15805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quale persona intendevi?"
+          }
+        }
+      }
+    },
+    "Which wallets does it move between?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which wallets does it move between?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra quali portafogli si muove?"
           }
         }
       }
@@ -17933,22 +18149,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "registrata da %@"
-          }
-        }
-      }
-    },
-    "recurring entry archived — unlink it or link another": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "recurring entry archived — unlink it or link another"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ricorrenza in archivio — scollega o collega un'altra"
           }
         }
       }
