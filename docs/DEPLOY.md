@@ -458,8 +458,7 @@ payer, taking every installment, so the real mortgage's link survives as a
 single payer. The order matters, and it is **the same as §6.2 to §6.4**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
-   or `backup.sh` without Docker, and/or a snapshot of the container. Ask
-   before writing anything on a machine that is not yours.
+   or `backup.sh` without Docker, and/or a snapshot of the container.
 2. **The server first, then the apps.** An old server refuses with `400`
    the whole push of an app that carries a command kind it does not know,
    so that Mac stops syncing altogether until the server is upgraded. For
@@ -474,9 +473,8 @@ single payer. The order matters, and it is **the same as §6.2 to §6.4**:
    holds one of the new kinds: it stops with a sync divergence until it is
    upgraded. **Never open a version 7 app on a Mac that holds the real vault
    before the server is on version 7**: the local migration of the app's own
-   database is irreversible, and a vault that has migrated cannot be pulled
-   from an old server's log without the new kinds being understood both
-   ways.
+   database is irreversible, and that Mac would push commands the old server
+   refuses.
 4. **Nobody creates a home, sets owners or payers, or creates a refund or a
    transfer template until every Mac of the vault runs the new app.** Until
    then, work as before: a loan already linked to a template keeps working
