@@ -9,9 +9,17 @@ enum AssetDraftError: Error, Equatable, Sendable {
     case owners(OwnersDraftError)
 }
 
+/// A home as the core takes it, read from the sheet.
+struct AssetFields: Equatable, Sendable {
+    let name: String
+    /// `nil` when blank.
+    let note: String?
+    let value: Int64
+    let acquiredOn: NaiveDate
+    let owners: [OwnerShare]
+}
+
 /// «Nuova casa» and «Modifica casa» as typed.
-///
-/// Placeholder: reading the fields is not written yet.
 struct AssetDraft: Equatable, Sendable {
     var name = String(localized: "Home")
     /// The deed price as typed.
@@ -38,8 +46,57 @@ struct AssetDraft: Equatable, Sendable {
         owners = OwnersDraft(owners: asset.owners)
     }
 
-    /// The deed price in minor units, or why not.
+    /// The deed price in minor units, or why not: it must read as an amount
+    /// above zero (`200.000,00` with its thousands dots reads).
     func valueAmount(currency: Currency = .eur) -> Result<Int64, AssetDraftError> {
-        .failure(.value)
+        guard let amount = AllocationMoney.amount(value, currency: currency), amount > 0 else {
+            return .failure(.value)
+        }
+        return .success(amount)
     }
+
+    /// Every field read, or the first in error, in the sheet's order: name,
+    /// deed price, owners.
+    func fields(currency: Currency = .eur) -> Result<AssetFields, AssetDraftError> {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return .failure(.name) }
+        let value: Int64
+        switch valueAmount(currency: currency) {
+        case .success(let amount): value = amount
+        case .failure(let error): return .failure(error)
+        }
+        let owners: [OwnerShare]
+        switch self.owners.shares() {
+        case .success(let shares): owners = shares
+        case .failure(let error): return .failure(.owners(error))
+        }
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .success(AssetFields(
+            name: name,
+            note: note.isEmpty ? nil : note,
+            value: value,
+            acquiredOn: CoreDate.day(acquiredOn),
+            owners: owners
+        ))
+    }
+
+    /// What `UpdateAsset` sends for `asset`: only the fields that differ. A
+    /// blank note where there was one clears it (the core takes a blank
+    /// note as none). An empty patch changes nothing.
+    func patch(of asset: AssetView, currency: Currency = .eur) -> Result<AssetPatch, AssetDraftError> {
+        fields(currency: currency).map { fields in
+            var patch = AssetPatch()
+            if fields.name != asset.name { patch.name = fields.name }
+            if fields.note != asset.note { patch.note = fields.note ?? "" }
+            if fields.value != asset.value { patch.value = fields.value }
+            if fields.acquiredOn != asset.acquiredOn { patch.acquiredOn = fields.acquiredOn }
+            if fields.owners != asset.owners { patch.owners = fields.owners }
+            return patch
+        }
+    }
+}
+
+extension AssetPatch {
+    /// `UpdateAsset` refuses a patch that changes nothing.
+    var isEmpty: Bool { self == AssetPatch() }
 }
