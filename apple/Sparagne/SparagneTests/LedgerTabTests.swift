@@ -1,3 +1,4 @@
+import SparagneCore
 import Testing
 
 @testable import Sparagne
@@ -36,5 +37,95 @@ struct LedgerTabTests {
         #expect(LedgerTab(shortcut: 0) == nil)
         #expect(LedgerTab(shortcut: 7) == nil)
         #expect(LedgerTab(shortcut: -1) == nil)
+    }
+}
+
+/// The Patrimonio's top bar and the pieces its views split figures with,
+/// checked without a window.
+struct WealthTabTests {
+    @Test("PERSONA shows on the Riepilogo and the Patrimonio, not on the other tabs")
+    func peopleOnWealth() {
+        let shown = LedgerTab.allCases.filter { TopBar.showsPeople(on: $0) }
+        #expect(shown == [.summary, .wealth])
+    }
+
+    @Test("Shares read as percentages with two decimals at most, and write back the way they are typed")
+    func percentages() {
+        #expect(OwnersField.basisPoints("50") == 5_000)
+        #expect(OwnersField.basisPoints("33,33") == 3_333)
+        #expect(OwnersField.basisPoints("12.5 %") == 1_250)
+        #expect(OwnersField.basisPoints("100") == 10_000)
+        #expect(OwnersField.basisPoints("100,01") == nil)
+        #expect(OwnersField.basisPoints("1,234") == nil)
+        #expect(OwnersField.basisPoints("") == nil)
+        #expect(OwnersField.basisPoints("abc") == nil)
+        #expect(OwnersField.text(5_000) == "50")
+        #expect(OwnersField.text(3_334) == "33,34")
+        #expect(OwnersField.text(1_250) == "12,50")
+    }
+
+    @Test("An owner's part splits by largest remainder, so the parts make the whole")
+    func ownerParts() {
+        let halves = [OwnerShare(person: "matteo", shareBp: 5_000), OwnerShare(person: "elisa", shareBp: 5_000)]
+        let matteo = OwnersText.part(of: 1_370_337, owners: halves, person: "matteo")
+        let elisa = OwnersText.part(of: 1_370_337, owners: halves, person: "elisa")
+        #expect((matteo ?? 0) + (elisa ?? 0) == 1_370_337)
+        // The odd cent goes to the one that sorts first.
+        #expect(elisa == 685_169)
+        #expect(OwnersText.part(of: 100, owners: halves, person: "giulia") == nil)
+
+        let thirds = [
+            OwnerShare(person: "a", shareBp: 3_333),
+            OwnerShare(person: "b", shareBp: 3_333),
+            OwnerShare(person: "c", shareBp: 3_334),
+        ]
+        let parts = ["a", "b", "c"].compactMap { OwnersText.part(of: 10_000, owners: thirds, person: $0) }
+        #expect(parts.reduce(0, +) == 10_000)
+        #expect(OwnersText.part(of: -101, owners: halves, person: "elisa") == -51)
+    }
+
+    @Test("Owner lists read as names and percentages")
+    func ownerList() {
+        #expect(OwnersText.percent(5_000) == "50%")
+        #expect(OwnersText.list([]) == TransactionRow.placeholder)
+        let list = OwnersText.list([OwnerShare(person: "matteo", shareBp: 7_000), OwnerShare(person: "elisa", shareBp: 3_000)])
+        #expect(list == "matteo 70% \u{00B7} elisa 30%")
+    }
+
+    @Test("PERSONA picks the person's figures, and a person the summary does not list shows the household")
+    func pick() {
+        let totals = WealthTotals(
+            liquidity: 100, assetsValue: 200, debt: 50, houseDebt: 40, otherDebt: 10, netWorth: 250, liquidNetWorth: 90
+        )
+        let half = WealthTotals(
+            liquidity: 50, assetsValue: 100, debt: 25, houseDebt: 20, otherDebt: 5, netWorth: 125, liquidNetWorth: 45
+        )
+        let summary = WealthSummary(
+            household: totals,
+            people: [
+                PersonWealth(
+                    person: "matteo",
+                    totals: half,
+                    houses: [PersonPart(assetId: "h", shareBp: 5_000, valuePart: 100, debtPart: 20, equityPart: 80)],
+                    loans: [PersonLoanPart(loanId: "l", shareBp: 5_000, residualPart: 20, nextPaymentPart: 3)]
+                ),
+            ],
+            houses: [HouseOverview(assetId: "h", value: 200, debt: 40, equity: 160, loanIds: ["l"])]
+        )
+        let household = WealthShown.pick(summary, person: nil)
+        #expect(!household.isPerson)
+        #expect(household.totals == totals)
+        #expect(household.houses["h"]?.equity == 160)
+        #expect(household.loanParts.isEmpty)
+
+        let matteo = WealthShown.pick(summary, person: "matteo")
+        #expect(matteo.person == "matteo")
+        #expect(matteo.totals == half)
+        #expect(matteo.household == totals)
+        #expect(matteo.houseParts["h"]?.equityPart == 80)
+        #expect(matteo.loanParts["l"]?.residualPart == 20)
+
+        #expect(!WealthShown.pick(summary, person: "giulia").isPerson)
+        #expect(WealthShown.pick(nil, person: "matteo").totals == nil)
     }
 }
