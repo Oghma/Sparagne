@@ -684,7 +684,6 @@ fn good_owner_lists() -> Vec<Vec<OwnerShare>> {
 }
 
 #[test]
-#[ignore = "needs the asset commands"]
 fn an_owner_list_names_one_to_eight_people_once_each_summing_to_the_whole() {
     let mut fx = setup();
     let home = fx.id(home_cmd("Casa", 25_000_000, day(2025, 6, 1), &half_each()));
@@ -738,7 +737,6 @@ fn an_owner_list_names_one_to_eight_people_once_each_summing_to_the_whole() {
 }
 
 #[test]
-#[ignore = "needs the asset commands"]
 fn a_home_keeps_what_its_commands_said() {
     let mut fx = setup();
     let receipt = fx.run_as(
@@ -840,7 +838,6 @@ fn a_home_keeps_what_its_commands_said() {
 }
 
 #[test]
-#[ignore = "needs the asset commands"]
 fn an_asset_command_is_refused_on_its_own_values_and_on_the_wrong_asset() {
     let mut fx = setup();
     let home = fx.id(home_cmd("Casa", 25_000_000, day(2025, 6, 1), &half_each()));
@@ -939,7 +936,6 @@ fn a_loan_nobody_assigned_is_its_authors_and_marked_so() {
 }
 
 #[test]
-#[ignore = "needs the asset commands"]
 fn a_loan_is_its_homes_while_on_an_active_one_then_its_own_then_its_authors() {
     let mut fx = setup();
     let home = fx.id(home_cmd("Casa", 25_000_000, day(2025, 6, 1), &half_each()));
@@ -1004,7 +1000,6 @@ fn a_loan_is_its_homes_while_on_an_active_one_then_its_own_then_its_authors() {
 }
 
 #[test]
-#[ignore = "needs the asset commands"]
 fn a_loan_goes_only_on_an_active_home_of_its_vault_and_only_while_active() {
     let mut fx = setup();
     let home = fx.id(home_cmd("Casa", 25_000_000, day(2025, 6, 1), &half_each()));
@@ -1077,7 +1072,6 @@ fn a_loan_goes_only_on_an_active_home_of_its_vault_and_only_while_active() {
 /// neither is refused because of the other, so a rebase that swaps them
 /// changes nothing.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn owners_and_home_in_either_order_give_the_same_loan() {
     let own = owners(&[("matteo", 7_000), ("elisa", 3_000)]);
     let today = day(2026, 3, 31);
@@ -1184,7 +1178,6 @@ fn household() -> Household {
 }
 
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn the_demo_household_on_a_day() {
     let h = household();
     // On 2026-03-31 three installments of the mortgage and two of the car
@@ -1293,7 +1286,6 @@ fn the_demo_household_on_a_day() {
 /// Who pays an installment only moves liquidity: the debt and the home stay
 /// at the owners' shares.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn paying_an_installment_moves_only_the_payers_liquidity() {
     let mut h = household();
     let today = day(2026, 3, 31);
@@ -1319,7 +1311,6 @@ fn paying_an_installment_moves_only_the_payers_liquidity() {
 /// and income, less expenses, plus refunds, for whom the row is for. A
 /// voided row, a wallet transfer and an envelope move change nobody's.
 #[test]
-#[ignore = "needs wealth_summary"]
 fn a_persons_liquidity_is_their_live_rows_on_the_active_wallets() {
     let mut fx = setup();
     let conto = fx
@@ -1398,7 +1389,6 @@ fn a_persons_liquidity_is_their_live_rows_on_the_active_wallets() {
 /// Money that left a wallet before it was archived is still somebody's:
 /// the people sum to the active wallets whatever was moved between wallets.
 #[test]
-#[ignore = "needs wealth_summary"]
 fn the_people_sum_to_the_wallets_after_money_left_an_archived_wallet() {
     let mut fx = setup();
     let conto = fx
@@ -1428,7 +1418,6 @@ fn the_people_sum_to_the_wallets_after_money_left_an_archived_wallet() {
 /// An owner with no row of their own still has figures: their parts of the
 /// homes and loans, on no liquidity.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn an_owner_without_rows_has_figures() {
     let mut fx = setup();
     let list = owners(&[("alice", 6_000), ("nonna", 4_000)]);
@@ -1461,7 +1450,6 @@ fn an_owner_without_rows_has_figures() {
 /// tie to the person first by name in lowercase: not the first of the list,
 /// not the first by code point. The order of the list never matters.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn the_odd_cent_goes_to_the_same_person_on_every_device() {
     let value_parts = |list: &[OwnerShare], value: i64| -> BTreeMap<String, i64> {
         let mut fx = setup();
@@ -1524,7 +1512,6 @@ fn the_odd_cent_goes_to_the_same_person_on_every_device() {
 /// nothing and its loans become other debts; a home worth less than its
 /// debt has a negative equity, shown as it is.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn a_home_counts_from_its_deed_date_while_active_even_underwater() {
     let mut h = household();
     let deed = day(2025, 6, 1);
@@ -1585,7 +1572,6 @@ fn a_home_counts_from_its_deed_date_while_active_even_underwater() {
 /// Two loans on one home: the home's debt is both, each person's part of it
 /// is the sum of their parts of each loan.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn several_loans_on_a_home_add_up_loan_by_loan() {
     let mut fx = setup();
     let list = owners(&[("matteo", 3_333), ("elisa", 3_333), ("anna", 3_334)]);
@@ -1613,7 +1599,6 @@ fn several_loans_on_a_home_add_up_loan_by_loan() {
 /// rows, homes and loans in every state, on a generated day. The summary
 /// adds up, and a replayed log gives the same one.
 #[test]
-#[ignore = "needs the asset commands and wealth_summary"]
 fn generated_vaults_add_up() {
     let names = ["anna", "Bea", "carlo", "dora"];
     let mut rng = Gen::new(0xCA5A);

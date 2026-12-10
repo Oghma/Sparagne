@@ -270,7 +270,6 @@ fn a_template_of_before_has_no_destination() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn a_template_is_an_income_an_expense_a_refund_or_a_wallet_transfer() {
     let Wallets {
         mut fx,
@@ -340,7 +339,6 @@ fn a_template_is_an_income_an_expense_a_refund_or_a_wallet_transfer() {
 /// A refund template takes whatever an expense template takes, and reads
 /// back the same but for its kind.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn a_refund_template_is_shaped_like_an_expense_template() {
     let Wallets {
         mut fx,
@@ -414,7 +412,6 @@ fn a_refund_template_is_shaped_like_an_expense_template() {
 /// A transfer template goes from one active wallet of the vault to another,
 /// and has no envelope, category or owner.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn a_transfer_template_names_two_different_active_wallets_and_nothing_else() {
     let Wallets {
         mut fx,
@@ -481,7 +478,6 @@ fn a_transfer_template_names_two_different_active_wallets_and_nothing_else() {
 }
 
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn a_patch_keeps_a_template_in_the_shape_of_its_kind() {
     let Wallets {
         mut fx,
@@ -611,7 +607,6 @@ fn a_patch_keeps_a_template_in_the_shape_of_its_kind() {
 /// balances as a `TransferWallet` typed with the template's fields: its id
 /// the command's, its author's, on no envelope.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn an_executed_transfer_is_the_transfer_typed_by_hand() {
     let Wallets {
         mut fx,
@@ -699,7 +694,6 @@ fn an_executed_transfer_is_the_transfer_typed_by_hand() {
 /// A transfer is always its author's: an execution that names a person is
 /// refused, and the period stays due.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn an_executed_transfer_takes_no_person() {
     let Wallets {
         mut fx,
@@ -729,7 +723,6 @@ fn an_executed_transfer_takes_no_person() {
 /// wallet archived since the template was made. Nothing is recorded, and
 /// the period is executed once the wallet is back.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn an_executed_transfer_is_refused_like_the_typed_one_on_an_archived_wallet() {
     let Wallets {
         mut fx,
@@ -778,7 +771,6 @@ fn an_executed_transfer_is_refused_like_the_typed_one_on_an_archived_wallet() {
 /// balances as a `Refund` typed with the template's fields, for the person
 /// the command names.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn an_executed_refund_is_the_refund_typed_by_hand() {
     let Wallets {
         mut fx,
@@ -859,7 +851,6 @@ fn an_executed_refund_is_the_refund_typed_by_hand() {
 /// the rows match but for their ids, and so do the balances of two vaults
 /// that got one each.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn generated_executions_match_their_typed_commands() {
     let kinds = [
         TransactionKind::Income,
@@ -967,7 +958,6 @@ fn generated_executions_match_their_typed_commands() {
 /// Only an expense template records a loan's installments: a refund or a
 /// transfer is refused by the old link.
 #[test]
-#[ignore = "needs recurring refunds and transfers"]
 fn a_refund_or_a_transfer_template_never_links_to_a_loan() {
     let Wallets {
         mut fx,
@@ -1007,7 +997,6 @@ fn a_refund_or_a_transfer_template_never_links_to_a_loan() {
 }
 
 #[test]
-#[ignore = "needs recurring refunds and transfers and set_loan_payers"]
 fn a_refund_or_a_transfer_template_never_pays_a_loan() {
     let Wallets {
         mut fx,

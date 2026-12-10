@@ -136,11 +136,6 @@ fn invalid(message: &str) -> DomainError {
     DomainError::InvalidCommand(message.to_string())
 }
 
-/// What a command whose rules are not written yet answers.
-fn not_implemented() -> DomainError {
-    invalid("not implemented")
-}
-
 /// Next free local position in a vault's log. Rejected rows count: seq is a
 /// key, not a measure of how much was applied.
 pub(crate) fn next_seq(tx: &Transaction<'_>, vault_id: Uuid) -> Result<i64> {

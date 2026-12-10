@@ -296,7 +296,6 @@ fn a_payers_command_is_tagged_by_kind_and_each_part_by_type() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "needs set_loan_payers"]
 fn a_list_is_kept_in_its_order_and_replaces_the_one_before() {
     let mut fx = setup();
     let t = templates(&mut fx, 4);
@@ -333,7 +332,6 @@ fn a_list_is_kept_in_its_order_and_replaces_the_one_before() {
 }
 
 #[test]
-#[ignore = "needs set_loan_payers"]
 fn the_parts_of_a_list_must_be_one_of_the_two_valid_shapes() {
     let mut fx = setup();
     let t = templates(&mut fx, 9);
@@ -408,7 +406,6 @@ fn the_parts_of_a_list_must_be_one_of_the_two_valid_shapes() {
 }
 
 #[test]
-#[ignore = "needs set_loan_payers"]
 fn a_payer_is_an_active_expense_template_of_the_vault_paying_no_other_loan() {
     let mut fx = setup();
     let t = templates(&mut fx, 4);
@@ -521,7 +518,6 @@ fn the_old_link_is_one_payer_taking_the_rest() {
 }
 
 #[test]
-#[ignore = "needs set_loan_payers"]
 fn the_old_link_replaces_a_longer_list_and_frees_its_templates() {
     let mut fx = setup();
     let t = templates(&mut fx, 3);
@@ -585,7 +581,6 @@ fn a_template_that_pays_a_loan_may_be_archived_and_stays_its_payer() {
 /// Matteo's standing order of 790,00 and Elisa paying what is left of
 /// 1.010,20: 220,20, on every due date, each on its own template.
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn a_fixed_790_and_the_rest_of_1010_20_are_790_00_and_220_20() {
     let mut fx = setup();
     let matteo = fx.id(template(79_000, 16, day(2026, 1, 1)));
@@ -618,7 +613,6 @@ fn a_fixed_790_and_the_rest_of_1010_20_are_790_00_and_220_20() {
 }
 
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn the_parts_follow_the_rules_to_the_cent() {
     let cases: Vec<(i64, Vec<PayerPart>, Vec<i64>)> = vec![
         (101_020, vec![FIXED(79_000), REST], vec![79_000, 22_020]),
@@ -693,7 +687,6 @@ fn the_parts_follow_the_rules_to_the_cent() {
 /// whoever comes after gets nothing, and the overview says so: a warning,
 /// never a refusal.
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn fixed_parts_above_the_installment_are_cut_and_warned_about() {
     let cases: Vec<(i64, Vec<PayerPart>, Vec<i64>)> = vec![
         (100, vec![FIXED(150), REST], vec![100, 0]),
@@ -722,7 +715,6 @@ fn fixed_parts_above_the_installment_are_cut_and_warned_about() {
 /// The warning names the first installment the fixed parts exceed: here the
 /// last one, smaller than the others.
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn the_warning_names_the_first_installment_the_fixed_parts_exceed() {
     let mut fx = setup();
     let t = templates(&mut fx, 2);
@@ -760,7 +752,6 @@ fn the_warning_names_the_first_installment_the_fixed_parts_exceed() {
 /// After a rate change the fixed payer still pays its amount; only the
 /// share and the rest move, and only on the installments after the change.
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn a_rate_change_moves_only_the_shares_and_the_rest() {
     let mut fx = setup();
     let t = templates(&mut fx, 3);
@@ -816,7 +807,6 @@ fn a_rate_change_moves_only_the_shares_and_the_rest() {
 /// schedule's order then the payers', never negative, a fixed part never
 /// above its amount, and the parts of a due date summing to payment + fee.
 #[test]
-#[ignore = "needs set_loan_payers and the payers split"]
 fn generated_lists_split_every_installment_of_generated_loans() {
     let mut rng = Gen::new(0x5EED_0A1E);
     for case in 0..80 {
@@ -1043,7 +1033,6 @@ fn a_loan_without_payers_has_nothing_registered() {
 /// counted on its own runs, by the month of the period, with the amount its
 /// rows carry today.
 #[test]
-#[ignore = "needs set_loan_payers and month-based registered counts"]
 fn each_payer_counts_its_live_runs_by_month_with_the_rows_own_amounts() {
     let mut fx = setup();
     let matteo = fx.id(template(79_000, 16, day(2025, 12, 1)));
@@ -1123,7 +1112,6 @@ fn each_payer_counts_its_live_runs_by_month_with_the_rows_own_amounts() {
 /// moved to the 16th. The old periods are no longer dates of its schedule
 /// and are counted all the same, by their month.
 #[test]
-#[ignore = "needs month-based registered counts"]
 fn runs_recorded_before_the_template_changed_day_still_count() {
     let mut fx = setup();
     let matteo = fx.id(template(79_000, 5, day(2026, 1, 1)));
@@ -1146,7 +1134,6 @@ fn runs_recorded_before_the_template_changed_day_still_count() {
 
 /// A month recorded twice by one payer is two runs and one month.
 #[test]
-#[ignore = "needs month-based registered counts"]
 fn two_runs_in_one_month_are_one_registered_month() {
     let mut fx = setup();
     let payer = fx.id(template(50_000, 5, day(2026, 1, 1)));
@@ -1164,7 +1151,6 @@ fn two_runs_in_one_month_are_one_registered_month() {
 /// A month is registered when every payer recorded it, so with payers
 /// missing different months it is fewer than any payer's own count.
 #[test]
-#[ignore = "needs set_loan_payers and month-based registered counts"]
 fn a_month_is_registered_only_when_every_payer_recorded_it() {
     let mut fx = setup();
     let a = fx.id(template(50_000, 5, day(2026, 1, 1)));
@@ -1215,7 +1201,6 @@ fn a_month_is_registered_only_when_every_payer_recorded_it() {
 /// the months counted, and no more months are registered than the payer
 /// that recorded the fewest runs has.
 #[test]
-#[ignore = "needs set_loan_payers and month-based registered counts"]
 fn generated_histories_add_up() {
     let mut rng = Gen::new(0xC0FFEE);
     for case in 0..40 {
