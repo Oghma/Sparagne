@@ -749,10 +749,10 @@ struct PendingRowView: View {
                 DayLabel(date: CoreDate.localDay(period.date) ?? store.month.start(), tint: Ink.text2)
             }
             if showsWallet {
-                GridCell(width: columns[.wallet]) { Text(store.walletName(template.walletId)) }
+                GridCell(width: columns[.wallet]) { Text(walletText) }
             }
-            GridCell(width: columns[.flow]) { Text(store.envelopeName(template.flowId)) }
-            GridCell(width: columns[.category]) { Text(category) }
+            GridCell(width: columns[.flow]) { Text(isTransfer ? TransactionRow.placeholder : store.envelopeName(template.flowId)) }
+            GridCell(width: columns[.category]) { Text(isTransfer ? TransactionRow.placeholder : category) }
             GridCell {
                 HStack(spacing: 6) {
                     // The note and its tag while both fit, the note alone
@@ -786,7 +786,8 @@ struct PendingRowView: View {
             // What Registra records: a loan's installment for that date, or
             // the template's amount.
             GridCell(width: columns[.amount], alignment: .trailing) {
-                Text(LedgerMoney.bare(store.amount(of: period)))
+                Text(RecurringAmount.text(template, amount: store.amount(of: period)))
+                    .foregroundStyle(template.kind == .refund ? Ink.positive : Ink.text2)
             }
             // The template's owner: the row is theirs, whoever records it.
             GridCell(width: columns[.person]) {
@@ -814,10 +815,24 @@ struct PendingRowView: View {
         }
     }
 
+    private var isTransfer: Bool { template.kind == .transferWallet }
+
+    /// The wallet cell: a transfer's route, "Conto → Contanti", so the
+    /// two wallets it moves between are both on the line.
+    private var walletText: String {
+        isTransfer
+            ? DueRecurringText.transferRoute(template, names: store.names)
+            : store.walletName(template.walletId)
+    }
+
+    /// The note, and for a transfer with no wallet column the route after
+    /// it, since nothing else on the line says where the money goes.
     @ViewBuilder
     private var note: some View {
-        if let note = template.note, !note.isEmpty {
-            Text(note)
+        let note = template.note ?? ""
+        let route = isTransfer && !showsWallet ? DueRecurringText.transferRoute(template, names: store.names) : ""
+        if !note.isEmpty || !route.isEmpty {
+            Text([note, route].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
         }
     }
 

@@ -106,6 +106,7 @@ struct RecurringTemplateTable: View {
         let side = template.archived ? Ink.text3 : Ink.text2
         let ownerLeft = store.ownerHasLeft(template)
         let lacksWallet = store.lacksWallet(template)
+        let isTransfer = template.kind == .transferWallet
         return HStack(spacing: 0) {
             FormSwitch(
                 label: String(localized: "Enabled \(RecurringTitle.of(template))"),
@@ -126,29 +127,39 @@ struct RecurringTemplateTable: View {
                         }
                         Text(RecurringTitle.of(template)).foregroundStyle(ink)
                     }
+                } else if template.kind == .refund {
+                    // A refund reads as one at a glance, as a transfer does by
+                    // its route: its plus alone could be an income.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            Text(RecurringTitle.of(template)).foregroundStyle(ink)
+                            RowTag(text: String(localized: "refund"), tint: Ink.positive)
+                        }
+                        Text(RecurringTitle.of(template)).foregroundStyle(ink)
+                    }
                 } else {
                     Text(RecurringTitle.of(template)).foregroundStyle(ink)
                 }
             }
             .tableCell(minWidth: TemplateColumn.descriptionMinimum)
             Text(RecurringAmount.text(template))
-                .foregroundStyle(template.archived ? Ink.text3 : template.kind == .income ? Ink.positive : ink)
+                .foregroundStyle(template.archived ? Ink.text3 : template.kind == .expense ? ink : RecurringAmount.color(template))
                 .accessibilityLabel("\(RecurringAmount.text(template)), \(DueRecurringText.kind(template.kind))")
                 .tableCell(width: TemplateColumn.amount, alignment: .trailing)
             Text(ScheduleFormatting.describe(template.schedule)).foregroundStyle(side)
                 .tableCell(minWidth: TemplateColumn.cadenceMinimum)
             nextCell(template, ink: ink).tableCell(width: TemplateColumn.next)
             // No wallet in a vault of several: its periods cannot be recorded.
-            Text(DueRecurringText.wallet(template, names: names))
+            Text(isTransfer ? DueRecurringText.transferRoute(template, names: names) : DueRecurringText.wallet(template, names: names))
                 .foregroundStyle(lacksWallet ? Ink.negative : side)
                 .help(ifAny: lacksWallet ? AppStore.walletNeededExplanation : nil)
                 .accessibilityLabel(
-                    ([String(localized: "Wallet"), DueRecurringText.wallet(template, names: names)]
+                    ([String(localized: "Wallet"), isTransfer ? DueRecurringText.transferRoute(template, names: names) : DueRecurringText.wallet(template, names: names)]
                         + (lacksWallet ? [AppStore.walletNeededExplanation] : []))
                         .joined(separator: ", ")
                 )
                 .tableCell(width: TemplateColumn.wallet)
-            Text(DueRecurringText.envelope(template, names: names)).foregroundStyle(side)
+            Text(isTransfer ? TransactionRow.placeholder : DueRecurringText.envelope(template, names: names)).foregroundStyle(side)
                 .tableCell(width: TemplateColumn.envelope)
             // An owner who left the vault: its periods wait for another.
             Text(template.owner)
@@ -159,7 +170,7 @@ struct RecurringTemplateTable: View {
                         .joined(separator: ", ")
                 )
                 .tableCell(width: TemplateColumn.owner)
-            Text(template.category.flatMap { $0.isEmpty ? nil : $0 } ?? TransactionRow.placeholder)
+            Text(isTransfer ? TransactionRow.placeholder : template.category.flatMap { $0.isEmpty ? nil : $0 } ?? TransactionRow.placeholder)
                 .foregroundStyle(side)
                 .tableCell(minWidth: TemplateColumn.categoryMinimum)
         }

@@ -29,10 +29,24 @@ enum DueRecurringText {
         template.flowId.map { names.flow($0) ?? TransactionRow.placeholder } ?? NameBook.unallocatedLabel
     }
 
-    /// The line under a due period's title: `"Casa · da Conto, busta Casa"`.
+    /// A transfer's destination wallet's name.
+    static func toWallet(_ template: RecurringView, names: NameBook) -> String {
+        template.toWalletId.map { names.wallet($0) ?? TransactionRow.placeholder } ?? TransactionRow.placeholder
+    }
+
+    /// `"Conto → Contanti"`: where a transfer takes money from and puts it.
+    static func transferRoute(_ template: RecurringView, names: NameBook) -> String {
+        "\(wallet(template, names: names)) \u{2192} \(toWallet(template, names: names))"
+    }
+
+    /// The line under a due period's title: `"Casa · da Conto, busta Casa"`,
+    /// and for a transfer `"da Conto a Contanti"`.
     /// The category leads unless it is the title already (a template with no
     /// note is called by its category, `RecurringTitle`).
     static func detail(_ template: RecurringView, names: NameBook) -> String {
+        if template.kind == .transferWallet {
+            return String(localized: "from \(wallet(template, names: names)) to \(toWallet(template, names: names))")
+        }
         let envelope = envelope(template, names: names)
         let route = template.walletId == nil
             ? String(localized: "from any wallet, flow \(envelope)")

@@ -250,15 +250,30 @@ enum RecurringAmount {
     /// template's by default.
     static func text(_ template: RecurringView, amount: Int64? = nil) -> String {
         let value = LedgerMoney.bare(amount ?? template.amount)
-        return template.kind == .income ? "+" + value : value
+        return brings(template.kind) ? "+" + value : value
     }
 
-    /// An agenda tile: `−60,00` or `+2.400,00`.
+    /// An agenda tile: `−60,00` or `+2.400,00`; a transfer, which
+    /// neither spends nor earns, bare.
     static func signed(_ template: RecurringView) -> String {
-        (template.kind == .income ? "+" : "\u{2212}") + LedgerMoney.bare(template.amount)
+        let value = LedgerMoney.bare(template.amount)
+        switch template.kind {
+        case .income, .refund: return "+" + value
+        case .transferWallet, .transferFlow: return value
+        case .expense: return "\u{2212}" + value
+        }
     }
 
+    /// Income and a refund bring money in, with the plus and the green.
+    static func brings(_ kind: TransactionKind) -> Bool { kind == .income || kind == .refund }
+
+    /// Green for what comes in, the quiet ink for a transfer, which moves
+    /// money and changes no total.
     static func color(_ template: RecurringView) -> Color {
-        template.kind == .income ? Ink.positive : Ink.text
+        switch template.kind {
+        case .income, .refund: Ink.positive
+        case .transferWallet, .transferFlow: Ink.text2
+        case .expense: Ink.text
+        }
     }
 }
