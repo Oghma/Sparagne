@@ -20,8 +20,10 @@ enum LedgerLines {
     /// `due` that belong on this sheet slotted in.
     ///
     /// A period belongs when its date is in `month` and its template's kind
-    /// is in `direction`: an income template under ENTRATE, an expense one
-    /// under USCITE. It is for the template's owner, the person the row will
+    /// is in `direction`: an income template under ENTRATE, an expense or a
+    /// refund one under USCITE. A wallet transfer's belongs to neither, as
+    /// its row does: it shows only with `showTransfers`, under either
+    /// direction, the View menu's Show Transfers. It is for the template's owner, the person the row will
     /// be for once recorded, so the PERSONA filter (`person`, `nil` for
     /// everybody) keeps only the owner's. The flow filter (`flow`) keeps the
     /// templates on that flow, a template with no flow being on Unallocated
@@ -46,6 +48,7 @@ enum LedgerLines {
         unallocatedId: Uuid? = nil,
         search: String = "",
         hasMoreRows: Bool = false,
+        showTransfers: Bool = false,
         timeZone: TimeZone = .current
     ) -> [LedgerLine] {
         let prefix = String(format: "%04d-%02d-", month.year, month.month)
@@ -53,7 +56,8 @@ enum LedgerLines {
         let pending = due
             .filter { period in
                 period.date.hasPrefix(prefix)
-                    && direction.kinds.contains(period.template.kind)
+                    && (direction.kinds.contains(period.template.kind)
+                        || (showTransfers && period.template.kind == .transferWallet))
                     && (person.map { $0 == period.template.owner } ?? true)
                     && (flow.map { $0 == (period.template.flowId ?? unallocatedId) } ?? true)
                     && matches(period.template, needle)
@@ -99,6 +103,7 @@ extension LedgerLines {
         var unallocatedId: Uuid?
         var search: String
         var hasMoreRows: Bool
+        var showTransfers = false
     }
 
     /// The lines and the # numbers, redone only when `Input` changes; a reference, so no redraw.
@@ -127,6 +132,7 @@ extension LedgerLines {
                 unallocatedId: input.unallocatedId,
                 search: input.search,
                 hasMoreRows: input.hasMoreRows,
+                showTransfers: input.showTransfers,
                 timeZone: timeZone
             )
             ordinals = Dictionary(

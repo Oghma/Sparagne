@@ -54,8 +54,9 @@ struct RecurringAgenda: Equatable {
     /// Soonest first; on the same day, by the template's title.
     let tiles: [DuePeriod]
 
-    /// The expenses expected in the window, in minor units.
-    var expenses: Int64 { total(of: .expense) }
+    /// The expenses expected in the window, in minor units, refunds netted
+    /// off. Transfers are in neither total.
+    var expenses: Int64 { total(of: .expense) - total(of: .refund) }
     /// The income expected in the window, in minor units.
     var income: Int64 { total(of: .income) }
 

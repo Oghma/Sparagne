@@ -55,7 +55,8 @@ struct LedgerLinesTests {
         flow: Uuid? = nil,
         unallocatedId: Uuid? = nil,
         search: String = "",
-        hasMoreRows: Bool = false
+        hasMoreRows: Bool = false,
+        showTransfers: Bool = false
     ) -> [String] {
         names(
             LedgerLines.interleave(
@@ -68,6 +69,7 @@ struct LedgerLinesTests {
                 unallocatedId: unallocatedId,
                 search: search,
                 hasMoreRows: hasMoreRows,
+                showTransfers: showTransfers,
                 timeZone: zone
             )
         )
@@ -152,6 +154,25 @@ struct LedgerLinesTests {
         let due = [Self.due("2026-10-01", kind: .income, note: "stipendio"), Self.due("2026-10-01", note: "mutuo")]
         #expect(Self.interleave([], due, direction: .income) == ["p:stipendio"])
         #expect(Self.interleave([], due, direction: .expenses) == ["p:mutuo"])
+    }
+
+    @Test("A refund template's period sits under USCITE with the expenses")
+    func refundUnderExpenses() {
+        let due = [Self.due("2026-10-03", kind: .refund, note: "rimborso")]
+        #expect(Self.interleave([], due, direction: .expenses) == ["p:rimborso"])
+        #expect(Self.interleave([], due, direction: .income).isEmpty)
+    }
+
+    @Test("A transfer template's period shows only with the transfers on, under either direction")
+    func transferPeriods() {
+        let due = [
+            Self.due("2026-10-05", kind: .transferWallet, note: "risparmio", category: nil),
+            Self.due("2026-10-01", note: "mutuo"),
+        ]
+        #expect(Self.interleave([], due) == ["p:mutuo"])
+        #expect(Self.interleave([], due, direction: .income).isEmpty)
+        #expect(Self.interleave([], due, showTransfers: true) == ["p:mutuo", "p:risparmio"])
+        #expect(Self.interleave([], due, direction: .income, showTransfers: true) == ["p:risparmio"])
     }
 
     @Test("Under the PERSONA filter a period shows for its template's owner only, the person it will be for")

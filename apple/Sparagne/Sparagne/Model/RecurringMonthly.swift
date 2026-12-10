@@ -4,7 +4,8 @@ import SparagneCore
 /// What the running templates cost and bring in a month, daily and weekly ones on average ("≈").
 enum RecurringMonthly {
     struct Totals: Equatable {
-        /// Minor units a month.
+        /// Minor units a month, refunds netted off: a refund template is a
+        /// negative expense.
         var expenses: Int64
         var income: Int64
     }
@@ -26,7 +27,8 @@ enum RecurringMonthly {
     }
 
     /// The templates that are enabled and not archived, each at its monthly
-    /// equivalent, expenses and income apart.
+    /// equivalent, expenses (net of refunds) and income apart, transfers
+    /// nowhere.
     static func totals(_ templates: [RecurringView]) -> Totals {
         var expenses = Decimal(0)
         var income = Decimal(0)
@@ -34,9 +36,10 @@ enum RecurringMonthly {
             let monthly = Decimal(template.amount) * perMonth(template.schedule)
             switch template.kind {
             case .expense: expenses += monthly
+            case .refund: expenses -= monthly
             case .income: income += monthly
-            // A template is only ever an income or an expense.
-            case .refund, .transferWallet, .transferFlow: break
+            // A transfer moves money between wallets: it is neither.
+            case .transferWallet, .transferFlow: break
             }
         }
         return Totals(expenses: cents(expenses), income: cents(income))

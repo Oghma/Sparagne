@@ -26,7 +26,8 @@ enum RecurringFixture {
         schedule: Schedule = schedule(),
         enabled: Bool = true,
         archived: Bool = false,
-        owner: String = "matteo"
+        owner: String = "matteo",
+        toWalletId: Uuid? = nil
     ) -> RecurringView {
         RecurringView(
             id: id,
@@ -39,7 +40,8 @@ enum RecurringFixture {
             schedule: schedule,
             enabled: enabled,
             archived: archived,
-            owner: owner
+            owner: owner,
+            toWalletId: toWalletId
         )
     }
 
@@ -140,6 +142,32 @@ struct RecurringAgendaTests {
         #expect(agenda.tiles.map(\.date) == ["2026-10-12", "2026-10-27", "2026-11-01"])
         #expect(agenda.expenses == 78_000 + 1_299)
         #expect(agenda.income == 240_000)
+    }
+
+    @Test("A refund comes off the expenses, and a transfer is in neither total")
+    func refundsNetOffAndTransfersCountNowhere() {
+        let rent = RecurringFixture.template(amount: 78_000, note: "mutuo", schedule: RecurringFixture.schedule(.monthly(day: 1)))
+        let refund = RecurringFixture.template(
+            kind: .refund, amount: 5_000, note: "rimborso", schedule: RecurringFixture.schedule(.monthly(day: 5))
+        )
+        let move = RecurringFixture.template(
+            kind: .transferWallet,
+            amount: 20_000,
+            walletId: "wallet-conto",
+            note: "risparmio",
+            schedule: RecurringFixture.schedule(.monthly(day: 10)),
+            toWalletId: "wallet-risparmio"
+        )
+        let agenda = RecurringAgenda.build(
+            templates: [rent, refund, move],
+            today: Self.today,
+            occurrences: RecurringFixture.core
+        )
+
+        // The three still sit in the window as tiles.
+        #expect(agenda.tiles.count == 3)
+        #expect(agenda.expenses == 78_000 - 5_000)
+        #expect(agenda.income == 0)
     }
 
     @Test("Disabled and archived templates have no future")

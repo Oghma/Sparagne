@@ -4,15 +4,16 @@ import SparagneCore
 /// What the recurring expenses commit a month, and their slice of the income.
 struct FixedCosts: Hashable, Sendable {
     /// Minor units a month: the enabled expense templates at their monthly
-    /// equivalent, as the Ricorrenze status line counts them
-    /// (`RecurringMonthly`).
+    /// equivalent, refunds netted off, as the Ricorrenze status line counts
+    /// them (`RecurringMonthly`).
     let monthly: Int64
     /// `monthly` over the average monthly income of the year's finished
     /// months; `nil` without an income to measure it on.
     let shareOfIncome: Double?
 
-    /// `nil` without an enabled expense template: the card then says so
-    /// instead of showing a zero.
+    /// `nil` without an enabled expense template, or when refunds cancel or
+    /// exceed them: the card then says so instead of showing a zero or a
+    /// negative commitment.
     ///
     /// The income is the average of the finished months, not of the month on
     /// screen: a live month has not been paid in full yet, and one month's
@@ -25,7 +26,7 @@ struct FixedCosts: Hashable, Sendable {
     static func build(templates: [RecurringView], year: YearSummary) -> FixedCosts? {
         let owned = year.person.map { person in templates.filter { $0.owner == person } } ?? templates
         let monthly = RecurringMonthly.totals(owned).expenses
-        guard monthly != 0 else { return nil }
+        guard monthly > 0 else { return nil }
         let finished = year.finished
         var shareOfIncome: Double?
         if !finished.isEmpty {
