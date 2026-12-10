@@ -93,7 +93,7 @@ struct SummaryCards: View {
             value: fixedCosts.map { "\u{2248} " + LedgerMoney.bare($0.monthly) } ?? TransactionRow.placeholder,
             caption: fixedCaption,
             action: open(.fixedCosts),
-            actionHelp: String(localized: "Show in Recurring")
+            actionHelp: SummaryText.fixedCostsHelp(person: year.person)
         )
     }
 

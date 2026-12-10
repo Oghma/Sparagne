@@ -85,6 +85,16 @@ enum SummaryText {
         return TransactionRow.categoryLabel(name, isSystem: isSystem)
     }
 
+    /// The "Spese fisse" card's tooltip: where it leads and what it counts.
+    /// A refund template takes off what it gives back, a transfer between
+    /// wallets is not counted, and a mortgage paid by two people is one
+    /// installment, each person's part under PERSONA.
+    static func fixedCostsHelp(person: String?) -> String {
+        person == nil
+            ? String(localized: "Show in Recurring. Net of refunds, transfers left out, a shared loan counted once")
+            : String(localized: "Show in Recurring. Only this person's templates, net of refunds, transfers left out")
+    }
+
     // MARK: - Things to do
 
     /// A chip of the strip under the heading: `"2 ricorrenze da decidere"`,
