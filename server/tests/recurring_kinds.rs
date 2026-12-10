@@ -259,8 +259,8 @@ async fn refused_template_shapes_do_not_stop_the_push() {
     let response: PushResponse = res.json();
     assert_eq!(response.results.len(), 8);
     assert_eq!(common::applied(&response.results[0]), before + 1);
-    for refused in 1..=6 {
-        let (code, _) = common::rejection(&response.results[refused]);
+    for refused in &response.results[1..=6] {
+        let (code, _) = common::rejection(refused);
         assert!(
             ["invalid_command", "invalid_amount", "not_found"].contains(&code.as_str()),
             "{code}"

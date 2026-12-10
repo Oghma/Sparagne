@@ -333,8 +333,8 @@ async fn a_refused_payer_list_does_not_stop_the_push() {
     let response: PushResponse = res.json();
     assert_eq!(response.results.len(), 7);
     assert_eq!(common::applied(&response.results[0]), before + 1);
-    for refused in 1..=5 {
-        let (code, _) = common::rejection(&response.results[refused]);
+    for refused in &response.results[1..=5] {
+        let (code, _) = common::rejection(refused);
         assert!(
             ["invalid_command", "invalid_amount", "not_found"].contains(&code.as_str()),
             "{code}"

@@ -275,13 +275,13 @@ async fn an_owner_who_is_not_a_member_is_refused_and_the_push_goes_on() {
     let response: PushResponse = res.json();
     assert_eq!(response.results.len(), 8);
     assert_eq!(common::applied(&response.results[0]), before + 1);
-    for stranger in 1..=3 {
-        let (code, message) = common::rejection(&response.results[stranger]);
+    for stranger in &response.results[1..=3] {
+        let (code, message) = common::rejection(stranger);
         assert_eq!(code, "not_a_member");
         assert!(message.contains("mallory"), "{message}");
     }
-    for refused in 4..=6 {
-        let (code, _) = common::rejection(&response.results[refused]);
+    for refused in &response.results[4..=6] {
+        let (code, _) = common::rejection(refused);
         assert!(
             ["invalid_command", "invalid_amount", "not_found"].contains(&code.as_str()),
             "{code}"
