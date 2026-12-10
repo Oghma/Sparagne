@@ -34,8 +34,12 @@ struct RecurringInspector: View {
     /// cannot change kind now; `nil` until the core answers, and the item
     /// stays off meanwhile.
     @State private var kindChange: Result<NaiveDate, RecurringKindChange.Refusal>?
-    /// The day "Change to…" asks about, while its alert is up.
-    @State private var confirmingKind: NaiveDate?
+    /// The kind and day "Change to…" asks about, while its alert is up.
+    @State private var confirmingKind: KindChangeRequest?
+    /// The transfer a template is about to become, while the popover asks
+    /// for its wallets.
+    @State private var choosingDestination = false
+    @State private var destinationDraft = DestinationDraft()
     /// The list under the CATEGORY field (`CategoryFormField`).
     @State private var completion = CategoryCompletionModel()
 
@@ -60,6 +64,10 @@ struct RecurringInspector: View {
     }
 
     private var currency: Currency { store.currency }
+    /// The loan whose installments the template records: its amount follows
+    /// the loan's plan.
+    private var loanPaid: LoanView? { template.flatMap { store.loanPaid(by: $0.id) } }
+    private var isTransfer: Bool { RecurringKinds.isTransfer(draft.kind) }
     private var isNew: Bool { template == nil }
     /// Archived templates are restored before they are edited.
     private var editable: Bool { store.canWrite && !(template?.archived ?? false) && !working }
@@ -88,14 +96,18 @@ struct RecurringInspector: View {
         }
         .hangingCategoryList(completion)
         .alert(
-            template.map { Self.kindQuestion(RecurringKindChange.otherKind(of: $0.kind)) } ?? "",
+            confirmingKind.map { Self.kindQuestion($0.kind) } ?? "",
             isPresented: Binding(get: { confirmingKind != nil }, set: { if !$0 { confirmingKind = nil } }),
             presenting: confirmingKind
-        ) { _ in
-            Button(String(localized: "Change Kind")) { changeKind() }
+        ) { request in
+            Button(String(localized: "Change Kind")) { changeKind(request) }
             Button(String(localized: "Cancel"), role: .cancel) {}
-        } message: { start in
-            Text(String(localized: "The template is archived and a new one starts on \(RecurringDayText.short(start, today: today)). This cannot be undone."))
+        } message: { request in
+            if RecurringKinds.isTransfer(request.kind) {
+                Text(String(localized: "The template is archived and a transfer starts on \(RecurringDayText.short(request.start, today: today)). It has no flow, category or owner. This cannot be undone."))
+            } else {
+                Text(String(localized: "The template is archived and a new one starts on \(RecurringDayText.short(request.start, today: today)). This cannot be undone."))
+            }
         }
         // The saved template moved under the open draft (a save, the table's
         // switch, a sync): an untouched draft follows it, an edited one keeps
@@ -134,7 +146,7 @@ struct RecurringInspector: View {
             canWrite: store.canWrite,
             today: today
         )) {
-            kindChange = if let template { await store.recurringKindStart(template.id) } else { nil }
+            kindChange = if let template { await store.recurringKindStart(template.id, to: template.kind) } else { nil }
         }
     }
 
@@ -172,39 +184,113 @@ struct RecurringInspector: View {
         .fixedSize()
         .disabled(working)
         .accessibilityLabel(String(localized: "More actions"))
+        .popover(isPresented: $choosingDestination, arrowEdge: .bottom) { destinationPopover }
     }
 
-    /// "Change to Income…" or "Change to Expense…", off with the reason
-    /// under it while the template cannot change kind, or has edits not
-    /// saved, which the copy, made from the saved template, would drop.
+    /// "Change to…" and its submenu: the three other kinds, off with the
+    /// reason under them while the template cannot change kind, or has
+    /// edits not saved, which the copy, made from the saved template, would
+    /// drop. A transfer asks for its wallets first (`destinationPopover`).
     private func kindItem(_ template: RecurringView) -> some View {
         let reason: String? = if isDirty {
             String(localized: "Save or cancel the changes first")
         } else if case .failure(let refusal) = kindChange {
             refusal.reason
+        } else if loanPaid != nil {
+            RecurringKindChange.Refusal.linkedToLoan.reason
         } else {
             nil
         }
-        return Button {
-            if case .success(let start) = kindChange { confirmingKind = start }
-        } label: {
-            Text(Self.kindItemTitle(RecurringKindChange.otherKind(of: template.kind)))
+        return Menu(String(localized: "Change to\u{2026}")) {
             if let reason { Text(reason) }
+            ForEach(RecurringKinds.targets(from: template.kind), id: \.self) { target in
+                Button(Self.kindItemTitle(target)) { chooseKind(target, template: template) }
+                    .disabled(reason != nil || kindChange == nil)
+            }
         }
-        .disabled(reason != nil || kindChange == nil)
     }
 
     private static func kindItemTitle(_ kind: TransactionKind) -> String {
-        kind == .income
-            ? String(localized: "Change to Income\u{2026}")
-            : String(localized: "Change to Expense\u{2026}")
+        switch kind {
+        case .income: String(localized: "recurring.kind.income", defaultValue: "Income")
+        case .refund: String(localized: "Refund")
+        case .transferWallet, .transferFlow: String(localized: "Transfer")
+        case .expense: String(localized: "Expense")
+        }
     }
 
     /// The alert's question before the change, which no undo takes back.
     private static func kindQuestion(_ kind: TransactionKind) -> String {
-        kind == .income
-            ? String(localized: "Change to an income?")
-            : String(localized: "Change to an expense?")
+        switch kind {
+        case .income: String(localized: "Change to an income?")
+        case .refund: String(localized: "Change to a refund?")
+        case .transferWallet, .transferFlow: String(localized: "Change to a transfer?")
+        case .expense: String(localized: "Change to an expense?")
+        }
+    }
+
+    /// An entry kind goes straight to the question; a transfer asks for the
+    /// wallets first.
+    private func chooseKind(_ kind: TransactionKind, template: RecurringView) {
+        guard case .success(let start) = kindChange else { return }
+        if RecurringKinds.isTransfer(kind) {
+            destinationDraft = DestinationDraft(
+                from: template.walletId ?? store.defaultWalletId,
+                to: store.wallets.first { $0.id != (template.walletId ?? store.defaultWalletId) }?.id,
+                start: start
+            )
+            choosingDestination = true
+        } else {
+            confirmingKind = KindChangeRequest(kind: kind, start: start)
+        }
+    }
+
+    /// The popover under "…" that asks a template becoming a transfer for
+    /// where the money goes from and to.
+    private var destinationPopover: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "Which wallets does it move between?"))
+                .font(Face.ui(12.5, .semibold))
+                .foregroundStyle(Ink.text)
+            FormRow(String(localized: "From")) {
+                FormMenu(
+                    label: String(localized: "From"),
+                    value: destinationDraft.from.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder
+                ) {
+                    ForEach(store.wallets.filter { $0.id != destinationDraft.to }, id: \.id) { wallet in
+                        Button(wallet.name) { destinationDraft.from = wallet.id }
+                    }
+                }
+            }
+            FormRow(String(localized: "To")) {
+                FormMenu(
+                    label: String(localized: "To"),
+                    value: destinationDraft.to.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder
+                ) {
+                    ForEach(store.wallets.filter { $0.id != destinationDraft.from }, id: \.id) { wallet in
+                        Button(wallet.name) { destinationDraft.to = wallet.id }
+                    }
+                }
+            }
+            HStack {
+                Spacer(minLength: 0)
+                Button(String(localized: "Cancel")) { choosingDestination = false }
+                    .buttonStyle(.chrome(.ghost, small: true))
+                Button(String(localized: "Continue")) {
+                    choosingDestination = false
+                    confirmingKind = KindChangeRequest(
+                        kind: .transferWallet,
+                        start: destinationDraft.start,
+                        from: destinationDraft.from,
+                        destination: destinationDraft.to
+                    )
+                }
+                .buttonStyle(.chrome(.primary, small: true))
+                .disabled(!destinationDraft.isComplete)
+            }
+        }
+        .padding(12)
+        .frame(width: 260)
     }
 
     // MARK: - Amount and kind
@@ -216,8 +302,11 @@ struct RecurringInspector: View {
                     .textFieldStyle(.plain)
                     .labelsHidden()
                     .font(Face.ui(22, .semibold))
-                    .foregroundStyle(Ink.text)
+                    .foregroundStyle(loanPaid == nil ? Ink.text : Ink.text2)
                     .accessibilityLabel(String(localized: "Amount"))
+                    // A loan's installment is the plan's, and keep-in-line
+                    // writes it over whatever is typed.
+                    .disabled(loanPaid != nil)
                 Text(verbatim: "€")
                     .font(Face.ui(13))
                     .foregroundStyle(Ink.text3)
@@ -230,8 +319,15 @@ struct RecurringInspector: View {
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.14)).padding(-3))
             .padding(3)
 
+            if let loan = loanPaid {
+                Text(String(localized: "Pays an installment of \(loan.name): the amount follows the plan"))
+                    .font(Face.footnote)
+                    .foregroundStyle(Ink.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             SegmentedStrip(
-                options: [TransactionKind.expense, .income],
+                options: RecurringKinds.all,
                 selection: $draft.kind,
                 label: Self.kindLabel,
                 name: String(localized: "Kind"),
@@ -243,12 +339,16 @@ struct RecurringInspector: View {
         }
     }
 
-    /// Uscita / Entrata. The income key is not "Income", whose Italian is
-    /// the plural "Entrate" of the summary's columns.
+    /// Uscita / Entrata / Rimborso / Trasferimento. The income key is not
+    /// "Income", whose Italian is the plural "Entrate" of the summary's
+    /// columns.
     private static func kindLabel(_ kind: TransactionKind) -> String {
-        kind == .income
-            ? String(localized: "recurring.kind.income", defaultValue: "Income")
-            : String(localized: "Expense")
+        switch kind {
+        case .income: String(localized: "recurring.kind.income", defaultValue: "Income")
+        case .refund: String(localized: "Refund")
+        case .transferWallet, .transferFlow: String(localized: "Transfer")
+        case .expense: String(localized: "Expense")
+        }
     }
 
     // MARK: - Dove
@@ -257,6 +357,9 @@ struct RecurringInspector: View {
         let names = store.names
         let wallets = store.wallets.count
         return FormGroup(String(localized: "Where")) {
+            if isTransfer {
+                transferWallets(names: names)
+            } else {
             FormRow(String(localized: "Wallet")) {
                 FormMenu(
                     label: String(localized: "Wallet"),
@@ -298,9 +401,11 @@ struct RecurringInspector: View {
             FormRow(String(localized: "Category")) {
                 CategoryFormField(label: String(localized: "Category"), text: $draft.category, store: store, completion: completion)
             }
+            }
             FormRow(String(localized: "Note")) {
                 FormTextField(label: String(localized: "Note"), text: $draft.note)
             }
+            if !isTransfer {
             FormRow(Self.ownerLabel) {
                 FormPicker(label: Self.ownerLabel, selection: $draft.owner, options: owners, title: ownerTitle)
             }
@@ -311,6 +416,33 @@ struct RecurringInspector: View {
                     .font(Face.footnote)
                     .foregroundStyle(Ink.negative)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            }
+        }
+    }
+
+    /// A transfer's Da and A: two different wallets, no flow, category or
+    /// owner. "Any wallet" is not offered: the core wants both.
+    @ViewBuilder
+    private func transferWallets(names: NameBook) -> some View {
+        FormRow(String(localized: "From")) {
+            FormMenu(
+                label: String(localized: "From"),
+                value: draft.walletId.flatMap { names.wallet($0) } ?? TransactionRow.placeholder
+            ) {
+                ForEach(store.wallets.filter { $0.id != draft.toWalletId }, id: \.id) { wallet in
+                    Button(wallet.name) { draft.walletId = wallet.id }
+                }
+            }
+        }
+        FormRow(String(localized: "To")) {
+            FormMenu(
+                label: String(localized: "To"),
+                value: draft.toWalletId.flatMap { names.wallet($0) } ?? TransactionRow.placeholder
+            ) {
+                ForEach(store.wallets.filter { $0.id != draft.walletId }, id: \.id) { wallet in
+                    Button(wallet.name) { draft.toWalletId = wallet.id }
+                }
             }
         }
     }
@@ -428,7 +560,7 @@ struct RecurringInspector: View {
                     Button(String(localized: "Cancel")) { draft = RecurringDraft(template: template) }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .keyboardShortcut(shortcut(.cancelAction))
-                    if draft.isValid(currency: currency), isPreviewValid {
+                    if draft.isFilledIn(currency: currency), isPreviewValid {
                         Button(String(localized: "Save")) { save(template) }
                             .buttonStyle(.chrome(.primary, small: true))
                             .keyboardShortcut(shortcut(.defaultAction))
@@ -443,13 +575,13 @@ struct RecurringInspector: View {
             Button(String(localized: "Create")) { create() }
                 .buttonStyle(.chrome(.primary, small: true))
                 .keyboardShortcut(shortcut(.defaultAction))
-                .disabled(!draft.isValid(currency: currency) || !isPreviewValid)
+                .disabled(!draft.isFilledIn(currency: currency) || !isPreviewValid)
         }
     }
 
     private var isDirty: Bool {
         guard let template else { return false }
-        return draft.isDirty(against: template, currency: currency)
+        return draft.isDirty(against: template, currency: currency) || draft.destinationPatch(against: template) != nil
     }
 
     /// ↩ and esc for the footer's buttons, except while the CATEGORY list is
@@ -469,36 +601,34 @@ struct RecurringInspector: View {
     // MARK: - Actions
 
     private func save(_ template: RecurringView) {
-        let patch = draft.patch(against: template, currency: currency)
+        var patch = draft.patch(against: template, currency: currency)
+        patch.toWalletId = draft.destinationPatch(against: template)
         $working.run { await store.updateRecurring(template.id, patch: patch) }
     }
 
     /// Crea, then the new template selected in the table. A refused one (an
     /// envelope gone since) keeps the draft, so it can be fixed.
     private func create() {
-        guard let creation = draft.creation(currency: currency) else { return }
         $working.run {
-            let created = await store.createRecurring(
-                kind: creation.kind,
-                amount: creation.amount,
-                walletId: creation.walletId,
-                flowId: creation.flowId,
-                category: creation.category,
-                note: creation.note,
-                schedule: creation.schedule,
-                owner: creation.owner
-            )
-            if let created { finishedCreating(created) }
+            if let created = await store.createRecurringOfAnyKind(draft, currency: currency) {
+                finishedCreating(created)
+            }
         }
     }
 
     /// The template archived and its copy of the other kind written, then
     /// the copy selected in its place. A refusal (a wallet archived since)
     /// keeps this one open, with the alert up.
-    private func changeKind() {
+    private func changeKind(_ request: KindChangeRequest) {
         guard let template else { return }
         $working.run {
-            if let copy = await store.changeRecurringKind(template.id) { finishedCreating(copy) }
+            let copy = await store.changeRecurringKind(
+                template.id,
+                to: request.kind,
+                from: request.from,
+                destination: request.destination
+            )
+            if let copy { finishedCreating(copy) }
         }
     }
 
@@ -535,4 +665,32 @@ private struct KindChangeKey: Equatable {
     let members: [String]?
     let canWrite: Bool
     let today: NaiveDate
+}
+
+/// A kind change waiting for its confirmation: the kind, the day the copy
+/// starts and, for a transfer, the wallets.
+private struct KindChangeRequest: Identifiable {
+    let kind: TransactionKind
+    let start: NaiveDate
+    var from: Uuid?
+    var destination: Uuid?
+
+    var id: String { "\(kind)" }
+}
+
+/// What the destination popover edits.
+private struct DestinationDraft {
+    var from: Uuid?
+    var to: Uuid?
+    var start: NaiveDate = ""
+
+    init() {}
+
+    init(from: Uuid?, to: Uuid?, start: NaiveDate) {
+        self.from = from
+        self.to = to
+        self.start = start
+    }
+
+    var isComplete: Bool { from != nil && to != nil && from != to }
 }
