@@ -460,23 +460,36 @@ single payer. The order matters, and it is **the same as §6.2 to §6.4**:
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker, and/or a snapshot of the container.
 2. **The server first, then the apps.** An old server refuses with `400`
-   the whole push of an app that carries a command kind it does not know,
-   so that Mac stops syncing altogether until the server is upgraded. For
-   the widened values it is loud too: the old engine refuses a refund or
-   transfer template command one by one (`rejected`, shown in the refused
-   changes). Nothing is dropped silently. The release is one: tag it on the
+   the whole push of an app that carries a command kind it does not know
+   (naming it: `unknown variant set_loan_payers`), so that Mac stops
+   syncing altogether until the server is upgraded; the push stays in its
+   outbox and goes through once the server is new. For the widened values
+   it is loud too: the old engine refuses a refund or transfer template
+   command one by one (`rejected`, shown in the refused changes). A kind
+   change («Cambia in…») to a refund or a transfer is then **half applied**:
+   its batch archives the template and creates the copy, and the old server
+   applies the archive and refuses the copy. To recover, restore the
+   archived template («Ripristina» in Ricorrenze) and change its kind again
+   once the server is new. Nothing is dropped silently. The release is one: tag it on the
    merged master, let `release.yml` build the server image, upgrade the
    server (§6; without Docker, `pct exec 114 -- /root/update.sh <version>`
    or `sh /root/update.sh <version>` on the machine) and check
    `/health` behind the proxy before touching any Mac.
 3. **Then every Mac, right away.** An old app cannot pull a vault whose log
-   holds one of the new kinds: it stops with a sync divergence until it is
-   upgraded. **Never open a version 7 app on a Mac that holds the real vault
+   holds one of the new kinds: it stops with `malformed pull response:
+   unknown variant …` until it is upgraded. A refund or transfer template
+   in the log stops it with a sync divergence instead (`create_recurring …
+   no longer applies`). Both are loud, and the app's own data stays as it
+   was. But an old app can still **push** while it cannot pull, and the new
+   server applies what it sends: a loan write on it brings the linked
+   template back to the whole installment, over a payer's part, until that
+   Mac is upgraded. **Never open a version 7 app on a Mac that holds the real vault
    before the server is on version 7**: the local migration of the app's own
    database is irreversible, and that Mac would push commands the old server
    refuses.
 4. **Nobody creates a home, sets owners or payers, or creates a refund or a
-   transfer template until every Mac of the vault runs the new app.** Until
+   transfer template (by hand or with «Cambia in…») until every Mac of the
+   vault runs the new app.** Until
    then, work as before: a loan already linked to a template keeps working
    on every version of the app that ran before this one.
 5. **Going back is a restore.** A v7 database does not open with a binary
