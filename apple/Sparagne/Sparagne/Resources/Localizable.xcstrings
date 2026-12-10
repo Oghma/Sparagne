@@ -513,6 +513,22 @@
         }
       }
     },
+    "%@'s part: homes and loans at the deed's shares · together %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@'s part: homes and loans at the deed's shares · together %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte di %1$@: case e prestiti alla quota del rogito · insieme %2$@"
+          }
+        }
+      }
+    },
     "%@, %@ of %@": {
       "localizations": {
         "en": {
@@ -1170,6 +1186,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld periodi non registrati"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld recorded (%@)": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld recorded (%2$@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld recorded (%2$@)"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld registrata (%2$@)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld registrate (%2$@)"
                 }
               }
             }
@@ -1937,6 +1993,54 @@
         }
       }
     },
+    "A home counts at its deed price: what it is worth is the price less the mortgage still owed on it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A home counts at its deed price: what it is worth is the price less the mortgage still owed on it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una casa conta al prezzo del rogito: il patrimonio nella casa è il prezzo meno il mutuo ancora da pagare."
+          }
+        }
+      }
+    },
+    "A home or a loan has from 1 to 8 owners": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A home or a loan has from 1 to 8 owners"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una casa o un prestito ha da 1 a 8 intestatari"
+          }
+        }
+      }
+    },
+    "A loan has at most 8 payers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A loan has at most 8 payers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un prestito ha al massimo 8 pagatori"
+          }
+        }
+      }
+    },
     "A loan lasts from 1 month to 50 years": {
       "localizations": {
         "en": {
@@ -2257,6 +2361,22 @@
         }
       }
     },
+    "Active loans on no other home. The mortgage takes the home's shares.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active loans on no other home. The mortgage takes the home's shares."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prestiti attivi non ancora su una casa. Il mutuo prende le quote della casa."
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "en": {
@@ -2465,6 +2585,22 @@
         }
       }
     },
+    "Add person": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add person"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi persona"
+          }
+        }
+      }
+    },
     "Add refund": {
       "localizations": {
         "en": {
@@ -2493,6 +2629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi wallet…"
+          }
+        }
+      }
+    },
+    "Add who pays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add who pays"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi chi paga"
           }
         }
       }
@@ -3817,6 +3969,38 @@
         }
       }
     },
+    "Choose a recurring entry for each payer, each once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a recurring entry for each payer, each once"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli una ricorrenza per ogni pagatore, ognuna una volta sola"
+          }
+        }
+      }
+    },
+    "Choose each owner once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose each owner once"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli ogni intestatario una volta sola"
+          }
+        }
+      }
+    },
     "Choose the date and amount columns": {
       "localizations": {
         "en": {
@@ -4145,6 +4329,22 @@
         }
       }
     },
+    "Create home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea casa"
+          }
+        }
+      }
+    },
     "Create loan": {
       "localizations": {
         "en": {
@@ -4413,6 +4613,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Virgola decimale"
+          }
+        }
+      }
+    },
+    "Deed date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deed date"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data del rogito"
+          }
+        }
+      }
+    },
+    "Deed price": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deed price"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzo del rogito"
           }
         }
       }
@@ -5049,6 +5281,22 @@
         }
       }
     },
+    "Edit home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica casa"
+          }
+        }
+      }
+    },
     "Edit loan": {
       "localizations": {
         "en": {
@@ -5173,6 +5421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fine"
+          }
+        }
+      }
+    },
+    "Equity in the home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equity in the home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrimonio nella casa"
           }
         }
       }
@@ -6289,6 +6553,22 @@
         }
       }
     },
+    "Grows with each installment. The value is the deed's, it does not follow the market.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grows with each installment. The value is the deed's, it does not follow the market."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cresce a ogni rata. Il valore è quello del rogito, non segue il mercato."
+          }
+        }
+      }
+    },
     "Growth": {
       "localizations": {
         "en": {
@@ -6397,6 +6677,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Casa"
+          }
+        }
+      }
+    },
+    "Home value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home value"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valore casa"
+          }
+        }
+      }
+    },
+    "Homes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Case"
           }
         }
       }
@@ -7817,6 +8129,22 @@
         }
       }
     },
+    "Months recorded by everyone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months recorded by everyone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesi registrati da tutti"
+          }
+        }
+      }
+    },
     "Months × categories": {
       "localizations": {
         "en": {
@@ -7845,6 +8173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altre azioni"
+          }
+        }
+      }
+    },
+    "More people…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More people…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più persone…"
           }
         }
       }
@@ -7893,6 +8237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Più del debito residuo a quella data: %@"
+          }
+        }
+      }
+    },
+    "Mortgage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mortgage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mutuo"
           }
         }
       }
@@ -8145,6 +8505,22 @@
         }
       }
     },
+    "Name the home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name the home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai un nome alla casa"
+          }
+        }
+      }
+    },
     "Name the loan": {
       "localizations": {
         "en": {
@@ -8237,6 +8613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova"
+          }
+        }
+      }
+    },
+    "New Home…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Home…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova casa…"
           }
         }
       }
@@ -8381,6 +8773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuovo flusso…"
+          }
+        }
+      }
+    },
+    "New home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova casa"
+          }
+        }
+      }
+    },
+    "New home…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New home…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova casa…"
           }
         }
       }
@@ -9073,6 +9497,22 @@
         }
       }
     },
+    "Nobody records the installments: they are yours to record.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody records the installments: they are yours to record."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna ricorrenza registra le rate: le registri tu."
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "en": {
@@ -9521,6 +9961,38 @@
         }
       }
     },
+    "Only one payer takes «the rest»": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one payer takes «the rest»"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un pagatore prende «il resto»"
+          }
+        }
+      }
+    },
+    "Only the deed: no notary, agency or taxes. It does not follow the market.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the deed: no notary, agency or taxes. It does not follow the market."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo il rogito: niente notaio, agenzia né imposte. Non segue il mercato."
+          }
+        }
+      }
+    },
     "Only wallets kept by hand, such as Cash while you move to statements; never one you import a statement into.": {
       "localizations": {
         "en": {
@@ -9533,6 +10005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo wallet tenuti a mano, come Cash mentre passi agli estratti; mai uno in cui importi un estratto."
+          }
+        }
+      }
+    },
+    "Open home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri casa"
           }
         }
       }
@@ -9681,6 +10169,22 @@
         }
       }
     },
+    "Owned by": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owned by"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intestato a"
+          }
+        }
+      }
+    },
     "Owner": {
       "localizations": {
         "en": {
@@ -9693,6 +10197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proprietario"
+          }
+        }
+      }
+    },
+    "Part of payer %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of payer %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota del pagatore %lld"
           }
         }
       }
@@ -10129,6 +10649,22 @@
         }
       }
     },
+    "Recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrato"
+          }
+        }
+      }
+    },
     "Recorded by %@": {
       "localizations": {
         "en": {
@@ -10173,6 +10709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ricorrenze"
+          }
+        }
+      }
+    },
+    "Recurring entry of payer %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recurring entry of payer %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricorrenza del pagatore %lld"
           }
         }
       }
@@ -10445,6 +10997,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimuovi evento del prestito"
+          }
+        }
+      }
+    },
+    "Remove payer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove payer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli pagatore"
+          }
+        }
+      }
+    },
+    "Remove payer %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove payer %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli il pagatore %lld"
           }
         }
       }
@@ -11449,6 +12033,22 @@
         }
       }
     },
+    "Share of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota di %@"
+          }
+        }
+      }
+    },
     "Share of income": {
       "localizations": {
         "en": {
@@ -11493,6 +12093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Distribuisci ai flussi"
+          }
+        }
+      }
+    },
+    "Shares of the value: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares of the value: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quote del valore: %@"
           }
         }
       }
@@ -12185,6 +12801,22 @@
         }
       }
     },
+    "Sum %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sum %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somma %@"
+          }
+        }
+      }
+    },
     "Summary": {
       "localizations": {
         "en": {
@@ -12341,6 +12973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tab"
+          }
+        }
+      }
+    },
+    "Takes every payer off the loan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes every payer off the loan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie tutti i pagatori dal prestito"
           }
         }
       }
@@ -12617,6 +13265,38 @@
         }
       }
     },
+    "The deed price must be an amount above zero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The deed price must be an amount above zero"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo del rogito deve essere un importo sopra zero"
+          }
+        }
+      }
+    },
+    "The deed's shares: they split the value, the mortgage and what the home is worth.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The deed's shares: they split the value, the mortgage and what the home is worth."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le quote del rogito: dividono il valore, il mutuo e il patrimonio nella casa."
+          }
+        }
+      }
+    },
     "The early repayment was not recorded": {
       "localizations": {
         "en": {
@@ -12677,6 +13357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il flusso di partenza non c'è più"
+          }
+        }
+      }
+    },
+    "The home is archived: this loan counts among the debts on no home.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The home is archived: this loan counts among the debts on no home."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La casa è archiviata: questo prestito conta tra i debiti senza casa."
           }
         }
       }
@@ -13033,6 +13729,22 @@
         }
       }
     },
+    "The shares must make 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shares must make 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le quote devono fare 100%"
+          }
+        }
+      }
+    },
     "The template is archived and a new one starts on %@. This cannot be undone.": {
       "localizations": {
         "en": {
@@ -13141,6 +13853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il wallet di partenza non c'è più"
+          }
+        }
+      }
+    },
+    "Their part of the next installment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their part of the next installment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sua parte della prossima rata"
           }
         }
       }
@@ -13461,6 +14189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da confermare"
+          }
+        }
+      }
+    },
+    "To confirm: whoever created the loan, until you save its owners.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To confirm: whoever created the loan, until you save its owners."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da confermare: chi ha creato il prestito, finché non salvi gli intestatari."
           }
         }
       }
@@ -13969,6 +14713,38 @@
         }
       }
     },
+    "Type each part above zero: a percentage or an amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type each part above zero: a percentage or an amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi ogni quota sopra zero: una percentuale o un importo"
+          }
+        }
+      }
+    },
+    "Type each share in percent, like 33,33": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type each share in percent, like 33,33"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi ogni quota in percentuale, come 33,33"
+          }
+        }
+      }
+    },
     "Type how long the loan lasts": {
       "localizations": {
         "en": {
@@ -14029,6 +14805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi l'importo estinto"
+          }
+        }
+      }
+    },
+    "Type the deed price": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the deed price"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il prezzo del rogito"
           }
         }
       }
@@ -14417,6 +15209,38 @@
         }
       }
     },
+    "Value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valore"
+          }
+        }
+      }
+    },
+    "Value (deed)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value (deed)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valore (rogito)"
+          }
+        }
+      }
+    },
     "Variable rate": {
       "localizations": {
         "en": {
@@ -14705,6 +15529,22 @@
         }
       }
     },
+    "What the others leave, to make 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the others leave, to make 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quello che lasciano gli altri, per fare 100%"
+          }
+        }
+      }
+    },
     "When": {
       "localizations": {
         "en": {
@@ -14769,6 +15609,38 @@
         }
       }
     },
+    "Who pays the installments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who pays the installments"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi paga le rate"
+          }
+        }
+      }
+    },
+    "Who pays…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who pays…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi paga…"
+          }
+        }
+      }
+    },
     "Who spent what; transfers between flows do not show": {
       "localizations": {
         "en": {
@@ -14781,6 +15653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi ha speso cosa; i trasferimenti tra flussi non compaiono"
+          }
+        }
+      }
+    },
+    "Whoever created the loan, until someone sets the owners.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoever created the loan, until someone sets the owners."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi ha creato il prestito, finché qualcuno non sceglie gli intestatari."
           }
         }
       }
@@ -14861,6 +15749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza una ricorrenza le rate le registri tu."
+          }
+        }
+      }
+    },
+    "Without «the rest» the percentages make 100%; with it, less than 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without «the rest» the percentages make 100%; with it, less than 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza «il resto» le percentuali fanno 100%; con «il resto», meno di 100%"
           }
         }
       }
@@ -15265,6 +16169,22 @@
         }
       }
     },
+    "also puts the mortgage on the home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "also puts the mortgage on the home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collega anche il mutuo alla casa"
+          }
+        }
+      }
+    },
     "and %lld more to confirm": {
       "localizations": {
         "en": {
@@ -15337,6 +16257,22 @@
         }
       }
     },
+    "as the home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as the home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "come la casa"
+          }
+        }
+      }
+    },
     "at the cap": {
       "localizations": {
         "en": {
@@ -15349,6 +16285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "al tetto"
+          }
+        }
+      }
+    },
+    "at their share": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at their share"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alla sua quota"
           }
         }
       }
@@ -15689,6 +16641,22 @@
         }
       }
     },
+    "day %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "giorno %lld"
+          }
+        }
+      }
+    },
     "days": {
       "localizations": {
         "en": {
@@ -15701,6 +16669,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "giorni"
+          }
+        }
+      }
+    },
+    "deed prices · figures as of today, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deed prices · figures as of today, %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valori del rogito · cifre a oggi, %@"
           }
         }
       }
@@ -15865,18 +16849,34 @@
         }
       }
     },
-    "figures as of today, %@ · the tab ignores the month and the person": {
+    "figures as of today, %@ · the tab ignores the month": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "figures as of today, %@ · the tab ignores the month and the person"
+            "value": "figures as of today, %@ · the tab ignores the month"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "cifre a oggi, %@ · la scheda ignora mese e persona"
+            "value": "cifre a oggi, %@ · la scheda ignora il mese"
+          }
+        }
+      }
+    },
+    "fixed %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fixed %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fisso %@"
           }
         }
       }
@@ -15989,6 +16989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "non ha un tetto, quindi la sua riga non riceve nulla."
+          }
+        }
+      }
+    },
+    "home value %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "home value %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valore della casa %@"
+          }
+        }
+      }
+    },
+    "home.archived": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archived"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviata"
+          }
+        }
+      }
+    },
+    "home.column.date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data"
+          }
+        }
+      }
+    },
+    "home.mortgage.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna"
           }
         }
       }
@@ -16137,6 +17201,38 @@
         }
       }
     },
+    "liquid %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liquid %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liquido %@"
+          }
+        }
+      }
+    },
+    "liquidity + homes − debt; liquid: liquidity − the loans on no home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liquidity + homes − debt; liquid: liquidity − the loans on no home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liquidità + case − debito; liquido: liquidità − i prestiti senza casa"
+          }
+        }
+      }
+    },
     "liquidity − debt": {
       "localizations": {
         "en": {
@@ -16185,6 +17281,22 @@
         }
       }
     },
+    "loan.column.home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        }
+      }
+    },
     "loan.column.rate": {
       "localizations": {
         "en": {
@@ -16197,6 +17309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "TAN"
+          }
+        }
+      }
+    },
+    "loan.group.home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
           }
         }
       }
@@ -16505,6 +17633,38 @@
         }
       }
     },
+    "of which mortgage %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of which mortgage %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "di cui mutuo %@"
+          }
+        }
+      }
+    },
+    "of which this loan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of which this loan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "di cui questo prestito"
+          }
+        }
+      }
+    },
     "on": {
       "localizations": {
         "en": {
@@ -16645,6 +17805,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "in pausa"
+          }
+        }
+      }
+    },
+    "payer.fixed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fixed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fisso"
+          }
+        }
+      }
+    },
+    "payer.rest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the rest"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il resto"
           }
         }
       }
@@ -17017,6 +18209,38 @@
         }
       }
     },
+    "the loans they owe a share of · figures as of today, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the loans they owe a share of · figures as of today, %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i prestiti in cui ha una quota · cifre a oggi, %@"
+          }
+        }
+      }
+    },
+    "the mortgage owes more than the deed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the mortgage owes more than the deed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il mutuo supera il rogito"
+          }
+        }
+      }
+    },
     "the order is the priority: when the total runs short, the last lines get less": {
       "localizations": {
         "en": {
@@ -17045,6 +18269,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "l'ordine è la priorità: se il totale non basta, le ultime righe ricevono meno · ⌥↑ ⌥↓ spostano la riga"
+          }
+        }
+      }
+    },
+    "the rest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the rest"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il resto"
+          }
+        }
+      }
+    },
+    "their part (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "their part (%@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la sua parte (%@)"
+          }
+        }
+      }
+    },
+    "their part of the liquidity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "their part of the liquidity"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la sua parte della liquidità"
           }
         }
       }
@@ -17257,6 +18529,22 @@
         }
       }
     },
+    "value %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "value %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "valore %@"
+          }
+        }
+      }
+    },
     "variable": {
       "localizations": {
         "en": {
@@ -17301,6 +18589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "wallet %@"
+          }
+        }
+      }
+    },
+    "wealth.new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo"
           }
         }
       }
@@ -17477,6 +18781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "le rate le registri tu"
+          }
+        }
+      }
+    },
+    "«%@» is archived: its installments no longer come due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» is archived: its installments no longer come due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» è archiviata: le sue rate non arrivano più"
           }
         }
       }
