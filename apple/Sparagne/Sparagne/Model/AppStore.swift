@@ -792,7 +792,9 @@ final class AppStore {
             nextCursor = loaded.page.nextCursor
             loadedFilter = request.filter
             peopleInRows = loaded.people
-            pendingRecurringItems = loaded.pendingRecurring
+            // Before the due list, which leaves out the periods of a zero part.
+            linkedInstallments = loaded.linkedInstallments
+            pendingRecurringItems = recordable(loaded.pendingRecurring)
             // Every template, archived included, as the Ricorrenze tab lists
             // them: a sync that brings one keeps that tab current too.
             recurringTemplates = loaded.recurringTemplates
@@ -801,7 +803,6 @@ final class AppStore {
             allocationBase = loaded.allocationBase
             loans = loaded.loans
             loanOverview = loaded.loanOverview
-            linkedInstallments = loaded.linkedInstallments
             takeWealth(from: loaded)
             summary = Self.summary(month: month, from: loaded)
             let year = Self.year(month: month, from: loaded, person: person, today: MonthKey(Date()))
@@ -941,7 +942,7 @@ final class AppStore {
             flows: allFlows
         )
         // Under PERSONA, `year.person` keeps the templates to that person's.
-        fixedCosts = FixedCosts.build(templates: loaded.recurringTemplates, year: year)
+        fixedCosts = FixedCosts.build(templates: Self.counted(loaded.recurringTemplates, idle: idlePayers()), year: year)
         yearCategoryTotals = loaded.yearCategories
         rebuildSummaryTodo()
         topExpenses = loaded.yearTopExpenses

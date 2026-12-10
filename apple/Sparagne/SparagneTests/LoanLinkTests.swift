@@ -138,6 +138,23 @@ struct LoanLinkTests {
         #expect(NaiveDay.lastOfMonth("2028-02-10") == "2028-02-29")
     }
 
+    @Test("A payer whose part of the current installment is zero is idle; the monthly totals leave it out")
+    func idlePayers() {
+        let installments = [
+            LinkedInstallment(recurringId: "matteo", dueDate: "2026-01-05", amount: 34_200),
+            LinkedInstallment(recurringId: "elisa", dueDate: "2026-01-05", amount: 200),
+            LinkedInstallment(recurringId: "matteo", dueDate: "2026-02-05", amount: 34_200),
+            LinkedInstallment(recurringId: "elisa", dueDate: "2026-02-05", amount: 0),
+        ]
+        #expect(LinkedInstallment.idle(installments, today: "2025-12-01") == [])
+        #expect(LinkedInstallment.idle(installments, today: "2026-01-05") == ["elisa"])
+        // Every one due: the last one's part.
+        #expect(LinkedInstallment.idle(installments, today: "2026-06-01") == ["elisa"])
+        let templates = [Self.template("matteo"), Self.template("elisa", amount: 22_020)]
+        #expect(AppStore.counted(templates, idle: ["elisa"]).map(\.id) == ["matteo"])
+        #expect(AppStore.counted(templates, idle: []) == templates)
+    }
+
     @Test("A template starting after the loan's end is paused rather than ended: the core would refuse that end")
     func endBeforeStartIsLeftOut() {
         let late = Self.template(amount: 34_200, start: "2026-06-05", end: nil)

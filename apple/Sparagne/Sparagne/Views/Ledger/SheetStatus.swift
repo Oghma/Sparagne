@@ -7,7 +7,7 @@ enum SheetStatus {
         switch tab {
         case .summary: summary(store)
         case .ledger: ledger(store.sheetStats)
-        case .recurring: recurring(store.recurringTemplates)
+        case .recurring: recurring(store.recurringTemplates, idle: store.idlePayers())
         case .allocation: allocation(store)
         case .wealth: wealth(store)
         case .setup: setup(store)
@@ -68,8 +68,10 @@ enum SheetStatus {
     /// ones cost and bring in a month (`RecurringMonthly`, hence "≈": a daily
     /// or weekly template is spread over the average month). Every reload
     /// brings the templates, so the figures are of what the tab shows.
-    private static func recurring(_ templates: [RecurringView]) -> [StatusItem] {
-        let monthly = RecurringMonthly.totals(templates)
+    /// A payer template whose part is zero for now (`idle`) is active, and
+    /// costs nothing a month.
+    private static func recurring(_ templates: [RecurringView], idle: Set<Uuid>) -> [StatusItem] {
+        let monthly = RecurringMonthly.totals(AppStore.counted(templates, idle: idle))
         return [
             StatusItem(
                 label: String(localized: "Active"),

@@ -298,4 +298,34 @@ struct HouseStoreTests {
         #expect(try Self.loan(store, "Auto").ownersSet)
         #expect(try Self.loan(store, "Auto").owners == car.owners)
     }
+
+    @Test("A payer whose part is zero has nothing due, Registra tutte goes through, and its amount is out of the monthly totals")
+    func zeroPart() async throws {
+        let store = try await TestStore.make()
+        let start = try Self.day(-40)
+        let matteo = try await Self.template(store, "Matteo", amount: 50_000, from: start, owner: "matteo")
+        let elisa = try await Self.template(store, "Elisa", amount: 10_000, from: start, owner: "elisa")
+        // Matteo's fixed part takes the whole installment: Elisa's is zero.
+        #expect(await store.createLoan(
+            name: "Cucina",
+            note: nil,
+            terms: Self.kitchen(firstDue: start),
+            payment: .link([
+                LoanPayer(recurringId: matteo.id, part: .fixed(amount: 50_000)),
+                LoanPayer(recurringId: elisa.id, part: .rest),
+            ])
+        ))
+        #expect(store.presentedError == nil)
+
+        #expect(store.duePeriods.contains { $0.template.id == matteo.id })
+        #expect(!store.duePeriods.contains { $0.template.id == elisa.id })
+        #expect(store.idlePayers() == [elisa.id])
+        let all = RecurringMonthly.totals(store.recurringTemplates).expenses
+        let counted = RecurringMonthly.totals(AppStore.counted(store.recurringTemplates, idle: store.idlePayers())).expenses
+        #expect(all - counted == 10_000)
+
+        await store.executeAllDueRecurring()
+        #expect(store.presentedError == nil)
+        #expect(store.duePeriods.isEmpty)
+    }
 }

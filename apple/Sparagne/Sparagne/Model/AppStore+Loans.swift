@@ -318,6 +318,30 @@ extension AppStore {
         installmentsByPeriod[LinkedInstallment.key(recurringId, periodDate)]
     }
 
+    /// `items` without the periods whose part of the month's installment is
+    /// zero: there is nothing to record, and the core refuses an amount of
+    /// zero. They stay pending in the core and come back if the part grows.
+    func recordable(_ items: [PendingRecurring]) -> [PendingRecurring] {
+        items.compactMap { item in
+            var item = item
+            item.due.removeAll { installmentAmount(recurringId: item.template.id, periodDate: $0) == 0 }
+            return item.due.isEmpty ? nil : item
+        }
+    }
+
+    /// The payer templates whose part of the current installment is zero
+    /// (`LinkedInstallment.idle`): their amount, which cannot be zero, is
+    /// left out of the monthly totals.
+    func idlePayers(today: NaiveDate = CoreDate.day(Date())) -> Set<Uuid> {
+        LinkedInstallment.idle(linkedInstallments, today: today)
+    }
+
+    /// The templates the monthly totals count: all of them but the `idle`
+    /// ones (`idlePayers`).
+    static func counted(_ templates: [RecurringView], idle: Set<Uuid>) -> [RecurringView] {
+        idle.isEmpty ? templates : templates.filter { !idle.contains($0.id) }
+    }
+
     /// The amount a due period shows, the one Registra records.
     func amount(of period: DuePeriod) -> Int64 {
         installmentAmount(recurringId: period.template.id, periodDate: period.date) ?? period.template.amount
@@ -633,6 +657,18 @@ extension LinkedInstallment {
             installments.map { (key($0.recurringId, $0.dueDate), $0.amount) },
             uniquingKeysWith: { first, _ in first }
         )
+    }
+
+    /// The templates whose part of the current installment is zero: the
+    /// first one due after `today`, else the last, as keep-in-line reads it
+    /// (`LoanLink.currentInstallment`).
+    static func idle(_ installments: [LinkedInstallment], today: NaiveDate) -> Set<Uuid> {
+        let byTemplate = Dictionary(grouping: installments, by: \.recurringId)
+        return Set(byTemplate.compactMap { id, rows in
+            let sorted = rows.sorted { $0.dueDate < $1.dueDate }
+            let current = sorted.first { $0.dueDate > today } ?? sorted.last
+            return current?.amount == 0 ? id : nil
+        })
     }
 
     /// `templateId` and the month of `date`, `yyyy-MM`: a monthly

@@ -19,12 +19,13 @@ extension AppStore {
             upcomingRecurring = []
             return
         }
+        // A period of a zero part records nothing: it is not on the agenda.
         upcomingRecurring = RecurringAgenda.build(
             templates: recurringTemplates,
             today: today,
             days: Self.agendaDays,
             occurrences: CoreSchedule.occurrences
-        ).tiles
+        ).tiles.filter { installmentAmount(recurringId: $0.template.id, periodDate: $0.date) != 0 }
     }
 
     /// Prossima of every template, by id (`RecurringNext.of`), for the
