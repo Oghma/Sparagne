@@ -67,6 +67,11 @@ struct RecurringTab: View {
         .onChange(of: store.newRecurringRequested) { _, requested in
             if requested { takeCreateRequest() }
         }
+        // «Apri ricorrenza» from a loan: the same, for a template.
+        .onAppear(perform: takeFocus)
+        .onChange(of: store.recurringFocus) { _, focus in
+            if focus != nil { takeFocus() }
+        }
         // Another vault: the pick named a template of the vault that is gone.
         .onChange(of: store.currentVault?.id) { _, _ in picked = nil }
     }
@@ -138,6 +143,14 @@ struct RecurringTab: View {
             seed = nil
             picked = .new
         }
+    }
+
+    /// Takes `AppStore.recurringFocus` once, wherever it came from.
+    private func takeFocus() {
+        guard let id = store.recurringFocus else { return }
+        store.recurringFocus = nil
+        seed = nil
+        picked = .template(id)
     }
 }
 

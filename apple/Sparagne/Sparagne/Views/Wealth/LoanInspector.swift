@@ -433,8 +433,7 @@ struct LoanInspector: View {
                 .foregroundStyle(template?.archived == true ? Ink.text3 : Ink.text)
                 .lineLimit(1)
             if let template {
-                // «Apri ricorrenza»: the Ricorrenze tab, as the Riepilogo's
-                // fixed-costs card opens it.
+                // «Apri ricorrenza»: the Ricorrenze tab, on this template.
                 SetupIconButton(
                     symbol: "arrow.up.forward",
                     help: String(localized: "Open recurring entry"),
@@ -442,7 +441,7 @@ struct LoanInspector: View {
                     symbolSize: 9,
                     symbolWeight: .semibold
                 ) {
-                    SummaryCardTarget.recurring.open(in: store)
+                    store.openRecurring(template.id)
                 }
             }
         }

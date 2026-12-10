@@ -387,6 +387,13 @@ final class AppStore {
         newRecurringRequested = true
         tab = .recurring
     }
+
+    /// «Apri ricorrenza»: the Ricorrenze tab, its inspector on the template
+    /// with `id` (`recurringFocus`).
+    func openRecurring(_ id: Uuid) {
+        recurringFocus = id
+        tab = .recurring
+    }
     /// USCITE or ENTRATE. The Mastro's cell is saved first and the new line
     /// starts over, as with the month.
     var direction: LedgerDirection = .expenses {
@@ -443,6 +450,10 @@ final class AppStore {
     /// when it appears or at once if it is on screen, and sets this back
     /// (`RecurringTab`).
     var newRecurringRequested = false
+    /// The template «Apri ricorrenza» asked for: the Ricorrenze tab selects
+    /// it, when it appears or at once if it is on screen, and sets this back
+    /// (`RecurringTab`).
+    var recurringFocus: Uuid?
     /// What the top bar's search field holds on the Ricorrenze and the Setup
     /// tabs, which filter their tables locally. Apart from `searchText` so
     /// that typing there never reloads the ledger; cleared with the tab and
