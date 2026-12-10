@@ -574,6 +574,40 @@ fn a_template_that_pays_a_loan_may_be_archived_and_stays_its_payer() {
     );
 }
 
+/// A list that keeps an archived payer while the others change is taken;
+/// an archived template that does not pay the loan yet is still refused.
+#[test]
+fn a_list_may_keep_an_archived_payer_of_the_loan() {
+    let mut fx = setup();
+    let t = templates(&mut fx, 3);
+    let loan = fx.id(loan_cmd("Mutuo", one_installment(101_020)));
+    fx.run(set_payers(
+        loan,
+        &[pays(t[0], FIXED(79_000)), pays(t[1], REST)],
+    ));
+    fx.run(Command::ArchiveRecurring { recurring_id: t[1] });
+    fx.run(Command::ArchiveRecurring { recurring_id: t[2] });
+
+    let kept = [pays(t[0], FIXED(80_000)), pays(t[1], REST)];
+    fx.run(set_payers(loan, &kept));
+    assert_eq!(payers_of(&fx, loan), kept);
+    refused(
+        &mut fx,
+        set_payers(loan, &[pays(t[0], FIXED(80_000)), pays(t[2], REST)]),
+    );
+    // Taken off, it is a template like any other archived one.
+    fx.run(set_payers(loan, &[pays(t[0], REST)]));
+    refused(
+        &mut fx,
+        set_payers(loan, &[pays(t[0], FIXED(80_000)), pays(t[1], REST)]),
+    );
+    let copy = replayed(&fx.core, fx.vault);
+    assert_eq!(
+        copy.loans(fx.vault).unwrap(),
+        fx.core.loans(fx.vault).unwrap()
+    );
+}
+
 // ---------------------------------------------------------------------------
 // How one installment splits
 // ---------------------------------------------------------------------------

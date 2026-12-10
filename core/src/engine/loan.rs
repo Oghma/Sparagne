@@ -565,8 +565,10 @@ fn active_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanV
 }
 
 /// What a template must be to pay `loan_id`'s installments: of the vault,
-/// an expense, active, and paying no other loan, archived ones included, as
-/// the unique index on `loan_payers.recurring_id` says.
+/// an expense, active unless it pays this loan already (a list that keeps
+/// an archived payer while changing the others is taken), and paying no
+/// other loan, archived ones included, as the unique index on
+/// `loan_payers.recurring_id` says.
 fn check_link(
     tx: &Transaction<'_>,
     vault_id: Uuid,
@@ -586,7 +588,14 @@ fn check_link(
         return Err(invalid("a loan links an expense recurring"));
     }
     if archived {
-        return Err(invalid("recurring is archived"));
+        let paying_this: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id = ?2)",
+            params![recurring_id, loan_id],
+            |r| r.get(0),
+        )?;
+        if !paying_this {
+            return Err(invalid("recurring is archived"));
+        }
     }
     let taken: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id IS NOT ?2)",
@@ -816,7 +825,11 @@ fn overview(
     let registered_months = (!registered.is_empty()).then(|| {
         let every = due_months
             .iter()
-            .filter(|month| registered.iter().all(|(_, months)| months.contains_key(month)))
+            .filter(|month| {
+                registered
+                    .iter()
+                    .all(|(_, months)| months.contains_key(month))
+            })
             .count();
         u32::try_from(every).unwrap_or(u32::MAX)
     });
