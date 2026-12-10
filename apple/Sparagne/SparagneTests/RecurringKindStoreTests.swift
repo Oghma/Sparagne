@@ -226,4 +226,151 @@ struct RecurringKindStoreTests {
         await store.archiveRecurring(gym.id)
         #expect(!store.lacksWallet(try Self.template(store, gym.id)))
     }
+
+    // MARK: - Refunds and transfers
+
+    /// A store with two wallets and a daily expense on the first, decided.
+    private static func twoWallets() async throws -> (AppStore, RecurringView, from: Uuid, to: Uuid) {
+        let store = try await RecurringFixture.store()
+        await store.createWallet(name: "Contanti", openingBalance: 0)
+        #expect(store.wallets.count == 2)
+        let from = try #require(store.wallets.first { $0.name == "Cash" }).id
+        let to = try #require(store.wallets.first { $0.name == "Contanti" }).id
+        let start = try #require(NaiveDay.adding(-2, to: today))
+        let id = try #require(await store.createRecurring(
+            kind: .expense,
+            amount: 5_000,
+            walletId: from,
+            flowId: nil,
+            category: "Bills",
+            note: "Gym",
+            schedule: Schedule(frequency: .daily, interval: 1, startDate: start, endDate: try day(30)),
+            owner: "elisa"
+        ))
+        let gym = try template(store, id)
+        await decideAll(store, gym)
+        return (store, gym, from, to)
+    }
+
+    @Test("An expense becomes a refund: the same fields and owner, the other kind")
+    func expenseBecomesRefund() async throws {
+        let (store, gym, from, _) = try await Self.twoWallets()
+        #expect(await store.recurringKindRefusal(gym.id, to: .refund) == nil)
+
+        let id = try #require(await store.changeRecurringKind(gym.id, to: .refund))
+
+        let copy = try Self.template(store, id)
+        #expect(copy.kind == .refund)
+        #expect(copy.owner == "elisa")
+        #expect(copy.walletId == from)
+        #expect(copy.category == "Bills")
+        #expect(copy.toWalletId == nil)
+        #expect(try Self.template(store, gym.id).archived)
+    }
+
+    @Test("An expense becomes a transfer to another wallet, with no envelope, category or owner but the author's")
+    func expenseBecomesTransfer() async throws {
+        let (store, gym, from, to) = try await Self.twoWallets()
+        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet) == .needsDestination)
+        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: from) == .needsDestination)
+        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: to) == nil)
+
+        let id = try #require(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to))
+
+        #expect(store.presentedError == nil)
+        let copy = try Self.template(store, id)
+        #expect(copy.kind == .transferWallet)
+        #expect(copy.walletId == from)
+        #expect(copy.toWalletId == to)
+        #expect(copy.flowId == nil)
+        #expect(copy.category == nil)
+        #expect(copy.owner == "tester")
+        #expect(try Self.template(store, gym.id).archived)
+    }
+
+    @Test("A transfer becomes an expense of the author's, and can be turned back")
+    func transferBecomesExpense() async throws {
+        let (store, gym, _, to) = try await Self.twoWallets()
+        let transferId = try #require(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to))
+        let transfer = try Self.template(store, transferId)
+        await Self.decideAll(store, transfer)
+        // A member who is not the owner the template carries does not hold it back.
+        store.setVaultMembers([try #require(store.currentVault).id: ["tester", "bob"]])
+
+        let id = try #require(await store.changeRecurringKind(transferId, to: .expense))
+
+        let back = try Self.template(store, id)
+        #expect(back.kind == .expense)
+        #expect(back.toWalletId == nil)
+        #expect(back.walletId == transfer.walletId)
+        #expect(back.owner == "tester")
+    }
+
+    @Test("A kind change to the kind it has, or to a transfer without a source wallet, is refused and writes nothing")
+    func refusedTargets() async throws {
+        let store = try await RecurringFixture.store()
+        let gym = try await RecurringFixture.dailyExpense(store)
+        await Self.decideAll(store, gym)
+        await store.createWallet(name: "Contanti", openingBalance: 0)
+        let to = try #require(store.wallets.first { $0.name == "Contanti" }).id
+        let before = try await Self.outbox(store)
+
+        #expect(await store.recurringKindRefusal(gym.id, to: .expense) == .sameKind)
+        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: to) == .needsSourceWallet)
+        #expect(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to) == nil)
+        #expect(store.presentedError != nil)
+        #expect(!(try Self.template(store, gym.id).archived))
+        #expect(try await Self.outbox(store) == before)
+    }
+
+    @Test("A transfer template is recorded without a person, as the author's row, and moves the wallets only")
+    func transferExecution() async throws {
+        let (store, _, from, to) = try await Self.twoWallets()
+        let id = try #require(await store.createRecurring(
+            kind: .transferWallet,
+            amount: 3_000,
+            walletId: from,
+            flowId: nil,
+            category: nil,
+            note: "Risparmio",
+            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try Self.day(-40), endDate: nil),
+            toWalletId: to
+        ))
+        let saved = try Self.template(store, id)
+        #expect(saved.kind == .transferWallet)
+        #expect(saved.toWalletId == to)
+        #expect(saved.owner == "tester")
+
+        let due = store.dueDates(of: id)
+        #expect(!due.isEmpty)
+        await store.executeRecurring(id, periodDate: try #require(due.first))
+        #expect(store.presentedError == nil)
+        #expect(store.dueDates(of: id).count == due.count - 1)
+
+        await store.executeAllDueRecurring()
+        #expect(store.presentedError == nil)
+        #expect(store.dueDates(of: id).isEmpty)
+    }
+
+    @Test("A transfer whose owner left the vault is still recorded: it names no one")
+    func transferOfAPastOwner() async throws {
+        let (store, _, from, to) = try await Self.twoWallets()
+        let id = try #require(await store.createRecurring(
+            kind: .transferWallet,
+            amount: 3_000,
+            walletId: from,
+            flowId: nil,
+            category: nil,
+            note: "Risparmio",
+            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try Self.day(-40), endDate: nil),
+            toWalletId: to
+        ))
+        // "tester" is the author, so it never counts as having left.
+        store.setVaultMembers([try #require(store.currentVault).id: ["bob"]])
+        let template = try Self.template(store, id)
+        #expect(!store.ownerHasLeft(template))
+        let date = try #require(store.dueDates(of: id).first)
+        await store.executeRecurring(id, periodDate: date)
+        #expect(store.presentedError == nil)
+    }
 }

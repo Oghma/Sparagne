@@ -4,9 +4,15 @@ import SparagneCore
 /// Changing a recurring template's kind (`RecurringKindChange`).
 extension AppStore {
     /// Why the template with `templateId` cannot change kind now; `nil` when
-    /// it can.
-    func recurringKindRefusal(_ templateId: Uuid) async -> RecurringKindChange.Refusal? {
-        guard case .failure(let refusal) = await recurringKindStart(templateId) else { return nil }
+    /// it can. `target` is the kind asked for, the other of expense and income
+    /// when it is left out; a transfer also needs `toWalletId`.
+    func recurringKindRefusal(
+        _ templateId: Uuid,
+        to target: TransactionKind? = nil,
+        toWalletId: Uuid? = nil
+    ) async -> RecurringKindChange.Refusal? {
+        guard case .failure(let refusal) = await recurringKindStart(templateId, to: target, toWalletId: toWalletId)
+        else { return nil }
         return refusal
     }
 
@@ -14,8 +20,12 @@ extension AppStore {
     /// why it cannot change kind now: the inspector's menu item and its
     /// question. `nil` when the core could not say; the change itself puts
     /// that error up.
-    func recurringKindStart(_ templateId: Uuid) async -> Result<NaiveDate, RecurringKindChange.Refusal>? {
-        try? await recurringKindPlan(templateId).map(\.start)
+    func recurringKindStart(
+        _ templateId: Uuid,
+        to target: TransactionKind? = nil,
+        toWalletId: Uuid? = nil
+    ) async -> Result<NaiveDate, RecurringKindChange.Refusal>? {
+        try? await recurringKindPlan(templateId, to: target, toWalletId: toWalletId).map(\.start)
     }
 
     /// Archives the template and creates its copy of the other kind, paused
@@ -27,11 +37,15 @@ extension AppStore {
     /// template, the command's own. Recurring templates have no undo, so
     /// neither has this.
     @discardableResult
-    func changeRecurringKind(_ templateId: Uuid) async -> Uuid? {
+    func changeRecurringKind(
+        _ templateId: Uuid,
+        to target: TransactionKind? = nil,
+        toWalletId: Uuid? = nil
+    ) async -> Uuid? {
         guard let vault = currentVault, !refusedAsReadOnly() else { return nil }
         let plan: RecurringKindPlan
         do {
-            switch try await recurringKindPlan(templateId) {
+            switch try await recurringKindPlan(templateId, to: target, toWalletId: toWalletId) {
             case .success(let found):
                 plan = found
             case .failure(let refusal):
@@ -49,7 +63,13 @@ extension AppStore {
         let old = plan.template
         let copy = await core.envelope(
             vaultId: vault.id,
-            RecurringKindChange.copy(of: old, startingOn: plan.start, owner: explicitPerson(old.owner))
+            RecurringKindChange.copy(
+                of: old,
+                to: target,
+                toWalletId: toWalletId,
+                startingOn: plan.start,
+                owner: old.kind == .transferWallet ? nil : explicitPerson(old.owner)
+            )
         )
         var envelopes = [await core.envelope(vaultId: vault.id, .archiveRecurring(recurringId: old.id)), copy]
         if !old.enabled {
@@ -75,6 +95,8 @@ extension AppStore {
     /// change back until the template is resumed and it is decided.
     private func recurringKindPlan(
         _ templateId: Uuid,
+        to target: TransactionKind? = nil,
+        toWalletId: Uuid? = nil,
         today: NaiveDate = CoreDate.day(Date())
     ) async throws -> Result<RecurringKindPlan, RecurringKindChange.Refusal> {
         guard let vault = currentVault, canWrite else { return .failure(.readOnly) }
@@ -83,8 +105,22 @@ extension AppStore {
         guard let template = recurringTemplates.first(where: { $0.id == templateId }), !template.archived else {
             return .failure(.archived)
         }
-        if loans.contains(where: { $0.recurringId == templateId }) { return .failure(.linkedToLoan) }
-        if ownerHasLeft(template) { return .failure(.ownerLeft) }
+        if let refusal = RecurringKindChange.refusal(
+            of: template,
+            to: target ?? RecurringKindChange.otherKind(of: template.kind),
+            toWalletId: toWalletId
+        ) {
+            return .failure(refusal)
+        }
+        // Whoever pays any part of a loan: the copy would leave the loan on
+        // the archived template.
+        if loans.contains(where: { $0.payers.contains { $0.recurringId == templateId } }) {
+            return .failure(.linkedToLoan)
+        }
+        // A transfer's owner is whoever created it and is never named again,
+        // so one who left does not hold it back; the copy of an entry
+        // template names the owner.
+        if template.kind != .transferWallet, ownerHasLeft(template) { return .failure(.ownerLeft) }
         let runs = try await core.read { try $0.recurringRuns(vaultId: vault.id, recurringId: templateId) }
         let decided = Set(runs.map(\.periodDate))
         let undecided = try RecurringNext.due(

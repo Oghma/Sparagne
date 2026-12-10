@@ -97,4 +97,76 @@ struct RecurringKindChangeTests {
         #expect(RecurringKindChange.otherKind(of: .income) == .expense)
         #expect(RecurringKindChange.otherKind(of: .expense) == .income)
     }
+
+    @Test("A refund copy keeps the fields of an expense, and an expense turns into a refund")
+    func refundCopy() {
+        let rent = RecurringFixture.template(
+            "rent", amount: 78_000, walletId: "wallet-conto", flowId: "flow-casa", category: "Casa", note: "mutuo",
+            schedule: RecurringFixture.schedule(.monthly(day: 1), from: "2025-11-01"), owner: "elisa"
+        )
+        let copy = RecurringKindChange.copy(of: rent, to: .refund, startingOn: "2026-11-01", owner: "elisa")
+        #expect(copy == .createRecurring(
+            transactionKind: .refund,
+            amount: 78_000,
+            walletId: "wallet-conto",
+            flowId: "flow-casa",
+            category: "Casa",
+            note: "mutuo",
+            schedule: RecurringFixture.schedule(.monthly(day: 1), from: "2026-11-01"),
+            owner: "elisa"
+        ))
+    }
+
+    @Test("A transfer copy keeps the source wallet, takes the destination, and leaves envelope, category and owner")
+    func transferCopy() {
+        let rent = RecurringFixture.template(
+            "rent", amount: 78_000, walletId: "wallet-conto", flowId: "flow-casa", category: "Casa", note: "mutuo",
+            schedule: RecurringFixture.schedule(.monthly(day: 1), from: "2025-11-01"), owner: "elisa"
+        )
+        let copy = RecurringKindChange.copy(
+            of: rent, to: .transferWallet, toWalletId: "wallet-risparmio", startingOn: "2026-11-01", owner: "elisa"
+        )
+        #expect(copy == .createRecurring(
+            transactionKind: .transferWallet,
+            amount: 78_000,
+            walletId: "wallet-conto",
+            flowId: nil,
+            category: nil,
+            note: "mutuo",
+            schedule: RecurringFixture.schedule(.monthly(day: 1), from: "2026-11-01"),
+            owner: nil,
+            toWalletId: "wallet-risparmio"
+        ))
+    }
+
+    @Test("A copy from a transfer has no destination, and the kind asked for")
+    func fromTransfer() {
+        let move = RecurringFixture.template(
+            "move", kind: .transferWallet, amount: 20_000, walletId: "wallet-conto",
+            category: nil, note: "risparmio", toWalletId: "wallet-risparmio"
+        )
+        guard case .createRecurring(let kind, _, let walletId, let flowId, _, _, _, _, let toWalletId) =
+            RecurringKindChange.copy(of: move, to: .expense, startingOn: "2026-11-01", owner: nil)
+        else {
+            Issue.record("not a CreateRecurring")
+            return
+        }
+        #expect(kind == .expense)
+        #expect(walletId == "wallet-conto")
+        #expect(flowId == nil)
+        #expect(toWalletId == nil)
+    }
+
+    @Test("A target is refused when it is the kind it has, and a transfer needs two different wallets")
+    func refusals() {
+        let rent = RecurringFixture.template("rent", walletId: "wallet-conto")
+        let noWallet = RecurringFixture.template("gym")
+        #expect(RecurringKindChange.refusal(of: rent, to: .expense, toWalletId: nil) == .sameKind)
+        #expect(RecurringKindChange.refusal(of: rent, to: .refund, toWalletId: nil) == nil)
+        #expect(RecurringKindChange.refusal(of: rent, to: .income, toWalletId: nil) == nil)
+        #expect(RecurringKindChange.refusal(of: rent, to: .transferWallet, toWalletId: nil) == .needsDestination)
+        #expect(RecurringKindChange.refusal(of: rent, to: .transferWallet, toWalletId: "wallet-conto") == .needsDestination)
+        #expect(RecurringKindChange.refusal(of: rent, to: .transferWallet, toWalletId: "wallet-risparmio") == nil)
+        #expect(RecurringKindChange.refusal(of: noWallet, to: .transferWallet, toWalletId: "wallet-risparmio") == .needsSourceWallet)
+    }
 }

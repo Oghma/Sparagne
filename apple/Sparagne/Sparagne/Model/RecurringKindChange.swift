@@ -1,7 +1,8 @@
 import Foundation
 import SparagneCore
 
-/// Turning a recurring template into the other kind, expense or income.
+/// Turning a recurring template into another kind: expense, income, refund
+/// or a transfer between two wallets.
 ///
 /// A patch never changes the kind (`RecurringPatch`), so the template is
 /// archived and a copy of the other kind takes over from the first period
@@ -25,6 +26,13 @@ nonisolated enum RecurringKindChange {
         /// A loan records its installments through it: the copy would leave
         /// the loan on the archived template.
         case linkedToLoan
+        /// The target is the kind it already has.
+        case sameKind
+        /// A transfer needs a wallet to take the money from, and the
+        /// template has none.
+        case needsSourceWallet
+        /// A transfer needs a destination other than its source.
+        case needsDestination
 
         /// What the inspector's menu says under its greyed item, and the
         /// alert when the change is asked for anyway.
@@ -37,14 +45,29 @@ nonisolated enum RecurringKindChange {
             case .archived: String(localized: "Restore the template first")
             case .noPeriodsLeft: String(localized: "No periods left before its end")
             case .linkedToLoan: String(localized: "It records a loan's installments: unlink it from the loan first")
+            case .sameKind: String(localized: "It already is of that kind")
+            case .needsSourceWallet: String(localized: "Give it a wallet first: a transfer takes the money from one")
+            case .needsDestination: String(localized: "Pick the wallet the transfer goes to, other than its own")
             }
         }
     }
 
-    /// The kind the copy takes: a template is an expense or an income, never
-    /// a refund or a transfer.
+    /// The kind the copy takes when none is asked for: the other of expense
+    /// and income. A refund turns into an expense, a transfer into an expense
+    /// too.
     static func otherKind(of kind: TransactionKind) -> TransactionKind {
         kind == .income ? .expense : .income
+    }
+
+    /// Whether `template` can be turned into `target` at all, before its
+    /// periods are looked at: the kind is another, and a transfer has its
+    /// two different wallets (`toWalletId` is the destination asked for).
+    static func refusal(of template: RecurringView, to target: TransactionKind, toWalletId: Uuid?) -> Refusal? {
+        if target == template.kind { return .sameKind }
+        guard target == .transferWallet else { return nil }
+        if template.walletId == nil { return .needsSourceWallet }
+        if toWalletId == nil || toWalletId == template.walletId { return .needsDestination }
+        return nil
     }
 
     /// The first occurrence of `schedule` after the latest date in `decided`
@@ -69,20 +92,35 @@ nonisolated enum RecurringKindChange {
         return moved
     }
 
-    /// The command that creates `template`'s copy: the other kind, with the
-    /// same amount, wallet, envelope, category, note and cadence, from
-    /// `start`. `owner` is what the command names, `nil` for the author
-    /// (`AppStore.explicitPerson`).
-    static func copy(of template: RecurringView, startingOn start: NaiveDate, owner: String?) -> Command {
-        .createRecurring(
-            transactionKind: otherKind(of: template.kind),
+    /// The command that creates `template`'s copy: `target` (the other of
+    /// expense and income when none is given), with the same amount, wallet,
+    /// envelope, category, note and cadence, from `start`. `owner` is what
+    /// the command names, `nil` for the author (`AppStore.explicitPerson`).
+    ///
+    /// A transfer copy keeps the wallet as its source, takes `toWalletId`
+    /// as its destination, and leaves the envelope, category and owner
+    /// behind: the core refuses them on one. A copy that comes from a
+    /// transfer has no envelope or category either (Unallocated, none), and
+    /// the caller names no owner for it: it is the author's.
+    static func copy(
+        of template: RecurringView,
+        to target: TransactionKind? = nil,
+        toWalletId: Uuid? = nil,
+        startingOn start: NaiveDate,
+        owner: String?
+    ) -> Command {
+        let kind = target ?? otherKind(of: template.kind)
+        let toTransfer = kind == .transferWallet
+        return .createRecurring(
+            transactionKind: kind,
             amount: template.amount,
             walletId: template.walletId,
-            flowId: template.flowId,
-            category: template.category,
+            flowId: toTransfer ? nil : template.flowId,
+            category: toTransfer ? nil : template.category,
             note: template.note,
             schedule: schedule(template.schedule, startingOn: start),
-            owner: owner
+            owner: toTransfer ? nil : owner,
+            toWalletId: toTransfer ? toWalletId : nil
         )
     }
 }
