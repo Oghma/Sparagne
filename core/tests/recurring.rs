@@ -100,7 +100,7 @@ fn create_lists_the_template_with_its_schedule() {
 
 #[test]
 fn create_rejects_bad_kind_amount_schedule_and_targets() {
-    use TransactionKind::{Income, Refund, TransferWallet};
+    use TransactionKind::{Income, TransferFlow, TransferWallet};
     let mut fx = setup();
     let old = fx.id(flow_cmd("Old", FlowMode::Unlimited, false, 0));
     fx.run(Command::ArchiveFlow { flow_id: old });
@@ -115,7 +115,7 @@ fn create_rejects_bad_kind_amount_schedule_and_targets() {
 
     for refused in [
         create(TransferWallet, 100, None, good),
-        create(Refund, 100, None, good),
+        create(TransferFlow, 100, None, good),
         create(Income, 100, None, every_zero_months),
         create(Income, 100, Some(old), good),
     ] {
@@ -559,4 +559,376 @@ fn preview_limit_zero_is_empty_and_a_bad_schedule_is_refused() {
         monthly(32, day(2026, 1, 1), None).occurrences_from(day(2026, 1, 1), 3),
         Err(DomainError::InvalidCommand(_))
     ));
+}
+
+// ---- refunds and wallet transfers ----
+
+fn transfer_cmd(from: Option<Uuid>, to: Option<Uuid>, amount: i64) -> Command {
+    Command::CreateRecurring {
+        transaction_kind: TransactionKind::TransferWallet,
+        amount,
+        wallet_id: from,
+        flow_id: None,
+        category: None,
+        note: Some("savings".to_string()),
+        schedule: monthly(1, day(2026, 1, 1), None),
+        owner: None,
+        to_wallet_id: to,
+    }
+}
+
+fn second_wallet(fx: &mut Fx) -> Uuid {
+    fx.id(wallet_cmd("Savings", 0))
+}
+
+#[test]
+fn a_recurring_refund_posts_what_a_typed_refund_posts() {
+    let mut fx = setup();
+    fx.run(Command::Income(entry(
+        10_000,
+        None,
+        None,
+        Some("Salary"),
+        T0,
+    )));
+    let id = fx.id(recurring_cmd(
+        TransactionKind::Refund,
+        700,
+        None,
+        Some("Rent"),
+        monthly(1, day(2026, 1, 1), None),
+    ));
+    assert_eq!(
+        fx.core.list_recurring(fx.vault, false).unwrap()[0].kind,
+        TransactionKind::Refund
+    );
+    let executed = fx.id(execute(id, day(2026, 1, 1), T0 + 100));
+    let typed = fx.id(Command::Refund(entry(
+        700,
+        None,
+        None,
+        Some("Rent"),
+        T0 + 100,
+    )));
+
+    let rows = list(&fx.core, fx.vault, &all());
+    let get = |id| rows.iter().find(|t| t.id == id).unwrap().clone();
+    let (executed, typed) = (get(executed), get(typed));
+    assert_eq!(executed.kind, TransactionKind::Refund);
+    assert_eq!(
+        sparagne_core::TransactionView {
+            id: typed.id,
+            ..executed
+        },
+        typed
+    );
+    assert_eq!(wallet_balance(&fx.core, fx.vault, fx.wallet), 11_400);
+}
+
+#[test]
+fn a_recurring_refund_may_not_name_a_destination() {
+    let mut fx = setup();
+    let other = second_wallet(&mut fx);
+    let mut cmd = recurring_cmd(
+        TransactionKind::Refund,
+        700,
+        None,
+        None,
+        monthly(1, day(2026, 1, 1), None),
+    );
+    if let Command::CreateRecurring { to_wallet_id, .. } = &mut cmd {
+        *to_wallet_id = Some(other);
+    }
+    assert!(matches!(
+        fx.try_run(cmd),
+        Err(DomainError::InvalidCommand(_))
+    ));
+}
+
+#[test]
+fn a_transfer_template_is_checked_when_created() {
+    let mut fx = setup();
+    let other = second_wallet(&mut fx);
+    let archived = fx.id(wallet_cmd("Old", 0));
+    fx.run(Command::ArchiveWallet {
+        wallet_id: archived,
+    });
+    let flow = fx.id(flow_cmd("Fun", FlowMode::Unlimited, false, 0));
+
+    for bad in [
+        transfer_cmd(None, Some(other), 100),
+        transfer_cmd(Some(fx.wallet), None, 100),
+        transfer_cmd(Some(fx.wallet), Some(fx.wallet), 100),
+        transfer_cmd(Some(fx.wallet), Some(archived), 100),
+        transfer_cmd(Some(archived), Some(other), 100),
+    ] {
+        assert!(matches!(
+            fx.try_run(bad),
+            Err(DomainError::InvalidCommand(_))
+        ));
+    }
+    assert!(matches!(
+        fx.try_run(transfer_cmd(Some(fx.wallet), Some(other), 0)),
+        Err(DomainError::InvalidAmount(_))
+    ));
+    assert_eq!(
+        fx.try_run(transfer_cmd(Some(fx.wallet), Some(Uuid::now_v7()), 100))
+            .unwrap_err(),
+        DomainError::NotFound("wallet".to_string())
+    );
+    for with in [
+        |c: &mut Command| {
+            if let Command::CreateRecurring { category, .. } = c {
+                *category = Some("Rent".to_string());
+            }
+        },
+        |c: &mut Command| {
+            if let Command::CreateRecurring { owner, .. } = c {
+                *owner = Some("bob".to_string());
+            }
+        },
+    ] {
+        let mut cmd = transfer_cmd(Some(fx.wallet), Some(other), 100);
+        with(&mut cmd);
+        assert!(matches!(
+            fx.try_run(cmd),
+            Err(DomainError::InvalidCommand(_))
+        ));
+    }
+    let mut with_flow = transfer_cmd(Some(fx.wallet), Some(other), 100);
+    if let Command::CreateRecurring { flow_id, .. } = &mut with_flow {
+        *flow_id = Some(flow);
+    }
+    assert!(matches!(
+        fx.try_run(with_flow),
+        Err(DomainError::InvalidCommand(_))
+    ));
+    assert!(fx.core.list_recurring(fx.vault, true).unwrap().is_empty());
+
+    let id = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 100));
+    let t = fx.core.list_recurring(fx.vault, false).unwrap().remove(0);
+    assert_eq!(
+        (t.id, t.kind, t.wallet_id, t.to_wallet_id, t.flow_id),
+        (
+            id,
+            TransactionKind::TransferWallet,
+            Some(fx.wallet),
+            Some(other),
+            None
+        )
+    );
+}
+
+#[test]
+fn an_executed_transfer_is_the_typed_transfer() {
+    let mut fx = setup();
+    fx.run(Command::Income(entry(
+        10_000,
+        None,
+        None,
+        Some("Salary"),
+        T0,
+    )));
+    let other = second_wallet(&mut fx);
+    let id = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 3_000));
+    let executed_id = fx.id(execute(id, day(2026, 1, 1), T0 + 100));
+    let typed = fx.id(Command::TransferWallet {
+        amount: 3_000,
+        from_wallet_id: fx.wallet,
+        to_wallet_id: other,
+        note: Some("savings".to_string()),
+        occurred_at: at(T0 + 100),
+    });
+
+    let rows = list(&fx.core, fx.vault, &all());
+    let get = |id| rows.iter().find(|t| t.id == id).unwrap().clone();
+    let (executed, typed) = (get(executed_id), get(typed));
+    assert_eq!(executed.kind, TransactionKind::TransferWallet);
+    assert_eq!(
+        sparagne_core::TransactionView {
+            id: typed.id,
+            ..executed
+        },
+        typed
+    );
+    assert_eq!(wallet_balance(&fx.core, fx.vault, fx.wallet), 4_000);
+    assert_eq!(wallet_balance(&fx.core, fx.vault, other), 6_000);
+    // Wallets only: the envelopes did not move.
+    assert_eq!(flow_balance(&fx.core, fx.vault, fx.unallocated), 10_000);
+    let runs = fx.core.recurring_runs(fx.vault, id).unwrap();
+    assert_eq!(runs[0].outcome, RunOutcome::Executed);
+    assert_eq!(runs[0].transaction_id, Some(executed_id));
+}
+
+#[test]
+fn a_transfer_execution_takes_an_amount_and_refuses_a_person() {
+    let mut fx = setup();
+    fx.run(Command::Income(entry(
+        10_000,
+        None,
+        None,
+        Some("Salary"),
+        T0,
+    )));
+    let other = second_wallet(&mut fx);
+    let id = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 3_000));
+
+    let with =
+        |person: Option<&str>, amount: Option<i64>, period: Date| Command::ExecuteRecurring {
+            recurring_id: id,
+            period_date: period,
+            occurred_at: at(T0 + 100),
+            person: person.map(str::to_string),
+            amount,
+        };
+    assert!(matches!(
+        fx.try_run(with(Some("bob"), None, day(2026, 1, 1))),
+        Err(DomainError::InvalidCommand(_))
+    ));
+    assert!(fx.core.recurring_runs(fx.vault, id).unwrap().is_empty());
+    // A blank person is none.
+    fx.run(with(Some(" "), Some(1_250), day(2026, 1, 1)));
+    assert_eq!(wallet_balance(&fx.core, fx.vault, other), 1_250);
+    assert!(matches!(
+        fx.try_run(with(None, Some(0), day(2026, 2, 1))),
+        Err(DomainError::InvalidAmount(_))
+    ));
+}
+
+#[test]
+fn an_archived_destination_refuses_the_execution_and_leaves_no_run() {
+    let mut fx = setup();
+    fx.run(Command::Income(entry(
+        10_000,
+        None,
+        None,
+        Some("Salary"),
+        T0,
+    )));
+    let other = second_wallet(&mut fx);
+    let id = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 3_000));
+    fx.run(Command::ArchiveWallet { wallet_id: other });
+
+    assert!(matches!(
+        fx.try_run(execute(id, day(2026, 1, 1), T0 + 100)),
+        Err(DomainError::InvalidCommand(_))
+    ));
+    assert!(fx.core.recurring_runs(fx.vault, id).unwrap().is_empty());
+    assert_eq!(wallet_balance(&fx.core, fx.vault, fx.wallet), 10_000);
+}
+
+#[test]
+fn updating_a_transfer_template_keeps_it_a_valid_transfer() {
+    let mut fx = setup();
+    let other = second_wallet(&mut fx);
+    let third = fx.id(wallet_cmd("Third", 0));
+    let flow = fx.id(flow_cmd("Fun", FlowMode::Unlimited, false, 0));
+    let id = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 3_000));
+    let patch = |patch: RecurringPatch| Command::UpdateRecurring {
+        recurring_id: id,
+        patch,
+    };
+
+    for bad in [
+        RecurringPatch {
+            to_wallet_id: Some(fx.wallet),
+            ..RecurringPatch::default()
+        },
+        RecurringPatch {
+            wallet_id: Some(other),
+            ..RecurringPatch::default()
+        },
+        RecurringPatch {
+            to_wallet_id: Some(Uuid::now_v7()),
+            ..RecurringPatch::default()
+        },
+        RecurringPatch {
+            flow_id: Some(flow),
+            ..RecurringPatch::default()
+        },
+        RecurringPatch {
+            category: Some("Rent".to_string()),
+            ..RecurringPatch::default()
+        },
+        RecurringPatch {
+            owner: Some("bob".to_string()),
+            ..RecurringPatch::default()
+        },
+    ] {
+        assert!(fx.try_run(patch(bad)).is_err());
+    }
+    let unchanged = fx.core.list_recurring(fx.vault, false).unwrap();
+    assert_eq!(unchanged[0].to_wallet_id, Some(other));
+
+    fx.run(patch(RecurringPatch {
+        amount: Some(4_000),
+        to_wallet_id: Some(third),
+        category: Some("  ".to_string()),
+        ..RecurringPatch::default()
+    }));
+    let t = fx.core.list_recurring(fx.vault, false).unwrap().remove(0);
+    assert_eq!(
+        (t.amount, t.wallet_id, t.to_wallet_id),
+        (4_000, Some(fx.wallet), Some(third))
+    );
+}
+
+#[test]
+fn an_entry_template_has_no_destination_to_update() {
+    let mut fx = setup();
+    let other = second_wallet(&mut fx);
+    let id = fx.id(rent_cmd());
+    assert!(matches!(
+        fx.try_run(Command::UpdateRecurring {
+            recurring_id: id,
+            patch: RecurringPatch {
+                to_wallet_id: Some(other),
+                ..RecurringPatch::default()
+            },
+        }),
+        Err(DomainError::InvalidCommand(_))
+    ));
+    assert_eq!(
+        fx.core.list_recurring(fx.vault, false).unwrap()[0].to_wallet_id,
+        None
+    );
+}
+
+#[test]
+fn replay_rebuilds_refund_and_transfer_templates() {
+    let mut fx = setup();
+    fx.run(Command::Income(entry(
+        10_000,
+        None,
+        None,
+        Some("Salary"),
+        T0,
+    )));
+    let other = second_wallet(&mut fx);
+    let transfer = fx.id(transfer_cmd(Some(fx.wallet), Some(other), 3_000));
+    let mut refund_cmd = recurring_cmd(
+        TransactionKind::Refund,
+        500,
+        None,
+        Some("Rent"),
+        monthly(2, day(2026, 1, 1), None),
+    );
+    if let Command::CreateRecurring { wallet_id, .. } = &mut refund_cmd {
+        *wallet_id = Some(fx.wallet);
+    }
+    let refund = fx.id(refund_cmd);
+    fx.run(execute(transfer, day(2026, 1, 1), T0 + 100));
+    fx.run(execute(refund, day(2026, 1, 2), T0 + 200));
+    fx.run(skip(transfer, day(2026, 2, 1)));
+
+    let fresh = replayed(&fx.core, fx.vault);
+    assert_eq!(
+        fresh.list_recurring(fx.vault, true).unwrap(),
+        fx.core.list_recurring(fx.vault, true).unwrap()
+    );
+    assert_eq!(balances(&fresh, fx.vault), balances(&fx.core, fx.vault));
+    assert_eq!(
+        list(&fresh, fx.vault, &all()),
+        list(&fx.core, fx.vault, &all())
+    );
 }

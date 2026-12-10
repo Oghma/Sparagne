@@ -11,9 +11,7 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use super::{
-    check_amount, encode_schedule, invalid, not_implemented, parse_date, require_active_flow,
-};
+use super::{check_amount, encode_schedule, invalid, parse_date, require_active_flow};
 
 use crate::when;
 use crate::{
@@ -46,20 +44,29 @@ pub(super) fn create_recurring(
     now: i64,
 ) -> Result<Uuid> {
     super::require_vault(tx, env.vault_id)?;
-    if spec.to_wallet_id.is_some() {
-        return Err(not_implemented());
-    }
     check_kind(spec.kind)?;
     check_amount(spec.amount)?;
     spec.schedule.validate()?;
     check_wallet(tx, env.vault_id, spec.wallet_id)?;
     check_flow(tx, env.vault_id, spec.flow_id)?;
     let category = normalize_category(spec.category)?;
+    if spec.kind == TransactionKind::TransferWallet {
+        if spec.flow_id.is_some() || category.is_some() {
+            return Err(invalid("a transfer has no envelope or category"));
+        }
+        // The owner is already resolved: anything but the author was named.
+        if spec.owner != env.author {
+            return Err(invalid("a transfer has no owner"));
+        }
+        check_transfer_wallets(tx, env.vault_id, spec.wallet_id, spec.to_wallet_id)?;
+    } else if spec.to_wallet_id.is_some() {
+        return Err(invalid("only a transfer has a destination wallet"));
+    }
     let note = super::normalize_note(spec.note);
     tx.execute(
         "INSERT INTO recurring_templates
-            (id, vault_id, kind, amount, wallet_id, flow_id, category, note, schedule, enabled, archived_at, created_by, created_at, owner)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, NULL, ?10, ?11, ?12)",
+            (id, vault_id, kind, amount, wallet_id, flow_id, category, note, schedule, enabled, archived_at, created_by, created_at, owner, to_wallet_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, NULL, ?10, ?11, ?12, ?13)",
         params![
             env.id,
             env.vault_id,
@@ -73,6 +80,7 @@ pub(super) fn create_recurring(
             env.author,
             now,
             spec.owner,
+            spec.to_wallet_id,
         ],
     )?;
     Ok(env.id)
@@ -91,8 +99,19 @@ pub(super) fn update_recurring(
     if patch.is_empty() {
         return Err(invalid("nothing to update"));
     }
-    if patch.to_wallet_id.is_some() {
-        return Err(not_implemented());
+    let is_transfer = current.kind == TransactionKind::TransferWallet;
+    if is_transfer {
+        if patch.flow_id.is_some()
+            || patch
+                .category
+                .as_deref()
+                .is_some_and(|c| !c.trim().is_empty())
+            || explicit_person(patch.owner.as_deref()).is_some()
+        {
+            return Err(invalid("a transfer has no envelope, category or owner"));
+        }
+    } else if patch.to_wallet_id.is_some() {
+        return Err(invalid("only a transfer has a destination wallet"));
     }
 
     let amount = match patch.amount {
@@ -116,6 +135,13 @@ pub(super) fn update_recurring(
         }
         None => current.wallet_id,
     };
+    let to_wallet_id = match patch.to_wallet_id {
+        Some(id) => Some(id),
+        None => current.to_wallet_id,
+    };
+    if is_transfer && (patch.wallet_id.is_some() || patch.to_wallet_id.is_some()) {
+        check_transfer_wallets(tx, env.vault_id, wallet_id, to_wallet_id)?;
+    }
     let flow_id = match patch.flow_id {
         Some(id) => {
             check_flow(tx, env.vault_id, Some(id))?;
@@ -144,8 +170,8 @@ pub(super) fn update_recurring(
     tx.execute(
         "UPDATE recurring_templates
          SET amount = ?1, wallet_id = ?2, flow_id = ?3, category = ?4, note = ?5,
-             schedule = ?6, enabled = ?7, owner = ?8
-         WHERE id = ?9",
+             schedule = ?6, enabled = ?7, owner = ?8, to_wallet_id = ?9
+         WHERE id = ?10",
         params![
             amount,
             wallet_id,
@@ -155,6 +181,7 @@ pub(super) fn update_recurring(
             encode_schedule(&schedule)?,
             enabled,
             owner,
+            to_wallet_id,
             recurring_id,
         ],
     )?;
@@ -205,7 +232,8 @@ pub(super) struct Execution<'a> {
     pub amount: Option<i64>,
 }
 
-/// Posts the template as an entry, then records the run. `person` is the
+/// Posts the template as an entry (a refund included) or as a wallet transfer,
+/// then records the run. `person` is the
 /// command's, never the template's owner (see `Command::ExecuteRecurring`);
 /// `amount`, when given, is the entry's instead of the template's.
 pub(super) fn execute_recurring(
@@ -222,6 +250,33 @@ pub(super) fn execute_recurring(
         amount,
     } = *execution;
     let template = due_template(tx, env.vault_id, recurring_id, period_date)?;
+    if template.kind == TransactionKind::TransferWallet {
+        if explicit_person(person).is_some() {
+            return Err(invalid("a transfer has no person"));
+        }
+        let (Some(from), Some(to)) = (template.wallet_id, template.to_wallet_id) else {
+            return Err(invalid("a transfer needs both wallets"));
+        };
+        super::transfer_wallet(
+            tx,
+            env,
+            amount.unwrap_or(template.amount),
+            from,
+            to,
+            template.note.as_deref(),
+            occurred_at,
+        )?;
+        insert_run(
+            tx,
+            env,
+            recurring_id,
+            period_date,
+            RunOutcome::Executed,
+            Some(env.id),
+            now,
+        )?;
+        return Ok(env.id);
+    }
     let entry = Entry {
         // The entry checks the amount like any other: `> 0`.
         amount: amount.unwrap_or(template.amount),
@@ -437,9 +492,32 @@ fn insert_run(
 
 fn check_kind(kind: TransactionKind) -> Result<()> {
     match kind {
-        TransactionKind::Income | TransactionKind::Expense => Ok(()),
-        _ => Err(invalid("recurring kind must be income or expense")),
+        TransactionKind::Income
+        | TransactionKind::Expense
+        | TransactionKind::Refund
+        | TransactionKind::TransferWallet => Ok(()),
+        TransactionKind::TransferFlow => Err(invalid(
+            "recurring kind must be income, expense, refund or transfer_wallet",
+        )),
     }
+}
+
+/// A transfer template moves between two different, active wallets, both
+/// named: unlike an entry there is no "the only wallet" to fall back on.
+fn check_transfer_wallets(
+    tx: &Transaction<'_>,
+    vault_id: Uuid,
+    from: Option<Uuid>,
+    to: Option<Uuid>,
+) -> Result<()> {
+    let (Some(from), Some(to)) = (from, to) else {
+        return Err(invalid("a transfer needs both wallets"));
+    };
+    if from == to {
+        return Err(invalid("from and to must differ"));
+    }
+    check_wallet(tx, vault_id, Some(from))?;
+    check_wallet(tx, vault_id, Some(to))
 }
 
 fn check_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>) -> Result<()> {
