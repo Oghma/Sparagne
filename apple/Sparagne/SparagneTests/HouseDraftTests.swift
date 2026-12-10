@@ -182,11 +182,11 @@ struct HouseDraftTests {
         #expect(draft.parts(of: 101_020) == [nil, nil])
     }
 
-    @Test("A second payer is filled in from the templates' amounts when they make the installment, else in equal shares")
+    @Test("A payer joining is filled in from the templates' amounts when they make the installment, else in an equal share; the other rows stay")
     func prefill() {
         var draft = PayersDraft()
         draft.rows = [Self.row("elisa", .rest), Self.row("matteo", .share)]
-        let fits = draft.prefilled(amounts: ["elisa": 22_020, "matteo": 79_000], installment: 101_020)
+        let fits = draft.filling(1, amounts: ["elisa": 22_020, "matteo": 79_000], installment: 101_020)
         #expect(fits.rows.map(\.kind) == [.rest, .fixed])
         #expect(fits.rows.map(\.text) == ["", LedgerMoney.bare(79_000)])
         #expect(fits.payers() == .success([
@@ -194,17 +194,29 @@ struct HouseDraftTests {
             LoanPayer(recurringId: "matteo", part: .fixed(amount: 79_000)),
         ]))
         // 1.010,20 + 790,00 is not the installment: half each.
-        let equal = draft.prefilled(amounts: ["elisa": 101_020, "matteo": 79_000], installment: 101_020)
+        let equal = draft.filling(1, amounts: ["elisa": 101_020, "matteo": 79_000], installment: 101_020)
         #expect(equal.rows.map(\.kind) == [.rest, .share])
         #expect(equal.rows.map(\.text) == ["", "50"])
         #expect(equal.parts(of: 101_020) == [50_510, 50_510])
-        draft.rows.append(Self.row("giulia", .share))
-        let thirds = draft.prefilled(amounts: [:], installment: nil)
-        #expect(thirds.rows.map(\.text) == ["", "33,33", "33,33"])
-        #expect(thirds.parts(of: 100) == [34, 33, 33])
-        // Nothing to do without two templates.
-        draft.rows[2].recurringId = nil
-        #expect(draft.prefilled(amounts: [:], installment: nil) == draft)
+
+        // A third payer on saved parts: only the new row is filled in.
+        var saved = fits
+        saved.rows.append(Self.row("giulia", .share))
+        let third = saved.filling(2, amounts: ["elisa": 22_020, "matteo": 79_000, "giulia": 5_000], installment: 101_020)
+        #expect(third.rows.map(\.kind) == [.rest, .fixed, .share])
+        #expect(third.rows.map(\.text) == ["", LedgerMoney.bare(79_000), "33,33"])
+
+        // With nobody else taking the rest, the new row takes it.
+        var shares = PayersDraft()
+        shares.rows = [Self.row("elisa", .share, "100"), Self.row("matteo", .share)]
+        #expect(shares.filling(1, amounts: [:], installment: nil).rows.map(\.kind) == [.share, .rest])
+        #expect(shares.filling(1, amounts: [:], installment: nil).rows[0].text == "100")
+
+        // Nothing to do without a template, or alone.
+        saved.rows[2].recurringId = nil
+        #expect(saved.filling(2, amounts: [:], installment: nil) == saved)
+        let alone = PayersDraft(payers: [LoanPayer(recurringId: "elisa", part: .rest)])
+        #expect(alone.filling(0, amounts: [:], installment: nil) == alone)
     }
 
     // MARK: - What a loan's save sends

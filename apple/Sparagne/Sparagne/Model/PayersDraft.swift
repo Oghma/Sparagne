@@ -149,39 +149,27 @@ struct PayersDraft: Equatable, Sendable {
         return out
     }
 
-    /// The rows filled in when a payer joins or changes, before anything is
-    /// typed. When the templates' own amounts add up to `installment`, each
-    /// row keeps its amount as a fixed part and one takes the rest: the
-    /// standing orders as they are (790,00 fixed and the rest). Else equal
-    /// shares, one row taking the rest so the cents always add up. The row
-    /// taking the rest is the one that took it already, else the first.
-    /// Nothing changes while a row has no template or with fewer than two.
-    func prefilled(amounts: [Uuid: Int64], installment: Int64?) -> PayersDraft {
-        guard rows.count >= 2, rows.allSatisfy({ $0.recurringId != nil }) else { return self }
-        let rest = rows.firstIndex { $0.kind == .rest } ?? 0
+    /// The list with row `index` filled in, as a payer joins or its
+    /// template changes before its part is typed; the other rows stay as
+    /// they are. With no other row taking the rest, it takes it. Else, when
+    /// every template's own amount is known and they add up to
+    /// `installment`, it keeps its amount as a fixed part: the standing
+    /// orders as they are (790,00 fixed beside the rest). Else an equal
+    /// share. Nothing changes for a row without a template, or alone.
+    func filling(_ index: Int, amounts: [Uuid: Int64], installment: Int64?) -> PayersDraft {
+        guard rows.count >= 2, rows.indices.contains(index), rows[index].recurringId != nil else { return self }
         var filled = self
+        let othersRest = rows.indices.contains { $0 != index && rows[$0].kind == .rest }
         let known = rows.compactMap { $0.recurringId.flatMap { amounts[$0] } }
-        if let installment, known.count == rows.count, known.reduce(0, +) == installment {
-            for index in filled.rows.indices {
-                if index == rest {
-                    filled.rows[index].kind = .rest
-                    filled.rows[index].text = ""
-                } else {
-                    filled.rows[index].kind = .fixed
-                    filled.rows[index].text = LedgerMoney.bare(known[index])
-                }
-            }
-            return filled
-        }
-        let each = OwnersDraft.full / UInt32(rows.count)
-        for index in filled.rows.indices {
-            if index == rest {
-                filled.rows[index].kind = .rest
-                filled.rows[index].text = ""
-            } else {
-                filled.rows[index].kind = .share
-                filled.rows[index].text = OwnersDraft.percentText(each)
-            }
+        if !othersRest {
+            filled.rows[index].kind = .rest
+            filled.rows[index].text = ""
+        } else if let installment, known.count == rows.count, known.reduce(0, +) == installment {
+            filled.rows[index].kind = .fixed
+            filled.rows[index].text = LedgerMoney.bare(known[index])
+        } else {
+            filled.rows[index].kind = .share
+            filled.rows[index].text = OwnersDraft.percentText(OwnersDraft.full / UInt32(rows.count))
         }
         return filled
     }

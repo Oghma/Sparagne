@@ -21,10 +21,9 @@ struct LoanSheet: View {
     @State private var working = false
     /// The list under the CATEGORY field (`CategoryFormField`).
     @State private var completion = CategoryCompletionModel()
-    /// The payers as the sheet last filled them in (`PayersDraft.prefilled`):
-    /// while their parts are still those, a change of template fills them
-    /// in again.
-    @State private var prefill: PayersDraft?
+    /// The row the sheet last filled in (`PayersDraft.filling`): while its
+    /// part is still that one, a change of its template fills it in again.
+    @State private var prefill: PayersDraft.Row?
 
     init(store: AppStore, loan: LoanView? = nil) {
         self.store = store
@@ -114,28 +113,34 @@ struct LoanSheet: View {
             preview = await store.previewLoan(terms: terms, events: loan?.events ?? [])
         }
         .onChange(of: draft.payers.rows.map(\.recurringId)) { old, new in
-            fillPayers(added: new.count > old.count)
+            fillPayers(old: old, new: new)
         }
     }
 
-    /// A payer added, or a template changed on parts nobody typed: the
-    /// parts filled in from the templates' amounts (`PayersDraft.prefilled`).
-    private func fillPayers(added: Bool) {
-        let untouched = prefill.map { Self.sameParts(draft.payers, $0) } ?? false
-        guard added || untouched else { return }
+    /// A payer added, or the template changed of the row last filled in
+    /// while its part is still the one filled: that row's part from the
+    /// templates' amounts (`PayersDraft.filling`). The other rows, saved or
+    /// typed, stay as they are.
+    private func fillPayers(old: [Uuid?], new: [Uuid?]) {
+        let index: Int
+        if new.count > old.count {
+            index = new.count - 1
+        } else if new.count == old.count,
+                  let prefill,
+                  let row = draft.payers.rows.firstIndex(where: { $0.id == prefill.id }),
+                  old[row] != new[row],
+                  draft.payers.rows[row].kind == prefill.kind,
+                  draft.payers.rows[row].text == prefill.text {
+            index = row
+        } else {
+            return
+        }
         let amounts = Dictionary(
             store.recurringTemplates.map { ($0.id, $0.amount) },
             uniquingKeysWith: { first, _ in first }
         )
-        let filled = draft.payers.prefilled(amounts: amounts, installment: nextInstallment)
-        guard filled != draft.payers else { return }
-        draft.payers = filled
-        prefill = filled
-    }
-
-    private static func sameParts(_ lhs: PayersDraft, _ rhs: PayersDraft) -> Bool {
-        lhs.rows.count == rhs.rows.count
-            && zip(lhs.rows, rhs.rows).allSatisfy { $0.kind == $1.kind && $0.text == $1.text }
+        draft.payers = draft.payers.filling(index, amounts: amounts, installment: nextInstallment)
+        prefill = draft.payers.rows[index]
     }
 
     private struct PreviewKey: Equatable {
