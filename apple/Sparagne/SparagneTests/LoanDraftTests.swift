@@ -214,8 +214,17 @@ struct LoanDraftTests {
         #expect(draft.paymentRequest() == .success(LoanPayment.none))
         draft.payment = .link
         #expect(draft.paymentRequest() == .failure(LoanDraftError(field: .payment, message: LoanText.linkMissing)))
-        draft.linkedRecurringId = "template"
-        #expect(draft.paymentRequest() == .success(.link("template")))
+        draft.payers.rows = [PayersDraft.Row(recurringId: "template", kind: .share, text: "40")]
+        // One payer pays it all, whatever its part says.
+        #expect(draft.paymentRequest() == .success(.link([LoanPayer(recurringId: "template", part: .rest)])))
+        draft.payers.rows.append(PayersDraft.Row(recurringId: "other", kind: .share, text: "40"))
+        // Two that do not make 100% fail without words: the list says why.
+        #expect(draft.paymentRequest() == .failure(LoanDraftError(field: .payment, message: "")))
+        draft.payers.rows[1].kind = .rest
+        #expect(draft.paymentRequest() == .success(.link([
+            LoanPayer(recurringId: "template", part: .share(bp: 4_000)),
+            LoanPayer(recurringId: "other", part: .rest),
+        ])))
     }
 
     // MARK: - Editing a saved loan
@@ -248,7 +257,7 @@ struct LoanDraftTests {
         #expect(draft.upfrontFees.isEmpty)
         #expect(draft.installmentFee.isEmpty)
         #expect(draft.payment == .none)
-        #expect(draft.linkedRecurringId == nil)
+        #expect(draft.payers.rows.isEmpty)
         #expect(CoreDate.day(draft.firstDue) == "2026-03-05")
         #expect(draft.terms() == .success(terms))
     }
@@ -274,7 +283,7 @@ struct LoanDraftTests {
         #expect(draft.upfrontFees == "350,00")
         #expect(draft.installmentFee == "1,50")
         #expect(draft.payment == .link)
-        #expect(draft.linkedRecurringId == "template")
+        #expect(draft.payers.templates == ["template"])
         #expect(draft.terms() == .success(terms))
     }
 

@@ -21,6 +21,10 @@ struct LoanSheet: View {
     @State private var working = false
     /// The list under the CATEGORY field (`CategoryFormField`).
     @State private var completion = CategoryCompletionModel()
+    /// The payers as the sheet last filled them in (`PayersDraft.prefilled`):
+    /// while their parts are still those, a change of template fills them
+    /// in again.
+    @State private var prefill: PayersDraft?
 
     init(store: AppStore, loan: LoanView? = nil) {
         self.store = store
@@ -109,6 +113,29 @@ struct LoanSheet: View {
             }
             preview = await store.previewLoan(terms: terms, events: loan?.events ?? [])
         }
+        .onChange(of: draft.payers.rows.map(\.recurringId)) { old, new in
+            fillPayers(added: new.count > old.count)
+        }
+    }
+
+    /// A payer added, or a template changed on parts nobody typed: the
+    /// parts filled in from the templates' amounts (`PayersDraft.prefilled`).
+    private func fillPayers(added: Bool) {
+        let untouched = prefill.map { Self.sameParts(draft.payers, $0) } ?? false
+        guard added || untouched else { return }
+        let amounts = Dictionary(
+            store.recurringTemplates.map { ($0.id, $0.amount) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let filled = draft.payers.prefilled(amounts: amounts, installment: nextInstallment)
+        guard filled != draft.payers else { return }
+        draft.payers = filled
+        prefill = filled
+    }
+
+    private static func sameParts(_ lhs: PayersDraft, _ rhs: PayersDraft) -> Bool {
+        lhs.rows.count == rhs.rows.count
+            && zip(lhs.rows, rhs.rows).allSatisfy { $0.kind == $1.kind && $0.text == $1.text }
     }
 
     private struct PreviewKey: Equatable {
@@ -235,12 +262,12 @@ struct LoanSheet: View {
                         FormNote(String(localized: "No expense template to link"), indented: false)
                     } else {
                         PayersField(store: store, draft: $draft.payers, installment: nextInstallment)
-                        FormNote(linkWarning(templates.first { $0.id == draft.linkedRecurringId }), tone: .warning, indented: false)
+                        FormNote(
+                            linkWarning(templates.first { $0.id == draft.payers.rows.first?.recurringId }),
+                            tone: .warning,
+                            indented: false
+                        )
                     }
-                }
-                // The first payer is the template the loan links today.
-                .onChange(of: draft.payers) { _, payers in
-                    draft.linkedRecurringId = payers.rows.first?.recurringId
                 }
             case .none:
                 EmptyView()
@@ -250,14 +277,16 @@ struct LoanSheet: View {
         .overlay(alignment: .top) { Hairline() }
     }
 
-    /// What linking `template` does to it: the schedule's installment
-    /// replaces the amount typed in it, and its last due date becomes its
-    /// end (`LoanLink.alignment`), said with the figures once the terms make
-    /// a schedule.
+    /// What linking `template` does to it: its part of the schedule's
+    /// installment replaces the amount typed in it, and its last due date
+    /// becomes its end (`LoanLink.alignment`), said with the figures once the
+    /// terms make a schedule and the payers read.
     private func linkWarning(_ template: RecurringView?) -> String {
         let general = String(localized: "Its amount and end follow the schedule from now on, what was typed in it included.")
-        guard let template, let preview else { return general }
-        let patch = LoanLink.alignment(of: template, to: preview, today: CoreDate.day(Date()))
+        guard let template, let preview, case .success(let payers) = draft.payers.payers(currency: store.currency) else {
+            return general
+        }
+        let patch = LoanLink.alignment(of: template, to: preview, today: CoreDate.day(Date()), payers: payers)
         let name = RecurringTitle.of(template)
         let end = (patch.schedule?.endDate ?? template.schedule.endDate).map { RecurringDayText.full($0) }
             ?? TransactionRow.placeholder
@@ -386,7 +415,7 @@ struct LoanSheet: View {
             error.message.isEmpty ? nil : (error.message, !isBlank(error.field))
         } else if case .failure(let error) = draft.loanName() {
             (error.message, false)
-        } else if case .failure(let error) = draft.paymentRequest() {
+        } else if isNew, case .failure(let error) = draft.paymentRequest(currency: store.currency) {
             error.message.isEmpty ? nil : (error.message, true)
         } else if let error = ownersError {
             (OwnersFieldText.error(error), true)
@@ -425,7 +454,7 @@ struct LoanSheet: View {
 
     private var canSubmit: Bool {
         guard terms != nil, !draftName.isEmpty else { return false }
-        if isNew, case .failure = draft.paymentRequest() { return false }
+        if isNew, case .failure = draft.paymentRequest(currency: store.currency) { return false }
         return ownersError == nil && payersError == nil
     }
 
@@ -442,44 +471,13 @@ struct LoanSheet: View {
         draft.payers == initial.payers ? nil : PayersField.problem(draft.payers)
     }
 
+    /// One batch: the terms, the home, the owners and the payers, each only
+    /// when it changed (`AppStore.saveLoan`).
     private func submit() {
-        guard !working, let terms else { return }
-        guard case .success(let name) = draft.loanName() else { return }
-        let note = draft.noteText
+        guard !working, canSubmit else { return }
         $working.run {
-            let saved: Bool
-            if let loan {
-                if await store.updateLoan(loan, name: name, note: note, terms: terms) {
-                    saved = await saveLinks(loan)
-                } else {
-                    saved = false
-                }
-            } else {
-                guard case .success(let payment) = draft.paymentRequest() else { return }
-                saved = await store.createLoan(name: name, note: note, terms: terms, payment: payment)
-            }
-            if saved { dismiss() }
+            if await store.saveLoan(draft, editing: loan, initial: initial) { dismiss() }
         }
-    }
-
-    /// The home, the owners and the payers, each only when it changed.
-    @MainActor
-    private func saveLinks(_ loan: LoanView) async -> Bool {
-        if draft.assetId != initial.assetId {
-            guard await store.setLoanAsset(loan, assetId: draft.assetId) else { return false }
-        }
-        if draft.assetId == nil, draft.owners != initial.owners, case .success(let owners) = draft.owners.shares() {
-            guard await store.setLoanOwners(loan, owners: owners) else { return false }
-        }
-        // One payer or none is the old link; several are the store's
-        // `SetLoanPayers`, which the draft's batch sends.
-        if draft.payers != initial.payers, draft.payers.rows.count <= 1 {
-            let only = draft.payers.rows.first?.recurringId
-            if only != loan.payers.first?.recurringId || loan.payers.count > 1 {
-                guard await store.linkLoan(loan, to: only) else { return false }
-            }
-        }
-        return true
     }
 
     // MARK: - Seeds

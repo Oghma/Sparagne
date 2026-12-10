@@ -8,8 +8,9 @@ enum LoanPayment: Equatable, Sendable {
     case none
     /// A new monthly expense template, made with the loan in one batch.
     case create(LoanLedgerTarget)
-    /// An expense template of the vault that no other loan links.
-    case link(Uuid)
+    /// Expense templates of the vault that no other loan links, each with
+    /// its part of every installment.
+    case link([LoanPayer])
 }
 
 /// Where a loan's money is recorded in the ledger: the linked template's
@@ -25,57 +26,127 @@ struct LoanLedgerTarget: Equatable, Sendable {
 }
 
 /// The Patrimonio tab's commands. Every write that changes a linked loan's
-/// installment or end also brings its template in line in the same batch
-/// (`UpdateRecurring` of amount and end date), so Spese fisse and the
-/// Ricorrenze tab say the current installment.
+/// installment, end or payers also brings each payer's template in line in
+/// the same batch (`UpdateRecurring` of its part of the installment and the
+/// end date), so Spese fisse and the Ricorrenze tab say the current parts.
 ///
 /// Loans have no undo, like the recurring templates they drive: every write
 /// goes through `apply(envelopes:in:)`, one batch on the vault on screen,
 /// refused before the core on a vault only read.
 extension AppStore {
-    /// Makes a loan, with its template when `payment` asks for one. Says
-    /// whether it went through; a refusal is already on the alert.
+    /// «Crea prestito» and «Salva» of the loan sheet: the draft as one
+    /// batch, a new loan's `[CreateRecurring?, CreateLoan, SetLoanAsset?,
+    /// SetLoanOwners?, SetLoanPayers?, UpdateRecurring…]`, an edited one's
+    /// `[UpdateLoan?, SetLoanAsset?, SetLoanOwners?, SetLoanPayers?,
+    /// UpdateRecurring…]` with only what changed against `initial`, the
+    /// draft as the sheet opened. Says whether it went through; a refusal is
+    /// already on the alert, and a draft that does not read writes nothing.
+    @discardableResult
+    func saveLoan(_ draft: LoanDraft, editing loan: LoanView?, initial: LoanDraft) async -> Bool {
+        guard case .success(let terms) = draft.terms(currency: currency),
+              case .success(let name) = draft.loanName(),
+              case .success(let links) = draft.links(from: initial, isNew: loan == nil, currency: currency)
+        else { return false }
+        if let loan {
+            return await updateLoan(loan, name: name, note: draft.noteText, terms: terms, links: links)
+        }
+        guard case .success(let payment) = draft.paymentRequest(currency: currency) else { return false }
+        return await createLoan(
+            name: name,
+            note: draft.noteText,
+            terms: terms,
+            payment: payment,
+            assetId: links.assetId ?? nil,
+            owners: links.owners
+        )
+    }
+
+    /// Makes a loan, with its template when `payment` asks for one, on
+    /// `assetId` and owned by `owners` when given. Says whether it went
+    /// through; a refusal is already on the alert.
     ///
     /// A new template is minted first, so the loan names it in the same
     /// batch: monthly on the first installment's day, until the last one,
-    /// for the installment and its fee (`LoanLink.template`). A template
-    /// linked as it is is brought in line like after any later write.
+    /// for the installment and its fee (`LoanLink.template`). Templates
+    /// linked as they are are brought in line like after any later write,
+    /// each to its part.
     @discardableResult
-    func createLoan(name: String, note: String?, terms: LoanTerms, payment: LoanPayment) async -> Bool {
+    func createLoan(
+        name: String,
+        note: String?,
+        terms: LoanTerms,
+        payment: LoanPayment,
+        assetId: Uuid? = nil,
+        owners: [OwnerShare]? = nil
+    ) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let note = LoanLink.note(note)
+        var envelopes: [CommandEnvelope] = []
+        let payers: [LoanPayer]
         switch payment {
         case .none:
-            return await apply([.createLoan(name: name, note: note, terms: terms, recurringId: nil)], in: vault.id)
-        case .link(let recurringId):
-            let loan = await core.envelope(
-                vaultId: vault.id,
-                .createLoan(name: name, note: note, terms: terms, recurringId: recurringId)
-            )
-            return await applyLoanWrite([loan], terms: terms, events: [], linkedTo: recurringId, in: vault.id)
+            payers = []
+        case .link(let linked):
+            payers = linked
         case .create(let target):
             guard let command = await loanTemplate(named: name, terms: terms, events: [], target: target) else {
                 return false
             }
             let template = await core.envelope(vaultId: vault.id, command)
-            let loan = await core.envelope(
-                vaultId: vault.id,
-                .createLoan(name: name, note: note, terms: terms, recurringId: template.id)
-            )
-            return await apply(envelopes: [template, loan], in: vault.id)
+            envelopes.append(template)
+            payers = [LoanPayer(recurringId: template.id, part: .rest)]
         }
+        let loan = await core.envelope(
+            vaultId: vault.id,
+            .createLoan(name: name, note: LoanLink.note(note), terms: terms, recurringId: nil)
+        )
+        envelopes.append(loan)
+        if let assetId {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loan.id, assetId: assetId)))
+        }
+        if let owners {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanOwners(loanId: loan.id, owners: owners)))
+        }
+        if !payers.isEmpty {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers)))
+        }
+        return await applyLoanWrite(envelopes, terms: terms, events: [], payers: payers, in: vault.id)
     }
 
-    /// Saves the loan's name, note and terms as edited: only the fields that
+    /// Saves the loan's name, note and terms as edited, and its home,
+    /// owners and payers when `links` carries them: only the fields that
     /// changed, and nothing when none did.
     @discardableResult
-    func updateLoan(_ loan: LoanView, name: String, note: String?, terms: LoanTerms) async -> Bool {
+    func updateLoan(
+        _ loan: LoanView,
+        name: String,
+        note: String?,
+        terms: LoanTerms,
+        links: LoanLinks = LoanLinks()
+    ) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
+        var envelopes: [CommandEnvelope] = []
         let patch = LoanLink.patch(loan, name: name, note: note, terms: terms)
-        guard !patch.isEmpty else { return true }
-        let update = await core.envelope(vaultId: vault.id, .updateLoan(loanId: loan.id, patch: patch))
-        return await applyLoanWrite([update], terms: terms, events: loan.events, linkedTo: loan.recurringId, in: vault.id)
+        if !patch.isEmpty {
+            envelopes.append(await core.envelope(vaultId: vault.id, .updateLoan(loanId: loan.id, patch: patch)))
+        }
+        if let assetId = links.assetId, assetId != loan.assetId {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loan.id, assetId: assetId)))
+        }
+        if let owners = links.owners, !(loan.ownersSet && loan.assetId == nil && owners == loan.owners) {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanOwners(loanId: loan.id, owners: owners)))
+        }
+        if let payers = links.payers, payers != loan.payers {
+            envelopes.append(await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers)))
+        }
+        guard !envelopes.isEmpty else { return true }
+        return await applyLoanWrite(
+            envelopes,
+            terms: terms,
+            events: loan.events,
+            payers: links.payers ?? loan.payers,
+            in: vault.id
+        )
     }
 
     /// Adds a rate change or an early repayment; with `expense`, the
@@ -128,7 +199,7 @@ extension AppStore {
             terms: loan.terms,
             events: events,
             schedule: schedule,
-            linkedTo: loan.recurringId,
+            payers: loan.payers,
             in: vault.id
         )
     }
@@ -142,29 +213,38 @@ extension AppStore {
         await residualDebt(of: loan, on: date, reporting: false)
     }
 
-    /// Takes an event away; the linked template goes back to the installment
-    /// the schedule has without it.
+    /// Takes an event away; the payers' templates go back to their parts of
+    /// the installment the schedule has without it.
     @discardableResult
     func removeLoanEvent(_ eventId: Uuid, from loan: LoanView) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         let remove = await core.envelope(vaultId: vault.id, .removeLoanEvent(loanId: loan.id, eventId: eventId))
         let events = loan.events.filter { $0.id != eventId }
-        return await applyLoanWrite([remove], terms: loan.terms, events: events, linkedTo: loan.recurringId, in: vault.id)
+        return await applyLoanWrite([remove], terms: loan.terms, events: events, payers: loan.payers, in: vault.id)
     }
 
-    /// Links the loan to an expense template, or unlinks it with `nil`. The
-    /// template linked is brought in line at once: its amount and end from
-    /// then on are the schedule's.
+    /// Links the loan to one expense template, which pays the whole
+    /// installment, or takes every payer off with `nil`
+    /// (`setLoanPayers`).
     @discardableResult
     func linkLoan(_ loan: LoanView, to recurringId: Uuid?) async -> Bool {
-        guard let vault = currentVault, !refusedAsReadOnly() else { return false }
-        guard recurringId != loan.recurringId else { return true }
-        let link = await core.envelope(vaultId: vault.id, .setLoanRecurring(loanId: loan.id, recurringId: recurringId))
-        return await applyLoanWrite([link], terms: loan.terms, events: loan.events, linkedTo: recurringId, in: vault.id)
+        await setLoanPayers(loan, recurringId.map { [LoanPayer(recurringId: $0, part: .rest)] } ?? [])
     }
 
-    /// Makes the loan's template from its schedule and links it, in one
-    /// batch.
+    /// Replaces the loan's payers with `payers` (none unlinks every one).
+    /// Each template paying is brought in line at once: its amount from
+    /// then on is its part of the schedule's installment, its end the
+    /// schedule's.
+    @discardableResult
+    func setLoanPayers(_ loan: LoanView, _ payers: [LoanPayer]) async -> Bool {
+        guard let vault = currentVault, !refusedAsReadOnly() else { return false }
+        guard payers != loan.payers else { return true }
+        let set = await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers))
+        return await applyLoanWrite([set], terms: loan.terms, events: loan.events, payers: payers, in: vault.id)
+    }
+
+    /// Makes the loan's template from its schedule and links it as the one
+    /// payer, in one batch.
     @discardableResult
     func createLoanRecurring(for loan: LoanView, target: LoanLedgerTarget) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
@@ -172,19 +252,22 @@ extension AppStore {
             return false
         }
         let template = await core.envelope(vaultId: vault.id, command)
-        let link = await core.envelope(vaultId: vault.id, .setLoanRecurring(loanId: loan.id, recurringId: template.id))
+        let link = await core.envelope(
+            vaultId: vault.id,
+            .setLoanPayers(loanId: loan.id, payers: [LoanPayer(recurringId: template.id, part: .rest)])
+        )
         return await apply(envelopes: [template, link], in: vault.id)
     }
 
     /// Archives the loan, or restores it; a restored loan drives its
-    /// template again, brought in line.
+    /// payers' templates again, brought in line.
     @discardableResult
     func setLoanArchived(_ loan: LoanView, _ archived: Bool) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         guard archived != loan.archived else { return true }
         if archived { return await apply([.archiveLoan(loanId: loan.id)], in: vault.id) }
         let restore = await core.envelope(vaultId: vault.id, .restoreLoan(loanId: loan.id))
-        return await applyLoanWrite([restore], terms: loan.terms, events: loan.events, linkedTo: loan.recurringId, in: vault.id)
+        return await applyLoanWrite([restore], terms: loan.terms, events: loan.events, payers: loan.payers, in: vault.id)
     }
 
     /// One saved loan's whole schedule, `nil` when the core refuses.
@@ -199,7 +282,7 @@ extension AppStore {
         return try? await core.read { try $0.previewLoan(terms: terms, events: events) }
     }
 
-    /// The active monthly expense templates a loan may link: none linked by
+    /// The active monthly expense templates a loan may link: none paying
     /// another loan, `loan`'s own included (`LoanLink.linkable`).
     func linkableRecurring(for loan: LoanView?) -> [RecurringView] {
         LoanLink.linkable(recurringTemplates, loans: loans, for: loan)
@@ -208,8 +291,8 @@ extension AppStore {
     // MARK: - Recording the installments
 
     /// What recording the period of `recurringId` due on `periodDate` writes
-    /// when a loan sets it: the schedule's installment of that month, with
-    /// its fee. By month, not by day: a template typed by hand on the 1st
+    /// when a loan sets it: the template's part of the schedule's installment
+    /// of that month, with its fee. By month, not by day: a template typed by hand on the 1st
     /// records the installment the bank takes on the 5th, both monthly
     /// (`LoanLink.linkable`). `nil` for any other period, which records the
     /// template's amount.
@@ -222,14 +305,15 @@ extension AppStore {
         installmentAmount(recurringId: period.template.id, periodDate: period.date) ?? period.template.amount
     }
 
-    // MARK: - Keeping the template in line
+    // MARK: - Keeping the templates in line
 
-    /// `envelopes` with, when the loan is linked to a template still active,
-    /// the `UpdateRecurring` that brings it in line with the schedule of
-    /// `terms` and `events` (the loan as the batch leaves it), then applied
-    /// as one batch. `known` is that schedule when the caller already has
-    /// it. A schedule the core cannot work out is its refusal, on the alert,
-    /// and nothing is written.
+    /// `envelopes` with, for each of `payers` whose template is still
+    /// active, the `UpdateRecurring` that brings it in line with the
+    /// schedule of `terms` and `events` (the loan as the batch leaves it):
+    /// its part of the installment, and the end. Then applied as one batch.
+    /// `known` is that schedule when the caller already has it. A schedule
+    /// the core cannot work out is its refusal, on the alert, and nothing is
+    /// written.
     ///
     /// A template whose first period comes after the loan's new end is
     /// paused in the same patch, and the alert says so once the batch went
@@ -239,16 +323,21 @@ extension AppStore {
         terms: LoanTerms,
         events: [LoanEventView],
         schedule known: LoanSchedule? = nil,
-        linkedTo recurringId: Uuid?,
+        payers: [LoanPayer],
         in vaultId: Uuid
     ) async -> Bool {
         var envelopes = envelopes
         var pauses = false
-        if let recurringId, let template = recurringTemplates.first(where: { $0.id == recurringId && !$0.archived }) {
+        let templates = payers.compactMap { payer in
+            recurringTemplates.first { $0.id == payer.recurringId && !$0.archived }
+        }
+        if !templates.isEmpty {
             guard let schedule = await loanPlan(terms: terms, events: events, known: known) else { return false }
-            let patch = LoanLink.alignment(of: template, to: schedule, today: CoreDate.day(Date()))
-            if !patch.isEmpty {
-                pauses = patch.enabled == false
+            let today = CoreDate.day(Date())
+            for template in templates {
+                let patch = LoanLink.alignment(of: template, to: schedule, today: today, payers: payers)
+                guard !patch.isEmpty else { continue }
+                if patch.enabled == false { pauses = true }
                 envelopes.append(await core.envelope(
                     vaultId: vaultId,
                     .updateRecurring(recurringId: template.id, patch: patch)
@@ -329,8 +418,10 @@ enum LoanLink {
         return row.payment + row.fee
     }
 
-    /// What `template` needs to say `schedule`: the current installment
-    /// (`currentInstallment`) and the last due date as its end. Its start,
+    /// What `template` needs to say `schedule`: its part of the current
+    /// installment (`currentInstallment` split among `payers` as the core
+    /// splits it; the whole of it when `payers` does not list the template)
+    /// and the last due date as its end. Its start,
     /// cadence and everything else stay: a template linked as it was keeps
     /// the periods it already recorded, its day too: the installments are
     /// matched to its periods by month (`installmentAmount`).
@@ -338,10 +429,17 @@ enum LoanLink {
     /// An end before the template's start cannot be its end, since the core
     /// would refuse the schedule: every period it has comes after the debt
     /// is paid, so a running template is paused instead.
-    static func alignment(of template: RecurringView, to schedule: LoanSchedule, today: NaiveDate) -> RecurringPatch {
+    static func alignment(
+        of template: RecurringView,
+        to schedule: LoanSchedule,
+        today: NaiveDate,
+        payers: [LoanPayer] = []
+    ) -> RecurringPatch {
         var patch = RecurringPatch()
-        if let amount = currentInstallment(schedule, today: today), amount > 0, amount != template.amount {
-            patch.amount = amount
+        if let installment = currentInstallment(schedule, today: today) {
+            let amount = part(of: installment, for: template.id, payers: payers)
+            // A part of zero cannot be a template's amount: it stays.
+            if amount > 0, amount != template.amount { patch.amount = amount }
         }
         if let end = schedule.rows.last?.dueDate, end != template.schedule.endDate {
             if end >= template.schedule.startDate {
@@ -353,6 +451,14 @@ enum LoanLink {
             }
         }
         return patch
+    }
+
+    /// `templateId`'s part of `installment` among `payers`
+    /// (`PayersDraft.split`); the whole installment when it is not among
+    /// them.
+    static func part(of installment: Int64, for templateId: Uuid, payers: [LoanPayer]) -> Int64 {
+        guard let index = payers.firstIndex(where: { $0.recurringId == templateId }) else { return installment }
+        return PayersDraft.split(installment, among: payers)[index]
     }
 
     /// The first period a new template records: the first installment, or
@@ -413,12 +519,13 @@ enum LoanLink {
     }
 
     /// The active expense templates of `templates` that no loan but `loan`
-    /// links, archived loans included: the core keeps a template to one loan.
+    /// has among its payers, archived loans included: the core keeps a
+    /// template to one loan. A loan may take several.
     /// Only those every month, as the installments are: a period takes the
     /// installment of its month (`AppStore.installmentAmount`), so a weekly
     /// template, or one every other month, would record the wrong ones.
     static func linkable(_ templates: [RecurringView], loans: [LoanView], for loan: LoanView?) -> [RecurringView] {
-        let taken = Set(loans.filter { $0.id != loan?.id }.compactMap(\.recurringId))
+        let taken = Set(loans.filter { $0.id != loan?.id }.flatMap(\.payers).map(\.recurringId))
         return templates.filter {
             !$0.archived && $0.kind == .expense && !taken.contains($0.id) && isEveryMonth($0.schedule)
         }

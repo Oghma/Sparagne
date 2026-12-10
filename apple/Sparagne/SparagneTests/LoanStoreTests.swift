@@ -108,7 +108,7 @@ struct LoanStoreTests {
         let loan = try Self.loan(store, "Cucina")
         #expect(loan.note == "Tasso fisso")
         #expect(loan.terms == terms)
-        let template = try Self.template(store, loan.recurringId)
+        let template = try Self.template(store, loan.payers.first?.recurringId)
         let schedule = try await Self.schedule(store, loan)
         #expect(schedule.rows.first?.payment == 20_038)
         #expect(template.kind == .expense)
@@ -122,7 +122,8 @@ struct LoanStoreTests {
             startDate: terms.firstDue,
             endDate: try Self.expected(schedule).end
         ))
-        #expect(try await Self.outbox(store) == before + 2)
+        // CreateRecurring, CreateLoan and the SetLoanPayers that links them.
+        #expect(try await Self.outbox(store) == before + 3)
         // What it records, due date by due date, is the schedule's.
         let first = try #require(schedule.rows.first)
         #expect(store.installmentAmount(recurringId: template.id, periodDate: first.dueDate) == 20_188)
@@ -150,19 +151,20 @@ struct LoanStoreTests {
         let typed = try await Self.handTemplate(store, from: terms.firstDue)
         let before = try await Self.outbox(store)
 
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .link(typed.id)))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .link([LoanPayer(recurringId: typed.id, part: .rest)])))
 
         #expect(store.presentedError == nil)
         let loan = try Self.loan(store, "Cucina")
-        #expect(loan.recurringId == typed.id)
+        #expect(loan.payers.first?.recurringId == typed.id)
         let template = try Self.template(store, typed.id)
         let expected = try Self.expected(try await Self.schedule(store, loan))
         #expect(template.amount == expected.amount)
         #expect(template.schedule.endDate == expected.end)
         #expect(template.schedule.startDate == typed.schedule.startDate)
         #expect(template.note == "Rata cucina")
-        // CreateLoan and the UpdateRecurring that brings the template in line.
-        #expect(try await Self.outbox(store) == before + 2)
+        // CreateLoan, SetLoanPayers and the UpdateRecurring that brings the
+        // template in line.
+        #expect(try await Self.outbox(store) == before + 3)
     }
 
     @Test("A loan without a template, linked later, then unlinked; the template made from the inspector")
@@ -170,22 +172,22 @@ struct LoanStoreTests {
         let store = try await Self.vault()
         let terms = Self.kitchen(firstDue: try Self.day(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none))
-        #expect(try Self.loan(store, "Cucina").recurringId == nil)
+        #expect(try Self.loan(store, "Cucina").payers.first?.recurringId == nil)
         #expect(store.recurringTemplates.isEmpty)
         let typed = try await Self.handTemplate(store, from: terms.firstDue)
 
         #expect(await store.linkLoan(try Self.loan(store, "Cucina"), to: typed.id))
         #expect(store.presentedError == nil)
-        #expect(try Self.loan(store, "Cucina").recurringId == typed.id)
+        #expect(try Self.loan(store, "Cucina").payers.first?.recurringId == typed.id)
         #expect(try Self.template(store, typed.id).amount == 20_188)
 
         #expect(await store.linkLoan(try Self.loan(store, "Cucina"), to: nil))
-        #expect(try Self.loan(store, "Cucina").recurringId == nil)
+        #expect(try Self.loan(store, "Cucina").payers.first?.recurringId == nil)
         #expect(store.linkedInstallments.isEmpty)
 
         #expect(await store.createLoanRecurring(for: try Self.loan(store, "Cucina"), target: try Self.target(store)))
         #expect(store.presentedError == nil)
-        let made = try Self.template(store, try Self.loan(store, "Cucina").recurringId)
+        let made = try Self.template(store, try Self.loan(store, "Cucina").payers.first?.recurringId)
         #expect(made.id != typed.id)
         #expect(made.amount == 20_188)
         #expect(made.note == "Cucina")
@@ -198,7 +200,7 @@ struct LoanStoreTests {
         let store = try await Self.vault()
         let terms = Self.kitchen(firstDue: try Self.day(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(try Self.target(store))))
-        let templateId = try #require(try Self.loan(store, "Cucina").recurringId)
+        let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         #expect(try Self.template(store, templateId).amount == 20_188)
         let before = try await Self.outbox(store)
 
@@ -242,7 +244,7 @@ struct LoanStoreTests {
         let loan = try Self.loan(store, "Cucina e bagno")
         #expect(loan.terms.months == 48)
         let expected = try Self.expected(try await Self.schedule(store, loan))
-        let template = try Self.template(store, loan.recurringId)
+        let template = try Self.template(store, loan.payers.first?.recurringId)
         #expect(template.schedule.endDate == expected.end)
         #expect(template.amount == expected.amount)
         #expect(template.amount > 20_188)
@@ -258,7 +260,7 @@ struct LoanStoreTests {
         #expect(store.presentedError == nil)
         #expect(try Self.loan(store, "Cucina").archived)
         // An archived loan still holds its template: no other loan may link it.
-        let templateId = try #require(try Self.loan(store, "Cucina").recurringId)
+        let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         #expect(store.linkableRecurring(for: nil).allSatisfy { $0.id != templateId })
 
         #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), false))
@@ -348,7 +350,7 @@ struct LoanStoreTests {
         let start = try Self.day(-45)
         let typed = try await Self.handTemplate(store, from: start)
         #expect(store.dueDates(of: typed.id).count == 2)
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: start), payment: .link(typed.id)))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: start), payment: .link([LoanPayer(recurringId: typed.id, part: .rest)])))
         // From the first installment on the rate drops to 3%: the first one
         // accrued at 7,5%, the next ones less.
         let drop = LoanEvent.rateChange(date: start, annualRatePpm: 30_000, installment: .computed)
@@ -408,7 +410,7 @@ struct LoanStoreTests {
         // the first one.
         let terms = Self.kitchen(firstDue: try Self.month(-2, day: 5))
         #expect(store.linkableRecurring(for: nil).contains { $0.id == id })
-        #expect(await store.createLoan(name: "Mutuo", note: nil, terms: terms, payment: .link(id)))
+        #expect(await store.createLoan(name: "Mutuo", note: nil, terms: terms, payment: .link([LoanPayer(recurringId: id, part: .rest)])))
         let drop = LoanEvent.rateChange(date: terms.firstDue, annualRatePpm: 30_000, installment: .computed)
         #expect(await store.addLoanEvent(drop, to: try Self.loan(store, "Mutuo"), expense: nil))
         #expect(store.presentedError == nil)
@@ -461,7 +463,7 @@ struct LoanStoreTests {
         // installment, after today.
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(-45)), payment: .none))
         #expect(await store.createLoanRecurring(for: try Self.loan(store, "Cucina"), target: try Self.target(store)))
-        let templateId = try #require(try Self.loan(store, "Cucina").recurringId)
+        let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         let made = try Self.template(store, templateId)
         #expect(made.schedule.startDate > Self.today)
         #expect(made.enabled)
@@ -491,7 +493,7 @@ struct LoanStoreTests {
     func kindChangeRefused() async throws {
         let store = try await Self.vault()
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store))))
-        let templateId = try #require(try Self.loan(store, "Cucina").recurringId)
+        let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
 
         #expect(await store.recurringKindRefusal(templateId) == .linkedToLoan)
         #expect(await store.changeRecurringKind(templateId) == nil)

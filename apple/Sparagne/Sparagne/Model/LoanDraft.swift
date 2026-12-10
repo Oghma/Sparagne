@@ -40,9 +40,8 @@ struct LoanDraft: Equatable, Sendable {
     var payment: PaymentChoice = .create
     /// Where a template made with the loan records the installments.
     var target = LoanLedgerTarget(walletId: nil, flowId: nil, category: "", owner: nil)
-    /// The template to link, for `.link`.
-    var linkedRecurringId: Uuid?
-    /// «Chi paga le rate»: who records the installments, and how much each.
+    /// «Chi paga le rate»: who records the installments, and how much each;
+    /// for a new loan, the templates `.link` links.
     var payers = PayersDraft()
     /// «Casa»: the home the loan is on, if any.
     var assetId: Uuid?
@@ -56,8 +55,8 @@ struct LoanDraft: Equatable, Sendable {
     /// A saved loan's fields, written the way `terms()` reads them back:
     /// amounts as the window writes them (`200.000,00`), the TAN with the
     /// decimal comma, the duration in years when it is whole years, fees of
-    /// zero left blank. A linked loan's payment is that link; the edit itself
-    /// never sends it (`AppStore.updateLoan`).
+    /// zero left blank. A loan with payers is linked to them; the edit sends
+    /// them only when they change (`links(from:isNew:)`).
     init(loan: LoanView) {
         let terms = loan.terms
         firstDue = CoreDate.localDay(terms.firstDue) ?? Date()
@@ -81,8 +80,7 @@ struct LoanDraft: Equatable, Sendable {
         }
         upfrontFees = terms.upfrontFees == 0 ? "" : LedgerMoney.bare(terms.upfrontFees)
         installmentFee = terms.installmentFee == 0 ? "" : LedgerMoney.bare(terms.installmentFee)
-        payment = loan.recurringId == nil ? .none : .link
-        linkedRecurringId = loan.recurringId
+        payment = loan.payers.isEmpty ? .none : .link
         payers = PayersDraft(payers: loan.payers)
         assetId = loan.assetId
         owners = OwnersDraft(owners: loan.owners)
@@ -221,24 +219,71 @@ struct LoanDraft: Equatable, Sendable {
         return solved
     }
 
-    /// What the form asks for the installments.
-    func paymentRequest() -> Result<LoanPayment, LoanDraftError> {
+    /// What the form asks for a new loan's installments. Linking needs at
+    /// least one template; a list the payers' rules refuse fails without
+    /// words, the sheet saying what is wrong with it (`PayersField`).
+    func paymentRequest(currency: Currency = .eur) -> Result<LoanPayment, LoanDraftError> {
         switch payment {
         case .none:
             return .success(LoanPayment.none)
         case .create:
             return .success(.create(target))
         case .link:
-            guard let linkedRecurringId else {
+            guard payers.rows.contains(where: { $0.recurringId != nil }) else {
                 return .failure(LoanDraftError(field: .payment, message: LoanText.linkMissing))
             }
-            return .success(.link(linkedRecurringId))
+            guard case .success(let list) = payers.payers(currency: currency) else {
+                return .failure(LoanDraftError(field: .payment, message: ""))
+            }
+            return .success(.link(list))
         }
+    }
+
+    /// What a save sends beside the terms, against the draft as the sheet
+    /// opened (`initial`): the home when it changed; the owners of a loan
+    /// on no home when they changed, or when it leaves its home (it showed
+    /// the home's owners); the payers when they changed. A new loan sends
+    /// its home and, on none, its owners, which confirms them; its payers
+    /// are its payment's (`paymentRequest`). `nil` for what stays.
+    func links(from initial: LoanDraft, isNew: Bool, currency: Currency = .eur) -> Result<LoanLinks, LoanLinksError> {
+        var links = LoanLinks()
+        if isNew {
+            if let assetId { links.assetId = .some(assetId) }
+        } else if assetId != initial.assetId {
+            links.assetId = .some(assetId)
+        }
+        if assetId == nil, isNew || owners != initial.owners || initial.assetId != nil {
+            switch owners.shares() {
+            case .success(let shares): links.owners = shares
+            case .failure(let error): return .failure(.owners(error))
+            }
+        }
+        if !isNew, payers != initial.payers {
+            switch payers.payers(currency: currency) {
+            case .success(let list): links.payers = list
+            case .failure(let error): return .failure(.payers(error))
+            }
+        }
+        return .success(links)
     }
 
     fileprivate static func isBlank(_ text: String) -> Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+}
+
+/// What a loan's save sends beside its terms; `nil` for what stays as it
+/// is. `assetId` is `.some(nil)` to take the loan off its home.
+struct LoanLinks: Equatable, Sendable {
+    var assetId: Uuid??
+    var owners: [OwnerShare]?
+    var payers: [LoanPayer]?
+}
+
+/// Why the home, owners or payers of a loan form cannot be sent.
+enum LoanLinksError: Error, Equatable, Sendable {
+    case owners(OwnersDraftError)
+    case payers(PayersDraftError)
 }
 
 /// The «Aggiungi evento» form as typed.
