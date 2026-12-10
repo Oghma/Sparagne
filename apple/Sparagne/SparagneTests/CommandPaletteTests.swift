@@ -229,6 +229,33 @@ struct CommandPaletteTests {
         #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id == "loan.new" })
     }
 
+    @Test("Nuova casa is an entry found by its Italian words, and asks the window for the sheet")
+    func newHomeEntry() async throws {
+        let store = try await Self.store()
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let entry = try #require(actions.first { $0.id == "home.new" })
+        #expect(entry.title == String(localized: "New Home\u{2026}"))
+        #expect(CommandPaletteModel.filter(actions, query: "casa").first?.id == "home.new")
+        #expect(CommandPaletteModel.filter(actions, query: "rogito").first?.id == "home.new")
+        // «mutuo» stays the loan's.
+        #expect(CommandPaletteModel.filter(actions, query: "mutuo").first?.id == "loan.new")
+
+        let box = Box()
+        let observer = NotificationCenter.default.addObserver(forName: .newHome, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { box.value = "posted" }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        await entry.run()
+        #expect(box.value == "posted")
+    }
+
+    @Test("A vault that is only read offers no new home")
+    func newHomeNeedsWriting() async throws {
+        let store = try await Self.store()
+        store.setReadOnlyVaults([try #require(store.currentVault).id])
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id == "home.new" })
+    }
+
     @Test("Without a sync engine there is no sync entry")
     func syncEntryNeedsAnEngine() async throws {
         let store = try await Self.store()

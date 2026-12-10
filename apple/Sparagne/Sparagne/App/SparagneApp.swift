@@ -128,6 +128,8 @@ struct SparagneApp: App {
                     .disabled(store?.canWrite != true)
                 post(String(localized: "New Loan\u{2026}"), .newLoan)
                     .disabled(store?.canWrite != true)
+                post(String(localized: "New Home\u{2026}"), .newHome)
+                    .disabled(store?.canWrite != true)
             }
         }
 
@@ -193,6 +195,11 @@ extension Notification.Name {
     /// The Patrimonio tab: one of a loan's sheets, the `LoanSheetRequest`
     /// as the object.
     static let loanSheet = Notification.Name("it.oghma.sparagne.loanSheet")
+    /// Vault menu, palette, the Patrimonio's top bar and its «Case» card:
+    /// the «Nuova casa» sheet.
+    static let newHome = Notification.Name("it.oghma.sparagne.newHome")
+    /// The Patrimonio tab: «Modifica casa», the home's id as the object.
+    static let editHome = Notification.Name("it.oghma.sparagne.editHome")
     /// File menu: every transaction of the vault on screen as CSV.
     static let exportAllTransactions = Notification.Name("it.oghma.sparagne.exportAllTransactions")
     /// File menu: a copy of the whole database file.

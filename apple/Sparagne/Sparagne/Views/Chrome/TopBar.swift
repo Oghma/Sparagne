@@ -17,6 +17,13 @@ struct TopBar: View {
     /// and the Setup tabs are not about one.
     private var showsMonth: Bool { store.tab == .summary || store.tab == .ledger }
 
+    /// The tabs that read PERSONA show its control where the others search:
+    /// the Riepilogo, and the Patrimonio with each person's deed shares. The
+    /// Mastro has its own column filter.
+    static func showsPeople(on tab: LedgerTab) -> Bool {
+        tab == .summary || tab == .wealth
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             VaultSelector(store: store, engine: engine, present: present)
@@ -46,12 +53,13 @@ struct TopBar: View {
                     prompt: String(localized: "Search Setup"),
                     focused: $searchFocused
                 )
-            case .summary:
-                // Where the other tabs search: the Riepilogo has nothing to
-                // search, and the person it reads is the Mastro's.
-                PersonSegments(store: store)
-            case .allocation, .wealth:
-                EmptyView()
+            case .summary, .wealth, .allocation:
+                // Where the other tabs search: the Riepilogo and the
+                // Patrimonio have nothing to search, and the person they read
+                // is the Mastro's.
+                if Self.showsPeople(on: store.tab) {
+                    PersonSegments(store: store)
+                }
             }
             // The pill leads to the Ricorrenze tab, where the periods are
             // decided: on that tab they are already on screen.
@@ -97,9 +105,7 @@ struct TopBar: View {
                     NotificationCenter.default.post(name: .moveBetweenFlows, object: nil)
                 }
             case .wealth:
-                TabActionButton(symbol: "plus", title: String(localized: "New loan\u{2026}")) {
-                    NotificationCenter.default.post(name: .newLoan, object: nil)
-                }
+                NewWealthMenu()
             case .setup:
                 EmptyView()
             }
@@ -237,6 +243,32 @@ struct DuePill: View {
             }
             .buttonStyle(.pill(.accent))
         }
+    }
+}
+
+/// «Nuovo» on the Patrimonio: a loan or a home, as the Vault menu and the
+/// palette offer them.
+private struct NewWealthMenu: View {
+    var body: some View {
+        Menu {
+            Button(String(localized: "New loan\u{2026}")) {
+                NotificationCenter.default.post(name: .newLoan, object: nil)
+            }
+            Button(String(localized: "New home\u{2026}")) {
+                NotificationCenter.default.post(name: .newHome, object: nil)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(String(localized: "wealth.new", defaultValue: "New"))
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(.chrome())
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 }
 

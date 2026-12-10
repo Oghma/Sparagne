@@ -231,6 +231,12 @@ extension CommandPaletteModel {
                 String(localized: "New Loan\u{2026}"),
                 ["loan", "mortgage", "prestito", "mutuo", "finanziamento", "debito", "patrimonio", "wealth"]
             ))
+            actions.append(post(
+                .newHome,
+                "home.new",
+                String(localized: "New Home\u{2026}"),
+                ["home", "house", "casa", "immobile", "rogito", "patrimonio", "wealth"]
+            ))
             actions.append(contentsOf: kindActions(store: store))
         }
 

@@ -163,6 +163,11 @@ struct MainWindow: View {
             .onPosted(.moveBetweenFlows) { if store.canWrite { sheet = .move(.flow) } }
             .onPosted(.moveBetweenWallets) { if store.canWrite { sheet = .move(.wallet) } }
             .onPosted(.newLoan) { if store.canWrite { sheet = .newLoan } }
+            .onPosted(.newHome) { if store.canWrite { sheet = .asset(nil) } }
+            .onReceive(NotificationCenter.default.publisher(for: .editHome)) { note in
+                guard store.canWrite, let id = note.object as? Uuid, store.assets.contains(where: { $0.id == id }) else { return }
+                sheet = .asset(id)
+            }
             // The schedule is read; what writes, only where the vault may be
             // written.
             .onReceive(NotificationCenter.default.publisher(for: .loanSheet)) { note in
@@ -177,6 +182,10 @@ struct MainWindow: View {
             // which would be left empty with no way out: it closes.
             .onChange(of: store.loans) { _, loans in
                 if case .loan(let request) = sheet, !request.stands(in: loans) { sheet = nil }
+            }
+            // The same for a home edited elsewhere out of the vault.
+            .onChange(of: store.assets) { _, assets in
+                if case .asset(let id?) = sheet, !assets.contains(where: { $0.id == id }) { sheet = nil }
             }
             // Back Up Database and Export All Transactions: file panels owned
             // by the exporter (`Support/VaultExporter.swift`).
@@ -234,6 +243,7 @@ struct MainWindow: View {
         case "move": if store.canWrite { sheet = .move(.flow) }
         case "movewallets": if store.canWrite { sheet = .move(.wallet) }
         case "newloan": if store.canWrite { sheet = .newLoan }
+        case "newhome": if store.canWrite { sheet = .asset(nil) }
         case "rejected": sheet = .rejected
         default: break
         }
@@ -284,8 +294,10 @@ struct MainWindow: View {
             LoanSheet(store: store)
         case .loan(let request):
             loanSheet(request)
-        case .asset(let id):
-            AssetSheet(store: store, asset: id.flatMap { id in store.assets.first { $0.id == id } })
+        case .asset(nil):
+            AssetSheet(store: store, asset: nil)
+        case .asset(let id?):
+            if let asset = store.assets.first(where: { $0.id == id }) { AssetSheet(store: store, asset: asset) }
         }
     }
 
