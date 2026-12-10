@@ -152,18 +152,18 @@ struct OwnersField: View {
         let target = draft.rows.count == 2 ? (typed == 1 ? 0 : 1) : draft.rows.count - 1
         var others: UInt32 = 0
         for (index, row) in draft.rows.enumerated() where index != target {
-            guard let bp = Self.basisPoints(row.percent) else { return }
+            guard let bp = OwnersDraft.basisPoints(row.percent) else { return }
             others += bp
         }
         guard others <= Self.full else { return }
-        draft.rows[target].percent = Self.text(Self.full - others)
+        draft.rows[target].percent = OwnersDraft.percentText(Self.full - others)
     }
 
     /// «Somma 100%», or what the rows make while they do not.
     private var sumText: String {
         var sum: UInt32 = 0
         for row in rows {
-            guard let bp = Self.basisPoints(row.percent) else { return "" }
+            guard let bp = OwnersDraft.basisPoints(row.percent) else { return "" }
             sum += bp
         }
         return String(localized: "Sum \(OwnersText.percent(sum))")
@@ -174,28 +174,6 @@ struct OwnersField: View {
     static let full: UInt32 = 10_000
     /// The core takes at most eight owners.
     static let maxOwners = 8
-
-    /// `"50"`, `"33,33"` or `"12.5 %"` in basis points; `nil` past two
-    /// decimals or above 100%.
-    static func basisPoints(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespaces)
-        if trimmed.hasSuffix("%") { trimmed = String(trimmed.dropLast()).trimmingCharacters(in: .whitespaces) }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2, let whole = UInt32(parts[0].isEmpty ? "0" : parts[0]) else { return nil }
-        let fraction = parts.count == 2 ? String(parts[1]) : ""
-        guard fraction.count <= 2, fraction.allSatisfy({ ("0"..."9").contains($0) }), !(parts[0].isEmpty && fraction.isEmpty) else { return nil }
-        let cents = UInt32((fraction + "00").prefix(2)) ?? 0
-        guard whole <= 100 else { return nil }
-        let bp = whole * 100 + cents
-        return bp <= full ? bp : nil
-    }
-
-    /// `5_000` → `"50"`, `3_334` → `"33,34"`, as a share is typed.
-    static func text(_ bp: UInt32) -> String {
-        let cents = bp % 100
-        guard cents != 0 else { return "\(bp / 100)" }
-        return "\(bp / 100),\(String(format: "%02d", cents))"
-    }
 }
 
 /// What is wrong with an owners list, in the sheets' words.

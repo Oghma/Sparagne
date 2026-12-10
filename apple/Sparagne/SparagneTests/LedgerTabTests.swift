@@ -51,17 +51,17 @@ struct WealthTabTests {
 
     @Test("Shares read as percentages with two decimals at most, and write back the way they are typed")
     func percentages() {
-        #expect(OwnersField.basisPoints("50") == 5_000)
-        #expect(OwnersField.basisPoints("33,33") == 3_333)
-        #expect(OwnersField.basisPoints("12.5 %") == 1_250)
-        #expect(OwnersField.basisPoints("100") == 10_000)
-        #expect(OwnersField.basisPoints("100,01") == nil)
-        #expect(OwnersField.basisPoints("1,234") == nil)
-        #expect(OwnersField.basisPoints("") == nil)
-        #expect(OwnersField.basisPoints("abc") == nil)
-        #expect(OwnersField.text(5_000) == "50")
-        #expect(OwnersField.text(3_334) == "33,34")
-        #expect(OwnersField.text(1_250) == "12,50")
+        #expect(OwnersDraft.basisPoints("50") == 5_000)
+        #expect(OwnersDraft.basisPoints("33,33") == 3_333)
+        #expect(OwnersDraft.basisPoints("12.5 %") == 1_250)
+        #expect(OwnersDraft.basisPoints("100") == 10_000)
+        #expect(OwnersDraft.basisPoints("100,01") == nil)
+        #expect(OwnersDraft.basisPoints("1,234") == nil)
+        #expect(OwnersDraft.basisPoints("") == nil)
+        #expect(OwnersDraft.basisPoints("abc") == nil)
+        #expect(OwnersDraft.percentText(5_000) == "50")
+        #expect(OwnersDraft.percentText(3_334) == "33,34")
+        #expect(OwnersDraft.percentText(1_250) == "12,5")
     }
 
     @Test("An owner's part splits by largest remainder, so the parts make the whole")

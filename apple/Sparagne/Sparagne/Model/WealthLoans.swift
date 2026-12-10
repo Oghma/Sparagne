@@ -134,16 +134,12 @@ struct LoanRow: Identifiable, Equatable, Sendable {
     /// The loans as the table lists them: the running ones in the vault's
     /// order (by name), then the archived ones. `overview` covers the
     /// running loans; `schedules` stands in for the ones it leaves out,
-    /// when the tab has loaded theirs. `templates` and `occurrences` are no
-    /// longer read: what the payers recorded is the inspector's, not a
-    /// warning.
+    /// when the tab has loaded theirs.
     static func rows(
         loans: [LoanView],
         overview: [LoanOverview],
         schedules: [Uuid: LoanSchedule],
-        templates: [RecurringView] = [],
-        today: NaiveDate,
-        occurrences: ScheduleOccurrences? = nil
+        today: NaiveDate
     ) -> [LoanRow] {
         let byLoan = Dictionary(overview.map { ($0.loanId, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = loans.filter { !$0.archived } + loans.filter(\.archived)

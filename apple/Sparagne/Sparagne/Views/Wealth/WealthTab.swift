@@ -25,9 +25,7 @@ struct WealthTab: View {
             loans: store.loans,
             overview: store.loanOverview,
             schedules: archivedSchedules,
-            templates: store.recurringTemplates,
-            today: today,
-            occurrences: CoreSchedule.occurrences
+            today: today
         )
         let wealth = WealthShown.pick(store.wealthSummary, person: store.person)
         let visible = Self.visible(rows, loans: store.loans, shown: wealth)
