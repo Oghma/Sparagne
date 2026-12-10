@@ -29,7 +29,11 @@ use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
     Core, Currency, Entry, FlowMode, Frequency, OffsetDateTime, RecurringPatch, Schedule,
     TransactionFilter, TransactionKind, TransactionPatch,
-    loan::{LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanTerms, PrepaymentMode},
+    AssetKind, AssetPatch, OwnerShare,
+    loan::{
+        LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanPayer, LoanTerms, PayerPart,
+        PrepaymentMode,
+    },
     quick_add::{DateSpec, QuickAdd, QuickAddDefaults},
 };
 use uuid::Uuid;
@@ -482,7 +486,124 @@ fn every_command() -> Vec<Command> {
             loan_id: id(11),
             event_id: id(12),
         },
+        Command::CreateRecurring {
+            transaction_kind: TransactionKind::Refund,
+            amount: 22_020,
+            wallet_id: Some(id(1)),
+            flow_id: Some(id(2)),
+            category: Some("Mutuo".to_string()),
+            note: Some("Quota".to_string()),
+            schedule,
+            owner: Some("bob".to_string()),
+            to_wallet_id: None,
+        },
+        Command::CreateRecurring {
+            transaction_kind: TransactionKind::TransferWallet,
+            amount: 50_000,
+            wallet_id: Some(id(1)),
+            flow_id: None,
+            category: None,
+            note: Some("Risparmi".to_string()),
+            schedule,
+            owner: None,
+            to_wallet_id: Some(id(7)),
+        },
+        Command::UpdateRecurring {
+            recurring_id: id(9),
+            patch: RecurringPatch {
+                wallet_id: Some(id(7)),
+                to_wallet_id: Some(id(1)),
+                ..RecurringPatch::default()
+            },
+        },
+        Command::SetLoanPayers {
+            loan_id: id(11),
+            payers: payers(),
+        },
+        Command::SetLoanPayers {
+            loan_id: id(11),
+            payers: Vec::new(),
+        },
+        Command::SetLoanOwners {
+            loan_id: id(11),
+            owners: owner_shares(),
+        },
+        Command::SetLoanAsset {
+            loan_id: id(11),
+            asset_id: Some(id(15)),
+        },
+        Command::SetLoanAsset {
+            loan_id: id(11),
+            asset_id: None,
+        },
+        Command::CreateAsset {
+            asset_kind: AssetKind::Home,
+            name: "Casa".to_string(),
+            note: Some("Via Roma".to_string()),
+            value: 30_000_000,
+            acquired_on: date("2024-02-29"),
+            owners: owner_shares(),
+        },
+        Command::CreateAsset {
+            asset_kind: AssetKind::Home,
+            name: "Box".to_string(),
+            note: None,
+            value: 2_000_000,
+            acquired_on: date("2026-09-01"),
+            owners: vec![OwnerShare {
+                person: "bob".to_string(),
+                share_bp: 10_000,
+            }],
+        },
+        Command::UpdateAsset {
+            asset_id: id(15),
+            patch: AssetPatch {
+                name: Some("Casa al mare".to_string()),
+                note: Some(String::new()),
+                value: Some(29_500_000),
+                acquired_on: Some(date("2026-12-31")),
+                owners: Some(owner_shares()),
+            },
+        },
+        Command::UpdateAsset {
+            asset_id: id(15),
+            patch: AssetPatch {
+                value: Some(1),
+                ..AssetPatch::default()
+            },
+        },
+        Command::ArchiveAsset { asset_id: id(15) },
+        Command::RestoreAsset { asset_id: id(15) },
     ]
+}
+
+/// A loan's payers with every part: a fixed amount, a share, the rest.
+fn payers() -> Vec<LoanPayer> {
+    vec![
+        LoanPayer {
+            recurring_id: id(9),
+            part: PayerPart::Fixed { amount: 79_000 },
+        },
+        LoanPayer {
+            recurring_id: id(13),
+            part: PayerPart::Share { bp: 2_500 },
+        },
+        LoanPayer {
+            recurring_id: id(14),
+            part: PayerPart::Rest,
+        },
+    ]
+}
+
+/// Three owners, 33,33% / 33,33% / 33,34%.
+fn owner_shares() -> Vec<OwnerShare> {
+    [("alice", 3_333), ("bob", 3_333), ("carol", 3_334)]
+        .into_iter()
+        .map(|(person, share_bp)| OwnerShare {
+            person: person.to_string(),
+            share_bp,
+        })
+        .collect()
 }
 
 #[test]
@@ -538,6 +659,16 @@ fn serialization_matches_the_golden_file() {
     ] {
         writeln!(out, "installment => {}", round_tripped(&installment)).unwrap();
     }
+    for payer in payers() {
+        writeln!(out, "payer => {}", round_tripped(&payer)).unwrap();
+    }
+    writeln!(out, "owners => {}", round_tripped(&owner_shares())).unwrap();
+    writeln!(
+        out,
+        "empty asset patch => {}",
+        round_tripped(&AssetPatch::default())
+    )
+    .unwrap();
 
     check("commands.txt", &out);
 }
