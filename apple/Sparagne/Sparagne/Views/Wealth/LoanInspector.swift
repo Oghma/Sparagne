@@ -143,11 +143,13 @@ struct LoanInspector: View {
         return (person, bp)
     }
 
-    /// «la tua parte (50%) 76.245,48» under a money line, under PERSONA.
+    /// «la tua parte (50%) 76.245,48» under a money line, under PERSONA:
+    /// `known` when the core counted it, else `amount` split among the owners.
     @ViewBuilder
-    private func partLine(_ amount: Int64, owners: [OwnerShare]? = nil) -> some View {
+    private func partLine(_ amount: Int64, owners: [OwnerShare]? = nil, known: Int64? = nil) -> some View {
         let among = owners ?? self.owners
-        if let share = personShare, let part = OwnersText.part(of: amount, owners: among, person: share.person),
+        if let share = personShare,
+           let part = known ?? OwnersText.part(of: amount, owners: among, person: share.person),
            let bp = OwnersText.share(of: share.person, in: among) {
             HStack {
                 Text(String(localized: "their part (\(OwnersText.percent(bp)))")).foregroundStyle(Ink.text3)
@@ -186,9 +188,9 @@ struct LoanInspector: View {
                     WealthFact(String(localized: "Owned by"), "\(String(localized: "as the home")) \u{00B7} \(OwnersText.list(home.owners))")
                     if let house {
                         WealthFact(String(localized: "Home value"), LedgerMoney.bare(house.value))
-                        partLine(house.value, owners: home.owners)
+                        partLine(house.value, owners: home.owners, known: shown.housePart(home.id, .value))
                         WealthFact(String(localized: "Remaining debt"), LedgerMoney.bare(house.debt))
-                        partLine(house.debt, owners: home.owners)
+                        partLine(house.debt, owners: home.owners, known: shown.housePart(home.id, .debt))
                         if house.loanIds.count > 1, let residual = figures?.residual {
                             WealthFact(String(localized: "of which this loan"), LedgerMoney.bare(residual), tint: Ink.text2)
                         }
@@ -197,7 +199,7 @@ struct LoanInspector: View {
                             LedgerMoney.bare(house.equity),
                             tint: house.equity < 0 ? Ink.negative : Ink.text
                         )
-                        partLine(house.equity, owners: home.owners)
+                        partLine(house.equity, owners: home.owners, known: shown.housePart(home.id, .equity))
                     }
                 }
                 note(home.archived

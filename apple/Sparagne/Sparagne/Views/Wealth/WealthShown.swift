@@ -49,6 +49,23 @@ struct WealthShown: Equatable, Sendable {
 
     /// The figures are one person's.
     var isPerson: Bool { person != nil }
+
+    /// A money line of a house.
+    enum HouseLine { case value, debt, equity }
+
+    /// The person's part of a house's `line` as the core counts it
+    /// (`houseParts`), not split again here: the debt part is the sum of
+    /// the loans' parts and the equity the value part less it, which a split
+    /// of the whole debt or equity can miss by a cent. `nil` for the
+    /// household, or a house the person owns none of.
+    func housePart(_ assetId: Uuid, _ line: HouseLine) -> Int64? {
+        guard let part = houseParts[assetId] else { return nil }
+        switch line {
+        case .value: return part.valuePart
+        case .debt: return part.debtPart
+        case .equity: return part.equityPart
+        }
+    }
 }
 
 /// Owner lists as the Patrimonio writes them, and one person's part of an

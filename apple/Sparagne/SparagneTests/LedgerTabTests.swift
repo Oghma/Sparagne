@@ -128,4 +128,33 @@ struct WealthTabTests {
         #expect(!WealthShown.pick(summary, person: "giulia").isPerson)
         #expect(WealthShown.pick(nil, person: "matteo").totals == nil)
     }
+
+    @Test("A house's parts under PERSONA are the core's, which a split of the whole equity can miss by a cent")
+    func houseParts() {
+        // Value 1.000,00, debt 500,01 at 50/50: the core gives elisa the
+        // debt's cent, so matteo's equity is 250,00; a split of 499,99 gives
+        // elisa its cent, and matteo 249,99.
+        let halves = [OwnerShare(person: "matteo", shareBp: 5_000), OwnerShare(person: "elisa", shareBp: 5_000)]
+        let none = WealthTotals(
+            liquidity: 0, assetsValue: 0, debt: 0, houseDebt: 0, otherDebt: 0, netWorth: 0, liquidNetWorth: 0
+        )
+        let summary = WealthSummary(
+            household: none,
+            people: [
+                PersonWealth(
+                    person: "matteo",
+                    totals: none,
+                    houses: [PersonPart(assetId: "h", shareBp: 5_000, valuePart: 50_000, debtPart: 25_000, equityPart: 25_000)],
+                    loans: []
+                ),
+            ],
+            houses: [HouseOverview(assetId: "h", value: 100_000, debt: 50_001, equity: 49_999, loanIds: ["l"])]
+        )
+        let matteo = WealthShown.pick(summary, person: "matteo")
+        #expect(OwnersText.part(of: 49_999, owners: halves, person: "matteo") == 24_999)
+        #expect(matteo.housePart("h", .equity) == 25_000)
+        #expect(matteo.housePart("h", .debt) == 25_000)
+        #expect(matteo.housePart("h", .value) == 50_000)
+        #expect(WealthShown.pick(summary, person: nil).housePart("h", .equity) == nil)
+    }
 }
