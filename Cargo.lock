@@ -1164,7 +1164,7 @@ dependencies = [
 
 [[package]]
 name = "sparagne_core"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "jiff",
  "rusqlite",
@@ -1178,7 +1178,7 @@ dependencies = [
 
 [[package]]
 name = "sparagne_server"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "argon2",
  "axum",
