@@ -1346,7 +1346,8 @@ final class AppStore {
         category: String?,
         note: String?,
         schedule: Schedule,
-        owner: String? = nil
+        owner: String? = nil,
+        toWalletId: Uuid? = nil
     ) async -> Uuid? {
         await command(
             .createRecurring(
@@ -1359,7 +1360,8 @@ final class AppStore {
                 schedule: schedule,
                 // The author is the core's default owner: said by leaving it
                 // out, like a row's person.
-                owner: explicitPerson(owner)
+                owner: explicitPerson(owner),
+                toWalletId: toWalletId
             )
         )?.resultId
     }
@@ -1401,7 +1403,8 @@ final class AppStore {
     /// recorded anyway would be refused by the server and fall due again.
     func executeRecurring(_ recurringId: Uuid, periodDate: NaiveDate) async {
         let owner = owner(ofTemplate: recurringId)
-        if let owner, Self.ownerHasLeft(owner, members: currentMembers, author: currentAuthor) {
+        if let owner, !isTransferTemplate(recurringId),
+           Self.ownerHasLeft(owner, members: currentMembers, author: currentAuthor) {
             presentedError = AppError(
                 code: "not_a_member",
                 message: Self.ownerLeftExplanation,
@@ -1429,8 +1432,8 @@ final class AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return }
         let now = Date()
         let periods = duePeriods
-        let held = periods.filter { ownerHasLeft($0.template) }
-        let commands = periods.filter { !ownerHasLeft($0.template) }.map {
+        let held = periods.filter { holdsBack($0.template) }
+        let commands = periods.filter { !holdsBack($0.template) }.map {
             execution($0.template.id, owner: $0.template.owner, periodDate: $0.date, now: now)
         }
         var refused = false
@@ -1444,6 +1447,20 @@ final class AppStore {
             message: Self.ownerLeftExplanation,
             headline: Self.periodsNotRecorded(held.count)
         )
+    }
+
+    /// Whether the template with `id` moves money between two wallets.
+    private func isTransferTemplate(_ id: Uuid) -> Bool {
+        (pendingRecurringItems.first { $0.template.id == id }?.template
+            ?? recurringTemplates.first { $0.id == id })?.kind == .transferWallet
+    }
+
+    /// Whether the periods of `template` stay on the due list: its owner left
+    /// the vault. Not a transfer's: it is recorded without a person, so
+    /// whoever presses Registra is its author, and the owner it carries (the
+    /// one who created it) does not matter.
+    private func holdsBack(_ template: RecurringView) -> Bool {
+        template.kind != .transferWallet && ownerHasLeft(template)
     }
 
     /// The owner of a template, from the due list or the templates, both of
@@ -1461,12 +1478,15 @@ final class AppStore {
     /// A loan's template records the schedule's installment for that due
     /// date (`installmentAmount`), carried in the command for the same
     /// reason; any other period, the template's amount (`nil`).
+    ///
+    /// A transfer names no person: the core refuses one, and its row is the
+    /// author's, whoever recorded it.
     private func execution(_ recurringId: Uuid, owner: String?, periodDate: NaiveDate, now: Date) -> Command {
         .executeRecurring(
             recurringId: recurringId,
             periodDate: periodDate,
             occurredAt: Self.stamp(day: CoreDate.localDay(periodDate) ?? now, likeTimeOf: now),
-            person: explicitPerson(owner),
+            person: isTransferTemplate(recurringId) ? nil : explicitPerson(owner),
             amount: installmentAmount(recurringId: recurringId, periodDate: periodDate)
         )
     }

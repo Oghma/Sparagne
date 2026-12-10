@@ -299,7 +299,8 @@ struct RecurringDraftTests {
             category: nil,
             note: "Stipendio",
             schedule: RecurringFixture.schedule(.monthly(day: 27), from: "2026-10-07"),
-            owner: nil
+            owner: nil,
+            toWalletId: nil
         ))
     }
 
@@ -341,4 +342,109 @@ struct RecurringDraftTests {
         template.owner = "elisa"
         return template
     }()
+
+    // MARK: - Refunds and transfers
+
+    private static let saving = RecurringFixture.template(
+        "saving",
+        kind: .transferWallet,
+        amount: 20_000,
+        walletId: wallet,
+        category: nil,
+        note: "risparmio",
+        schedule: RecurringFixture.schedule(.monthly(day: 5), from: "2026-01-05"),
+        toWalletId: otherWallet
+    )
+
+    @Test("A refund draft is valid and creates a refund template like an expense's")
+    func refundCreation() throws {
+        var draft = RecurringDraft(today: "2026-10-08", owner: "elisa", walletId: Self.wallet)
+        draft.setKind(.refund)
+        draft.amountText = "50,00"
+        draft.flowId = Self.flow
+        draft.category = "Casa"
+        #expect(draft.isValid(currency: .eur))
+        let creation = try #require(draft.creation(currency: .eur))
+        #expect(creation.kind == .refund)
+        #expect(creation.flowId == Self.flow)
+        #expect(creation.category == "Casa")
+        #expect(creation.owner == "elisa")
+        #expect(creation.toWalletId == nil)
+    }
+
+    @Test("A transfer draft needs two different wallets, and creates with no envelope, category or owner")
+    func transferCreation() throws {
+        var draft = RecurringDraft(today: "2026-10-08", owner: "elisa", walletId: Self.wallet)
+        draft.flowId = Self.flow
+        draft.category = "Casa"
+        draft.amountText = "200,00"
+        draft.setKind(.transferWallet)
+        #expect(draft.flowId == nil)
+        #expect(draft.category.isEmpty)
+        #expect(draft.owner.isEmpty)
+
+        // No destination yet, then the source itself.
+        #expect(!draft.isValid(currency: .eur))
+        draft.toWalletId = Self.wallet
+        #expect(!draft.isValid(currency: .eur))
+        draft.toWalletId = Self.otherWallet
+        #expect(draft.isValid(currency: .eur))
+        // No source.
+        draft.walletId = nil
+        #expect(!draft.isValid(currency: .eur))
+        draft.walletId = Self.wallet
+
+        let creation = try #require(draft.creation(currency: .eur))
+        #expect(creation.kind == .transferWallet)
+        #expect(creation.walletId == Self.wallet)
+        #expect(creation.toWalletId == Self.otherWallet)
+        #expect(creation.flowId == nil)
+        #expect(creation.category == nil)
+        #expect(creation.owner == nil)
+    }
+
+    @Test("Leaving the transfer kind drops its destination")
+    func leavingTransfer() {
+        var draft = RecurringDraft(today: "2026-10-08", walletId: Self.wallet)
+        draft.setKind(.transferWallet)
+        draft.toWalletId = Self.otherWallet
+        draft.setKind(.expense)
+        #expect(draft.toWalletId == nil)
+    }
+
+    @Test("A saved transfer pre-fills its destination, and only a changed destination or wallet is patched")
+    func transferPatch() {
+        let draft = RecurringDraft(template: Self.saving)
+        #expect(draft.toWalletId == Self.otherWallet)
+        #expect(draft.isValid(currency: .eur))
+        #expect(draft.patch(against: Self.saving, currency: .eur).isEmpty)
+
+        let moved = patch({ $0.toWalletId = Self.wallet }, of: Self.saving)
+        #expect(moved == RecurringPatch(toWalletId: Self.wallet))
+        let bigger = patch({ $0.amountText = "250,00" }, of: Self.saving)
+        #expect(bigger == RecurringPatch(amount: 25_000))
+    }
+
+    @Test("A transfer's patch never carries an envelope, a category or an owner")
+    func transferPatchSkipsEntryFields() {
+        let edited = patch({
+            $0.flowId = Self.flow
+            $0.category = "Casa"
+            $0.owner = "bob"
+            $0.note = "fondo"
+        }, of: Self.saving)
+        #expect(edited == RecurringPatch(note: "fondo"))
+    }
+
+    @Test("An entry template's patch never carries a destination")
+    func entryPatchSkipsDestination() {
+        let edited = patch({ $0.toWalletId = Self.otherWallet }, of: Self.rent)
+        #expect(edited.isEmpty)
+    }
+
+    @Test("A transfer cannot be left without a wallet, an entry can in a one-wallet vault")
+    func transferKeepsItsWallet() {
+        #expect(!RecurringDraft.mayClearWallet(Self.saving, wallets: 1))
+        #expect(RecurringDraft.mayClearWallet(Self.netflix, wallets: 1))
+    }
 }

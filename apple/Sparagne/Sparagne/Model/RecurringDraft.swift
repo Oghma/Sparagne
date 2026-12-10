@@ -3,7 +3,8 @@ import SparagneCore
 
 /// The Ricorrenze inspector's fields, for a new template or one being edited.
 struct RecurringDraft: Equatable {
-    /// Only `.income` or `.expense`: a template is never a refund or a transfer.
+    /// One of `RecurringDraft.kinds`: an expense, an income, a refund or a
+    /// transfer between two wallets.
     var kind: TransactionKind = .expense
     /// What the amount field holds, parsed by the core (`parseMoney`).
     var amountText = ""
@@ -23,6 +24,27 @@ struct RecurringDraft: Equatable {
     var owner = ""
     /// A transfer's destination wallet; `nil` for an entry.
     var toWalletId: Uuid?
+
+    /// The kinds a template can have, in the order the inspector offers them.
+    static let kinds: [TransactionKind] = [.expense, .income, .refund, .transferWallet]
+
+    /// A transfer moves money between two wallets: no envelope, category or
+    /// person, and the core refuses them on one.
+    var isTransfer: Bool { kind == .transferWallet }
+
+    /// Picks the kind of a new template. A transfer leaves the envelope,
+    /// category and person behind; any other kind leaves the destination.
+    /// A saved template never changes kind through here (`patch` has none).
+    mutating func setKind(_ newKind: TransactionKind) {
+        kind = newKind
+        if newKind == .transferWallet {
+            flowId = nil
+            category = ""
+            owner = ""
+        } else {
+            toWalletId = nil
+        }
+    }
 
     /// A new template: monthly, from today, on today's day, owned by
     /// `owner`, the author who creates it unless the picker says otherwise,
@@ -96,11 +118,19 @@ struct RecurringDraft: Equatable {
     private var trimmedOwner: String { owner.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Whether Salva or Crea may go: an amount above zero, and a schedule the
-    /// core would take (`ScheduleDraft.isValid`). The inspector also asks the
-    /// core itself, through the preview of the next dates.
+    /// core would take (`ScheduleDraft.isValid`); a transfer also needs its
+    /// two wallets, different ones. The inspector also asks the core itself,
+    /// through the preview of the next dates.
     func isValid(currency: Currency) -> Bool {
         guard let amount = amount(currency: currency), amount > 0 else { return false }
-        return when.isValid && (kind == .expense || kind == .income)
+        guard Self.kinds.contains(kind), when.isValid else { return false }
+        return !isTransfer || hasTwoWallets
+    }
+
+    /// A transfer's source and destination, both picked and not the same.
+    var hasTwoWallets: Bool {
+        guard let walletId, let toWalletId else { return false }
+        return walletId != toWalletId
     }
 
     // MARK: - Editing a saved template
@@ -111,9 +141,10 @@ struct RecurringDraft: Equatable {
     static func offersAnyWallet(wallets: Int) -> Bool { wallets < 2 }
 
     /// Whether "any wallet" may be chosen: only while it is on offer and the
-    /// template has no wallet, since a patch cannot take one away.
+    /// template has no wallet, since a patch cannot take one away. Never on
+    /// a transfer, which names both of its wallets.
     static func mayClearWallet(_ template: RecurringView?, wallets: Int) -> Bool {
-        offersAnyWallet(wallets: wallets) && template?.walletId == nil
+        offersAnyWallet(wallets: wallets) && template?.walletId == nil && template?.kind != .transferWallet
     }
 
     /// Whether Unallocated may be chosen, for the same reason.
@@ -132,7 +163,8 @@ struct RecurringDraft: Equatable {
         flowId = id
     }
 
-    /// The fields that differ from `template`, and nothing else. Never the
+    /// The fields that differ from `template`, and nothing else. A transfer
+    /// has no envelope, category or person to patch. Never the
     /// kind, and never a wallet or envelope set back to none: a patch's `nil`
     /// means "unchanged". An amount that does not parse, or is not above
     /// zero, is left out: Salva is off then anyway (`isValid`).
@@ -142,16 +174,22 @@ struct RecurringDraft: Equatable {
             patch.amount = amount
         }
         if let walletId, walletId != template.walletId { patch.walletId = walletId }
-        if let flowId, flowId != template.flowId { patch.flowId = flowId }
-        // Blank clears both on the core's side ("Uncategorized", no note),
-        // which is what an emptied field means.
-        if trimmedCategory != (template.category ?? "") { patch.category = trimmedCategory }
+        if template.kind == .transferWallet {
+            if let toWalletId, toWalletId != template.toWalletId { patch.toWalletId = toWalletId }
+        } else {
+            if let flowId, flowId != template.flowId { patch.flowId = flowId }
+            // Blank clears both on the core's side ("Uncategorized", no note),
+            // which is what an emptied field means.
+            if trimmedCategory != (template.category ?? "") { patch.category = trimmedCategory }
+        }
         if trimmedNote != (template.note ?? "") { patch.note = trimmedNote }
         if when.schedule != template.schedule { patch.schedule = when.schedule }
         if enabled != template.enabled { patch.enabled = enabled }
         // Only a change: the patch's blank would mean "back to the author",
-        // and nobody picked that.
-        if !trimmedOwner.isEmpty, trimmedOwner != template.owner { patch.owner = trimmedOwner }
+        // and nobody picked that. A transfer's owner is the author, always.
+        if template.kind != .transferWallet, !trimmedOwner.isEmpty, trimmedOwner != template.owner {
+            patch.owner = trimmedOwner
+        }
         return patch
     }
 
@@ -166,18 +204,20 @@ struct RecurringDraft: Equatable {
 
     /// The arguments of `AppStore.createRecurring`, or `nil` while the draft
     /// is not valid. Blank category and note are left out, as the core
-    /// stores none for them.
+    /// stores none for them. A transfer carries its two wallets and no
+    /// envelope, category or owner.
     func creation(currency: Currency) -> Creation? {
         guard isValid(currency: currency), let amount = amount(currency: currency) else { return nil }
         return Creation(
             kind: kind,
             amount: amount,
             walletId: walletId,
-            flowId: flowId,
-            category: trimmedCategory.isEmpty ? nil : trimmedCategory,
+            flowId: isTransfer ? nil : flowId,
+            category: isTransfer || trimmedCategory.isEmpty ? nil : trimmedCategory,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
             schedule: when.schedule,
-            owner: trimmedOwner.isEmpty ? nil : trimmedOwner
+            owner: isTransfer || trimmedOwner.isEmpty ? nil : trimmedOwner,
+            toWalletId: isTransfer ? toWalletId : nil
         )
     }
 
@@ -192,5 +232,7 @@ struct RecurringDraft: Equatable {
         /// `nil` = the author; `AppStore.createRecurring` also sends the
         /// author as `nil`.
         let owner: String?
+        /// A transfer's destination; `nil` for an entry.
+        let toWalletId: Uuid?
     }
 }
