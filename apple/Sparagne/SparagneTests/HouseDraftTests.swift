@@ -233,7 +233,7 @@ struct HouseDraftTests {
         )
     }
 
-    @Test("An edit sends only what changed; leaving a home sends the owners shown; a new loan sends its home or its owners")
+    @Test("An edit sends only what changed; leaving a home or saving owners to confirm sends the owners shown; a new loan sends its home or its owners")
     func links() throws {
         let initial = LoanDraft(loan: Self.mortgage())
         #expect(initial.links(from: initial, isNew: false) == .success(LoanLinks()))
@@ -258,6 +258,11 @@ struct HouseDraftTests {
             assetId: .some(nil),
             owners: [OwnerShare(person: "matteo", shareBp: 10_000)]
         )))
+
+        #expect(initial.links(from: initial, isNew: false, ownersSet: false) == .success(LoanLinks(
+            owners: [OwnerShare(person: "matteo", shareBp: 10_000)]
+        )))
+        #expect(onHome.links(from: onHome, isNew: false, ownersSet: false) == .success(LoanLinks()))
 
         var new = LoanDraft()
         new.owners = OwnersDraft(person: "matteo")

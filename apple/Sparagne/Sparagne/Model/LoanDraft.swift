@@ -242,17 +242,24 @@ struct LoanDraft: Equatable, Sendable {
     /// What a save sends beside the terms, against the draft as the sheet
     /// opened (`initial`): the home when it changed; the owners of a loan
     /// on no home when they changed, or when it leaves its home (it showed
-    /// the home's owners); the payers when they changed. A new loan sends
-    /// its home and, on none, its owners, which confirms them; its payers
-    /// are its payment's (`paymentRequest`). `nil` for what stays.
-    func links(from initial: LoanDraft, isNew: Bool, currency: Currency = .eur) -> Result<LoanLinks, LoanLinksError> {
+    /// the home's owners), or when they still wait to be confirmed
+    /// (`ownersSet` false: the save confirms what the sheet shows); the
+    /// payers when they changed. A new loan sends its home and, on none,
+    /// its owners, which confirms them; its payers are its payment's
+    /// (`paymentRequest`). `nil` for what stays.
+    func links(
+        from initial: LoanDraft,
+        isNew: Bool,
+        ownersSet: Bool = true,
+        currency: Currency = .eur
+    ) -> Result<LoanLinks, LoanLinksError> {
         var links = LoanLinks()
         if isNew {
             if let assetId { links.assetId = .some(assetId) }
         } else if assetId != initial.assetId {
             links.assetId = .some(assetId)
         }
-        if assetId == nil, isNew || owners != initial.owners || initial.assetId != nil {
+        if assetId == nil, isNew || !ownersSet || owners != initial.owners || initial.assetId != nil {
             switch owners.shares() {
             case .success(let shares): links.owners = shares
             case .failure(let error): return .failure(.owners(error))

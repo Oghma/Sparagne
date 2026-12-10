@@ -274,4 +274,28 @@ struct HouseStoreTests {
         #expect(alone.owners == asset.owners)
         #expect(alone.ownersSet)
     }
+
+    @Test("Owners to confirm: Save with them as shown confirms them, and so does «Confirm»")
+    func confirmOwners() async throws {
+        let store = try await TestStore.make()
+        let terms = Self.kitchen(firstDue: try Self.day(10))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none))
+        #expect(await store.createLoan(name: "Auto", note: nil, terms: terms, payment: .none))
+        let kitchen = try Self.loan(store, "Cucina")
+        #expect(!kitchen.ownersSet)
+
+        let initial = LoanDraft(loan: kitchen)
+        let before = try await Self.outbox(store)
+        #expect(await store.saveLoan(initial, editing: kitchen, initial: initial))
+        #expect(store.presentedError == nil)
+        #expect(try await Self.outbox(store) == before + 1)
+        let confirmed = try Self.loan(store, "Cucina")
+        #expect(confirmed.ownersSet)
+        #expect(confirmed.owners == kitchen.owners)
+
+        let car = try Self.loan(store, "Auto")
+        #expect(await store.confirmLoanOwners(car))
+        #expect(try Self.loan(store, "Auto").ownersSet)
+        #expect(try Self.loan(store, "Auto").owners == car.owners)
+    }
 }

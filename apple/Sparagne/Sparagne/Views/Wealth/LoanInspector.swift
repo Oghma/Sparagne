@@ -213,6 +213,13 @@ struct LoanInspector: View {
                         .lineLimit(1)
                     if !loan.ownersSet { SetupTag(text: String(localized: "to confirm")) }
                     Spacer(minLength: 4)
+                    if editable, !loan.ownersSet {
+                        Button(String(localized: "Confirm")) {
+                            $working.run { await store.confirmLoanOwners(loan) }
+                        }
+                        .buttonStyle(.chrome(.ghost, small: true))
+                        .disabled(working)
+                    }
                     if editable {
                         Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
                             .buttonStyle(.chrome(.ghost, small: true))

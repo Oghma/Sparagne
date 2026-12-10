@@ -80,6 +80,13 @@ extension AppStore {
         return await apply([.setLoanOwners(loanId: loan.id, owners: owners)], in: vault.id)
     }
 
+    /// «Conferma» on a loan whose owners wait to be confirmed: saves the
+    /// owners it shows (its author at 100%) as its own.
+    @discardableResult
+    func confirmLoanOwners(_ loan: LoanView) async -> Bool {
+        await setLoanOwners(loan, owners: loan.owners)
+    }
+
     /// Puts the loan on a home, or takes it off with `nil`.
     @discardableResult
     func setLoanAsset(_ loan: LoanView, assetId: Uuid?) async -> Bool {

@@ -45,7 +45,12 @@ extension AppStore {
     func saveLoan(_ draft: LoanDraft, editing loan: LoanView?, initial: LoanDraft) async -> Bool {
         guard case .success(let terms) = draft.terms(currency: currency),
               case .success(let name) = draft.loanName(),
-              case .success(let links) = draft.links(from: initial, isNew: loan == nil, currency: currency)
+              case .success(let links) = draft.links(
+                from: initial,
+                isNew: loan == nil,
+                ownersSet: loan?.ownersSet ?? true,
+                currency: currency
+              )
         else { return false }
         if let loan {
             return await updateLoan(loan, name: name, note: draft.noteText, terms: terms, links: links)
