@@ -12,6 +12,9 @@ struct LoanInspector: View {
     /// from its schedule.
     let overview: LoanOverview?
     let today: NaiveDate
+    /// The household's figures or the PERSONA's: under a person each money
+    /// line of «Casa» and «A oggi» gets their part under it.
+    var shown = WealthShown.pick(nil, person: nil)
 
     /// The loan's whole schedule, asked of the core whenever the loan
     /// changes. `nil` until the first answer.
@@ -21,24 +24,6 @@ struct LoanInspector: View {
 
     /// An archived loan is restored before it changes.
     private var editable: Bool { store.canWrite && !loan.archived }
-
-    /// The template that records the installments, archived or not.
-    private var linkedTemplate: RecurringView? {
-        loan.recurringId.flatMap { id in store.recurringTemplates.first { $0.id == id } }
-    }
-
-    /// The linked template's periods from the first installment to today:
-    /// what «Registrate nel Mastro» counts against.
-    private var recordable: UInt32? {
-        linkedTemplate.map {
-            LoanFacts.recordable(
-                template: $0.schedule,
-                firstDue: loan.terms.firstDue,
-                today: today,
-                occurrences: CoreSchedule.occurrences
-            )
-        }
-    }
 
     private var figures: LoanOverview? {
         overview ?? schedule.map { LoanFacts.overview(of: loan, schedule: $0, today: today) }
@@ -53,8 +38,9 @@ struct LoanInspector: View {
             if store.canWrite { moreMenu }
         } content: {
             termsGroup
-            todayGroup
+            homeGroup
             chartGroup
+            todayGroup
             eventsGroup
             paymentGroup
             if let note = loan.note, !note.isEmpty {
@@ -140,6 +126,105 @@ struct LoanInspector: View {
         }
     }
 
+    // MARK: - Casa e intestatari
+
+    /// The home the loan is on, archived or not.
+    private var home: AssetView? {
+        loan.assetId.flatMap { id in store.assets.first { $0.id == id } }
+    }
+
+    /// The owners whose shares split the loan: the home's while it is on one
+    /// (`LoanView.owners` is already them).
+    private var owners: [OwnerShare] { loan.owners }
+
+    /// The PERSONA's share of this loan, when one is picked and owns some.
+    private var personShare: (person: String, bp: UInt32)? {
+        guard let person = shown.person, let bp = OwnersText.share(of: person, in: owners) else { return nil }
+        return (person, bp)
+    }
+
+    /// «la tua parte (50%) 76.245,48» under a money line, under PERSONA.
+    @ViewBuilder
+    private func partLine(_ amount: Int64, owners: [OwnerShare]? = nil) -> some View {
+        let among = owners ?? self.owners
+        if let share = personShare, let part = OwnersText.part(of: amount, owners: among, person: share.person),
+           let bp = OwnersText.share(of: share.person, in: among) {
+            HStack {
+                Text(String(localized: "their part (\(OwnersText.percent(bp)))")).foregroundStyle(Ink.text3)
+                Spacer(minLength: 8)
+                Text(LedgerMoney.bare(part)).foregroundStyle(Ink.text2).lineLimit(1)
+            }
+            .font(Face.ui(11.5))
+            .frame(minHeight: 18)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// «Casa» for a loan on a home: the home, its value, the debt on it and
+    /// what is left, growing with each installment. Without a home, who owns
+    /// the loan.
+    @ViewBuilder
+    private var homeGroup: some View {
+        if let home {
+            let house = shown.houses[home.id]
+            FormGroup(String(localized: "loan.group.home", defaultValue: "Home")) {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(String(localized: "loan.group.home", defaultValue: "Home")).foregroundStyle(Ink.text2)
+                        Spacer(minLength: 8)
+                        Text(home.name).fontWeight(.semibold).foregroundStyle(Ink.text).lineLimit(1)
+                        if store.canWrite, !home.archived {
+                            Button(String(localized: "Open home")) {
+                                NotificationCenter.default.post(name: .editHome, object: home.id)
+                            }
+                            .buttonStyle(.chrome(.ghost, small: true))
+                        }
+                    }
+                    .font(Face.row)
+                    .frame(minHeight: 22)
+                    .overlay(alignment: .bottom) { DashedRule() }
+                    WealthFact(String(localized: "Owned by"), "\(String(localized: "as the home")) \u{00B7} \(OwnersText.list(home.owners))")
+                    if let house {
+                        WealthFact(String(localized: "Home value"), LedgerMoney.bare(house.value))
+                        partLine(house.value, owners: home.owners)
+                        WealthFact(String(localized: "Remaining debt"), LedgerMoney.bare(house.debt))
+                        partLine(house.debt, owners: home.owners)
+                        if house.loanIds.count > 1, let residual = figures?.residual {
+                            WealthFact(String(localized: "of which this loan"), LedgerMoney.bare(residual), tint: Ink.text2)
+                        }
+                        WealthFact(
+                            String(localized: "Equity in the home"),
+                            LedgerMoney.bare(house.equity),
+                            tint: house.equity < 0 ? Ink.negative : Ink.text
+                        )
+                        partLine(house.equity, owners: home.owners)
+                    }
+                }
+                note(home.archived
+                    ? String(localized: "The home is archived: this loan counts among the debts on no home.")
+                    : String(localized: "Grows with each installment. The value is the deed's, it does not follow the market."))
+            }
+        } else {
+            FormGroup(String(localized: "Owned by")) {
+                HStack(spacing: 6) {
+                    Text(OwnersText.list(owners))
+                        .font(Face.row)
+                        .foregroundStyle(Ink.text)
+                        .lineLimit(1)
+                    if !loan.ownersSet { SetupTag(text: String(localized: "to confirm")) }
+                    Spacer(minLength: 4)
+                    if editable {
+                        Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
+                            .buttonStyle(.chrome(.ghost, small: true))
+                    }
+                }
+                if !loan.ownersSet {
+                    note(String(localized: "Whoever created the loan, until someone sets the owners."))
+                }
+            }
+        }
+    }
+
     // MARK: - A oggi
 
     @ViewBuilder
@@ -148,9 +233,13 @@ struct LoanInspector: View {
             FormGroup(String(localized: "As of today")) {
                 VStack(spacing: 0) {
                     WealthFact(String(localized: "Capital repaid"), LedgerMoney.bare(figures.capitalRepaid))
+                    partLine(figures.capitalRepaid)
                     WealthFact(String(localized: "Interest paid"), LedgerMoney.bare(figures.interestPaid))
+                    partLine(figures.interestPaid)
                     WealthFact(String(localized: "Interest to pay"), LedgerMoney.bare(figures.interestLeft))
+                    partLine(figures.interestLeft)
                     WealthFact(String(localized: "Total cost"), LedgerMoney.bare(figures.totalCost))
+                    partLine(figures.totalCost)
                 }
                 if let schedule {
                     note(WealthText.costNote(
@@ -159,8 +248,10 @@ struct LoanInspector: View {
                         upfrontFees: loan.terms.upfrontFees
                     ))
                 }
+                // What the schedule says of itself; what the ledger recorded
+                // is information, under Pagamento, not a warning.
                 ForEach(
-                    LoanFacts.issues(figures, recordable: recordable),
+                    LoanFacts.issues(figures, recordable: nil).filter { if case .schedule = $0 { true } else { false } },
                     id: \.self
                 ) { issue in
                     FormNote(WealthText.issue(issue), tone: .warning, indented: false)
@@ -175,7 +266,11 @@ struct LoanInspector: View {
     private var chartGroup: some View {
         if let schedule, !schedule.rows.isEmpty {
             FormGroup(String(localized: "Remaining debt over time")) {
-                LoanChartView(chart: LoanChart.build(loan: loan, schedule: schedule, today: today), name: loan.name)
+                LoanChartView(
+                    chart: LoanChart.build(loan: loan, schedule: schedule, today: today),
+                    name: loan.name,
+                    houseValue: home.flatMap { shown.houses[$0.id] }?.value
+                )
             }
         }
     }
@@ -247,53 +342,65 @@ struct LoanInspector: View {
 
     // MARK: - Pagamento
 
+    /// «Chi paga le rate»: each payer template with its part of the next
+    /// installment and what it recorded, then the months everyone recorded
+    /// and the amounts, as information: history older than the vault and
+    /// skipped months are normal.
     private var paymentGroup: some View {
-        let template = linkedTemplate
         let names = store.names
+        let payers = loan.payers
         return FormGroup(String(localized: "Payment")) {
             VStack(spacing: 0) {
-                WealthFact(
-                    String(localized: "loan.recurring", defaultValue: "Recurring entry"),
-                    template.map { template in
-                        [
-                            RecurringTitle.of(template),
-                            DueRecurringText.envelope(template, names: names),
-                            DueRecurringText.wallet(template, names: names),
-                        ].joined(separator: " \u{00B7} ")
-                    } ?? String(localized: "loan.recurring.none", defaultValue: "none")
-                )
-                if template != nil, let figures, let registered = figures.registeredCount {
-                    let due = recordable ?? figures.paidCount
+                if payers.isEmpty {
                     WealthFact(
-                        String(localized: "Recorded in the ledger"),
-                        String(localized: "\(Int(registered)) of \(Int(due))"),
-                        tint: registered < due ? Ink.warning : Ink.text
+                        String(localized: "loan.recurring", defaultValue: "Recurring entry"),
+                        String(localized: "loan.recurring.none", defaultValue: "none")
+                    )
+                }
+                ForEach(payers, id: \.recurringId) { payer in
+                    payerRow(payer, names: names)
+                }
+                if !payers.isEmpty, let figures {
+                    if let months = figures.registeredMonths {
+                        WealthFact(
+                            payers.count > 1 ? String(localized: "Months recorded by everyone") : String(localized: "Recorded in the ledger"),
+                            String(localized: "\(Int(months)) of \(Int(figures.paidCount))"),
+                            tint: Ink.text2
+                        )
+                    }
+                    WealthFact(
+                        String(localized: "Recorded"),
+                        String(localized: "\(LedgerMoney.bare(figures.registeredAmount)) of \(LedgerMoney.bare(figures.dueAmount))"),
+                        tint: Ink.text2
                     )
                 }
             }
-            if let template, template.archived {
+            ForEach(payers.compactMap { template($0.recurringId) }.filter(\.archived), id: \.id) { template in
                 FormNote(
-                    String(localized: "recurring entry archived \u{2014} unlink it or link another"),
+                    String(localized: "\u{00AB}\(RecurringTitle.of(template))\u{00BB} is archived: its installments no longer come due"),
                     tone: .warning,
                     indented: false
                 )
-            } else if template == nil, loan.recurringId == nil {
+            }
+            if payers.isEmpty {
                 note(String(localized: "Without a recurring entry the installments are yours to record."))
             }
             if editable {
                 HStack(spacing: 6) {
-                    if loan.recurringId != nil {
-                        Button(String(localized: "Unlink")) {
-                            $working.run { await store.linkLoan(loan, to: nil) }
-                        }
-                        .buttonStyle(.chrome(small: true))
-                    }
-                    linkMenu
-                    if loan.recurringId == nil {
+                    if payers.isEmpty {
+                        linkMenu
                         Button(String(localized: "Create recurring entry\u{2026}")) {
                             LoanSheetRequest.createRecurring(loan.id).post()
                         }
                         .buttonStyle(.chrome(small: true))
+                    } else {
+                        Button(String(localized: "Who pays\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
+                            .buttonStyle(.chrome(small: true))
+                        Button(String(localized: "Unlink")) {
+                            $working.run { await store.linkLoan(loan, to: nil) }
+                        }
+                        .buttonStyle(.chrome(small: true))
+                        .help(String(localized: "Takes every payer off the loan"))
                     }
                 }
                 .padding(.top, 2)
@@ -302,9 +409,56 @@ struct LoanInspector: View {
         }
     }
 
+    private func template(_ id: Uuid) -> RecurringView? {
+        store.recurringTemplates.first { $0.id == id }
+    }
+
+    /// «elisa · giorno 5 · 220,20 · 11 registrate (2.422,20)».
+    private func payerRow(_ payer: LoanPayer, names: NameBook) -> some View {
+        let template = template(payer.recurringId)
+        let recorded = figures?.payers.first { $0.recurringId == payer.recurringId }
+        let next = figures?.nextDue.flatMap { store.installmentAmount(recurringId: payer.recurringId, periodDate: $0) }
+        var detail: [String] = []
+        if let template, case .monthly(let day) = template.schedule.frequency {
+            detail.append(String(localized: "day \(Int(day))"))
+        }
+        if let next { detail.append(LedgerMoney.bare(next)) }
+        if let recorded {
+            detail.append(String(localized: "\(Int(recorded.registeredCount)) recorded (\(LedgerMoney.bare(recorded.registeredAmount)))"))
+        }
+        let who = template.map { $0.owner.isEmpty ? RecurringTitle.of($0) : $0.owner } ?? TransactionRow.placeholder
+        return HStack(alignment: .firstTextBaseline) {
+            Text(who).foregroundStyle(Ink.text2).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(detail.joined(separator: " \u{00B7} "))
+                .fontWeight(.semibold)
+                .foregroundStyle(template?.archived == true ? Ink.text3 : Ink.text)
+                .lineLimit(1)
+        }
+        .font(Face.row)
+        .frame(minHeight: 22)
+        .overlay(alignment: .bottom) { DashedRule() }
+        .help(template.map { t in
+            [RecurringTitle.of(t), DueRecurringText.envelope(t, names: names), DueRecurringText.wallet(t, names: names), Self.part(payer.part)]
+                .joined(separator: " \u{00B7} ")
+        } ?? "")
+        .accessibilityElement(children: .combine)
+    }
+
+    /// «fisso 790,00», «30%», «il resto».
+    static func part(_ part: PayerPart) -> String {
+        switch part {
+        case .share(let bp): OwnersText.percent(bp)
+        case .fixed(let amount): String(localized: "fixed \(LedgerMoney.bare(amount))")
+        case .rest: String(localized: "the rest")
+        }
+    }
+
     /// Collega…: the expense templates no other loan links.
     private var linkMenu: some View {
-        let candidates = store.linkableRecurring(for: loan).filter { $0.id != loan.recurringId }
+        let candidates = store.linkableRecurring(for: loan).filter { candidate in
+            !loan.payers.contains { $0.recurringId == candidate.id }
+        }
         let names = store.names
         return Menu {
             // Linking rewrites the template: said before the click.

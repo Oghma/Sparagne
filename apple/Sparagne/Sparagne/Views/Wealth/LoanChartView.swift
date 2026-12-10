@@ -4,14 +4,21 @@ import SparagneCore
 
 /// A loan's residual debt from the month before its first installment to
 /// its last: the part behind today filled stronger than the part ahead, a
-/// dashed «oggi» rule between them, and a dot on each event.
+/// dashed «oggi» rule between them, and a dot on each event. For a loan on
+/// a home, a level rule at the home's deed price: the gap between it and the
+/// debt is what the home is worth.
 struct LoanChartView: View {
     let chart: LoanChart
     /// For VoiceOver's sentence.
     let name: String
+    /// The deed price of the home the loan is on.
+    var houseValue: Int64?
 
     var body: some View {
-        let scale = ChartScale.nice([ChartScale.major(chart.peak)], includeZero: true)
+        let scale = ChartScale.nice(
+            [ChartScale.major(chart.peak)] + (houseValue.map { [ChartScale.major($0)] } ?? []),
+            includeZero: true
+        )
         Chart {
             ForEach(Array(chart.past.enumerated()), id: \.offset) { _, point in
                 AreaMark(
@@ -44,6 +51,16 @@ struct LoanChartView: View {
                         Text(String(localized: "today"))
                             .font(Face.small)
                             .foregroundStyle(Ink.text2)
+                    }
+            }
+            if let houseValue {
+                RuleMark(y: .value("", ChartScale.major(houseValue)))
+                    .foregroundStyle(Ink.chartIncome)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .annotation(position: .top, alignment: .trailing, spacing: 2, overflowResolution: .init(x: .fit(to: .chart))) {
+                        Text(String(localized: "value \(LedgerMoney.bare(houseValue))"))
+                            .font(Face.small)
+                            .foregroundStyle(Ink.chartIncome)
                     }
             }
             ForEach(Array(chart.events.enumerated()), id: \.offset) { _, point in
@@ -150,6 +167,9 @@ struct LoanChartView: View {
         }
         if let end = line.last, line.count > 1 {
             parts.append(String(localized: "\(LedgerMoney.amount(end.residual)) on \(RecurringDayText.full(end.day))"))
+        }
+        if let houseValue {
+            parts.append(String(localized: "home value \(LedgerMoney.amount(houseValue))"))
         }
         if !chart.events.isEmpty {
             parts.append(String(localized: "\(chart.events.count) events"))

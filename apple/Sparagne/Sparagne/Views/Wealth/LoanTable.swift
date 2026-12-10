@@ -6,9 +6,11 @@ import SparagneCore
 /// about 160 points.
 private enum LoanColumn {
     static let nameMinimum: CGFloat = 150
-    static let installment: CGFloat = 96
+    static let installment: CGFloat = 104
     static let rate: CGFloat = 64
-    static let progress: CGFloat = 150
+    static let progress: CGFloat = 124
+    static let home: CGFloat = 96
+    static let ownersMinimum: CGFloat = 130
     static let residual: CGFloat = 120
     static let end: CGFloat = 84
     static let warning: CGFloat = 28
@@ -17,11 +19,14 @@ private enum LoanColumn {
 }
 
 /// «Prestiti e mutui»: every loan as a row, the running ones first and the
-/// archived ones under them, and «Nuovo prestito…» last. A click shows the
-/// loan in the inspector.
+/// archived ones under them, and «Nuovo prestito…» last, with the home it is
+/// on and who owns it. A click shows the loan in the inspector. Under
+/// PERSONA the rows are the person's loans and the installment and the debt
+/// their part.
 struct LoanTable: View {
     let store: AppStore
     let rows: [LoanRow]
+    let shown: WealthShown
     let today: NaiveDate
     /// What the inspector shows, as the tab resolved it.
     let selection: Uuid?
@@ -32,7 +37,9 @@ struct LoanTable: View {
     var body: some View {
         SetupCard(
             title: String(localized: "Loans and mortgages"),
-            hint: String(localized: "figures as of today, \(RecurringDayText.full(today)) \u{00B7} the tab ignores the month and the person")
+            hint: shown.isPerson
+                ? String(localized: "the loans they owe a share of \u{00B7} figures as of today, \(RecurringDayText.full(today))")
+                : String(localized: "figures as of today, \(RecurringDayText.full(today)) \u{00B7} the tab ignores the month")
         ) {
             SetupTableBody {
                 header
@@ -53,6 +60,8 @@ struct LoanTable: View {
                 .tableCell(width: LoanColumn.rate, alignment: .trailing)
             Text(String(localized: "Progress")).tableCell(width: LoanColumn.progress)
             Text(String(localized: "Remaining debt")).tableCell(width: LoanColumn.residual, alignment: .trailing)
+            Text(String(localized: "loan.column.home", defaultValue: "Home")).tableCell(width: LoanColumn.home)
+            Text(String(localized: "Owned by")).tableCell(minWidth: LoanColumn.ownersMinimum)
             Text(String(localized: "End")).tableCell(width: LoanColumn.end)
             Text(verbatim: "").tableCell(width: LoanColumn.warning)
             Text(verbatim: "").tableCell(width: SetupColumn.action)
@@ -73,16 +82,24 @@ struct LoanTable: View {
             barInset: 4
         ) {
             nameCell(row, ink: ink).tableCell(minWidth: LoanColumn.nameMinimum, hitTestable: true)
-            Text(row.installment.map(LedgerMoney.bare) ?? TransactionRow.placeholder)
-                .foregroundStyle(ink)
-                .tableCell(width: LoanColumn.installment, alignment: .trailing, hitTestable: true)
+            HStack(spacing: 5) {
+                Text(installment(row).map(LedgerMoney.bare) ?? TransactionRow.placeholder)
+                    .foregroundStyle(ink)
+                if let share = part(row)?.shareBp { SetupTag(text: OwnersText.percent(share)) }
+            }
+            .tableCell(width: LoanColumn.installment, alignment: .trailing, hitTestable: true)
             Text(WealthText.rate(row.rate))
                 .foregroundStyle(side)
                 .tableCell(width: LoanColumn.rate, alignment: .trailing, hitTestable: true)
             progressCell(row).tableCell(width: LoanColumn.progress, hitTestable: true)
-            Text(row.residual.map(LedgerMoney.bare) ?? TransactionRow.placeholder)
-                .foregroundStyle(row.residual == 0 ? Ink.text3 : ink)
+            Text(residual(row).map(LedgerMoney.bare) ?? TransactionRow.placeholder)
+                .foregroundStyle(residual(row) == 0 ? Ink.text3 : ink)
                 .tableCell(width: LoanColumn.residual, alignment: .trailing, hitTestable: true)
+            Text(homeName(row) ?? TransactionRow.placeholder)
+                .foregroundStyle(side)
+                .lineLimit(1)
+                .tableCell(width: LoanColumn.home, hitTestable: true)
+            ownersCell(row, side: side).tableCell(minWidth: LoanColumn.ownersMinimum, hitTestable: true)
             Text(row.end.map { WealthText.monthYear($0) } ?? TransactionRow.placeholder)
                 .foregroundStyle(side)
                 .tableCell(width: LoanColumn.end, hitTestable: true)
@@ -111,6 +128,51 @@ struct LoanTable: View {
                     Task { await setArchived(row) }
                 }
             }
+        }
+    }
+
+    // MARK: - Homes, owners and parts
+
+    private func loan(_ row: LoanRow) -> LoanView? {
+        store.loans.first { $0.id == row.id }
+    }
+
+    /// The person's part of the loan, under PERSONA.
+    private func part(_ row: LoanRow) -> PersonLoanPart? {
+        shown.isPerson ? shown.loanParts[row.id] : nil
+    }
+
+    private func installment(_ row: LoanRow) -> Int64? {
+        if let part = part(row) { return part.nextPaymentPart }
+        return row.installment
+    }
+
+    private func residual(_ row: LoanRow) -> Int64? {
+        part(row)?.residualPart ?? row.residual
+    }
+
+    /// The home the loan is on, by name.
+    private func homeName(_ row: LoanRow) -> String? {
+        guard let id = loan(row)?.assetId else { return nil }
+        return store.assets.first { $0.id == id }?.name
+    }
+
+    /// «come la casa» for a loan on a home, else its owners, «da confermare»
+    /// while nobody set them.
+    @ViewBuilder
+    private func ownersCell(_ row: LoanRow, side: Color) -> some View {
+        if let loan = loan(row) {
+            if homeName(row) != nil {
+                Text(String(localized: "as the home")).foregroundStyle(side).lineLimit(1)
+            } else {
+                HStack(spacing: 5) {
+                    Text(OwnersText.list(loan.owners)).foregroundStyle(side).lineLimit(1)
+                    if !loan.ownersSet, !loan.archived { SetupTag(text: String(localized: "to confirm")) }
+                }
+                .help(OwnersText.list(loan.owners))
+            }
+        } else {
+            Text(TransactionRow.placeholder).foregroundStyle(Ink.text3)
         }
     }
 
@@ -193,7 +255,7 @@ struct LoanTable: View {
     /// 152.490,96, Fine feb 2049", then the warnings.
     private func spoken(_ row: LoanRow) -> String {
         var parts = tags(row)
-        if let installment = row.installment {
+        if let installment = installment(row) {
             parts.append(AccessibilityText.figure(String(localized: "Installment"), amount: LedgerMoney.amount(installment)))
         }
         parts.append(AccessibilityText.figure(String(localized: "loan.column.rate", defaultValue: "Rate"), amount: WealthText.rate(row.rate)))
@@ -203,7 +265,7 @@ struct LoanTable: View {
                 amount: String(localized: "\(Int(paid)) of \(Int(total))")
             ))
         }
-        if let residual = row.residual {
+        if let residual = residual(row) {
             parts.append(AccessibilityText.figure(String(localized: "Remaining debt"), amount: LedgerMoney.amount(residual)))
         }
         if let end = row.end {
