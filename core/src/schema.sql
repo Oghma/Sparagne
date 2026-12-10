@@ -1,4 +1,4 @@
--- Sparagne v2 core schema, version 6 (`store.rs` migrates older files).
+-- Sparagne v2 core schema, version 7 (`store.rs` migrates older files).
 -- UUIDs are 16-byte BLOBs (v7 for entities, v5-derived for entities created
 -- inside a command). Timestamps are unix seconds (UTC); `occurred_offset` keeps
 -- the user's UTC offset in seconds.
@@ -112,7 +112,7 @@ CREATE UNIQUE INDEX ux_commands_vault_server_seq ON commands(vault_id, server_se
 CREATE TABLE recurring_templates (
     id          BLOB PRIMARY KEY,
     vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
-    kind        TEXT NOT NULL,       -- income|expense
+    kind        TEXT NOT NULL,       -- income|expense|refund|transfer_wallet
     amount      INTEGER NOT NULL,    -- absolute, > 0
     wallet_id   BLOB,                -- NULL = the only active wallet at execution time
     flow_id     BLOB,                -- NULL = Unallocated
@@ -125,7 +125,8 @@ CREATE TABLE recurring_templates (
     created_at  INTEGER NOT NULL,
     -- Whose template it is: the owner the commands name, else the creator.
     -- Last and with a default because version 4 added it with ALTER TABLE.
-    owner       TEXT NOT NULL DEFAULT ''
+    owner       TEXT NOT NULL DEFAULT '',
+    to_wallet_id BLOB                -- the destination; non-NULL only when kind = transfer_wallet
 );
 CREATE INDEX ix_recurring_vault ON recurring_templates(vault_id);
 
@@ -168,9 +169,26 @@ CREATE TABLE allocation_runs (
     PRIMARY KEY (plan_id, period_date)
 );
 
+-- Homes (and, later, other assets) the vault's people own. The value is the
+-- deed price the user typed, never a market value.
+CREATE TABLE assets (
+    id          BLOB PRIMARY KEY,     -- the CreateAsset command id
+    vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,        -- home
+    name        TEXT NOT NULL,
+    note        TEXT,
+    value       INTEGER NOT NULL,     -- deed price, minor units, > 0
+    acquired_on TEXT NOT NULL,        -- deed date, ISO yyyy-mm-dd
+    owners      TEXT NOT NULL,        -- JSON array of OwnerShare, never empty
+    archived_at INTEGER,
+    created_by  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX ix_assets_vault ON assets(vault_id);
+
 -- Loans and mortgages: what the commands said, the terms as columns. The
 -- schedule is never stored: every read works it out again (`loan::math`).
--- A template records at most one loan's installments.
+-- Who records the installments is in `loan_payers`.
 CREATE TABLE loans (
     id              BLOB PRIMARY KEY,     -- the CreateLoan command id
     vault_id        BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
@@ -183,13 +201,28 @@ CREATE TABLE loans (
     installment     TEXT NOT NULL,        -- JSON of LoanInstallment
     upfront_fees    INTEGER NOT NULL DEFAULT 0,
     installment_fee INTEGER NOT NULL DEFAULT 0,
-    recurring_id    BLOB,                 -- the expense template that records the installments
     archived_at     INTEGER,
     created_by      TEXT NOT NULL,
-    created_at      INTEGER NOT NULL
+    created_at      INTEGER NOT NULL,
+    -- Last because version 7 added them with ALTER TABLE.
+    asset_id        BLOB REFERENCES assets(id) ON DELETE SET NULL,
+    owners          TEXT                  -- JSON array of OwnerShare; NULL = the author at 100%
 );
 CREATE INDEX ix_loans_vault ON loans(vault_id);
-CREATE UNIQUE INDEX ux_loans_recurring ON loans(recurring_id) WHERE recurring_id IS NOT NULL;
+
+-- The expense templates that record a loan's installments, each with its
+-- part of every installment: a share in basis points, a fixed amount, or
+-- the rest (both NULL). A template pays at most one loan.
+CREATE TABLE loan_payers (
+    loan_id      BLOB NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+    ordinal      INTEGER NOT NULL,        -- order in the command: fixed parts are taken in it
+    recurring_id BLOB NOT NULL,           -- an expense template of the vault
+    share_bp     INTEGER,                 -- basis points; NULL unless a share
+    fixed_amount INTEGER,                 -- minor units; NULL unless a fixed part
+    PRIMARY KEY (loan_id, ordinal),
+    CHECK (share_bp IS NULL OR fixed_amount IS NULL)
+);
+CREATE UNIQUE INDEX ux_loan_payers_recurring ON loan_payers(recurring_id);
 
 -- A loan's rate changes and early repayments, one row per AddLoanEvent.
 CREATE TABLE loan_events (

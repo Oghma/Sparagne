@@ -309,6 +309,7 @@ fn two_clients_converge_on_the_server_projection() {
                 end_date: None,
             },
             owner: None,
+            to_wallet_id: None,
         },
     );
     exec(
@@ -610,6 +611,7 @@ fn relabelling_renames_the_people_the_outbox_named_by_the_local_name() {
                 end_date: None,
             },
             owner: Some("local".to_string()),
+            to_wallet_id: None,
         },
     );
     let paid = exec(

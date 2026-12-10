@@ -8,7 +8,8 @@ use uuid::Uuid;
 use crate::{
     Currency, FlowMode,
     allocation::{AllocationLine, AllocationMove, AllocationPlanPatch},
-    loan::{LoanEvent, LoanPatch, LoanTerms},
+    asset::{AssetKind, AssetPatch, OwnerShare},
+    loan::{LoanEvent, LoanPatch, LoanPayer, LoanTerms},
     recurring::Schedule,
     store::str_enum,
 };
@@ -205,8 +206,11 @@ pub enum Command {
         transaction_id: Uuid,
     },
 
-    /// A template that the user materializes period by period. Only
-    /// `Income` and `Expense` kinds. The template id is the command id.
+    /// A template that the user materializes period by period: `Income`,
+    /// `Expense`, `Refund` or `TransferWallet` (never `TransferFlow`). The
+    /// template id is the command id. A transfer moves from `wallet_id` to
+    /// `to_wallet_id`, both required and different, and has no flow,
+    /// category or owner; an entry has no `to_wallet_id`.
     CreateRecurring {
         transaction_kind: TransactionKind,
         /// Absolute, `> 0`.
@@ -225,6 +229,12 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[uniffi(default = None)]
         owner: Option<String>,
+        /// A transfer's destination wallet; `None` for an entry. Left out of
+        /// the JSON when `None`, so an entry template serializes as it
+        /// always did.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[uniffi(default = None)]
+        to_wallet_id: Option<Uuid>,
     },
     /// Partial update; the patch must carry at least one field. Past runs are
     /// not touched.
@@ -320,9 +330,11 @@ pub enum Command {
         period_date: Date,
     },
 
-    /// A loan or a mortgage; its id is the command id. `recurring_id` links
-    /// the expense template that records its installments: an active expense
-    /// template of the vault that no other loan links.
+    /// A loan or a mortgage; its id is the command id. `recurring_id` makes
+    /// that template the loan's only payer, taking every installment whole
+    /// (one [`crate::loan::PayerPart::Rest`]): an active expense template of
+    /// the vault that pays no other loan. Kept for the logs that have it;
+    /// the app sends `None` and then `SetLoanPayers`.
     CreateLoan {
         name: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -339,7 +351,10 @@ pub enum Command {
         loan_id: Uuid,
         patch: LoanPatch,
     },
-    /// Links the loan to an expense template, or unlinks it with `None`.
+    /// Makes the template the loan's only payer, taking every installment
+    /// whole, or leaves the loan without payers with `None`: the same as
+    /// `SetLoanPayers` with one `Rest` payer or none. Kept for the logs that
+    /// have it; the app sends `SetLoanPayers`.
     SetLoanRecurring {
         loan_id: Uuid,
         recurring_id: Option<Uuid>,
@@ -358,6 +373,55 @@ pub enum Command {
     RemoveLoanEvent {
         loan_id: Uuid,
         event_id: Uuid,
+    },
+    /// The templates that record the loan's installments, each with its
+    /// part, replacing the whole list; empty = nobody. See
+    /// [`crate::loan::LoanPayer`] for what a valid list is. The loan must be
+    /// active.
+    SetLoanPayers {
+        loan_id: Uuid,
+        payers: Vec<LoanPayer>,
+    },
+    /// Who the loan's debt belongs to, for a loan on no home; see
+    /// [`crate::asset::OwnerShare`] for a valid list. Accepted while the
+    /// loan is on a home too: stored, and ignored until it leaves it.
+    SetLoanOwners {
+        loan_id: Uuid,
+        owners: Vec<OwnerShare>,
+    },
+    /// Puts the active loan on an active home of the vault, or takes it off
+    /// with `None`. Many loans may be on one home.
+    SetLoanAsset {
+        loan_id: Uuid,
+        asset_id: Option<Uuid>,
+    },
+
+    /// A home the vault's people own; its id is the command id. `value` is
+    /// the deed price, `0 < value <= MAX_LOAN_AMOUNT`; it counts from
+    /// `acquired_on` on.
+    CreateAsset {
+        asset_kind: AssetKind,
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[uniffi(default = None)]
+        note: Option<String>,
+        value: i64,
+        #[serde(with = "crate::when::serde_date")]
+        acquired_on: Date,
+        owners: Vec<OwnerShare>,
+    },
+    /// Partial update of an active asset; the patch must carry at least one
+    /// field.
+    UpdateAsset {
+        asset_id: Uuid,
+        patch: AssetPatch,
+    },
+    /// An archived asset counts nothing; its loans stay linked.
+    ArchiveAsset {
+        asset_id: Uuid,
+    },
+    RestoreAsset {
+        asset_id: Uuid,
     },
 }
 
@@ -449,6 +513,11 @@ pub struct RecurringPatch {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[uniffi(default = None)]
     pub owner: Option<String>,
+    /// Transfer templates only: the destination wallet. Left out of the JSON
+    /// when `None`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[uniffi(default = None)]
+    pub to_wallet_id: Option<Uuid>,
 }
 
 impl RecurringPatch {
@@ -463,6 +532,7 @@ impl RecurringPatch {
             && self.schedule.is_none()
             && self.enabled.is_none()
             && self.owner.is_none()
+            && self.to_wallet_id.is_none()
     }
 }
 
@@ -514,6 +584,13 @@ impl Command {
             Self::RestoreLoan { .. } => "restore_loan",
             Self::AddLoanEvent { .. } => "add_loan_event",
             Self::RemoveLoanEvent { .. } => "remove_loan_event",
+            Self::SetLoanPayers { .. } => "set_loan_payers",
+            Self::SetLoanOwners { .. } => "set_loan_owners",
+            Self::SetLoanAsset { .. } => "set_loan_asset",
+            Self::CreateAsset { .. } => "create_asset",
+            Self::UpdateAsset { .. } => "update_asset",
+            Self::ArchiveAsset { .. } => "archive_asset",
+            Self::RestoreAsset { .. } => "restore_asset",
         }
     }
 
@@ -561,22 +638,35 @@ impl Command {
             | Self::ArchiveLoan { .. }
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. } => None,
+            | Self::RemoveLoanEvent { .. }
+            | Self::SetLoanPayers { .. }
+            | Self::SetLoanOwners { .. }
+            | Self::SetLoanAsset { .. }
+            | Self::CreateAsset { .. }
+            | Self::UpdateAsset { .. }
+            | Self::ArchiveAsset { .. }
+            | Self::RestoreAsset { .. } => None,
         }
     }
 
-    /// Every person or owner the command names, trimmed: the names a server
-    /// checks against the members of the vault. A blank one stands for the
-    /// author and is left out, so a command that only relies on the author
-    /// names nobody.
+    /// Every person or owner the command names, trimmed, in the command's
+    /// order: the names a server checks against the members of the vault.
+    /// A blank one stands for the author and is left out, so a command that
+    /// only relies on the author names nobody.
     #[must_use]
     pub fn named_people(&self) -> Vec<&str> {
-        let named = match self {
+        let slot = match self {
             Self::Income(e) | Self::Expense(e) | Self::Refund(e) => &e.person,
             Self::CreateRecurring { owner, .. } => owner,
             Self::ExecuteRecurring { person, .. } => person,
             Self::UpdateTransaction { patch, .. } => &patch.person,
             Self::UpdateRecurring { patch, .. } => &patch.owner,
+            Self::CreateAsset { owners, .. } | Self::SetLoanOwners { owners, .. } => {
+                return owner_names(owners);
+            }
+            Self::UpdateAsset { patch, .. } => {
+                return patch.owners.as_deref().map(owner_names).unwrap_or_default();
+            }
             Self::CreateVault { .. }
             | Self::RenameVault { .. }
             | Self::DeleteVault
@@ -612,14 +702,21 @@ impl Command {
             | Self::ArchiveLoan { .. }
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. } => return Vec::new(),
+            | Self::RemoveLoanEvent { .. }
+            | Self::SetLoanPayers { .. }
+            | Self::SetLoanAsset { .. }
+            | Self::ArchiveAsset { .. }
+            | Self::RestoreAsset { .. } => return Vec::new(),
         };
-        explicit_person(named.as_deref()).into_iter().collect()
+        explicit_person(slot.as_deref()).into_iter().collect()
     }
 
-    /// Renames the person or owner the command names as `from` (compared
+    /// Renames every person or owner the command names as `from` (compared
     /// trimmed) to `to`, and reports whether it did. A blank one stands for
-    /// the author and is left alone: it follows the author by itself.
+    /// the author and is left alone: it follows the author by itself. When
+    /// the rename makes one person appear twice in a list of owners, the two
+    /// entries become one, at the first one's place, with their shares
+    /// summed: the list stays valid.
     pub fn rename_person(&mut self, from: &str, to: &str) -> bool {
         let slot = match self {
             Self::Income(e) | Self::Expense(e) | Self::Refund(e) => &mut e.person,
@@ -627,6 +724,15 @@ impl Command {
             Self::ExecuteRecurring { person, .. } => person,
             Self::UpdateTransaction { patch, .. } => &mut patch.person,
             Self::UpdateRecurring { patch, .. } => &mut patch.owner,
+            Self::CreateAsset { owners, .. } | Self::SetLoanOwners { owners, .. } => {
+                return rename_owner(owners, from, to);
+            }
+            Self::UpdateAsset { patch, .. } => {
+                return patch
+                    .owners
+                    .as_mut()
+                    .is_some_and(|owners| rename_owner(owners, from, to));
+            }
             Self::CreateVault { .. }
             | Self::RenameVault { .. }
             | Self::DeleteVault
@@ -662,7 +768,11 @@ impl Command {
             | Self::ArchiveLoan { .. }
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. } => return false,
+            | Self::RemoveLoanEvent { .. }
+            | Self::SetLoanPayers { .. }
+            | Self::SetLoanAsset { .. }
+            | Self::ArchiveAsset { .. }
+            | Self::RestoreAsset { .. } => return false,
         };
         if explicit_person(slot.as_deref()) != Some(from) {
             return false;
@@ -684,6 +794,8 @@ impl Command {
             | Self::ExecuteAllocation { note, .. } => note,
             Self::UpdateTransaction { patch, .. } => &mut patch.note,
             Self::UpdateRecurring { patch, .. } => &mut patch.note,
+            Self::CreateAsset { note, .. } => note,
+            Self::UpdateAsset { patch, .. } => &mut patch.note,
             Self::CreateVault { .. }
             | Self::RenameVault { .. }
             | Self::DeleteVault
@@ -717,7 +829,12 @@ impl Command {
             | Self::ArchiveLoan { .. }
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. } => return,
+            | Self::RemoveLoanEvent { .. }
+            | Self::SetLoanPayers { .. }
+            | Self::SetLoanOwners { .. }
+            | Self::SetLoanAsset { .. }
+            | Self::ArchiveAsset { .. }
+            | Self::RestoreAsset { .. } => return,
         };
         if let Some(text) = note {
             capitalize_first_word(text);
@@ -746,7 +863,36 @@ fn capitalize_first_word(text: &mut String) {
 
 #[cfg(test)]
 mod tests {
-    use super::capitalize_first_word;
+    use super::{Command, OwnerShare, Uuid, capitalize_first_word};
+
+    fn owners(list: &[(&str, u32)]) -> Vec<OwnerShare> {
+        list.iter()
+            .map(|(person, share_bp)| OwnerShare {
+                person: (*person).to_string(),
+                share_bp: *share_bp,
+            })
+            .collect()
+    }
+
+    /// Every owner of a list is named, and a rename that makes two of them
+    /// the same person leaves one entry with both shares.
+    #[test]
+    fn owners_are_named_and_renamed_merging_the_same_person() {
+        let mut command = Command::SetLoanOwners {
+            loan_id: Uuid::nil(),
+            owners: owners(&[(" anna ", 5_000), ("bea", 3_000), ("", 2_000)]),
+        };
+        assert_eq!(command.named_people(), vec!["anna", "bea"]);
+        assert!(command.rename_person("bea", "anna"));
+        assert_eq!(
+            command,
+            Command::SetLoanOwners {
+                loan_id: Uuid::nil(),
+                owners: owners(&[(" anna ", 8_000), ("", 2_000)]),
+            }
+        );
+        assert!(!command.rename_person("carla", "anna"));
+    }
 
     fn capitalized(text: &str) -> String {
         let mut text = text.to_string();
@@ -769,6 +915,41 @@ mod tests {
         assert_eq!(capitalized("   "), "   ");
         assert_eq!(capitalized(""), "");
     }
+}
+
+/// The non-blank owners of a list, trimmed, in its order.
+fn owner_names(owners: &[OwnerShare]) -> Vec<&str> {
+    owners
+        .iter()
+        .filter_map(|owner| explicit_person(Some(&owner.person)))
+        .collect()
+}
+
+/// Renames every owner named `from` (compared trimmed) to `to`, then merges
+/// the entries that now name the same person into the first of them, their
+/// shares summed.
+fn rename_owner(owners: &mut Vec<OwnerShare>, from: &str, to: &str) -> bool {
+    let mut renamed = false;
+    for owner in owners.iter_mut() {
+        if explicit_person(Some(&owner.person)) == Some(from) {
+            owner.person = to.to_string();
+            renamed = true;
+        }
+    }
+    if renamed {
+        let mut merged: Vec<OwnerShare> = Vec::with_capacity(owners.len());
+        for owner in owners.drain(..) {
+            match merged
+                .iter_mut()
+                .find(|kept| kept.person.trim() == owner.person.trim())
+            {
+                Some(kept) => kept.share_bp = kept.share_bp.saturating_add(owner.share_bp),
+                None => merged.push(owner),
+            }
+        }
+        *owners = merged;
+    }
+    renamed
 }
 
 /// The person a command names, trimmed, or `None` when it names nobody (left

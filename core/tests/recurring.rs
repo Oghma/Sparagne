@@ -38,6 +38,7 @@ fn recurring_cmd(
         note: None,
         schedule,
         owner: None,
+        to_wallet_id: None,
     }
 }
 

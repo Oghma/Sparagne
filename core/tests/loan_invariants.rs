@@ -2150,6 +2150,7 @@ fn mortgage_template(fx: &mut Fx, amount: i64, start: Date, end: Option<Date>) -
             end_date: end,
         },
         owner: None,
+        to_wallet_id: None,
     })
 }
 
@@ -2240,7 +2241,7 @@ fn a_created_loan_is_listed_with_its_terms_and_its_schedule_is_the_preview_of_th
     assert_eq!(loan.note.as_deref(), Some("rate al negozio"));
     assert_eq!(loan.terms, t);
     assert!(loan.events.is_empty());
-    assert_eq!(loan.recurring_id, None);
+    assert_eq!(loan.payers.first().map(|p| p.recurring_id), None);
     assert!(!loan.archived);
     assert_eq!(loan.created_by, "alice");
 
@@ -2497,6 +2498,7 @@ fn a_loan_can_be_linked_only_to_an_active_expense_template_of_its_vault_that_no_
         note: None,
         schedule: monthly_from(1, day(2026, 1, 1)),
         owner: None,
+        to_wallet_id: None,
     });
     let archived = mortgage_template(&mut fx, 100, day(2026, 1, 15), None);
     fx.run(Command::ArchiveRecurring {
@@ -2515,6 +2517,7 @@ fn a_loan_can_be_linked_only_to_an_active_expense_template_of_its_vault_that_no_
             note: None,
             schedule: monthly_from(1, day(2026, 1, 1)),
             owner: None,
+            to_wallet_id: None,
         },
     )
     .result_id
@@ -2547,7 +2550,10 @@ fn a_loan_can_be_linked_only_to_an_active_expense_template_of_its_vault_that_no_
     assert!(loans_of(&fx.core, fx.vault).is_empty());
 
     let first = fx.id(loan_cmd("Cucina", ten_k(), Some(template)));
-    assert_eq!(loan_of(&fx, first).recurring_id, Some(template));
+    assert_eq!(
+        loan_of(&fx, first).payers.first().map(|p| p.recurring_id),
+        Some(template)
+    );
 
     // A second loan on the same template: a domain refusal, never the unique
     // index surfacing as a storage error.
@@ -2592,9 +2598,15 @@ fn a_loan_can_be_linked_only_to_an_active_expense_template_of_its_vault_that_no_
 
     // Unlinking frees the template for the other loan.
     fx.run(link_cmd(first, None));
-    assert_eq!(loan_of(&fx, first).recurring_id, None);
+    assert_eq!(
+        loan_of(&fx, first).payers.first().map(|p| p.recurring_id),
+        None
+    );
     fx.run(link_cmd(second, Some(template)));
-    assert_eq!(loan_of(&fx, second).recurring_id, Some(template));
+    assert_eq!(
+        loan_of(&fx, second).payers.first().map(|p| p.recurring_id),
+        Some(template)
+    );
     refused_as(
         &mut fx,
         "linking back while the other has it",
@@ -2605,7 +2617,10 @@ fn a_loan_can_be_linked_only_to_an_active_expense_template_of_its_vault_that_no_
     fx.run(Command::ArchiveRecurring {
         recurring_id: template,
     });
-    assert_eq!(loan_of(&fx, second).recurring_id, Some(template));
+    assert_eq!(
+        loan_of(&fx, second).payers.first().map(|p| p.recurring_id),
+        Some(template)
+    );
 }
 
 #[test]
@@ -2781,7 +2796,11 @@ fn an_archived_loan_refuses_edits_events_and_links_and_a_restored_one_takes_them
 
     let view = loan_of(&fx, loan);
     assert!(view.archived);
-    assert_eq!(view.recurring_id, Some(template), "the link is kept");
+    assert_eq!(
+        view.payers.first().map(|p| p.recurring_id),
+        Some(template),
+        "the link is kept"
+    );
     assert_eq!(
         loans_of(&fx.core, fx.vault).len(),
         2,
@@ -3438,7 +3457,7 @@ fn the_overview_reads_the_schedule_on_the_given_day() {
     assert_eq!(before.end_date, Some(day(2030, 12, 15)));
     assert_eq!(before.taeg_ppm, s.taeg_ppm);
     assert_eq!(before.total_cost, 202_277);
-    assert_eq!(before.registered_count, None, "no template linked");
+    assert_eq!(before.registered_months, None, "no template linked");
     assert!(before.warnings.is_empty());
 
     // March 20th: three installments due, the third on the 15th.
@@ -3494,23 +3513,23 @@ fn registered_installments_are_the_live_executions_of_the_linked_template_from_t
     let template = mortgage_template(&mut fx, 20_038, day(2025, 11, 15), None);
     let loan = fx.id(loan_cmd("Cucina", ten_k(), Some(template)));
     let today = day(2026, 4, 20);
-    assert_eq!(overview_of(&fx, loan, today).registered_count, Some(0));
+    assert_eq!(overview_of(&fx, loan, today).registered_months, Some(0));
 
     fx.run(execute_cmd(template, day(2025, 12, 15), None));
     assert_eq!(
-        overview_of(&fx, loan, today).registered_count,
+        overview_of(&fx, loan, today).registered_months,
         Some(0),
         "a period before the first due date is not an installment"
     );
     fx.run(execute_cmd(template, day(2026, 1, 15), Some(20_038)));
-    assert_eq!(overview_of(&fx, loan, today).registered_count, Some(1));
+    assert_eq!(overview_of(&fx, loan, today).registered_months, Some(1));
     let voided = fx.id(execute_cmd(template, day(2026, 2, 15), Some(20_038)));
-    assert_eq!(overview_of(&fx, loan, today).registered_count, Some(2));
+    assert_eq!(overview_of(&fx, loan, today).registered_months, Some(2));
     fx.run(Command::VoidTransaction {
         transaction_id: voided,
     });
     assert_eq!(
-        overview_of(&fx, loan, today).registered_count,
+        overview_of(&fx, loan, today).registered_months,
         Some(1),
         "a voided transaction does not count"
     );
@@ -3520,7 +3539,7 @@ fn registered_installments_are_the_live_executions_of_the_linked_template_from_t
     });
     let april = overview_of(&fx, loan, today);
     assert_eq!(
-        april.registered_count,
+        april.registered_months,
         Some(1),
         "a skipped period is no installment"
     );
@@ -3530,14 +3549,14 @@ fn registered_installments_are_the_live_executions_of_the_linked_template_from_t
     // of time waits for its due date, so the count never exceeds paid_count.
     fx.run(execute_cmd(template, day(2026, 4, 15), Some(20_038)));
     fx.run(execute_cmd(template, day(2026, 5, 15), Some(20_038)));
-    assert_eq!(overview_of(&fx, loan, today).registered_count, Some(2));
+    assert_eq!(overview_of(&fx, loan, today).registered_months, Some(2));
     assert_eq!(
-        overview_of(&fx, loan, day(2026, 5, 15)).registered_count,
+        overview_of(&fx, loan, day(2026, 5, 15)).registered_months,
         Some(3)
     );
 
     fx.run(link_cmd(loan, None));
-    assert_eq!(overview_of(&fx, loan, today).registered_count, None);
+    assert_eq!(overview_of(&fx, loan, today).registered_months, None);
     fx.run(link_cmd(loan, Some(template)));
-    assert_eq!(overview_of(&fx, loan, today).registered_count, Some(2));
+    assert_eq!(overview_of(&fx, loan, today).registered_months, Some(2));
 }

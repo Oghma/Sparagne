@@ -275,7 +275,7 @@ fn next_month(year: i32, month: u32) -> Option<(i32, u32)> {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
 pub struct RecurringView {
     pub id: Uuid,
-    /// Only `Income` or `Expense`.
+    /// `Income`, `Expense`, `Refund` or `TransferWallet`.
     pub kind: TransactionKind,
     /// Absolute, `> 0`.
     pub amount: i64,
@@ -292,6 +292,10 @@ pub struct RecurringView {
     /// Whose template it is: who created it, unless a command named someone
     /// else. The app executes it with this person.
     pub owner: String,
+    /// A transfer's destination wallet; `None` for an entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[uniffi(default = None)]
+    pub to_wallet_id: Option<Uuid>,
 }
 
 /// A template with the period dates still waiting for a decision.

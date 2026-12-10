@@ -3,6 +3,7 @@
 //! the log row commit together or not at all.
 
 mod allocation;
+mod asset;
 pub(crate) mod entities;
 mod loan;
 mod recurring;
@@ -133,6 +134,11 @@ fn parse_date(value: &str) -> Result<Date> {
 
 fn invalid(message: &str) -> DomainError {
     DomainError::InvalidCommand(message.to_string())
+}
+
+/// What a command whose rules are not written yet answers.
+fn not_implemented() -> DomainError {
+    invalid("not implemented")
 }
 
 /// Next free local position in a vault's log. Rejected rows count: seq is a
@@ -353,6 +359,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             note,
             schedule,
             owner,
+            to_wallet_id,
         } => recurring::create_recurring(
             tx,
             env,
@@ -365,6 +372,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
                 note: note.as_deref(),
                 schedule: *schedule,
                 owner: person_or_author(owner.as_deref(), env),
+                to_wallet_id: *to_wallet_id,
             },
             now,
         )
@@ -459,6 +467,45 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         }
         Command::RemoveLoanEvent { loan_id, event_id } => {
             loan::remove_loan_event(tx, env, *loan_id, *event_id).map(|()| None)
+        }
+        Command::SetLoanPayers { loan_id, payers } => {
+            loan::set_loan_payers(tx, env, *loan_id, payers).map(|()| None)
+        }
+        Command::SetLoanOwners { loan_id, owners } => {
+            loan::set_loan_owners(tx, env, *loan_id, owners).map(|()| None)
+        }
+        Command::SetLoanAsset { loan_id, asset_id } => {
+            loan::set_loan_asset(tx, env, *loan_id, *asset_id).map(|()| None)
+        }
+        Command::CreateAsset {
+            asset_kind,
+            name,
+            note,
+            value,
+            acquired_on,
+            owners,
+        } => asset::create_asset(
+            tx,
+            env,
+            &asset::AssetSpec {
+                kind: *asset_kind,
+                name,
+                note: note.as_deref(),
+                value: *value,
+                acquired_on: *acquired_on,
+                owners,
+            },
+            now,
+        )
+        .map(Some),
+        Command::UpdateAsset { asset_id, patch } => {
+            asset::update_asset(tx, env, *asset_id, patch).map(|()| None)
+        }
+        Command::ArchiveAsset { asset_id } => {
+            asset::archive_asset(tx, env, *asset_id, now).map(|()| None)
+        }
+        Command::RestoreAsset { asset_id } => {
+            asset::restore_asset(tx, env, *asset_id).map(|()| None)
         }
     }
 }

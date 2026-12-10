@@ -390,6 +390,7 @@ fn every_command() -> Vec<Command> {
             note: None,
             schedule,
             owner: Some("bob".to_string()),
+            to_wallet_id: None,
         },
         Command::UpdateRecurring {
             recurring_id: id(9),
@@ -1236,7 +1237,7 @@ fn dump_views(core: &Core, vaults: &[Uuid]) -> String {
                     loan.total_count,
                     loan.next_due.map(|d| d.to_string()),
                     loan.end_date.map(|d| d.to_string()),
-                    loan.registered_count
+                    loan.registered_months
                 )
                 .unwrap();
             }

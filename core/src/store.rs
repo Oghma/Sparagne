@@ -89,6 +89,45 @@ CREATE TABLE loan_events (
 );
 CREATE INDEX ix_loan_events_loan ON loan_events(loan_id);
 ";
+/// Homes and their owners, owners on loans, recurring transfers, and the
+/// payers of a loan in place of its single linked template. The one data
+/// step moves each link to a payer taking the rest of every installment:
+/// exactly what replaying `CreateLoan.recurring_id` or `SetLoanRecurring`
+/// writes on version 7. Before version 7 no command made an asset, named a
+/// loan's owners or a transfer's destination, so the rest starts empty.
+const MIGRATION_V7: &str = "
+CREATE TABLE assets (
+    id          BLOB PRIMARY KEY,
+    vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    note        TEXT,
+    value       INTEGER NOT NULL,
+    acquired_on TEXT NOT NULL,
+    owners      TEXT NOT NULL,
+    archived_at INTEGER,
+    created_by  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX ix_assets_vault ON assets(vault_id);
+ALTER TABLE loans ADD COLUMN asset_id BLOB REFERENCES assets(id) ON DELETE SET NULL;
+ALTER TABLE loans ADD COLUMN owners TEXT;
+ALTER TABLE recurring_templates ADD COLUMN to_wallet_id BLOB;
+CREATE TABLE loan_payers (
+    loan_id      BLOB NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+    ordinal      INTEGER NOT NULL,
+    recurring_id BLOB NOT NULL,
+    share_bp     INTEGER,
+    fixed_amount INTEGER,
+    PRIMARY KEY (loan_id, ordinal),
+    CHECK (share_bp IS NULL OR fixed_amount IS NULL)
+);
+CREATE UNIQUE INDEX ux_loan_payers_recurring ON loan_payers(recurring_id);
+INSERT INTO loan_payers (loan_id, ordinal, recurring_id, share_bp, fixed_amount)
+    SELECT id, 0, recurring_id, NULL, NULL FROM loans WHERE recurring_id IS NOT NULL;
+DROP INDEX ux_loans_recurring;
+ALTER TABLE loans DROP COLUMN recurring_id;
+";
 /// Every step, keyed by the version it leads to: a database at version `v`
 /// runs, in order, each step whose key is above `v`.
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -97,8 +136,9 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (4, MIGRATION_V4),
     (5, MIGRATION_V5),
     (6, MIGRATION_V6),
+    (7, MIGRATION_V7),
 ];
-const SCHEMA_VERSION: i64 = 6;
+const SCHEMA_VERSION: i64 = 7;
 
 /// Handle to one local database (one file per account, many vaults).
 pub struct Core {
@@ -291,8 +331,10 @@ mod tests {
             .command_id
     }
 
-    /// A file as `version` left it, holding alice's vault "Casa": the loan
-    /// tables are gone, before version 5 the allocation tables and the index
+    /// A file as `version` left it, holding alice's vault "Casa": the assets,
+    /// the payers and the transfer destination are gone, at version 6 the
+    /// loan tables are back as version 6 made them, before it they are gone
+    /// too, before version 5 the allocation tables and the index
     /// on the transactions' command too, before version 4 the person and
     /// owner columns, before version 3 the index on the owner and the vault
     /// name is back, and before version 2 the server seq column is gone too.
@@ -301,10 +343,16 @@ mod tests {
         let casa = create_vault(&mut Core::open(&path).unwrap(), "Casa");
         let conn = Connection::open(&path).unwrap();
         conn.execute_batch(
-            "DROP TABLE loan_events;
-             DROP TABLE loans;",
+            "DROP TABLE loan_payers;
+             DROP TABLE loan_events;
+             DROP TABLE loans;
+             DROP TABLE assets;
+             ALTER TABLE recurring_templates DROP COLUMN to_wallet_id;",
         )
         .unwrap();
+        if version == 6 {
+            conn.execute_batch(MIGRATION_V6).unwrap();
+        }
         if version < 5 {
             conn.execute_batch(
                 "DROP TABLE allocation_runs;
@@ -353,7 +401,18 @@ mod tests {
         assert!(has_index(&core.conn, "ix_transactions_command"));
         assert!(has_table(&core.conn, "loans"));
         assert!(has_table(&core.conn, "loan_events"));
-        assert!(has_index(&core.conn, "ux_loans_recurring"));
+        assert!(!has_index(&core.conn, "ux_loans_recurring"));
+        assert!(!has_column(&core.conn, "loans", "recurring_id"));
+        assert!(has_column(&core.conn, "loans", "asset_id"));
+        assert!(has_column(&core.conn, "loans", "owners"));
+        assert!(has_table(&core.conn, "assets"));
+        assert!(has_table(&core.conn, "loan_payers"));
+        assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
+        assert!(has_column(
+            &core.conn,
+            "recurring_templates",
+            "to_wallet_id"
+        ));
 
         let vaults = core.vaults().unwrap();
         assert_eq!(vaults.len(), 1);
@@ -381,7 +440,18 @@ mod tests {
         assert!(has_index(&core.conn, "ix_transactions_command"));
         assert!(has_table(&core.conn, "loans"));
         assert!(has_table(&core.conn, "loan_events"));
-        assert!(has_index(&core.conn, "ux_loans_recurring"));
+        assert!(!has_index(&core.conn, "ux_loans_recurring"));
+        assert!(!has_column(&core.conn, "loans", "recurring_id"));
+        assert!(has_column(&core.conn, "loans", "asset_id"));
+        assert!(has_column(&core.conn, "loans", "owners"));
+        assert!(has_table(&core.conn, "assets"));
+        assert!(has_table(&core.conn, "loan_payers"));
+        assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
+        assert!(has_column(
+            &core.conn,
+            "recurring_templates",
+            "to_wallet_id"
+        ));
     }
 
     #[test]
@@ -407,6 +477,45 @@ mod tests {
     #[test]
     fn a_version_5_database_migrates_to_the_current_version() {
         migrates_from(5);
+    }
+
+    #[test]
+    fn a_version_6_database_migrates_to_the_current_version() {
+        migrates_from(6);
+    }
+
+    /// A version 6 loan linked to a template gets that template as its only
+    /// payer, taking the rest of every installment; an unlinked one gets none.
+    #[test]
+    fn a_linked_version_6_loan_becomes_a_loan_with_one_payer() {
+        let (path, casa) = old_database(6);
+        let (linked, unlinked, template) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+        {
+            let conn = Connection::open(&path).unwrap();
+            for (loan, link) in [(linked, Some(template)), (unlinked, None)] {
+                conn.execute(
+                    "INSERT INTO loans
+                        (id, vault_id, name, principal, annual_rate_ppm, months, first_due,
+                         installment, recurring_id, created_by, created_at)
+                     VALUES (?1, ?2, 'Mutuo', 100000, 0, 10, '2026-01-31',
+                             '{\"installment\":\"computed\"}', ?3, 'alice', 0)",
+                    rusqlite::params![loan, casa, link],
+                )
+                .unwrap();
+            }
+        }
+        let core = Core::open(&path).unwrap();
+        type PayerRow = (Uuid, i64, Uuid, Option<i64>, Option<i64>);
+        let payers: Vec<PayerRow> = query_all(
+            &core.conn,
+            "SELECT loan_id, ordinal, recurring_id, share_bp, fixed_amount FROM loan_payers",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .unwrap();
+        assert_eq!(payers, vec![(linked, 0, template, None, None)]);
+        drop(core);
+        remove_database(&path);
     }
 
     #[test]

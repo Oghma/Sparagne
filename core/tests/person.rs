@@ -102,6 +102,7 @@ fn mutuo(wallet: Uuid, owner: Option<&str>) -> Command {
         note: Some("mutuo".to_string()),
         schedule: monthly_from(1, day(2023, 11, 1)),
         owner: owner.map(str::to_string),
+        to_wallet_id: None,
     }
 }
 
@@ -412,11 +413,14 @@ fn a_version_3_database_migrates_to_what_its_log_replays_to() {
         conn.execute_batch(
             "ALTER TABLE transactions DROP COLUMN person;
              ALTER TABLE recurring_templates DROP COLUMN owner;
+             ALTER TABLE recurring_templates DROP COLUMN to_wallet_id;
              DROP TABLE allocation_runs;
              DROP TABLE allocation_plans;
              DROP INDEX ix_transactions_command;
+             DROP TABLE loan_payers;
              DROP TABLE loan_events;
              DROP TABLE loans;
+             DROP TABLE assets;
              PRAGMA user_version = 3;",
         )
         .unwrap();

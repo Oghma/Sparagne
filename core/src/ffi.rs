@@ -18,7 +18,8 @@ use crate::{
     RecurringView, RejectedCommand, Schedule, StatementColumnValue, StatementDetection,
     StatementFormatGuess, StatementMapping, StatementOptions, StatementPreset, StatementPreview,
     StatementReport, StatementRowOverride, SyncReport, SyncState, TargetKind, TopExpense,
-    TransactionFilter, VaultSnapshot, VaultView,
+    TransactionFilter, VaultSnapshot, VaultView, WealthSummary,
+    asset::AssetView,
     loan::{
         LinkedInstallment, LoanEventView, LoanOverview, LoanSchedule, LoanTerms, LoanView, math,
     },
@@ -367,13 +368,22 @@ forward! {
     /// Every active loan on `today`: residual, progress, next installment.
     fn loan_overview(vault_id: Uuid, today: NaiveDate) -> Vec<LoanOverview>;
 
-    /// For every active loan with a linked template, the amount each due
-    /// date's installment should be recorded with.
+    /// For every active loan with payers, the amount each payer template
+    /// should record for each due date: its part of the installment.
     fn linked_installments(vault_id: Uuid) -> Vec<LinkedInstallment>;
 
     /// The schedule of terms and events not saved yet, for the forms.
     fn preview_loan(terms: LoanTerms, events: Vec<LoanEventView>) -> LoanSchedule
         => (&terms, &events);
+
+    // -- Assets and wealth -------------------------------------------------
+
+    /// Every asset of the vault, archived included, by name.
+    fn assets(vault_id: Uuid) -> Vec<AssetView>;
+
+    /// The household's and each person's net worth on `today`, which comes
+    /// from the app in the system timezone.
+    fn wealth_summary(vault_id: Uuid, today: NaiveDate) -> WealthSummary;
 
     // -- Sync ---------------------------------------------------------------
 

@@ -549,6 +549,7 @@ async fn owners_patches_and_executions_name_members_too() {
             end_date: None,
         },
         owner: Some(owner.to_string()),
+        to_wallet_id: None,
     };
     let refused_template = CommandEnvelope::new(vault, "alice", template("mallory"));
     let mutuo = CommandEnvelope::new(vault, "alice", template("elisa"));

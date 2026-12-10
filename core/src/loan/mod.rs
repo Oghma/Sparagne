@@ -16,10 +16,13 @@
 //! rebase gives the events.
 
 pub(crate) mod math;
+pub(crate) mod payers;
 
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::asset::OwnerShare;
 
 /// The yearly rate in millionths: 3.125% is `31_250`, 100% is `1_000_000`.
 pub const FULL_RATE_PPM: u32 = 1_000_000;
@@ -33,6 +36,49 @@ pub const MAX_MONTHS: u32 = 600;
 /// schedule's arithmetic never overflows, so a query never fails on what
 /// the commands accepted.
 pub const MAX_LOAN_AMOUNT: i64 = 10_000_000_000;
+/// The most templates a loan's installments are paid by.
+pub const MAX_PAYERS: usize = 8;
+
+/// A payer's part of every installment (payment + fee). Tagged by `type`
+/// in the log.
+///
+/// For one due date the parts are worked out in this order: each `Fixed`
+/// part, in the payers' order, takes `min(amount, what is left)`; each
+/// `Share` then takes `bp / 10_000` of what the fixed parts left, rounded
+/// down; the `Rest` takes what is left after all of them. Without a `Rest`
+/// (shares only) the cents the rounding leaves go one each to the largest
+/// remainders, ties to the earlier payer. The parts are never negative and
+/// always sum to the installment. A fixed part larger than what is left is
+/// cut to it (the payers after it, and the rest, get 0): a
+/// [`LoanWarning::FixedPartsAboveInstallment`], never a refusal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum PayerPart {
+    /// Basis points of what the fixed parts leave, `1..=10_000`.
+    Share { bp: u32 },
+    /// Minor units, `0 < amount <= MAX_LOAN_AMOUNT`.
+    Fixed { amount: i64 },
+    /// Whatever the others leave.
+    Rest,
+}
+
+/// One template paying a loan's installments, with its part.
+///
+/// A list of payers (`SetLoanPayers`) is valid when it has at most
+/// [`MAX_PAYERS`] entries, names each template once, each an active expense
+/// template of the vault paying no other loan (archived loans included),
+/// and its parts are either
+/// - with one `Rest`: any `Fixed` and `Share` parts, the shares summing to
+///   less than 10.000;
+/// - without a `Rest`: `Share` parts only, summing to exactly 10.000.
+///
+/// An empty list leaves the loan without payers. The old link
+/// (`CreateLoan.recurring_id`, `SetLoanRecurring`) is one payer `Rest`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+pub struct LoanPayer {
+    pub recurring_id: Uuid,
+    pub part: PayerPart,
+}
 
 /// How the installment is set, for the loan or for the stretch after a rate
 /// change. Stored as data inside the loan's JSON, tagged by `installment`.
@@ -178,10 +224,21 @@ pub struct LoanView {
     pub terms: LoanTerms,
     /// By date, then by id.
     pub events: Vec<LoanEventView>,
-    /// The recurring template that records the installments, if linked.
-    pub recurring_id: Option<Uuid>,
+    /// The templates that record the installments, in their order; empty
+    /// when nobody is linked.
+    pub payers: Vec<LoanPayer>,
     pub archived: bool,
     pub created_by: String,
+    /// The home the loan is on, if any.
+    #[uniffi(default = None)]
+    pub asset_id: Option<Uuid>,
+    /// The effective owners: the home's while linked to an active one, else
+    /// the loan's own, else its author at 100%.
+    #[uniffi(default = [])]
+    pub owners: Vec<OwnerShare>,
+    /// `false` when `owners` is the author by default («da confermare»).
+    #[uniffi(default = false)]
+    pub owners_set: bool,
 }
 
 /// One installment of a schedule.
@@ -218,6 +275,9 @@ pub enum LoanWarning {
     PrepaymentClipped { event_id: Uuid },
     /// An event dated after the loan's end (a shortened one, often).
     EventAfterEnd { event_id: Uuid },
+    /// From installment `number` on, the payers' fixed parts add up to more
+    /// than the installment: they are cut to it and the rest gets 0.
+    FixedPartsAboveInstallment { number: u32 },
 }
 
 /// A loan's whole schedule, its events applied.
@@ -269,14 +329,33 @@ pub struct LoanOverview {
     pub end_date: Option<Date>,
     pub taeg_ppm: Option<u32>,
     pub total_cost: i64,
-    /// The periods from `first_due` to the day the linked template recorded
-    /// with a transaction still live; `None` without a linked template.
-    pub registered_count: Option<u32>,
+    /// What each payer recorded, in the payers' order.
+    pub payers: Vec<PayerOverview>,
+    /// The schedule's months up to the day in which every payer recorded
+    /// its period; `None` without payers.
+    pub registered_months: Option<u32>,
+    /// The sum of `payers`' `registered_amount`.
+    pub registered_amount: i64,
+    /// Payment + fee of the installments due on or before the day.
+    pub due_amount: i64,
     pub warnings: Vec<LoanWarning>,
 }
 
-/// What the linked template should record for one due date: the schedule's
-/// payment plus the installment fee.
+/// What one payer template recorded of a loan up to a day. Informative: an
+/// edited row, a skipped month or history older than the vault all make it
+/// differ from the schedule, and none of them is an error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct PayerOverview {
+    pub recurring_id: Uuid,
+    /// Executed periods, their transaction still live, from the month of
+    /// `first_due` to the day's.
+    pub registered_count: u32,
+    /// The sum of those transactions' own amounts, not the template's.
+    pub registered_amount: i64,
+}
+
+/// What one payer template should record for one due date: its part of the
+/// schedule's payment plus the installment fee.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct LinkedInstallment {
     pub recurring_id: Uuid,

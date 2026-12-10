@@ -233,6 +233,7 @@ async fn a_person_travels_with_the_row() {
                 end_date: None,
             },
             owner: Some("bob".to_string()),
+            to_wallet_id: None,
         },
     );
     let paid = alice.exec(

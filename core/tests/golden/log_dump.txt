@@ -4,6 +4,8 @@ id=01930000-0000-7000-8000-00000000002a vault_id=01930000-0000-7000-8000-0000000
 ## allocation_runs (1 rows)
 plan_id=01930000-0000-7000-8000-00000000002a period_date="2025-01-28" outcome="executed" total=250000 command_id=01930000-0000-7000-8000-00000000002b created_by="alice" created_at=<clock>
 
+## assets (0 rows)
+
 ## categories (11 rows)
 id=01930000-0000-7000-8000-000000000007 vault_id=01930000-0000-7000-8000-000000000001 name="Utenze" name_norm="utenze" is_system=0 archived=0
 id=01930000-0000-7000-8000-00000000000c vault_id=01930000-0000-7000-8000-000000000001 name="Varie" name_norm="varie" is_system=0 archived=0
@@ -147,9 +149,12 @@ transaction_id=f72251f2-49ad-54bb-ad77-614cc5e39e3b ordinal=1 target_kind="flow"
 id=01930000-0000-7000-8000-000000000032 loan_id=01930000-0000-7000-8000-000000000030 date="2025-06-30" kind="rate_change" payload="{\"event\":\"rate_change\",\"date\":\"2025-06-30\",\"annual_rate_ppm\":28000,\"installment\":{\"installment\":\"contract\",\"amount\":70000}}" created_by="alice" created_at=<clock>
 id=01930000-0000-7000-8000-000000000034 loan_id=01930000-0000-7000-8000-000000000030 date="2025-12-31" kind="prepayment" payload="{\"event\":\"prepayment\",\"date\":\"2025-12-31\",\"amount\":500000,\"mode\":\"lower\",\"fee\":0}" created_by="alice" created_at=<clock>
 
+## loan_payers (1 rows)
+loan_id=01930000-0000-7000-8000-000000000030 ordinal=0 recurring_id=01930000-0000-7000-8000-00000000002f share_bp=NULL fixed_amount=NULL
+
 ## loans (2 rows)
-id=01930000-0000-7000-8000-000000000030 vault_id=01930000-0000-7000-8000-000000000001 name="Mutuo" note="Casa" principal=15000000 annual_rate_ppm=31250 months=300 first_due="2025-01-31" installment="{\"installment\":\"computed\"}" upfront_fees=250000 installment_fee=150 recurring_id=01930000-0000-7000-8000-00000000002f archived_at=NULL created_by="alice" created_at=<clock>
-id=01930000-0000-7000-8000-000000000037 vault_id=01930000-0000-7000-8000-000000000001 name="Auto" note="Rate" principal=2000000 annual_rate_ppm=0 months=24 first_due="2024-02-29" installment="{\"installment\":\"contract\",\"amount\":90000}" upfront_fees=0 installment_fee=0 recurring_id=NULL archived_at=NULL created_by="alice" created_at=<clock>
+id=01930000-0000-7000-8000-000000000030 vault_id=01930000-0000-7000-8000-000000000001 name="Mutuo" note="Casa" principal=15000000 annual_rate_ppm=31250 months=300 first_due="2025-01-31" installment="{\"installment\":\"computed\"}" upfront_fees=250000 installment_fee=150 archived_at=NULL created_by="alice" created_at=<clock> asset_id=NULL owners=NULL
+id=01930000-0000-7000-8000-000000000037 vault_id=01930000-0000-7000-8000-000000000001 name="Auto" note="Rate" principal=2000000 annual_rate_ppm=0 months=24 first_due="2024-02-29" installment="{\"installment\":\"contract\",\"amount\":90000}" upfront_fees=0 installment_fee=0 archived_at=NULL created_by="alice" created_at=<clock> asset_id=NULL owners=NULL
 
 ## recurring_runs (5 rows)
 recurring_id=01930000-0000-7000-8000-000000000020 period_date="2024-01-31" outcome="skipped" transaction_id=NULL command_id=01930000-0000-7000-8000-000000000022 created_at=<clock>
@@ -159,10 +164,10 @@ recurring_id=01930000-0000-7000-8000-000000000028 period_date="2025-01-04" outco
 recurring_id=01930000-0000-7000-8000-00000000002f period_date="2025-02-28" outcome="executed" transaction_id=01930000-0000-7000-8000-000000000031 command_id=01930000-0000-7000-8000-000000000031 created_at=<clock>
 
 ## recurring_templates (4 rows)
-id=01930000-0000-7000-8000-000000000020 vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=70000 wallet_id=01930000-0000-7000-8000-000000000002 flow_id=NULL category="Affitto" note=NULL schedule="{\"frequency\":{\"unit\":\"monthly\",\"day\":31},\"interval\":1,\"start_date\":\"2024-01-31\",\"end_date\":\"2025-12-31\"}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="bob"
-id=01930000-0000-7000-8000-000000000025 vault_id=01930000-0000-7000-8000-000000000001 kind="income" amount=5000 wallet_id=NULL flow_id=01930000-0000-7000-8000-000000000006 category=NULL note="Compleanno" schedule="{\"frequency\":{\"unit\":\"yearly\",\"month\":2,\"day\":29},\"interval\":1,\"start_date\":\"2023-01-01\",\"end_date\":null}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice"
-id=01930000-0000-7000-8000-000000000028 vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=3000 wallet_id=01930000-0000-7000-8000-000000000003 flow_id=01930000-0000-7000-8000-000000000005 category="Spesa" note=NULL schedule="{\"frequency\":{\"unit\":\"weekly\",\"weekday\":6},\"interval\":2,\"start_date\":\"2025-01-01\",\"end_date\":\"2025-03-31\"}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice"
-id=01930000-0000-7000-8000-00000000002f vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=64900 wallet_id=01930000-0000-7000-8000-000000000002 flow_id=NULL category="Mutuo" note=NULL schedule="{\"frequency\":{\"unit\":\"monthly\",\"day\":31},\"interval\":1,\"start_date\":\"2025-01-31\",\"end_date\":null}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice"
+id=01930000-0000-7000-8000-000000000020 vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=70000 wallet_id=01930000-0000-7000-8000-000000000002 flow_id=NULL category="Affitto" note=NULL schedule="{\"frequency\":{\"unit\":\"monthly\",\"day\":31},\"interval\":1,\"start_date\":\"2024-01-31\",\"end_date\":\"2025-12-31\"}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="bob" to_wallet_id=NULL
+id=01930000-0000-7000-8000-000000000025 vault_id=01930000-0000-7000-8000-000000000001 kind="income" amount=5000 wallet_id=NULL flow_id=01930000-0000-7000-8000-000000000006 category=NULL note="Compleanno" schedule="{\"frequency\":{\"unit\":\"yearly\",\"month\":2,\"day\":29},\"interval\":1,\"start_date\":\"2023-01-01\",\"end_date\":null}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice" to_wallet_id=NULL
+id=01930000-0000-7000-8000-000000000028 vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=3000 wallet_id=01930000-0000-7000-8000-000000000003 flow_id=01930000-0000-7000-8000-000000000005 category="Spesa" note=NULL schedule="{\"frequency\":{\"unit\":\"weekly\",\"weekday\":6},\"interval\":2,\"start_date\":\"2025-01-01\",\"end_date\":\"2025-03-31\"}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice" to_wallet_id=NULL
+id=01930000-0000-7000-8000-00000000002f vault_id=01930000-0000-7000-8000-000000000001 kind="expense" amount=64900 wallet_id=01930000-0000-7000-8000-000000000002 flow_id=NULL category="Mutuo" note=NULL schedule="{\"frequency\":{\"unit\":\"monthly\",\"day\":31},\"interval\":1,\"start_date\":\"2025-01-31\",\"end_date\":null}" enabled=1 archived_at=NULL created_by="alice" created_at=<clock> owner="alice" to_wallet_id=NULL
 
 ## transactions (20 rows)
 id=01930000-0000-7000-8000-000000000011 vault_id=01930000-0000-7000-8000-000000000001 kind="income" occurred_at=1737963000 occurred_offset=3600 amount=250000 category_id=b82ced23-7fcd-54ec-8ee1-7ae651005d72 note="Nota 2025-01-27T08:30:00+01:00" created_by="alice" voided_at=NULL voided_by=NULL command_id=01930000-0000-7000-8000-000000000011 person="alice"

@@ -11,7 +11,9 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use super::{check_amount, encode_schedule, invalid, parse_date, require_active_flow};
+use super::{
+    check_amount, encode_schedule, invalid, not_implemented, parse_date, require_active_flow,
+};
 
 use crate::when;
 use crate::{
@@ -33,6 +35,8 @@ pub(super) struct RecurringSpec<'a> {
     pub schedule: Schedule,
     /// Already resolved: the owner the command names, else its author.
     pub owner: &'a str,
+    /// A transfer's destination.
+    pub to_wallet_id: Option<Uuid>,
 }
 
 pub(super) fn create_recurring(
@@ -42,6 +46,9 @@ pub(super) fn create_recurring(
     now: i64,
 ) -> Result<Uuid> {
     super::require_vault(tx, env.vault_id)?;
+    if spec.to_wallet_id.is_some() {
+        return Err(not_implemented());
+    }
     check_kind(spec.kind)?;
     check_amount(spec.amount)?;
     spec.schedule.validate()?;
@@ -83,6 +90,9 @@ pub(super) fn update_recurring(
     }
     if patch.is_empty() {
         return Err(invalid("nothing to update"));
+    }
+    if patch.to_wallet_id.is_some() {
+        return Err(not_implemented());
     }
 
     let amount = match patch.amount {
@@ -326,8 +336,8 @@ impl Core {
     }
 }
 
-const TEMPLATE_COLUMNS: &str =
-    "id, kind, amount, wallet_id, flow_id, category, note, schedule, enabled, archived_at, owner";
+const TEMPLATE_COLUMNS: &str = "id, kind, amount, wallet_id, flow_id, category, note, schedule, \
+     enabled, archived_at, owner, to_wallet_id";
 
 /// A [`RecurringView`] from a [`TEMPLATE_COLUMNS`] row.
 fn template_view(r: &Row<'_>) -> rusqlite::Result<RecurringView> {
@@ -343,6 +353,7 @@ fn template_view(r: &Row<'_>) -> rusqlite::Result<RecurringView> {
         enabled: r.get(8)?,
         archived: r.get::<_, Option<i64>>(9)?.is_some(),
         owner: r.get(10)?,
+        to_wallet_id: r.get(11)?,
     })
 }
 
@@ -518,6 +529,7 @@ mod tests {
                 end_date: None,
             },
             owner: None,
+            to_wallet_id: None,
         });
         let executed = run(Command::ExecuteRecurring {
             recurring_id: template,

@@ -11,21 +11,24 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
+use super::not_implemented;
 use super::{invalid, normalize_name, normalize_note, parse_date};
 use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind,
+    asset::{FULL_SHARE_BP, OwnerShare},
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
-        LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, MAX_LOAN_AMOUNT, MAX_MONTHS,
-        MAX_RATE_PPM, math,
+        LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, MAX_LOAN_AMOUNT, MAX_MONTHS,
+        MAX_RATE_PPM, PayerOverview, PayerPart, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
     store::{parse_column, query_all},
 };
 
-/// The link to `recurring_id`, when there is one, is checked before the row
-/// is written, so the unique index on it never surfaces as a storage error.
+/// The link to `recurring_id`, when there is one, is checked before the rows
+/// are written, so the unique index on the payers never surfaces as a
+/// storage error. It makes the template the only payer, taking the rest.
 pub(super) fn create_loan(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
@@ -45,9 +48,8 @@ pub(super) fn create_loan(
     tx.execute(
         "INSERT INTO loans
             (id, vault_id, name, note, principal, annual_rate_ppm, months, first_due,
-             installment, upfront_fees, installment_fee, recurring_id, archived_at,
-             created_by, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?13, ?14)",
+             installment, upfront_fees, installment_fee, archived_at, created_by, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, ?13)",
         params![
             env.id,
             env.vault_id,
@@ -60,11 +62,11 @@ pub(super) fn create_loan(
             encode_installment(terms.installment)?,
             terms.upfront_fees,
             terms.installment_fee,
-            recurring_id,
             env.author,
             now,
         ],
     )?;
+    write_payers(tx, env.id, &sole_payer(recurring_id))?;
     Ok(env.id)
 }
 
@@ -127,7 +129,8 @@ pub(super) fn update_loan(
 
 /// Linking the template the loan already has, or unlinking a loan with
 /// none, changes nothing and is accepted: two members doing the same never
-/// refuse each other on a rebase.
+/// refuse each other on a rebase. Either way the payers become that one
+/// template taking the rest, or nobody.
 pub(super) fn set_loan_recurring(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
@@ -138,14 +141,75 @@ pub(super) fn set_loan_recurring(
     if let Some(recurring_id) = recurring_id {
         check_link(tx, env.vault_id, loan_id, recurring_id)?;
     }
+    write_payers(tx, loan_id, &sole_payer(recurring_id))
+}
+
+pub(super) fn set_loan_payers(
+    _tx: &Transaction<'_>,
+    _env: &CommandEnvelope,
+    _loan_id: Uuid,
+    _payers: &[LoanPayer],
+) -> Result<()> {
+    Err(not_implemented())
+}
+
+pub(super) fn set_loan_owners(
+    _tx: &Transaction<'_>,
+    _env: &CommandEnvelope,
+    _loan_id: Uuid,
+    _owners: &[OwnerShare],
+) -> Result<()> {
+    Err(not_implemented())
+}
+
+pub(super) fn set_loan_asset(
+    _tx: &Transaction<'_>,
+    _env: &CommandEnvelope,
+    _loan_id: Uuid,
+    _asset_id: Option<Uuid>,
+) -> Result<()> {
+    Err(not_implemented())
+}
+
+/// The payers the old link gives: the template alone, taking the rest.
+fn sole_payer(recurring_id: Option<Uuid>) -> Vec<LoanPayer> {
+    recurring_id
+        .map(|recurring_id| LoanPayer {
+            recurring_id,
+            part: PayerPart::Rest,
+        })
+        .into_iter()
+        .collect()
+}
+
+/// Replaces the loan's payers with `list`, in its order.
+fn write_payers(tx: &Transaction<'_>, loan_id: Uuid, list: &[LoanPayer]) -> Result<()> {
     tx.execute(
-        "UPDATE loans SET recurring_id = ?1 WHERE id = ?2",
-        params![recurring_id, loan_id],
+        "DELETE FROM loan_payers WHERE loan_id = ?1",
+        params![loan_id],
     )?;
+    for (ordinal, payer) in list.iter().enumerate() {
+        let (share_bp, fixed_amount) = match payer.part {
+            PayerPart::Share { bp } => (Some(bp), None),
+            PayerPart::Fixed { amount } => (None, Some(amount)),
+            PayerPart::Rest => (None, None),
+        };
+        tx.execute(
+            "INSERT INTO loan_payers (loan_id, ordinal, recurring_id, share_bp, fixed_amount)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                loan_id,
+                i64::try_from(ordinal).unwrap_or(i64::MAX),
+                payer.recurring_id,
+                share_bp,
+                fixed_amount
+            ],
+        )?;
+    }
     Ok(())
 }
 
-/// An archived loan keeps its template: no other loan can take it.
+/// An archived loan keeps its payers: no other loan can take them.
 pub(super) fn archive_loan(
     tx: &Transaction<'_>,
     env: &CommandEnvelope,
@@ -267,37 +331,41 @@ impl Core {
             .filter(|loan| !loan.archived)
             .map(|loan| {
                 let schedule = math::schedule(&loan.terms, &loan.events)?;
-                let registered_count = match loan.recurring_id {
-                    Some(recurring_id) => Some(registered_count(
-                        &self.conn,
-                        recurring_id,
-                        loan.terms.first_due,
-                        today,
-                    )?),
-                    None => None,
-                };
-                Ok(overview(&loan, schedule, today, registered_count))
+                let payers = loan
+                    .payers
+                    .iter()
+                    .map(|payer| {
+                        registered(&self.conn, payer.recurring_id, loan.terms.first_due, today)
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok(overview(&loan, schedule, today, payers))
             })
             .collect()
     }
 
-    /// For every active loan with a linked template, the amount each due
-    /// date's installment should be recorded with: the schedule's payment
+    /// For every active loan with payers, the amount each payer template
+    /// should record for each due date: its part of the schedule's payment
     /// plus the installment fee, loan by loan in the order of
-    /// [`Core::loan_overview`], each by due date.
+    /// [`Core::loan_overview`], each by due date, then in the payers' order.
     pub fn linked_installments(&self, vault_id: Uuid) -> Result<Vec<LinkedInstallment>> {
         let mut out = Vec::new();
         let loans = read_loans(&self.conn, vault_id, None)?;
         for loan in loans.iter().filter(|loan| !loan.archived) {
-            let Some(recurring_id) = loan.recurring_id else {
+            if loan.payers.is_empty() {
                 continue;
-            };
+            }
             let schedule = math::schedule(&loan.terms, &loan.events)?;
-            out.extend(schedule.rows.iter().map(|row| LinkedInstallment {
-                recurring_id,
-                due_date: row.due_date,
-                amount: row.payment.saturating_add(row.fee),
-            }));
+            for row in &schedule.rows {
+                let due = row.payment.saturating_add(row.fee);
+                let parts = payers::parts(due, &loan.payers);
+                out.extend(loan.payers.iter().zip(parts).map(|(payer, amount)| {
+                    LinkedInstallment {
+                        recurring_id: payer.recurring_id,
+                        due_date: row.due_date,
+                        amount,
+                    }
+                }));
+            }
         }
         Ok(out)
     }
@@ -321,9 +389,10 @@ impl Core {
 }
 
 const LOAN_COLUMNS: &str = "id, name, note, principal, annual_rate_ppm, months, first_due, \
-     installment, upfront_fees, installment_fee, recurring_id, archived_at, created_by";
+     installment, upfront_fees, installment_fee, archived_at, created_by, asset_id, owners";
 
-/// A [`LoanView`] from a [`LOAN_COLUMNS`] row, its events still empty.
+/// A [`LoanView`] from a [`LOAN_COLUMNS`] row, its events and payers still
+/// empty, its owners its own or, without them, its author at 100%.
 fn loan_view(r: &Row<'_>) -> rusqlite::Result<LoanView> {
     Ok(LoanView {
         id: r.get(0)?,
@@ -339,9 +408,27 @@ fn loan_view(r: &Row<'_>) -> rusqlite::Result<LoanView> {
             installment_fee: r.get(9)?,
         },
         events: Vec::new(),
-        recurring_id: r.get(10)?,
-        archived: r.get::<_, Option<i64>>(11)?.is_some(),
-        created_by: r.get(12)?,
+        payers: Vec::new(),
+        archived: r.get::<_, Option<i64>>(10)?.is_some(),
+        created_by: r.get(11)?,
+        asset_id: r.get(12)?,
+        owners: Vec::new(),
+        owners_set: false,
+    })
+    .and_then(|mut loan| {
+        match r.get_ref(13)?.as_str_or_null()? {
+            Some(_) => {
+                loan.owners = parse_column(r, 13, |text| serde_json::from_str(text))?;
+                loan.owners_set = true;
+            }
+            None => {
+                loan.owners = vec![OwnerShare {
+                    person: loan.created_by.clone(),
+                    share_bp: FULL_SHARE_BP,
+                }];
+            }
+        }
+        Ok(loan)
     })
 }
 
@@ -379,11 +466,38 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
     for (loan_id, view) in rows {
         events.entry(loan_id).or_default().push(view);
     }
+    let payer_rows = query_all(
+        conn,
+        "SELECT p.loan_id, p.recurring_id, p.share_bp, p.fixed_amount
+         FROM loan_payers p JOIN loans l ON l.id = p.loan_id
+         WHERE l.vault_id = ?1 AND (?2 IS NULL OR l.id = ?2)
+         ORDER BY p.loan_id, p.ordinal",
+        params![vault_id, only],
+        |r| {
+            let part = match (r.get::<_, Option<u32>>(2)?, r.get::<_, Option<i64>>(3)?) {
+                (Some(bp), _) => PayerPart::Share { bp },
+                (None, Some(amount)) => PayerPart::Fixed { amount },
+                (None, None) => PayerPart::Rest,
+            };
+            Ok((
+                r.get::<_, Uuid>(0)?,
+                LoanPayer {
+                    recurring_id: r.get(1)?,
+                    part,
+                },
+            ))
+        },
+    )?;
+    let mut payers: HashMap<Uuid, Vec<LoanPayer>> = HashMap::new();
+    for (loan_id, payer) in payer_rows {
+        payers.entry(loan_id).or_default().push(payer);
+    }
     for loan in &mut loans {
         if let Some(mut list) = events.remove(&loan.id) {
             list.sort_by_key(|view| (view.event.date(), view.id));
             loan.events = list;
         }
+        loan.payers = payers.remove(&loan.id).unwrap_or_default();
     }
     Ok(loans)
 }
@@ -409,9 +523,9 @@ fn active_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanV
     Ok(loan)
 }
 
-/// What a template must be to record `loan_id`'s installments: of the
-/// vault, an expense, active, and linked by no other loan, archived ones
-/// included, as the unique index on `loans.recurring_id` says.
+/// What a template must be to pay `loan_id`'s installments: of the vault,
+/// an expense, active, and paying no other loan, archived ones included, as
+/// the unique index on `loan_payers.recurring_id` says.
 fn check_link(
     tx: &Transaction<'_>,
     vault_id: Uuid,
@@ -434,7 +548,7 @@ fn check_link(
         return Err(invalid("recurring is archived"));
     }
     let taken: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM loans WHERE recurring_id = ?1 AND id IS NOT ?2)",
+        "SELECT EXISTS(SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id IS NOT ?2)",
         params![recurring_id, loan_id],
         |r| r.get(0),
     )?;
@@ -572,27 +686,32 @@ fn encode_installment(installment: LoanInstallment) -> Result<String> {
 }
 
 /// The executed periods of `recurring_id` from `first_due` to `today` whose
-/// transaction is still live. Dates are compared here rather than by
-/// SQLite, which would compare them as text.
-fn registered_count(
+/// transaction is still live, with the sum of those transactions' amounts.
+/// Dates are compared here rather than by SQLite, which would compare them
+/// as text.
+fn registered(
     conn: &Connection,
     recurring_id: Uuid,
     first_due: Date,
     today: Date,
-) -> Result<u32> {
-    let dates = query_all(
+) -> Result<PayerOverview> {
+    let runs = query_all(
         conn,
-        "SELECT r.period_date
+        "SELECT r.period_date, t.amount
          FROM recurring_runs r JOIN transactions t ON t.id = r.transaction_id
          WHERE r.recurring_id = ?1 AND r.outcome = ?2 AND t.voided_at IS NULL",
         params![recurring_id, RunOutcome::Executed],
-        |r| parse_column(r, 0, parse_date),
+        |r| Ok((parse_column(r, 0, parse_date)?, r.get::<_, i64>(1)?)),
     )?;
-    let count = dates
+    let counted = runs
         .iter()
-        .filter(|date| (first_due..=today).contains(*date))
-        .count();
-    Ok(u32::try_from(count).unwrap_or(u32::MAX))
+        .filter(|(date, _)| (first_due..=today).contains(date));
+    let count = counted.clone().count();
+    Ok(PayerOverview {
+        recurring_id,
+        registered_count: u32::try_from(count).unwrap_or(u32::MAX),
+        registered_amount: counted.fold(0_i64, |sum, (_, amount)| sum.saturating_add(*amount)),
+    })
 }
 
 /// `loan` on `today`, from its `schedule`.
@@ -600,7 +719,7 @@ fn overview(
     loan: &LoanView,
     schedule: LoanSchedule,
     today: Date,
-    registered_count: Option<u32>,
+    payers: Vec<PayerOverview>,
 ) -> LoanOverview {
     let paid = schedule
         .rows
@@ -614,6 +733,13 @@ fn overview(
     };
     let residual = residual_on(loan, &schedule, paid, today);
     let next = left.first();
+    let due_amount = done.iter().fold(0_i64, |sum, row| {
+        sum.saturating_add(row.payment).saturating_add(row.fee)
+    });
+    let registered_months = payers.iter().map(|payer| payer.registered_count).min();
+    let registered_amount = payers.iter().fold(0_i64, |sum, payer| {
+        sum.saturating_add(payer.registered_amount)
+    });
     LoanOverview {
         loan_id: loan.id,
         residual,
@@ -627,7 +753,10 @@ fn overview(
         end_date: schedule.rows.last().map(|row| row.due_date),
         taeg_ppm: schedule.taeg_ppm,
         total_cost: schedule.total_cost,
-        registered_count,
+        payers,
+        registered_months,
+        registered_amount,
+        due_amount,
         warnings: schedule.warnings,
     }
 }

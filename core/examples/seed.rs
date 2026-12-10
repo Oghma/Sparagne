@@ -227,6 +227,7 @@ impl Seeder {
                     end_date: None,
                 },
                 owner: row.person.map(str::to_string),
+                to_wallet_id: None,
             },
         )
     }

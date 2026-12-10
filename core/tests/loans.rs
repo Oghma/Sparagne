@@ -12,7 +12,7 @@ use common::{sync::other_vault, *};
 use jiff::civil::Date;
 use rusqlite::Connection;
 use sparagne_core::{
-    Command, CommandEnvelope, Core, DomainError, RunOutcome, TransactionKind,
+    Command, CommandEnvelope, Core, DomainError, OwnerShare, RunOutcome, TransactionKind,
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
         LoanTerms, LoanView, MAX_LOAN_AMOUNT, MAX_MONTHS, MAX_RATE_PPM, PrepaymentMode,
@@ -61,6 +61,7 @@ fn expense_template(amount: i64, day_of_month: u8, start: Date) -> Command {
         note: None,
         schedule: monthly_from(day_of_month, start),
         owner: None,
+        to_wallet_id: None,
     }
 }
 
@@ -74,6 +75,7 @@ fn salary_template() -> Command {
         note: None,
         schedule: monthly_from(27, day(2026, 1, 1)),
         owner: None,
+        to_wallet_id: None,
     }
 }
 
@@ -130,9 +132,15 @@ fn create_keeps_what_the_command_said_and_lists_loans_by_name() {
             note: Some("Banca del territorio".to_string()),
             terms,
             events: Vec::new(),
-            recurring_id: None,
+            payers: Vec::new(),
             archived: false,
             created_by: "alice".to_string(),
+            asset_id: None,
+            owners: vec![OwnerShare {
+                person: "alice".to_string(),
+                share_bp: 10_000,
+            }],
+            owners_set: false,
         }]
     );
 
@@ -391,7 +399,10 @@ fn create_links_only_an_active_expense_template_of_the_vault_no_loan_has() {
     let rent = fx.id(rent_cmd());
     let id = fx.id(linked_loan_cmd("Mutuo", mortgage(), rent));
     assert_eq!(loans_of(&fx)[0].id, id);
-    assert_eq!(loans_of(&fx)[0].recurring_id, Some(rent));
+    assert_eq!(
+        loans_of(&fx)[0].payers.first().map(|p| p.recurring_id),
+        Some(rent)
+    );
 
     let salary = fx.id(salary_template());
     let archived = fx.id(rent_cmd());
@@ -425,8 +436,12 @@ fn set_loan_recurring_links_moves_and_unlinks() {
     let other = fx.id(rent_cmd());
     let a = fx.id(loan_cmd("A", mortgage()));
     let b = fx.id(loan_cmd("B", mortgage()));
-    let linked =
-        |fx: &Fx| -> Vec<Option<Uuid>> { loans_of(fx).iter().map(|l| l.recurring_id).collect() };
+    let linked = |fx: &Fx| -> Vec<Option<Uuid>> {
+        loans_of(fx)
+            .iter()
+            .map(|l| l.payers.first().map(|p| p.recurring_id))
+            .collect()
+    };
 
     assert_eq!(fx.run(link(a, Some(rent))).result_id, None);
     assert_eq!(linked(&fx), vec![Some(rent), None]);
@@ -524,7 +539,7 @@ fn update_changes_only_the_fields_the_patch_carries() {
             installment_fee: 200,
         }
     );
-    assert_eq!(loan.recurring_id, Some(rent));
+    assert_eq!(loan.payers.first().map(|p| p.recurring_id), Some(rent));
     assert_eq!(
         loan.events.iter().map(|e| e.id).collect::<Vec<_>>(),
         vec![event]
@@ -655,7 +670,7 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
     assert_eq!(fx.run(Command::ArchiveLoan { loan_id: id }).result_id, None);
     let loan = loans_of(&fx).remove(0);
     assert!(loan.archived);
-    assert_eq!(loan.recurring_id, Some(rent));
+    assert_eq!(loan.payers.first().map(|p| p.recurring_id), Some(rent));
     assert_eq!(loan.events.len(), 1);
 
     refused(
@@ -688,7 +703,7 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
     assert_eq!(fx.run(Command::RestoreLoan { loan_id: id }).result_id, None);
     let loan = loans_of(&fx).into_iter().find(|l| l.id == id).unwrap();
     assert!(!loan.archived);
-    assert_eq!(loan.recurring_id, Some(rent));
+    assert_eq!(loan.payers.first().map(|p| p.recurring_id), Some(rent));
     refused(
         &mut fx,
         Command::RestoreLoan { loan_id: id },
@@ -1158,7 +1173,10 @@ fn the_overview_counts_the_installments_due_by_the_day() {
             end_date: Some(day(2050, 12, 15)),
             taeg_ppm: schedule.taeg_ppm,
             total_cost: schedule.total_cost,
-            registered_count: None,
+            payers: Vec::new(),
+            registered_months: None,
+            registered_amount: 0,
+            due_amount: 0,
             warnings: schedule.warnings.clone(),
         }]
     );
@@ -1285,7 +1303,7 @@ fn registered_counts_the_live_executions_from_the_first_due_date_to_the_day() {
         5
     );
 
-    let registered = |fx: &Fx, today| overview_on(fx, today)[0].registered_count;
+    let registered = |fx: &Fx, today| overview_on(fx, today)[0].registered_months;
     // January and March: February is voided, April skipped, May not due.
     assert_eq!(registered(&fx, day(2026, 4, 20)), Some(2));
     assert_eq!(registered(&fx, day(2026, 5, 15)), Some(3));

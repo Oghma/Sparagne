@@ -1888,6 +1888,7 @@ fn the_base_counts_recurring_executions_batched_incomes_and_edited_amounts() {
         note: None,
         schedule: monthly_from(1, start()),
         owner: None,
+        to_wallet_id: None,
     });
     let recurring = fx.id(Command::ExecuteRecurring {
         recurring_id: template,

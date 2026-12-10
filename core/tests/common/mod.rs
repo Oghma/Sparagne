@@ -339,6 +339,7 @@ pub fn rent_cmd() -> Command {
         note: None,
         schedule: monthly_from(1, day(2026, 1, 1)),
         owner: None,
+        to_wallet_id: None,
     }
 }
 

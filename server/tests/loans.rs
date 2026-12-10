@@ -49,6 +49,7 @@ fn template() -> Command {
             end_date: None,
         },
         owner: None,
+        to_wallet_id: None,
     }
 }
 
@@ -177,7 +178,10 @@ async fn loans_converge_across_devices_and_the_server() {
     assert_eq!(loans_of(&alice.core, vault), expected);
     assert_eq!(loans_of(&bob.core, vault), expected);
     let mortgage_view = expected.0.iter().find(|l| l.id == mortgage).unwrap();
-    assert_eq!(mortgage_view.recurring_id, Some(rent));
+    assert_eq!(
+        mortgage_view.payers.first().map(|p| p.recurring_id),
+        Some(rent)
+    );
     assert_eq!(mortgage_view.note.as_deref(), Some("fisso poi variabile"));
     assert_eq!(
         mortgage_view

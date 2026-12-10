@@ -9,6 +9,7 @@
 
 pub mod allocation;
 mod analytics;
+pub mod asset;
 mod category;
 mod command;
 mod currency;
@@ -27,6 +28,7 @@ mod store;
 mod suggest;
 pub mod sync;
 mod usage;
+pub mod wealth;
 mod when;
 
 pub use allocation::{
@@ -35,6 +37,7 @@ pub use allocation::{
     PreviewLine, RunMove,
 };
 pub use analytics::{BucketCategoryTotals, TargetKind};
+pub use asset::{AssetKind, AssetPatch, AssetView, OwnerShare};
 pub use command::{
     Command, CommandEnvelope, CommandRecord, Entry, Receipt, RecurringPatch, TransactionKind,
     TransactionPatch,
@@ -57,6 +60,9 @@ pub use statement::{
 pub use store::Core;
 pub use suggest::CategorySuggestion;
 pub use sync::{SyncReport, SyncState};
+pub use wealth::{
+    HouseOverview, PersonLoanPart, PersonPart, PersonWealth, WealthSummary, WealthTotals,
+};
 pub use when::OffsetDateTime;
 
 // Imported through the crate root by the modules, never from outside.

@@ -832,6 +832,9 @@ mod tests {
                 LoanWarning::InstallmentBelowInterest { number } => {
                     assert!((1..=terms.months).contains(number));
                 }
+                LoanWarning::FixedPartsAboveInstallment { .. } => {
+                    panic!("a schedule knows nothing of the payers")
+                }
             }
         }
         seen.sort();

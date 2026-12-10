@@ -2187,6 +2187,7 @@ fn a_recurring_row_recorded_into_the_bank_still_flags_its_bank_row() {
         note: Some("rata mutuo".to_string()),
         schedule: monthly_from(5, day(2026, 1, 5)),
         owner: None,
+        to_wallet_id: None,
     });
     let recorded = fx.id(Command::ExecuteRecurring {
         recurring_id: mortgage,
