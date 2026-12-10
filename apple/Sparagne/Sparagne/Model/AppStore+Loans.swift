@@ -437,7 +437,7 @@ enum LoanLink {
         schedule.warnings.contains { warning in
             switch warning {
             case .prepaymentClipped(let id), .eventAfterEnd(let id): id == eventId
-            case .installmentBelowInterest, .balloon: false
+            case .installmentBelowInterest, .balloon, .fixedPartsAboveInstallment: false
             }
         }
     }

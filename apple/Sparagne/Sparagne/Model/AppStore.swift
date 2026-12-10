@@ -319,6 +319,15 @@ final class AppStore {
     /// for `installmentAmount`, which every due row asks.
     private(set) var installmentsByPeriod: [String: Int64] = [:]
 
+    // MARK: Homes and net worth
+
+    /// Every home of the vault, archived included, by name. Written only by
+    /// the loader in `AppStore+Assets.swift`, hence not `private(set)`.
+    var assets: [AssetView] = []
+    /// The Patrimonio figures as of today, for the household and each
+    /// person; `nil` until loaded. Written like `assets`.
+    var wealthSummary: WealthSummary?
+
     /// The plan's decided periods, most recent first. Written only by the
     /// loader in `AppStore+Allocation.swift`, hence not `private(set)`.
     var allocationRuns: [AllocationRunView] = []

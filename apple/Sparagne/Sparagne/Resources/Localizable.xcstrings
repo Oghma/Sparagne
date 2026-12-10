@@ -6209,6 +6209,22 @@
         }
       }
     },
+    "From installment %lld on, the fixed parts add up to more than the installment: they are cut to it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From installment %lld on, the fixed parts add up to more than the installment: they are cut to it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalla rata %lld le quote fisse superano la rata: sono ridotte alla rata."
+          }
+        }
+      }
+    },
     "From installment %lld on, the installment does not cover the interest: the debt never goes down.": {
       "localizations": {
         "en": {
@@ -6365,6 +6381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Storico"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
           }
         }
       }

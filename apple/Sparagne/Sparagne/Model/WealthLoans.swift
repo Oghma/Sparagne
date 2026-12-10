@@ -105,7 +105,10 @@ enum LoanFacts {
             endDate: schedule.rows.last?.dueDate,
             taegPpm: schedule.taegPpm,
             totalCost: schedule.totalCost,
-            registeredCount: nil,
+            payers: [],
+            registeredMonths: nil,
+            registeredAmount: 0,
+            dueAmount: paid.reduce(0) { $0 + $1.payment + $1.fee },
             warnings: []
         )
     }

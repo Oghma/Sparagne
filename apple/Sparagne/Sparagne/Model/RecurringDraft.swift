@@ -21,6 +21,8 @@ struct RecurringDraft: Equatable {
     /// of `AppStore.assignablePeople`. Blank is the author, as the core
     /// reads it.
     var owner = ""
+    /// A transfer's destination wallet; `nil` for an entry.
+    var toWalletId: Uuid?
 
     /// A new template: monthly, from today, on today's day, owned by
     /// `owner`, the author who creates it unless the picker says otherwise,
@@ -43,6 +45,7 @@ struct RecurringDraft: Equatable {
         // reads either separator.
         amountText = LedgerMoney.editable(template.amount).replacingOccurrences(of: ".", with: ",")
         walletId = template.walletId
+        toWalletId = template.toWalletId
         flowId = template.flowId
         category = template.category ?? ""
         note = template.note ?? ""

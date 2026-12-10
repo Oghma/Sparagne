@@ -81,7 +81,7 @@ struct LoanLinkTests {
             note: nil,
             terms: terms,
             events: [],
-            recurringId: recurringId,
+            payers: recurringId.map { [LoanPayer(recurringId: $0, part: .rest)] } ?? [],
             archived: archived,
             createdBy: "matteo"
         )

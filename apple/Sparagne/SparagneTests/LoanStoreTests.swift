@@ -514,7 +514,7 @@ struct LoanStoreTests {
             note: nil,
             terms: terms,
             events: [LoanEventView(id: "event", event: .prepayment(date: Self.today, amount: 100, mode: .shorten, fee: 0))],
-            recurringId: "template",
+            payers: [LoanPayer(recurringId: "template", part: .rest)],
             archived: false,
             createdBy: "matteo"
         )

@@ -637,6 +637,11 @@ public protocol CoreHandleProtocol: AnyObject, Sendable {
     func applyPushResponseJson(vaultId: Uuid, json: String) throws  -> SyncReport
     
     /**
+     * Every asset of the vault, archived included, by name.
+     */
+    func assets(vaultId: Uuid) throws  -> [AssetView]
+    
+    /**
      * Writes a consistent copy of the database to `path`, which must not
      * exist yet.
      */
@@ -738,8 +743,8 @@ public protocol CoreHandleProtocol: AnyObject, Sendable {
     func lastSeq(vaultId: Uuid) throws  -> Int64
     
     /**
-     * For every active loan with a linked template, the amount each due
-     * date's installment should be recorded with.
+     * For every active loan with payers, the amount each payer template
+     * should record for each due date: its part of the installment.
      */
     func linkedInstallments(vaultId: Uuid) throws  -> [LinkedInstallment]
     
@@ -893,6 +898,12 @@ public protocol CoreHandleProtocol: AnyObject, Sendable {
     func vaults() throws  -> [VaultView]
     
     /**
+     * The household's and each person's net worth on `today`, which comes
+     * from the app in the system timezone.
+     */
+    func wealthSummary(vaultId: Uuid, today: NaiveDate) throws  -> WealthSummary
+    
+    /**
      * Bucket x person breakdown behind the RIEPILOGO: the app passes the
      * epoch plus thirteen month starts and reads thirteen buckets.
      */
@@ -1042,6 +1053,19 @@ open func applyPushResponseJson(vaultId: Uuid, json: String)throws  -> SyncRepor
             self.uniffiCloneHandle(),
         FfiConverterTypeUuid_lower(vaultId),
         FfiConverterString.lower(json),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Every asset of the vault, archived included, by name.
+     */
+open func assets(vaultId: Uuid)throws  -> [AssetView]  {
+    return try  FfiConverterSequenceTypeAssetView.lift(try rustCallWithError(FfiConverterTypeDomainError_lift) {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_method_corehandle_assets(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeUuid_lower(vaultId),uniffiCallStatus
     )
 })
 }
@@ -1315,8 +1339,8 @@ open func lastSeq(vaultId: Uuid)throws  -> Int64  {
 }
     
     /**
-     * For every active loan with a linked template, the amount each due
-     * date's installment should be recorded with.
+     * For every active loan with payers, the amount each payer template
+     * should record for each due date: its part of the installment.
      */
 open func linkedInstallments(vaultId: Uuid)throws  -> [LinkedInstallment]  {
     return try  FfiConverterSequenceTypeLinkedInstallment.lift(try rustCallWithError(FfiConverterTypeDomainError_lift) {
@@ -1733,6 +1757,21 @@ open func vaults()throws  -> [VaultView]  {
         uniffiCallStatus in
     uniffi_sparagne_core_fn_method_corehandle_vaults(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The household's and each person's net worth on `today`, which comes
+     * from the app in the system timezone.
+     */
+open func wealthSummary(vaultId: Uuid, today: NaiveDate)throws  -> WealthSummary  {
+    return try  FfiConverterTypeWealthSummary_lift(try rustCallWithError(FfiConverterTypeDomainError_lift) {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_method_corehandle_wealth_summary(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeUuid_lower(vaultId),
+        FfiConverterTypeNaiveDate_lower(today),uniffiCallStatus
     )
 })
 }
@@ -2375,6 +2414,186 @@ public func FfiConverterTypeAllocationRunView_lift(_ buf: RustBuffer) throws -> 
 #endif
 @Sendable public func FfiConverterTypeAllocationRunView_lower(_ value: AllocationRunView) -> RustBuffer {
     return FfiConverterTypeAllocationRunView.lower(value)
+}
+
+
+/**
+ * The fields `UpdateAsset` can change. `None` leaves the field as it is; a
+ * blank `name` is refused, a blank `note` clears it, `owners` replaces the
+ * whole list.
+ */
+public struct AssetPatch: Equatable, Hashable, Codable {
+    public var name: String?
+    public var note: String?
+    /**
+     * The deed price, minor units, `> 0`.
+     */
+    public var value: Int64?
+    public var acquiredOn: NaiveDate?
+    public var owners: [OwnerShare]?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String? = nil, note: String? = nil, 
+        /**
+         * The deed price, minor units, `> 0`.
+         */value: Int64? = nil, acquiredOn: NaiveDate? = nil, owners: [OwnerShare]? = nil) {
+        self.name = name
+        self.note = note
+        self.value = value
+        self.acquiredOn = acquiredOn
+        self.owners = owners
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AssetPatch: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAssetPatch: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AssetPatch {
+        return
+            try AssetPatch(
+                name: FfiConverterOptionString.read(from: &buf), 
+                note: FfiConverterOptionString.read(from: &buf), 
+                value: FfiConverterOptionInt64.read(from: &buf), 
+                acquiredOn: FfiConverterOptionTypeNaiveDate.read(from: &buf), 
+                owners: FfiConverterOptionSequenceTypeOwnerShare.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AssetPatch, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.note, into: &buf)
+        FfiConverterOptionInt64.write(value.value, into: &buf)
+        FfiConverterOptionTypeNaiveDate.write(value.acquiredOn, into: &buf)
+        FfiConverterOptionSequenceTypeOwnerShare.write(value.owners, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAssetPatch_lift(_ buf: RustBuffer) throws -> AssetPatch {
+    return try FfiConverterTypeAssetPatch.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAssetPatch_lower(_ value: AssetPatch) -> RustBuffer {
+    return FfiConverterTypeAssetPatch.lower(value)
+}
+
+
+/**
+ * An asset as the UI sees it.
+ */
+public struct AssetView: Equatable, Hashable, Codable {
+    public var id: Uuid
+    public var kind: AssetKind
+    public var name: String
+    public var note: String?
+    /**
+     * The deed price, minor units.
+     */
+    public var value: Int64
+    /**
+     * The deed date: the asset counts from it on.
+     */
+    public var acquiredOn: NaiveDate
+    /**
+     * As the commands set them, in their order.
+     */
+    public var owners: [OwnerShare]
+    public var archived: Bool
+    public var createdBy: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: Uuid, kind: AssetKind, name: String, note: String?, 
+        /**
+         * The deed price, minor units.
+         */value: Int64, 
+        /**
+         * The deed date: the asset counts from it on.
+         */acquiredOn: NaiveDate, 
+        /**
+         * As the commands set them, in their order.
+         */owners: [OwnerShare], archived: Bool, createdBy: String) {
+        self.id = id
+        self.kind = kind
+        self.name = name
+        self.note = note
+        self.value = value
+        self.acquiredOn = acquiredOn
+        self.owners = owners
+        self.archived = archived
+        self.createdBy = createdBy
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AssetView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAssetView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AssetView {
+        return
+            try AssetView(
+                id: FfiConverterTypeUuid.read(from: &buf), 
+                kind: FfiConverterTypeAssetKind.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                note: FfiConverterOptionString.read(from: &buf), 
+                value: FfiConverterInt64.read(from: &buf), 
+                acquiredOn: FfiConverterTypeNaiveDate.read(from: &buf), 
+                owners: FfiConverterSequenceTypeOwnerShare.read(from: &buf), 
+                archived: FfiConverterBool.read(from: &buf), 
+                createdBy: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AssetView, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.id, into: &buf)
+        FfiConverterTypeAssetKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.note, into: &buf)
+        FfiConverterInt64.write(value.value, into: &buf)
+        FfiConverterTypeNaiveDate.write(value.acquiredOn, into: &buf)
+        FfiConverterSequenceTypeOwnerShare.write(value.owners, into: &buf)
+        FfiConverterBool.write(value.archived, into: &buf)
+        FfiConverterString.write(value.createdBy, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAssetView_lift(_ buf: RustBuffer) throws -> AssetView {
+    return try FfiConverterTypeAssetView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAssetView_lower(_ value: AssetView) -> RustBuffer {
+    return FfiConverterTypeAssetView.lower(value)
 }
 
 
@@ -3547,8 +3766,89 @@ public func FfiConverterTypeFlowView_lift(_ buf: RustBuffer) throws -> FlowView 
 
 
 /**
- * What the linked template should record for one due date: the schedule's
- * payment plus the installment fee.
+ * A home counted on the day, whole.
+ */
+public struct HouseOverview: Equatable, Hashable, Codable {
+    public var assetId: Uuid
+    public var value: Int64
+    /**
+     * The residual of the active loans linked to it.
+     */
+    public var debt: Int64
+    /**
+     * `value − debt`, negative when underwater.
+     */
+    public var equity: Int64
+    public var loanIds: [Uuid]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(assetId: Uuid, value: Int64, 
+        /**
+         * The residual of the active loans linked to it.
+         */debt: Int64, 
+        /**
+         * `value − debt`, negative when underwater.
+         */equity: Int64, loanIds: [Uuid]) {
+        self.assetId = assetId
+        self.value = value
+        self.debt = debt
+        self.equity = equity
+        self.loanIds = loanIds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension HouseOverview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHouseOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HouseOverview {
+        return
+            try HouseOverview(
+                assetId: FfiConverterTypeUuid.read(from: &buf), 
+                value: FfiConverterInt64.read(from: &buf), 
+                debt: FfiConverterInt64.read(from: &buf), 
+                equity: FfiConverterInt64.read(from: &buf), 
+                loanIds: FfiConverterSequenceTypeUuid.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HouseOverview, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.assetId, into: &buf)
+        FfiConverterInt64.write(value.value, into: &buf)
+        FfiConverterInt64.write(value.debt, into: &buf)
+        FfiConverterInt64.write(value.equity, into: &buf)
+        FfiConverterSequenceTypeUuid.write(value.loanIds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHouseOverview_lift(_ buf: RustBuffer) throws -> HouseOverview {
+    return try FfiConverterTypeHouseOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHouseOverview_lower(_ value: HouseOverview) -> RustBuffer {
+    return FfiConverterTypeHouseOverview.lower(value)
+}
+
+
+/**
+ * What one payer template should record for one due date: its part of the
+ * schedule's payment plus the installment fee.
  */
 public struct LinkedInstallment: Equatable, Hashable, Codable {
     public var recurringId: Uuid
@@ -3709,10 +4009,22 @@ public struct LoanOverview: Equatable, Hashable, Codable {
     public var taegPpm: UInt32?
     public var totalCost: Int64
     /**
-     * The periods from `first_due` to the day the linked template recorded
-     * with a transaction still live; `None` without a linked template.
+     * What each payer recorded, in the payers' order.
      */
-    public var registeredCount: UInt32?
+    public var payers: [PayerOverview]
+    /**
+     * The schedule's months up to the day in which every payer recorded
+     * its period; `None` without payers.
+     */
+    public var registeredMonths: UInt32?
+    /**
+     * The sum of `payers`' `registered_amount`.
+     */
+    public var registeredAmount: Int64
+    /**
+     * Payment + fee of the installments due on or before the day.
+     */
+    public var dueAmount: Int64
     public var warnings: [LoanWarning]
 
     // Default memberwise initializers are never public by default, so we
@@ -3745,9 +4057,18 @@ public struct LoanOverview: Equatable, Hashable, Codable {
          * The last installment's due date.
          */endDate: NaiveDate?, taegPpm: UInt32?, totalCost: Int64, 
         /**
-         * The periods from `first_due` to the day the linked template recorded
-         * with a transaction still live; `None` without a linked template.
-         */registeredCount: UInt32?, warnings: [LoanWarning]) {
+         * What each payer recorded, in the payers' order.
+         */payers: [PayerOverview], 
+        /**
+         * The schedule's months up to the day in which every payer recorded
+         * its period; `None` without payers.
+         */registeredMonths: UInt32?, 
+        /**
+         * The sum of `payers`' `registered_amount`.
+         */registeredAmount: Int64, 
+        /**
+         * Payment + fee of the installments due on or before the day.
+         */dueAmount: Int64, warnings: [LoanWarning]) {
         self.loanId = loanId
         self.residual = residual
         self.paidCount = paidCount
@@ -3760,7 +4081,10 @@ public struct LoanOverview: Equatable, Hashable, Codable {
         self.endDate = endDate
         self.taegPpm = taegPpm
         self.totalCost = totalCost
-        self.registeredCount = registeredCount
+        self.payers = payers
+        self.registeredMonths = registeredMonths
+        self.registeredAmount = registeredAmount
+        self.dueAmount = dueAmount
         self.warnings = warnings
     }
 
@@ -3792,7 +4116,10 @@ public struct FfiConverterTypeLoanOverview: FfiConverterRustBuffer {
                 endDate: FfiConverterOptionTypeNaiveDate.read(from: &buf), 
                 taegPpm: FfiConverterOptionUInt32.read(from: &buf), 
                 totalCost: FfiConverterInt64.read(from: &buf), 
-                registeredCount: FfiConverterOptionUInt32.read(from: &buf), 
+                payers: FfiConverterSequenceTypePayerOverview.read(from: &buf), 
+                registeredMonths: FfiConverterOptionUInt32.read(from: &buf), 
+                registeredAmount: FfiConverterInt64.read(from: &buf), 
+                dueAmount: FfiConverterInt64.read(from: &buf), 
                 warnings: FfiConverterSequenceTypeLoanWarning.read(from: &buf)
         )
     }
@@ -3810,7 +4137,10 @@ public struct FfiConverterTypeLoanOverview: FfiConverterRustBuffer {
         FfiConverterOptionTypeNaiveDate.write(value.endDate, into: &buf)
         FfiConverterOptionUInt32.write(value.taegPpm, into: &buf)
         FfiConverterInt64.write(value.totalCost, into: &buf)
-        FfiConverterOptionUInt32.write(value.registeredCount, into: &buf)
+        FfiConverterSequenceTypePayerOverview.write(value.payers, into: &buf)
+        FfiConverterOptionUInt32.write(value.registeredMonths, into: &buf)
+        FfiConverterInt64.write(value.registeredAmount, into: &buf)
+        FfiConverterInt64.write(value.dueAmount, into: &buf)
         FfiConverterSequenceTypeLoanWarning.write(value.warnings, into: &buf)
     }
 }
@@ -3914,6 +4244,74 @@ public func FfiConverterTypeLoanPatch_lift(_ buf: RustBuffer) throws -> LoanPatc
 #endif
 @Sendable public func FfiConverterTypeLoanPatch_lower(_ value: LoanPatch) -> RustBuffer {
     return FfiConverterTypeLoanPatch.lower(value)
+}
+
+
+/**
+ * One template paying a loan's installments, with its part.
+ *
+ * A list of payers (`SetLoanPayers`) is valid when it has at most
+ * [`MAX_PAYERS`] entries, names each template once, each an active expense
+ * template of the vault paying no other loan (archived loans included),
+ * and its parts are either
+ * - with one `Rest`: any `Fixed` and `Share` parts, the shares summing to
+ * less than 10.000;
+ * - without a `Rest`: `Share` parts only, summing to exactly 10.000.
+ *
+ * An empty list leaves the loan without payers. The old link
+ * (`CreateLoan.recurring_id`, `SetLoanRecurring`) is one payer `Rest`.
+ */
+public struct LoanPayer: Equatable, Hashable, Codable {
+    public var recurringId: Uuid
+    public var part: PayerPart
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(recurringId: Uuid, part: PayerPart) {
+        self.recurringId = recurringId
+        self.part = part
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LoanPayer: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLoanPayer: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LoanPayer {
+        return
+            try LoanPayer(
+                recurringId: FfiConverterTypeUuid.read(from: &buf), 
+                part: FfiConverterTypePayerPart.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LoanPayer, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.recurringId, into: &buf)
+        FfiConverterTypePayerPart.write(value.part, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLoanPayer_lift(_ buf: RustBuffer) throws -> LoanPayer {
+    return try FfiConverterTypeLoanPayer.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLoanPayer_lower(_ value: LoanPayer) -> RustBuffer {
+    return FfiConverterTypeLoanPayer.lower(value)
 }
 
 
@@ -4299,11 +4697,25 @@ public struct LoanView: Equatable, Hashable, Codable {
      */
     public var events: [LoanEventView]
     /**
-     * The recurring template that records the installments, if linked.
+     * The templates that record the installments, in their order; empty
+     * when nobody is linked.
      */
-    public var recurringId: Uuid?
+    public var payers: [LoanPayer]
     public var archived: Bool
     public var createdBy: String
+    /**
+     * The home the loan is on, if any.
+     */
+    public var assetId: Uuid?
+    /**
+     * The effective owners: the home's while linked to an active one, else
+     * the loan's own, else its author at 100%.
+     */
+    public var owners: [OwnerShare]
+    /**
+     * `false` when `owners` is the author by default («da confermare»).
+     */
+    public var ownersSet: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -4312,16 +4724,30 @@ public struct LoanView: Equatable, Hashable, Codable {
          * By date, then by id.
          */events: [LoanEventView], 
         /**
-         * The recurring template that records the installments, if linked.
-         */recurringId: Uuid?, archived: Bool, createdBy: String) {
+         * The templates that record the installments, in their order; empty
+         * when nobody is linked.
+         */payers: [LoanPayer], archived: Bool, createdBy: String, 
+        /**
+         * The home the loan is on, if any.
+         */assetId: Uuid? = nil, 
+        /**
+         * The effective owners: the home's while linked to an active one, else
+         * the loan's own, else its author at 100%.
+         */owners: [OwnerShare] = [], 
+        /**
+         * `false` when `owners` is the author by default («da confermare»).
+         */ownersSet: Bool = false) {
         self.id = id
         self.name = name
         self.note = note
         self.terms = terms
         self.events = events
-        self.recurringId = recurringId
+        self.payers = payers
         self.archived = archived
         self.createdBy = createdBy
+        self.assetId = assetId
+        self.owners = owners
+        self.ownersSet = ownersSet
     }
 
     
@@ -4345,9 +4771,12 @@ public struct FfiConverterTypeLoanView: FfiConverterRustBuffer {
                 note: FfiConverterOptionString.read(from: &buf), 
                 terms: FfiConverterTypeLoanTerms.read(from: &buf), 
                 events: FfiConverterSequenceTypeLoanEventView.read(from: &buf), 
-                recurringId: FfiConverterOptionTypeUuid.read(from: &buf), 
+                payers: FfiConverterSequenceTypeLoanPayer.read(from: &buf), 
                 archived: FfiConverterBool.read(from: &buf), 
-                createdBy: FfiConverterString.read(from: &buf)
+                createdBy: FfiConverterString.read(from: &buf), 
+                assetId: FfiConverterOptionTypeUuid.read(from: &buf), 
+                owners: FfiConverterSequenceTypeOwnerShare.read(from: &buf), 
+                ownersSet: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -4357,9 +4786,12 @@ public struct FfiConverterTypeLoanView: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.note, into: &buf)
         FfiConverterTypeLoanTerms.write(value.terms, into: &buf)
         FfiConverterSequenceTypeLoanEventView.write(value.events, into: &buf)
-        FfiConverterOptionTypeUuid.write(value.recurringId, into: &buf)
+        FfiConverterSequenceTypeLoanPayer.write(value.payers, into: &buf)
         FfiConverterBool.write(value.archived, into: &buf)
         FfiConverterString.write(value.createdBy, into: &buf)
+        FfiConverterOptionTypeUuid.write(value.assetId, into: &buf)
+        FfiConverterSequenceTypeOwnerShare.write(value.owners, into: &buf)
+        FfiConverterBool.write(value.ownersSet, into: &buf)
     }
 }
 
@@ -4493,6 +4925,65 @@ public func FfiConverterTypeMergePreview_lift(_ buf: RustBuffer) throws -> Merge
 }
 
 
+/**
+ * One owner's share. Valid lists have 1..=[`MAX_OWNERS`] entries, each
+ * `person` trimmed, non-blank and named once, each `share_bp` in
+ * `1..=FULL_SHARE_BP`, the shares summing to exactly [`FULL_SHARE_BP`].
+ */
+public struct OwnerShare: Equatable, Hashable, Codable {
+    public var person: String
+    public var shareBp: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(person: String, shareBp: UInt32) {
+        self.person = person
+        self.shareBp = shareBp
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension OwnerShare: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOwnerShare: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OwnerShare {
+        return
+            try OwnerShare(
+                person: FfiConverterString.read(from: &buf), 
+                shareBp: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OwnerShare, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.person, into: &buf)
+        FfiConverterUInt32.write(value.shareBp, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOwnerShare_lift(_ buf: RustBuffer) throws -> OwnerShare {
+    return try FfiConverterTypeOwnerShare.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOwnerShare_lower(_ value: OwnerShare) -> RustBuffer {
+    return FfiConverterTypeOwnerShare.lower(value)
+}
+
+
 public struct Page: Equatable, Hashable, Codable {
     public var items: [TransactionView]
     /**
@@ -4550,6 +5041,83 @@ public func FfiConverterTypePage_lift(_ buf: RustBuffer) throws -> Page {
 #endif
 @Sendable public func FfiConverterTypePage_lower(_ value: Page) -> RustBuffer {
     return FfiConverterTypePage.lower(value)
+}
+
+
+/**
+ * What one payer template recorded of a loan up to a day. Informative: an
+ * edited row, a skipped month or history older than the vault all make it
+ * differ from the schedule, and none of them is an error.
+ */
+public struct PayerOverview: Equatable, Hashable, Codable {
+    public var recurringId: Uuid
+    /**
+     * Executed periods, their transaction still live, from the month of
+     * `first_due` to the day's.
+     */
+    public var registeredCount: UInt32
+    /**
+     * The sum of those transactions' own amounts, not the template's.
+     */
+    public var registeredAmount: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(recurringId: Uuid, 
+        /**
+         * Executed periods, their transaction still live, from the month of
+         * `first_due` to the day's.
+         */registeredCount: UInt32, 
+        /**
+         * The sum of those transactions' own amounts, not the template's.
+         */registeredAmount: Int64) {
+        self.recurringId = recurringId
+        self.registeredCount = registeredCount
+        self.registeredAmount = registeredAmount
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PayerOverview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePayerOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PayerOverview {
+        return
+            try PayerOverview(
+                recurringId: FfiConverterTypeUuid.read(from: &buf), 
+                registeredCount: FfiConverterUInt32.read(from: &buf), 
+                registeredAmount: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PayerOverview, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.recurringId, into: &buf)
+        FfiConverterUInt32.write(value.registeredCount, into: &buf)
+        FfiConverterInt64.write(value.registeredAmount, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePayerOverview_lift(_ buf: RustBuffer) throws -> PayerOverview {
+    return try FfiConverterTypePayerOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePayerOverview_lower(_ value: PayerOverview) -> RustBuffer {
+    return FfiConverterTypePayerOverview.lower(value)
 }
 
 
@@ -4760,6 +5328,205 @@ public func FfiConverterTypePeriodTotals_lift(_ buf: RustBuffer) throws -> Perio
 #endif
 @Sendable public func FfiConverterTypePeriodTotals_lower(_ value: PeriodTotals) -> RustBuffer {
     return FfiConverterTypePeriodTotals.lower(value)
+}
+
+
+/**
+ * One person's part of a loan, at the loan's effective owner share.
+ */
+public struct PersonLoanPart: Equatable, Hashable, Codable {
+    public var loanId: Uuid
+    public var shareBp: UInt32
+    public var residualPart: Int64
+    public var nextPaymentPart: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(loanId: Uuid, shareBp: UInt32, residualPart: Int64, nextPaymentPart: Int64?) {
+        self.loanId = loanId
+        self.shareBp = shareBp
+        self.residualPart = residualPart
+        self.nextPaymentPart = nextPaymentPart
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PersonLoanPart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePersonLoanPart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PersonLoanPart {
+        return
+            try PersonLoanPart(
+                loanId: FfiConverterTypeUuid.read(from: &buf), 
+                shareBp: FfiConverterUInt32.read(from: &buf), 
+                residualPart: FfiConverterInt64.read(from: &buf), 
+                nextPaymentPart: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PersonLoanPart, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.loanId, into: &buf)
+        FfiConverterUInt32.write(value.shareBp, into: &buf)
+        FfiConverterInt64.write(value.residualPart, into: &buf)
+        FfiConverterOptionInt64.write(value.nextPaymentPart, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePersonLoanPart_lift(_ buf: RustBuffer) throws -> PersonLoanPart {
+    return try FfiConverterTypePersonLoanPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePersonLoanPart_lower(_ value: PersonLoanPart) -> RustBuffer {
+    return FfiConverterTypePersonLoanPart.lower(value)
+}
+
+
+/**
+ * One person's part of a home, at their owner share.
+ */
+public struct PersonPart: Equatable, Hashable, Codable {
+    public var assetId: Uuid
+    public var shareBp: UInt32
+    public var valuePart: Int64
+    public var debtPart: Int64
+    public var equityPart: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(assetId: Uuid, shareBp: UInt32, valuePart: Int64, debtPart: Int64, equityPart: Int64) {
+        self.assetId = assetId
+        self.shareBp = shareBp
+        self.valuePart = valuePart
+        self.debtPart = debtPart
+        self.equityPart = equityPart
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PersonPart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePersonPart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PersonPart {
+        return
+            try PersonPart(
+                assetId: FfiConverterTypeUuid.read(from: &buf), 
+                shareBp: FfiConverterUInt32.read(from: &buf), 
+                valuePart: FfiConverterInt64.read(from: &buf), 
+                debtPart: FfiConverterInt64.read(from: &buf), 
+                equityPart: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PersonPart, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.assetId, into: &buf)
+        FfiConverterUInt32.write(value.shareBp, into: &buf)
+        FfiConverterInt64.write(value.valuePart, into: &buf)
+        FfiConverterInt64.write(value.debtPart, into: &buf)
+        FfiConverterInt64.write(value.equityPart, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePersonPart_lift(_ buf: RustBuffer) throws -> PersonPart {
+    return try FfiConverterTypePersonPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePersonPart_lower(_ value: PersonPart) -> RustBuffer {
+    return FfiConverterTypePersonPart.lower(value)
+}
+
+
+/**
+ * One person's figures.
+ */
+public struct PersonWealth: Equatable, Hashable, Codable {
+    public var person: String
+    public var totals: WealthTotals
+    public var houses: [PersonPart]
+    public var loans: [PersonLoanPart]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(person: String, totals: WealthTotals, houses: [PersonPart], loans: [PersonLoanPart]) {
+        self.person = person
+        self.totals = totals
+        self.houses = houses
+        self.loans = loans
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PersonWealth: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePersonWealth: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PersonWealth {
+        return
+            try PersonWealth(
+                person: FfiConverterString.read(from: &buf), 
+                totals: FfiConverterTypeWealthTotals.read(from: &buf), 
+                houses: FfiConverterSequenceTypePersonPart.read(from: &buf), 
+                loans: FfiConverterSequenceTypePersonLoanPart.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PersonWealth, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.person, into: &buf)
+        FfiConverterTypeWealthTotals.write(value.totals, into: &buf)
+        FfiConverterSequenceTypePersonPart.write(value.houses, into: &buf)
+        FfiConverterSequenceTypePersonLoanPart.write(value.loans, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePersonWealth_lift(_ buf: RustBuffer) throws -> PersonWealth {
+    return try FfiConverterTypePersonWealth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePersonWealth_lower(_ value: PersonWealth) -> RustBuffer {
+    return FfiConverterTypePersonWealth.lower(value)
 }
 
 
@@ -5087,6 +5854,11 @@ public struct RecurringPatch: Equatable, Hashable, Codable {
      * Blank = the author of the template. Left out of the JSON when `None`.
      */
     public var owner: String?
+    /**
+     * Transfer templates only: the destination wallet. Left out of the JSON
+     * when `None`.
+     */
+    public var toWalletId: Uuid?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -5105,7 +5877,11 @@ public struct RecurringPatch: Equatable, Hashable, Codable {
          */enabled: Bool? = nil, 
         /**
          * Blank = the author of the template. Left out of the JSON when `None`.
-         */owner: String? = nil) {
+         */owner: String? = nil, 
+        /**
+         * Transfer templates only: the destination wallet. Left out of the JSON
+         * when `None`.
+         */toWalletId: Uuid? = nil) {
         self.amount = amount
         self.walletId = walletId
         self.flowId = flowId
@@ -5114,6 +5890,7 @@ public struct RecurringPatch: Equatable, Hashable, Codable {
         self.schedule = schedule
         self.enabled = enabled
         self.owner = owner
+        self.toWalletId = toWalletId
     }
 
     
@@ -5139,7 +5916,8 @@ public struct FfiConverterTypeRecurringPatch: FfiConverterRustBuffer {
                 note: FfiConverterOptionString.read(from: &buf), 
                 schedule: FfiConverterOptionTypeSchedule.read(from: &buf), 
                 enabled: FfiConverterOptionBool.read(from: &buf), 
-                owner: FfiConverterOptionString.read(from: &buf)
+                owner: FfiConverterOptionString.read(from: &buf), 
+                toWalletId: FfiConverterOptionTypeUuid.read(from: &buf)
         )
     }
 
@@ -5152,6 +5930,7 @@ public struct FfiConverterTypeRecurringPatch: FfiConverterRustBuffer {
         FfiConverterOptionTypeSchedule.write(value.schedule, into: &buf)
         FfiConverterOptionBool.write(value.enabled, into: &buf)
         FfiConverterOptionString.write(value.owner, into: &buf)
+        FfiConverterOptionTypeUuid.write(value.toWalletId, into: &buf)
     }
 }
 
@@ -5244,7 +6023,7 @@ public func FfiConverterTypeRecurringRunView_lift(_ buf: RustBuffer) throws -> R
 public struct RecurringView: Equatable, Hashable, Codable {
     public var id: Uuid
     /**
-     * Only `Income` or `Expense`.
+     * `Income`, `Expense`, `Refund` or `TransferWallet`.
      */
     public var kind: TransactionKind
     /**
@@ -5272,12 +6051,16 @@ public struct RecurringView: Equatable, Hashable, Codable {
      * else. The app executes it with this person.
      */
     public var owner: String
+    /**
+     * A transfer's destination wallet; `None` for an entry.
+     */
+    public var toWalletId: Uuid?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: Uuid, 
         /**
-         * Only `Income` or `Expense`.
+         * `Income`, `Expense`, `Refund` or `TransferWallet`.
          */kind: TransactionKind, 
         /**
          * Absolute, `> 0`.
@@ -5294,7 +6077,10 @@ public struct RecurringView: Equatable, Hashable, Codable {
         /**
          * Whose template it is: who created it, unless a command named someone
          * else. The app executes it with this person.
-         */owner: String) {
+         */owner: String, 
+        /**
+         * A transfer's destination wallet; `None` for an entry.
+         */toWalletId: Uuid? = nil) {
         self.id = id
         self.kind = kind
         self.amount = amount
@@ -5306,6 +6092,7 @@ public struct RecurringView: Equatable, Hashable, Codable {
         self.enabled = enabled
         self.archived = archived
         self.owner = owner
+        self.toWalletId = toWalletId
     }
 
     
@@ -5334,7 +6121,8 @@ public struct FfiConverterTypeRecurringView: FfiConverterRustBuffer {
                 schedule: FfiConverterTypeSchedule.read(from: &buf), 
                 enabled: FfiConverterBool.read(from: &buf), 
                 archived: FfiConverterBool.read(from: &buf), 
-                owner: FfiConverterString.read(from: &buf)
+                owner: FfiConverterString.read(from: &buf), 
+                toWalletId: FfiConverterOptionTypeUuid.read(from: &buf)
         )
     }
 
@@ -5350,6 +6138,7 @@ public struct FfiConverterTypeRecurringView: FfiConverterRustBuffer {
         FfiConverterBool.write(value.enabled, into: &buf)
         FfiConverterBool.write(value.archived, into: &buf)
         FfiConverterString.write(value.owner, into: &buf)
+        FfiConverterOptionTypeUuid.write(value.toWalletId, into: &buf)
     }
 }
 
@@ -8248,6 +9037,186 @@ public func FfiConverterTypeWalletView_lift(_ buf: RustBuffer) throws -> WalletV
 
 
 /**
+ * The Patrimonio tab's figures on a day.
+ */
+public struct WealthSummary: Equatable, Hashable, Codable {
+    public var household: WealthTotals
+    public var people: [PersonWealth]
+    public var houses: [HouseOverview]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(household: WealthTotals, people: [PersonWealth], houses: [HouseOverview]) {
+        self.household = household
+        self.people = people
+        self.houses = houses
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WealthSummary: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWealthSummary: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WealthSummary {
+        return
+            try WealthSummary(
+                household: FfiConverterTypeWealthTotals.read(from: &buf), 
+                people: FfiConverterSequenceTypePersonWealth.read(from: &buf), 
+                houses: FfiConverterSequenceTypeHouseOverview.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WealthSummary, into buf: inout [UInt8]) {
+        FfiConverterTypeWealthTotals.write(value.household, into: &buf)
+        FfiConverterSequenceTypePersonWealth.write(value.people, into: &buf)
+        FfiConverterSequenceTypeHouseOverview.write(value.houses, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWealthSummary_lift(_ buf: RustBuffer) throws -> WealthSummary {
+    return try FfiConverterTypeWealthSummary.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeWealthSummary_lower(_ value: WealthSummary) -> RustBuffer {
+    return FfiConverterTypeWealthSummary.lower(value)
+}
+
+
+/**
+ * One set of figures, minor units.
+ */
+public struct WealthTotals: Equatable, Hashable, Codable {
+    /**
+     * The active wallets' balances (a person's: their rows on them).
+     */
+    public var liquidity: Int64
+    /**
+     * The deed prices of the homes counted on the day.
+     */
+    public var assetsValue: Int64
+    /**
+     * The residual of every active loan.
+     */
+    public var debt: Int64
+    /**
+     * The part of `debt` on loans linked to a counted home.
+     */
+    public var houseDebt: Int64
+    /**
+     * `debt − house_debt`.
+     */
+    public var otherDebt: Int64
+    /**
+     * `liquidity + assets_value − debt`.
+     */
+    public var netWorth: Int64
+    /**
+     * `liquidity − other_debt`; `net_worth` is it plus every home's equity.
+     */
+    public var liquidNetWorth: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The active wallets' balances (a person's: their rows on them).
+         */liquidity: Int64, 
+        /**
+         * The deed prices of the homes counted on the day.
+         */assetsValue: Int64, 
+        /**
+         * The residual of every active loan.
+         */debt: Int64, 
+        /**
+         * The part of `debt` on loans linked to a counted home.
+         */houseDebt: Int64, 
+        /**
+         * `debt − house_debt`.
+         */otherDebt: Int64, 
+        /**
+         * `liquidity + assets_value − debt`.
+         */netWorth: Int64, 
+        /**
+         * `liquidity − other_debt`; `net_worth` is it plus every home's equity.
+         */liquidNetWorth: Int64) {
+        self.liquidity = liquidity
+        self.assetsValue = assetsValue
+        self.debt = debt
+        self.houseDebt = houseDebt
+        self.otherDebt = otherDebt
+        self.netWorth = netWorth
+        self.liquidNetWorth = liquidNetWorth
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WealthTotals: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWealthTotals: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WealthTotals {
+        return
+            try WealthTotals(
+                liquidity: FfiConverterInt64.read(from: &buf), 
+                assetsValue: FfiConverterInt64.read(from: &buf), 
+                debt: FfiConverterInt64.read(from: &buf), 
+                houseDebt: FfiConverterInt64.read(from: &buf), 
+                otherDebt: FfiConverterInt64.read(from: &buf), 
+                netWorth: FfiConverterInt64.read(from: &buf), 
+                liquidNetWorth: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WealthTotals, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.liquidity, into: &buf)
+        FfiConverterInt64.write(value.assetsValue, into: &buf)
+        FfiConverterInt64.write(value.debt, into: &buf)
+        FfiConverterInt64.write(value.houseDebt, into: &buf)
+        FfiConverterInt64.write(value.otherDebt, into: &buf)
+        FfiConverterInt64.write(value.netWorth, into: &buf)
+        FfiConverterInt64.write(value.liquidNetWorth, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWealthTotals_lift(_ buf: RustBuffer) throws -> WealthTotals {
+    return try FfiConverterTypeWealthTotals.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeWealthTotals_lower(_ value: WealthTotals) -> RustBuffer {
+    return FfiConverterTypeWealthTotals.lower(value)
+}
+
+
+/**
  * What one line of a plan asks for its envelope. Stored as data inside the
  * plan's JSON, tagged by `rule`.
  */
@@ -8418,6 +9387,68 @@ public func FfiConverterTypeAmountSign_lift(_ buf: RustBuffer) throws -> AmountS
 
 
 /**
+ * What an asset is.
+ */
+
+public enum AssetKind: Equatable, Hashable, Codable, CaseIterable {
+    
+    case home
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AssetKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAssetKind: FfiConverterRustBuffer {
+    typealias SwiftType = AssetKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AssetKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .home
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AssetKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .home:
+            writeInt(&buf, Int32(1))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAssetKind_lift(_ buf: RustBuffer) throws -> AssetKind {
+    return try FfiConverterTypeAssetKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAssetKind_lower(_ value: AssetKind) -> RustBuffer {
+    return FfiConverterTypeAssetKind.lower(value)
+}
+
+
+
+/**
  * One unit of change. Serialized as JSON in the log with a `kind` tag.
  *
  * Conventions shared by every `Update*` command: an `Option` field left as
@@ -8543,8 +9574,11 @@ public enum Command: Equatable, Hashable, Codable {
     case voidTransaction(transactionId: Uuid
     )
     /**
-     * A template that the user materializes period by period. Only
-     * `Income` and `Expense` kinds. The template id is the command id.
+     * A template that the user materializes period by period: `Income`,
+     * `Expense`, `Refund` or `TransferWallet` (never `TransferFlow`). The
+     * template id is the command id. A transfer moves from `wallet_id` to
+     * `to_wallet_id`, both required and different, and has no flow,
+     * category or owner; an entry has no `to_wallet_id`.
      */
     case createRecurring(transactionKind: TransactionKind, 
         /**
@@ -8563,7 +9597,12 @@ public enum Command: Equatable, Hashable, Codable {
          * Whose template it is, the person an execution is meant for; `None`
          * or blank = the author. Left out of the JSON when `None`, like
          * [`Entry::person`].
-         */owner: String? = nil
+         */owner: String? = nil, 
+        /**
+         * A transfer's destination wallet; `None` for an entry. Left out of
+         * the JSON when `None`, so an entry template serializes as it
+         * always did.
+         */toWalletId: Uuid? = nil
     )
     /**
      * Partial update; the patch must carry at least one field. Past runs are
@@ -8648,9 +9687,11 @@ public enum Command: Equatable, Hashable, Codable {
     case reopenAllocation(planId: Uuid, periodDate: NaiveDate
     )
     /**
-     * A loan or a mortgage; its id is the command id. `recurring_id` links
-     * the expense template that records its installments: an active expense
-     * template of the vault that no other loan links.
+     * A loan or a mortgage; its id is the command id. `recurring_id` makes
+     * that template the loan's only payer, taking every installment whole
+     * (one [`crate::loan::PayerPart::Rest`]): an active expense template of
+     * the vault that pays no other loan. Kept for the logs that have it;
+     * the app sends `None` and then `SetLoanPayers`.
      */
     case createLoan(name: String, note: String? = nil, terms: LoanTerms, recurringId: Uuid? = nil
     )
@@ -8661,7 +9702,10 @@ public enum Command: Equatable, Hashable, Codable {
     case updateLoan(loanId: Uuid, patch: LoanPatch
     )
     /**
-     * Links the loan to an expense template, or unlinks it with `None`.
+     * Makes the template the loan's only payer, taking every installment
+     * whole, or leaves the loan without payers with `None`: the same as
+     * `SetLoanPayers` with one `Rest` payer or none. Kept for the logs that
+     * have it; the app sends `SetLoanPayers`.
      */
     case setLoanRecurring(loanId: Uuid, recurringId: Uuid?
     )
@@ -8675,6 +9719,47 @@ public enum Command: Equatable, Hashable, Codable {
     case addLoanEvent(loanId: Uuid, event: LoanEvent
     )
     case removeLoanEvent(loanId: Uuid, eventId: Uuid
+    )
+    /**
+     * The templates that record the loan's installments, each with its
+     * part, replacing the whole list; empty = nobody. See
+     * [`crate::loan::LoanPayer`] for what a valid list is. The loan must be
+     * active.
+     */
+    case setLoanPayers(loanId: Uuid, payers: [LoanPayer]
+    )
+    /**
+     * Who the loan's debt belongs to, for a loan on no home; see
+     * [`crate::asset::OwnerShare`] for a valid list. Accepted while the
+     * loan is on a home too: stored, and ignored until it leaves it.
+     */
+    case setLoanOwners(loanId: Uuid, owners: [OwnerShare]
+    )
+    /**
+     * Puts the active loan on an active home of the vault, or takes it off
+     * with `None`. Many loans may be on one home.
+     */
+    case setLoanAsset(loanId: Uuid, assetId: Uuid?
+    )
+    /**
+     * A home the vault's people own; its id is the command id. `value` is
+     * the deed price, `0 < value <= MAX_LOAN_AMOUNT`; it counts from
+     * `acquired_on` on.
+     */
+    case createAsset(assetKind: AssetKind, name: String, note: String? = nil, value: Int64, acquiredOn: NaiveDate, owners: [OwnerShare]
+    )
+    /**
+     * Partial update of an active asset; the patch must carry at least one
+     * field.
+     */
+    case updateAsset(assetId: Uuid, patch: AssetPatch
+    )
+    /**
+     * An archived asset counts nothing; its loans stay linked.
+     */
+    case archiveAsset(assetId: Uuid
+    )
+    case restoreAsset(assetId: Uuid
     )
 
 
@@ -8771,7 +9856,7 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         case 25: return .voidTransaction(transactionId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 26: return .createRecurring(transactionKind: try FfiConverterTypeTransactionKind.read(from: &buf), amount: try FfiConverterInt64.read(from: &buf), walletId: try FfiConverterOptionTypeUuid.read(from: &buf), flowId: try FfiConverterOptionTypeUuid.read(from: &buf), category: try FfiConverterOptionString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), schedule: try FfiConverterTypeSchedule.read(from: &buf), owner: try FfiConverterOptionString.read(from: &buf)
+        case 26: return .createRecurring(transactionKind: try FfiConverterTypeTransactionKind.read(from: &buf), amount: try FfiConverterInt64.read(from: &buf), walletId: try FfiConverterOptionTypeUuid.read(from: &buf), flowId: try FfiConverterOptionTypeUuid.read(from: &buf), category: try FfiConverterOptionString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), schedule: try FfiConverterTypeSchedule.read(from: &buf), owner: try FfiConverterOptionString.read(from: &buf), toWalletId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
         case 27: return .updateRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeRecurringPatch.read(from: &buf)
@@ -8823,6 +9908,27 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         )
         
         case 43: return .removeLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), eventId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 44: return .setLoanPayers(loanId: try FfiConverterTypeUuid.read(from: &buf), payers: try FfiConverterSequenceTypeLoanPayer.read(from: &buf)
+        )
+        
+        case 45: return .setLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        )
+        
+        case 46: return .setLoanAsset(loanId: try FfiConverterTypeUuid.read(from: &buf), assetId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        )
+        
+        case 47: return .createAsset(assetKind: try FfiConverterTypeAssetKind.read(from: &buf), name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), value: try FfiConverterInt64.read(from: &buf), acquiredOn: try FfiConverterTypeNaiveDate.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        )
+        
+        case 48: return .updateAsset(assetId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAssetPatch.read(from: &buf)
+        )
+        
+        case 49: return .archiveAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 50: return .restoreAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -8981,7 +10087,7 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             FfiConverterTypeUuid.write(transactionId, into: &buf)
             
         
-        case let .createRecurring(transactionKind,amount,walletId,flowId,category,note,schedule,owner):
+        case let .createRecurring(transactionKind,amount,walletId,flowId,category,note,schedule,owner,toWalletId):
             writeInt(&buf, Int32(26))
             FfiConverterTypeTransactionKind.write(transactionKind, into: &buf)
             FfiConverterInt64.write(amount, into: &buf)
@@ -8991,6 +10097,7 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             FfiConverterOptionString.write(note, into: &buf)
             FfiConverterTypeSchedule.write(schedule, into: &buf)
             FfiConverterOptionString.write(owner, into: &buf)
+            FfiConverterOptionTypeUuid.write(toWalletId, into: &buf)
             
         
         case let .updateRecurring(recurringId,patch):
@@ -9098,6 +10205,50 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             writeInt(&buf, Int32(43))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterTypeUuid.write(eventId, into: &buf)
+            
+        
+        case let .setLoanPayers(loanId,payers):
+            writeInt(&buf, Int32(44))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            FfiConverterSequenceTypeLoanPayer.write(payers, into: &buf)
+            
+        
+        case let .setLoanOwners(loanId,owners):
+            writeInt(&buf, Int32(45))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            FfiConverterSequenceTypeOwnerShare.write(owners, into: &buf)
+            
+        
+        case let .setLoanAsset(loanId,assetId):
+            writeInt(&buf, Int32(46))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            FfiConverterOptionTypeUuid.write(assetId, into: &buf)
+            
+        
+        case let .createAsset(assetKind,name,note,value,acquiredOn,owners):
+            writeInt(&buf, Int32(47))
+            FfiConverterTypeAssetKind.write(assetKind, into: &buf)
+            FfiConverterString.write(name, into: &buf)
+            FfiConverterOptionString.write(note, into: &buf)
+            FfiConverterInt64.write(value, into: &buf)
+            FfiConverterTypeNaiveDate.write(acquiredOn, into: &buf)
+            FfiConverterSequenceTypeOwnerShare.write(owners, into: &buf)
+            
+        
+        case let .updateAsset(assetId,patch):
+            writeInt(&buf, Int32(48))
+            FfiConverterTypeUuid.write(assetId, into: &buf)
+            FfiConverterTypeAssetPatch.write(patch, into: &buf)
+            
+        
+        case let .archiveAsset(assetId):
+            writeInt(&buf, Int32(49))
+            FfiConverterTypeUuid.write(assetId, into: &buf)
+            
+        
+        case let .restoreAsset(assetId):
+            writeInt(&buf, Int32(50))
+            FfiConverterTypeUuid.write(assetId, into: &buf)
             
         }
     }
@@ -9961,6 +11112,12 @@ public enum LoanWarning: Equatable, Hashable, Codable {
      */
     case eventAfterEnd(eventId: Uuid
     )
+    /**
+     * From installment `number` on, the payers' fixed parts add up to more
+     * than the installment: they are cut to it and the rest gets 0.
+     */
+    case fixedPartsAboveInstallment(number: UInt32
+    )
 
 
 
@@ -9994,6 +11151,9 @@ public struct FfiConverterTypeLoanWarning: FfiConverterRustBuffer {
         case 4: return .eventAfterEnd(eventId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
+        case 5: return .fixedPartsAboveInstallment(number: try FfiConverterUInt32.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -10020,6 +11180,11 @@ public struct FfiConverterTypeLoanWarning: FfiConverterRustBuffer {
         case let .eventAfterEnd(eventId):
             writeInt(&buf, Int32(4))
             FfiConverterTypeUuid.write(eventId, into: &buf)
+            
+        
+        case let .fixedPartsAboveInstallment(number):
+            writeInt(&buf, Int32(5))
+            FfiConverterUInt32.write(number, into: &buf)
             
         }
     }
@@ -10123,6 +11288,108 @@ public func FfiConverterTypeMergeConflictKind_lift(_ buf: RustBuffer) throws -> 
 #endif
 @Sendable public func FfiConverterTypeMergeConflictKind_lower(_ value: MergeConflictKind) -> RustBuffer {
     return FfiConverterTypeMergeConflictKind.lower(value)
+}
+
+
+
+/**
+ * A payer's part of every installment (payment + fee). Tagged by `type`
+ * in the log.
+ *
+ * For one due date the parts are worked out in this order: each `Fixed`
+ * part, in the payers' order, takes `min(amount, what is left)`; each
+ * `Share` then takes `bp / 10_000` of what the fixed parts left, rounded
+ * down; the `Rest` takes what is left after all of them. Without a `Rest`
+ * (shares only) the cents the rounding leaves go one each to the largest
+ * remainders, ties to the earlier payer. The parts are never negative and
+ * always sum to the installment. A fixed part larger than what is left is
+ * cut to it (the payers after it, and the rest, get 0): a
+ * [`LoanWarning::FixedPartsAboveInstallment`], never a refusal.
+ */
+
+public enum PayerPart: Equatable, Hashable, Codable {
+    
+    /**
+     * Basis points of what the fixed parts leave, `1..=10_000`.
+     */
+    case share(bp: UInt32
+    )
+    /**
+     * Minor units, `0 < amount <= MAX_LOAN_AMOUNT`.
+     */
+    case fixed(amount: Int64
+    )
+    /**
+     * Whatever the others leave.
+     */
+    case rest
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PayerPart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePayerPart: FfiConverterRustBuffer {
+    typealias SwiftType = PayerPart
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PayerPart {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .share(bp: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 2: return .fixed(amount: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        case 3: return .rest
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PayerPart, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .share(bp):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt32.write(bp, into: &buf)
+            
+        
+        case let .fixed(amount):
+            writeInt(&buf, Int32(2))
+            FfiConverterInt64.write(amount, into: &buf)
+            
+        
+        case .rest:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePayerPart_lift(_ buf: RustBuffer) throws -> PayerPart {
+    return try FfiConverterTypePayerPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePayerPart_lower(_ value: PayerPart) -> RustBuffer {
+    return FfiConverterTypePayerPart.lower(value)
 }
 
 
@@ -11670,6 +12937,30 @@ fileprivate struct FfiConverterOptionSequenceTypeAllocationLine: FfiConverterRus
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionSequenceTypeOwnerShare: FfiConverterRustBuffer {
+    typealias SwiftType = [OwnerShare]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeOwnerShare.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceTypeTransactionKind: FfiConverterRustBuffer {
     typealias SwiftType = [TransactionKind]?
 
@@ -11907,6 +13198,31 @@ fileprivate struct FfiConverterSequenceTypeAllocationRunView: FfiConverterRustBu
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeAllocationRunView.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAssetView: FfiConverterRustBuffer {
+    typealias SwiftType = [AssetView]
+
+    public static func write(_ value: [AssetView], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAssetView.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AssetView] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AssetView]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAssetView.read(from: &buf))
         }
         return seq
     }
@@ -12190,6 +13506,31 @@ fileprivate struct FfiConverterSequenceTypeFlowView: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHouseOverview: FfiConverterRustBuffer {
+    typealias SwiftType = [HouseOverview]
+
+    public static func write(_ value: [HouseOverview], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHouseOverview.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HouseOverview] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HouseOverview]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHouseOverview.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeLinkedInstallment: FfiConverterRustBuffer {
     typealias SwiftType = [LinkedInstallment]
 
@@ -12257,6 +13598,31 @@ fileprivate struct FfiConverterSequenceTypeLoanOverview: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeLoanOverview.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeLoanPayer: FfiConverterRustBuffer {
+    typealias SwiftType = [LoanPayer]
+
+    public static func write(_ value: [LoanPayer], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeLoanPayer.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [LoanPayer] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [LoanPayer]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeLoanPayer.read(from: &buf))
         }
         return seq
     }
@@ -12340,6 +13706,56 @@ fileprivate struct FfiConverterSequenceTypeMergeConflict: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeOwnerShare: FfiConverterRustBuffer {
+    typealias SwiftType = [OwnerShare]
+
+    public static func write(_ value: [OwnerShare], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeOwnerShare.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [OwnerShare] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [OwnerShare]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeOwnerShare.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePayerOverview: FfiConverterRustBuffer {
+    typealias SwiftType = [PayerOverview]
+
+    public static func write(_ value: [PayerOverview], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePayerOverview.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PayerOverview] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PayerOverview]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePayerOverview.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypePendingRecurring: FfiConverterRustBuffer {
     typealias SwiftType = [PendingRecurring]
 
@@ -12382,6 +13798,81 @@ fileprivate struct FfiConverterSequenceTypePeriodTotals: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePeriodTotals.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePersonLoanPart: FfiConverterRustBuffer {
+    typealias SwiftType = [PersonLoanPart]
+
+    public static func write(_ value: [PersonLoanPart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePersonLoanPart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PersonLoanPart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PersonLoanPart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePersonLoanPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePersonPart: FfiConverterRustBuffer {
+    typealias SwiftType = [PersonPart]
+
+    public static func write(_ value: [PersonPart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePersonPart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PersonPart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PersonPart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePersonPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePersonWealth: FfiConverterRustBuffer {
+    typealias SwiftType = [PersonWealth]
+
+    public static func write(_ value: [PersonWealth], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePersonWealth.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PersonWealth] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PersonWealth]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePersonWealth.read(from: &buf))
         }
         return seq
     }
@@ -13468,6 +14959,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sparagne_core_checksum_method_corehandle_apply_push_response_json() != 52143) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_sparagne_core_checksum_method_corehandle_assets() != 1866) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_sparagne_core_checksum_method_corehandle_backup_to() != 51005) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -13522,7 +15016,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sparagne_core_checksum_method_corehandle_last_seq() != 38501) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sparagne_core_checksum_method_corehandle_linked_installments() != 56941) {
+    if (uniffi_sparagne_core_checksum_method_corehandle_linked_installments() != 47295) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_list_recurring() != 14455) {
@@ -13607,6 +15101,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_vaults() != 49205) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_method_corehandle_wealth_summary() != 11521) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_year_breakdown() != 2105) {

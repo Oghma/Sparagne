@@ -42,6 +42,12 @@ struct LoanDraft: Equatable, Sendable {
     var target = LoanLedgerTarget(walletId: nil, flowId: nil, category: "", owner: nil)
     /// The template to link, for `.link`.
     var linkedRecurringId: Uuid?
+    /// «Chi paga le rate»: who records the installments, and how much each.
+    var payers = PayersDraft()
+    /// «Casa»: the home the loan is on, if any.
+    var assetId: Uuid?
+    /// «Intestato a», for a loan on no home.
+    var owners = OwnersDraft()
 
     init(firstDue: Date = Date()) {
         self.firstDue = firstDue
@@ -77,6 +83,9 @@ struct LoanDraft: Equatable, Sendable {
         installmentFee = terms.installmentFee == 0 ? "" : LedgerMoney.bare(terms.installmentFee)
         payment = loan.recurringId == nil ? .none : .link
         linkedRecurringId = loan.recurringId
+        payers = PayersDraft(payers: loan.payers)
+        assetId = loan.assetId
+        owners = OwnersDraft(owners: loan.owners)
     }
 
     // MARK: - What the fields say

@@ -227,7 +227,7 @@ struct LoanDraftTests {
             note: "Tasso fisso",
             terms: terms,
             events: [],
-            recurringId: recurringId,
+            payers: recurringId.map { [LoanPayer(recurringId: $0, part: .rest)] } ?? [],
             archived: false,
             createdBy: "matteo"
         )

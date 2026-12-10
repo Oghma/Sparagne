@@ -79,6 +79,8 @@ enum WealthText {
             String(localized: "An early repayment was larger than the debt and was cut to it.")
         case .eventAfterEnd:
             String(localized: "An event falls after the end of the loan.")
+        case .fixedPartsAboveInstallment(let number):
+            String(localized: "From installment \(Int(number)) on, the fixed parts add up to more than the installment: they are cut to it.")
         }
     }
 

@@ -43,7 +43,7 @@ enum WealthFixture {
             note: nil,
             terms: terms,
             events: events,
-            recurringId: recurringId,
+            payers: recurringId.map { [LoanPayer(recurringId: $0, part: .rest)] } ?? [],
             archived: archived,
             createdBy: "matteo"
         )
@@ -72,7 +72,10 @@ enum WealthFixture {
             endDate: endDate,
             taegPpm: nil,
             totalCost: 0,
-            registeredCount: registered,
+            payers: [],
+            registeredMonths: registered,
+            registeredAmount: 0,
+            dueAmount: 0,
             warnings: warnings
         )
     }

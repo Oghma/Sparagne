@@ -76,6 +76,8 @@ struct MainWindow: View {
         case newLoan
         /// A loan's sheets, asked by the Patrimonio tab (`LoanSheetRequest`).
         case loan(LoanSheetRequest)
+        /// «Nuova casa» with `nil`, «Modifica casa» with the home's id.
+        case asset(Uuid?)
 
         var id: String {
             switch self {
@@ -90,6 +92,7 @@ struct MainWindow: View {
             case .move(let side): "move-\(side)"
             case .newLoan: "newLoan"
             case .loan(let request): "loan-\(request)"
+            case .asset(let id): "asset-\(id ?? "new")"
             }
         }
     }
@@ -281,6 +284,8 @@ struct MainWindow: View {
             LoanSheet(store: store)
         case .loan(let request):
             loanSheet(request)
+        case .asset(let id):
+            AssetSheet(store: store, asset: id.flatMap { id in store.assets.first { $0.id == id } })
         }
     }
 
