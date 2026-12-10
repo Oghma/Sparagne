@@ -186,23 +186,31 @@ struct SetupArchiveCell: View {
 
     var body: some View {
         GridCell(width: SetupColumn.action) {
-            if shown {
-                if archived {
-                    SetupIconButton(
-                        symbol: "tray.and.arrow.up",
-                        help: String(localized: "Restore"),
-                        label: String(localized: "Restore \(name)"),
-                        action: action
-                    )
-                } else {
-                    SetupIconButton(
-                        symbol: "archivebox",
-                        help: String(localized: "Archive"),
-                        label: String(localized: "Archive \(name)"),
-                        action: action
-                    )
-                }
-            }
+            // Always laid out: a cell with nothing in it loses its width, and
+            // the row's columns would move when the icon appears.
+            button
+                .opacity(shown ? 1 : 0)
+                .allowsHitTesting(shown)
+                .accessibilityHidden(!shown)
+        }
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if archived {
+            SetupIconButton(
+                symbol: "tray.and.arrow.up",
+                help: String(localized: "Restore"),
+                label: String(localized: "Restore \(name)"),
+                action: action
+            )
+        } else {
+            SetupIconButton(
+                symbol: "archivebox",
+                help: String(localized: "Archive"),
+                label: String(localized: "Archive \(name)"),
+                action: action
+            )
         }
     }
 }
