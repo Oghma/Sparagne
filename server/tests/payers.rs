@@ -251,7 +251,10 @@ async fn the_old_link_commands_still_apply_and_replace_the_payers() {
     alice.sync(&api, vault).await;
     bob.sync(&api, vault).await;
     for core in [&api.state.core(), &alice.core, &bob.core] {
-        assert_eq!(payers_on(core, vault, loan), vec![payer(three, PayerPart::Rest)]);
+        assert_eq!(
+            payers_on(core, vault, loan),
+            vec![payer(three, PayerPart::Rest)]
+        );
     }
 
     // …and `None` takes every payer away.
@@ -310,7 +313,13 @@ async fn a_refused_payer_list_does_not_stop_the_push() {
         loan_id: Uuid::now_v7(),
         payers: vec![],
     });
-    let after = send(common::expense_cmd(100, wallet, None, "spesa", common::T0 + 60));
+    let after = send(common::expense_cmd(
+        100,
+        wallet,
+        None,
+        "spesa",
+        common::T0 + 60,
+    ));
 
     let before = api.state.core().last_seq(vault).unwrap();
     let res = api

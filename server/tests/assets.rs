@@ -73,7 +73,10 @@ async fn a_home_with_its_owners_and_loans_converges_across_devices() {
     let house = alice.exec(vault, home(halves()));
     let mortgage = alice.exec(
         vault,
-        loan_cmd("Mutuo", loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1))),
+        loan_cmd(
+            "Mutuo",
+            loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1)),
+        ),
     );
     alice.exec(
         vault,
@@ -128,7 +131,10 @@ async fn a_home_with_its_owners_and_loans_converges_across_devices() {
     let view = &expected.0[0];
     assert_eq!(view.name, "Casa al mare");
     assert_eq!(view.note.as_deref(), Some("via Roma"));
-    assert_eq!(view.owners, vec![owner("alice", 6_000), owner("bob", 4_000)]);
+    assert_eq!(
+        view.owners,
+        vec![owner("alice", 6_000), owner("bob", 4_000)]
+    );
     assert!(!view.archived);
 
     // The mortgage takes the home's owners, the car its own.
@@ -195,7 +201,10 @@ async fn an_owner_who_is_not_a_member_is_refused_and_the_push_goes_on() {
     let house = alice.exec(vault, home(halves()));
     let loan = alice.exec(
         vault,
-        loan_cmd("Mutuo", loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1))),
+        loan_cmd(
+            "Mutuo",
+            loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1)),
+        ),
     );
     alice.sync(&api, vault).await;
 
@@ -237,7 +246,13 @@ async fn an_owner_who_is_not_a_member_is_refused_and_the_push_goes_on() {
         loan_id: loan,
         asset_id: Some(Uuid::now_v7()),
     });
-    let after = send(common::expense_cmd(100, wallet, None, "spesa", common::T0 + 60));
+    let after = send(common::expense_cmd(
+        100,
+        wallet,
+        None,
+        "spesa",
+        common::T0 + 60,
+    ));
 
     let before = api.state.core().last_seq(vault).unwrap();
     let res = api
@@ -289,7 +304,10 @@ async fn a_viewer_sees_homes_but_cannot_push_asset_commands() {
     let house = alice.exec(vault, home(halves()));
     let loan = alice.exec(
         vault,
-        loan_cmd("Mutuo", loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1))),
+        loan_cmd(
+            "Mutuo",
+            loan_terms(18_000_000, 30_000, 300, day(2024, 3, 1)),
+        ),
     );
     alice.sync(&api, vault).await;
 
