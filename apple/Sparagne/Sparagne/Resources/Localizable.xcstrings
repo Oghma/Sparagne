@@ -577,6 +577,22 @@
         }
       }
     },
+    "%@: the amount and the end stay as they are, and no longer follow the plan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: the amount and the end stay as they are, and no longer follow the plan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: importo e fine restano quelli di ora e non seguono più il piano."
+          }
+        }
+      }
+    },
     "%lld active loans": {
       "localizations": {
         "en": {
@@ -4117,6 +4133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calcolata"
+          }
+        }
+      }
+    },
+    "Confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma"
           }
         }
       }
@@ -15309,6 +15341,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scollega"
+          }
+        }
+      }
+    },
+    "Unlink «%@» from who pays it?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink «%@» from who pays it?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scollegare «%@» da chi lo paga?"
+          }
+        }
+      }
+    },
+    "Unlink…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scollega…"
           }
         }
       }

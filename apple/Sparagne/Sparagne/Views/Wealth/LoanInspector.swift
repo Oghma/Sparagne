@@ -90,7 +90,7 @@ struct LoanInspector: View {
     /// keeps the amount and the end it has.
     static func unlinkMessage(_ payers: [String]) -> String {
         let names = payers.map { "\u{00AB}\($0)\u{00BB}" }.formatted(.list(type: .and))
-        return String(localized: "\(names) will no longer follow the plan: each keeps its amount and its end.")
+        return String(localized: "\(names): the amount and the end stay as they are, and no longer follow the plan.")
     }
 
     // MARK: - Heading
