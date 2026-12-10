@@ -11,11 +11,14 @@
 //! and aliases of `apple/Sparagne/Sparagne/Model/DefaultCategories.swift`,
 //! then holds two wallets, five envelopes (two of them capped), salaries, a
 //! household's expenses, transfers between wallets and between envelopes,
-//! refunds, rows without a category, a voided row and three recurring
-//! templates: the mortgage has this month's payment still due, and the gym
-//! was cancelled half way. Three loans sit in the Patrimonio tab: the
-//! variable-rate mortgage, linked to the mortgage template, a car loan with
-//! an early repayment and an archived kitchen loan.
+//! refunds, rows without a category, a voided row and seven recurring
+//! templates: the mortgage's two parts have this month's payment still due,
+//! a monthly refund and a monthly transfer between wallets are templates too,
+//! and the gym was cancelled half way. Three loans sit in the Patrimonio tab:
+//! the variable-rate mortgage on «Casa», a home owned half by matteo and half
+//! by elisa, paid by two templates (matteo's a fixed 790,00 on the 16th,
+//! elisa's the rest on the 5th); a car loan with an early repayment, owned
+//! by elisa and paid by one template; and an archived kitchen loan.
 //!
 //! For the last five months the household shares its money out with an
 //! allocation plan: the incomes land in Unallocated and, on the 2nd of every
@@ -26,7 +29,7 @@
 //!
 //! Who a row is for is not always who recorded it: matteo records a few of
 //! elisa's expenses for her, the gym is elisa's although matteo set it up,
-//! and the mortgage stays matteo's in the months elisa records it.
+//! and matteo's part of the mortgage stays his in the months elisa records it.
 //!
 //! It writes real commands through the real core, so the log and the
 //! projection are exactly what the app would have produced. `--replace` is
@@ -43,9 +46,10 @@ use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use sparagne_core::{
-    AllocationLine, AllocationMove, AllocationRule, Command, CommandEnvelope, Core, Currency,
-    Entry, FlowMode, Frequency, OffsetDateTime, RecurringPatch, Schedule, TransactionKind,
-    loan::{LoanEvent, LoanInstallment, LoanTerms, PrepaymentMode},
+    AllocationLine, AllocationMove, AllocationRule, AssetKind, Command, CommandEnvelope, Core,
+    Currency, Entry, FlowMode, Frequency, OffsetDateTime, OwnerShare, RecurringPatch, Schedule,
+    TransactionKind,
+    loan::{LoanEvent, LoanInstallment, LoanPayer, LoanTerms, PayerPart, PrepaymentMode},
 };
 use uuid::Uuid;
 
@@ -164,31 +168,6 @@ impl Seeder {
         self.entry(TransactionKind::Expense, row)
     }
 
-    fn transfer_wallet(
-        &mut self,
-        who: &str,
-        day: Date,
-        amount: i64,
-        from: Uuid,
-        to: Uuid,
-        note: &str,
-    ) {
-        let occurred_at = at(day, 8);
-        if occurred_at > self.now {
-            return;
-        }
-        self.run(
-            who,
-            Command::TransferWallet {
-                amount,
-                from_wallet_id: from,
-                to_wallet_id: to,
-                note: Some(note.to_string()),
-                occurred_at,
-            },
-        );
-    }
-
     fn transfer_flow(&mut self, day: Date, amount: i64, from: Uuid, to: Uuid, note: &str) {
         let occurred_at = at(day, 8);
         if occurred_at > self.now {
@@ -209,13 +188,28 @@ impl Seeder {
     /// A monthly expense template from `start`, `row.person`'s when it names
     /// one, else its creator's.
     fn monthly(&mut self, who: &str, row: &Row<'_>, start: Date) -> Uuid {
+        self.template(who, TransactionKind::Expense, row, start, None)
+    }
+
+    /// A monthly template of `kind` from `start`. A transfer between wallets
+    /// goes from `row.wallet` to `to_wallet`, and has no envelope, category or
+    /// person.
+    fn template(
+        &mut self,
+        who: &str,
+        kind: TransactionKind,
+        row: &Row<'_>,
+        start: Date,
+        to_wallet: Option<Uuid>,
+    ) -> Uuid {
+        let transfer = to_wallet.is_some();
         self.run(
             who,
             Command::CreateRecurring {
-                transaction_kind: TransactionKind::Expense,
+                transaction_kind: kind,
                 amount: row.amount,
                 wallet_id: Some(row.wallet),
-                flow_id: Some(row.flow),
+                flow_id: (!transfer).then_some(row.flow),
                 category: row.category.map(str::to_string),
                 note: Some(row.note.to_string()),
                 schedule: Schedule {
@@ -227,15 +221,16 @@ impl Seeder {
                     end_date: None,
                 },
                 owner: row.person.map(str::to_string),
-                to_wallet_id: None,
+                to_wallet_id: to_wallet,
             },
         )
     }
 
     /// Confirms the period of `template` that falls on `day`, when it has
     /// come, for `owner`: the app always sends the template's owner, whoever
-    /// presses the button.
-    fn execute(&mut self, who: &str, template: Uuid, owner: &str, day: Date) {
+    /// presses the button. `amount` is the part of a loan's installment the
+    /// template pays, when it pays one.
+    fn execute(&mut self, who: &str, template: Uuid, owner: &str, day: Date, amount: Option<i64>) {
         let occurred_at = at(day, 8);
         if occurred_at > self.now {
             return;
@@ -247,6 +242,24 @@ impl Seeder {
                 period_date: day,
                 occurred_at,
                 person: Some(owner.to_string()),
+                amount,
+            },
+        );
+    }
+
+    /// The same for a transfer template, which has no person.
+    fn execute_transfer(&mut self, who: &str, template: Uuid, day: Date) {
+        let occurred_at = at(day, 8);
+        if occurred_at > self.now {
+            return;
+        }
+        self.run(
+            who,
+            Command::ExecuteRecurring {
+                recurring_id: template,
+                period_date: day,
+                occurred_at,
+                person: None,
                 amount: None,
             },
         );
@@ -315,10 +328,18 @@ impl Seeder {
 /// How many months, the current one included, the allocation plan has run.
 const PLAN_MONTHS: u32 = 5;
 
-/// The variable-rate mortgage, linked to the mortgage template, a car loan
-/// with an early repayment and a paid-off kitchen loan, archived. The template
-/// is brought to the installment of the day, as the app does after a change.
-fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
+/// A home matteo and elisa own half each, with the variable-rate mortgage on
+/// it paid by two templates (matteo's a fixed 790,00, elisa's the rest), a car
+/// loan of elisa's with an early repayment, paid by one template, and a
+/// paid-off kitchen loan, archived. The templates are brought to their part of
+/// the installment of the day, as the app does after a change.
+fn seed_loans(
+    seed: &mut Seeder,
+    mortgage_templates: [Uuid; 2],
+    conto: Uuid,
+    cash: Uuid,
+    today: Date,
+) {
     let date = |y, m, d| Date::new(y, m, d).unwrap();
     let terms = |principal, annual_rate_ppm, months, first_due| LoanTerms {
         principal,
@@ -329,13 +350,34 @@ fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
         upfront_fees: 0,
         installment_fee: 0,
     };
+    let halves = vec![
+        OwnerShare {
+            person: "matteo".to_string(),
+            share_bp: 5_000,
+        },
+        OwnerShare {
+            person: "elisa".to_string(),
+            share_bp: 5_000,
+        },
+    ];
 
+    let home = seed.run(
+        "matteo",
+        Command::CreateAsset {
+            asset_kind: AssetKind::Home,
+            name: "Casa".to_string(),
+            note: Some("via Roma".to_string()),
+            value: 28_000_000,
+            acquired_on: date(2024, 3, 1),
+            owners: halves,
+        },
+    );
     let mortgage = seed.run(
         "matteo",
         Command::CreateLoan {
             name: "Mutuo casa".to_string(),
             note: None,
-            terms: terms(16_500_000, 32_500, 300, date(2024, 3, 1)),
+            terms: terms(20_750_000, 32_500, 300, date(2024, 3, 1)),
             recurring_id: None,
         },
     );
@@ -352,28 +394,49 @@ fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
     );
     seed.run(
         "matteo",
-        Command::SetLoanRecurring {
+        Command::SetLoanAsset {
             loan_id: mortgage,
-            recurring_id: Some(mortgage_template),
+            asset_id: Some(home),
         },
     );
-    let schedule = seed.core.loan_schedule(seed.vault, mortgage).unwrap();
-    let current = schedule
-        .rows
-        .iter()
-        .find(|row| row.due_date >= today)
-        .or(schedule.rows.last())
-        .unwrap();
+    let [matteos, elisas] = mortgage_templates;
     seed.run(
         "matteo",
-        Command::UpdateRecurring {
-            recurring_id: mortgage_template,
-            patch: RecurringPatch {
-                amount: Some(current.payment + current.fee),
-                ..Default::default()
-            },
+        Command::SetLoanPayers {
+            loan_id: mortgage,
+            payers: vec![
+                LoanPayer {
+                    recurring_id: matteos,
+                    part: PayerPart::Fixed { amount: 79_000 },
+                },
+                LoanPayer {
+                    recurring_id: elisas,
+                    part: PayerPart::Rest,
+                },
+            ],
         },
     );
+    // elisa's template follows the rest of the installment due now.
+    let rest = seed
+        .core
+        .linked_installments(seed.vault)
+        .unwrap()
+        .into_iter()
+        .filter(|row| row.recurring_id == elisas && row.due_date >= today.first_of_month())
+        .min_by_key(|row| row.due_date)
+        .map(|row| row.amount);
+    if let Some(amount) = rest {
+        seed.run(
+            "matteo",
+            Command::UpdateRecurring {
+                recurring_id: elisas,
+                patch: RecurringPatch {
+                    amount: Some(amount),
+                    ..Default::default()
+                },
+            },
+        );
+    }
 
     let car = seed.run(
         "elisa",
@@ -382,6 +445,16 @@ fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
             note: None,
             terms: terms(1_800_000, 59_000, 60, date(2025, 1, 15)),
             recurring_id: None,
+        },
+    );
+    seed.run(
+        "elisa",
+        Command::SetLoanOwners {
+            loan_id: car,
+            owners: vec![OwnerShare {
+                person: "elisa".to_string(),
+                share_bp: 10_000,
+            }],
         },
     );
     seed.run(
@@ -396,6 +469,68 @@ fn seed_loans(seed: &mut Seeder, mortgage_template: Uuid, today: Date) {
             },
         },
     );
+    // One template pays all of it, and has paid every installment of the year
+    // but this month's.
+    let car_template = seed.run(
+        "elisa",
+        Command::CreateRecurring {
+            transaction_kind: TransactionKind::Expense,
+            amount: 1,
+            wallet_id: Some(conto),
+            flow_id: Some(cash),
+            category: Some("Trasporti".to_string()),
+            note: Some("rata auto".to_string()),
+            schedule: Schedule {
+                frequency: Frequency::Monthly { day: 15 },
+                interval: 1,
+                start_date: today.first_of_month().checked_sub(11.months()).unwrap(),
+                end_date: None,
+            },
+            owner: Some("elisa".to_string()),
+            to_wallet_id: None,
+        },
+    );
+    seed.run(
+        "elisa",
+        Command::SetLoanPayers {
+            loan_id: car,
+            payers: vec![LoanPayer {
+                recurring_id: car_template,
+                part: PayerPart::Rest,
+            }],
+        },
+    );
+    let car_rows: Vec<_> = seed
+        .core
+        .linked_installments(seed.vault)
+        .unwrap()
+        .into_iter()
+        .filter(|row| row.recurring_id == car_template)
+        .collect();
+    for row in &car_rows {
+        let period = row.due_date;
+        if period.first_of_month() < today.first_of_month().checked_sub(11.months()).unwrap() {
+            continue;
+        }
+        if period.first_of_month() < today.first_of_month() {
+            seed.execute("elisa", car_template, "elisa", period, Some(row.amount));
+        }
+    }
+    if let Some(current) = car_rows
+        .iter()
+        .find(|row| row.due_date.first_of_month() == today.first_of_month())
+    {
+        seed.run(
+            "elisa",
+            Command::UpdateRecurring {
+                recurring_id: car_template,
+                patch: RecurringPatch {
+                    amount: Some(current.amount),
+                    ..Default::default()
+                },
+            },
+        );
+    }
 
     let kitchen = seed.run(
         "matteo",
@@ -526,17 +661,35 @@ fn main() {
         note,
     };
 
+    // The mortgage is paid by two templates, one of each of them: matteo's
+    // fixed 790,00 on the 16th, elisa's what is left on the 5th.
     let mutuo = seed.monthly(
         "matteo",
         &row(
             "matteo",
-            first_month,
-            78_000,
+            first_month.with().day(16).build().unwrap(),
+            79_000,
             conto,
             casa,
             Some("Casa"),
             "mutuo",
         ),
+        first_month,
+    );
+    let mutuo_elisa = seed.monthly(
+        "elisa",
+        &Row {
+            person: Some("elisa"),
+            ..row(
+                "elisa",
+                first_month.with().day(5).build().unwrap(),
+                22_020,
+                conto,
+                casa,
+                Some("Casa"),
+                "mutuo",
+            )
+        },
         first_month,
     );
     let streaming = seed.monthly(
@@ -568,6 +721,42 @@ fn main() {
             )
         },
         first_month,
+    );
+
+    // elisa's employer pays back her train pass every month, and a standing
+    // transfer tops the cash wallet up from the account.
+    let rimborso = seed.template(
+        "elisa",
+        TransactionKind::Refund,
+        &Row {
+            person: Some("elisa"),
+            ..row(
+                "elisa",
+                first_month.with().day(20).build().unwrap(),
+                4_000,
+                conto,
+                cash,
+                Some("Trasporti"),
+                "rimborso abbonamento treno",
+            )
+        },
+        first_month,
+        None,
+    );
+    let prelievo = seed.template(
+        "matteo",
+        TransactionKind::TransferWallet,
+        &row(
+            "matteo",
+            first_month.with().day(7).build().unwrap(),
+            10_000,
+            conto,
+            cash,
+            None,
+            "prelievo",
+        ),
+        first_month,
+        Some(contanti),
     );
 
     // The dentist's refund comes the month after the bill, when there was one.
@@ -688,17 +877,20 @@ fn main() {
             seed.transfer_flow(day(2), 100_000, cash, casa, "quota casa");
             seed.transfer_flow(day(2), 15_000, cash, vacanze, "accantonamento");
         }
-        seed.transfer_wallet("matteo", day(7), 10_000, conto, contanti, "prelievo");
 
-        // The templates. This month's mortgage is left for the banner; elisa
-        // records it every third month, and it stays matteo's.
+        // The templates. This month's mortgage and withdrawal are left for
+        // the banner; elisa records matteo's part every third month, and it
+        // stays matteo's.
         if !current {
             let who = if index % 3 == 2 { "elisa" } else { "matteo" };
-            seed.execute(who, mutuo, "matteo", day(1));
+            seed.execute(who, mutuo, "matteo", day(16), None);
+            seed.execute("elisa", mutuo_elisa, "elisa", day(5), None);
+            seed.execute_transfer("matteo", prelievo, day(7));
         }
-        seed.execute("matteo", streaming, "matteo", day(12));
+        seed.execute("elisa", rimborso, "elisa", day(20), None);
+        seed.execute("matteo", streaming, "matteo", day(12), None);
         if index < 6 {
-            seed.execute("elisa", palestra, "elisa", day(5));
+            seed.execute("elisa", palestra, "elisa", day(5), None);
         }
 
         // Groceries every week, the market and the bakery in cash.
@@ -1057,7 +1249,7 @@ fn main() {
         },
     );
 
-    seed_loans(&mut seed, mutuo, today);
+    seed_loans(&mut seed, [mutuo, mutuo_elisa], conto, cash, today);
 
     println!("seeded {path}");
 }
