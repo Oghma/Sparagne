@@ -5,22 +5,22 @@
 //! a warning of the schedule, so a rebase that reorders events never turns
 //! an accepted command into a refused one.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use super::not_implemented;
+use super::asset::{load_asset, read_assets};
 use super::{invalid, normalize_name, normalize_note, parse_date};
 use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind,
-    asset::{FULL_SHARE_BP, OwnerShare},
+    asset::{FULL_SHARE_BP, OwnerShare, normalize_owners},
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
         LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, MAX_LOAN_AMOUNT, MAX_MONTHS,
-        MAX_RATE_PPM, PayerOverview, PayerPart, math, payers,
+        MAX_RATE_PPM, LoanWarning, PayerOverview, PayerPart, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
     store::{parse_column, query_all},
@@ -144,31 +144,58 @@ pub(super) fn set_loan_recurring(
     write_payers(tx, loan_id, &sole_payer(recurring_id))
 }
 
+/// The whole list is replaced; sending the list the loan already has
+/// changes nothing and is accepted.
 pub(super) fn set_loan_payers(
-    _tx: &Transaction<'_>,
-    _env: &CommandEnvelope,
-    _loan_id: Uuid,
-    _payers: &[LoanPayer],
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    loan_id: Uuid,
+    list: &[LoanPayer],
 ) -> Result<()> {
-    Err(not_implemented())
+    active_loan(tx, env.vault_id, loan_id)?;
+    payers::check(list)?;
+    for payer in list {
+        check_link(tx, env.vault_id, loan_id, payer.recurring_id)?;
+    }
+    write_payers(tx, loan_id, list)
 }
 
+/// Stored even while the loan is on a home, which then decides: refusing
+/// would depend on the order a rebase gives `SetLoanAsset`.
 pub(super) fn set_loan_owners(
-    _tx: &Transaction<'_>,
-    _env: &CommandEnvelope,
-    _loan_id: Uuid,
-    _owners: &[OwnerShare],
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    loan_id: Uuid,
+    owners: &[OwnerShare],
 ) -> Result<()> {
-    Err(not_implemented())
+    active_loan(tx, env.vault_id, loan_id)?;
+    let owners = normalize_owners(owners)?;
+    tx.execute(
+        "UPDATE loans SET owners = ?1 WHERE id = ?2",
+        params![serde_json::to_string(&owners)?, loan_id],
+    )?;
+    Ok(())
 }
 
+/// Putting the loan on the home it is already on, or taking a loan off
+/// when it is on none, changes nothing and is accepted.
 pub(super) fn set_loan_asset(
-    _tx: &Transaction<'_>,
-    _env: &CommandEnvelope,
-    _loan_id: Uuid,
-    _asset_id: Option<Uuid>,
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    loan_id: Uuid,
+    asset_id: Option<Uuid>,
 ) -> Result<()> {
-    Err(not_implemented())
+    active_loan(tx, env.vault_id, loan_id)?;
+    if let Some(asset_id) = asset_id
+        && load_asset(tx, env.vault_id, asset_id)?.archived
+    {
+        return Err(invalid("asset is archived"));
+    }
+    tx.execute(
+        "UPDATE loans SET asset_id = ?1 WHERE id = ?2",
+        params![asset_id, loan_id],
+    )?;
+    Ok(())
 }
 
 /// The payers the old link gives: the template alone, taking the rest.
@@ -432,9 +459,10 @@ fn loan_view(r: &Row<'_>) -> rusqlite::Result<LoanView> {
     })
 }
 
-/// The vault's loans with their events, or only `only` when given. Events
-/// are sorted here rather than by SQLite, which would compare the dates as
-/// text.
+/// The vault's loans with their events and payers, or only `only` when
+/// given, each with its effective owners: its home's while it is on an
+/// active one. Events are sorted here rather than by SQLite, which would
+/// compare the dates as text.
 fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<Vec<LoanView>> {
     let mut loans = query_all(
         conn,
@@ -492,7 +520,20 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
     for (loan_id, payer) in payer_rows {
         payers.entry(loan_id).or_default().push(payer);
     }
+    let homes: HashMap<Uuid, Vec<OwnerShare>> = if loans.iter().any(|l| l.asset_id.is_some()) {
+        read_assets(conn, vault_id)?
+            .into_iter()
+            .filter(|asset| !asset.archived)
+            .map(|asset| (asset.id, asset.owners))
+            .collect()
+    } else {
+        HashMap::new()
+    };
     for loan in &mut loans {
+        if let Some(owners) = loan.asset_id.and_then(|id| homes.get(&id)) {
+            loan.owners.clone_from(owners);
+            loan.owners_set = true;
+        }
         if let Some(mut list) = events.remove(&loan.id) {
             list.sort_by_key(|view| (view.event.date(), view.id));
             loan.events = list;
@@ -685,16 +726,24 @@ fn encode_installment(installment: LoanInstallment) -> Result<String> {
     Ok(serde_json::to_string(&installment)?)
 }
 
-/// The executed periods of `recurring_id` from `first_due` to `today` whose
-/// transaction is still live, with the sum of those transactions' amounts.
-/// Dates are compared here rather than by SQLite, which would compare them
-/// as text.
+/// A month of the calendar, as a schedule row or a run falls in it.
+type Month = (i16, i8);
+
+fn month_of(date: Date) -> Month {
+    (date.year(), date.month())
+}
+
+/// What `recurring_id` recorded of a loan: its executed periods whose
+/// transaction is still live and whose month lies between the month of
+/// `first_due` and the month of `today`, counted by month rather than by
+/// date (a template moved to another day keeps its earlier runs), with the
+/// sum of those transactions' own amounts and the months they fall in.
 fn registered(
     conn: &Connection,
     recurring_id: Uuid,
     first_due: Date,
     today: Date,
-) -> Result<PayerOverview> {
+) -> Result<(PayerOverview, BTreeSet<Month>)> {
     let runs = query_all(
         conn,
         "SELECT r.period_date, t.amount
@@ -703,15 +752,38 @@ fn registered(
         params![recurring_id, RunOutcome::Executed],
         |r| Ok((parse_column(r, 0, parse_date)?, r.get::<_, i64>(1)?)),
     )?;
-    let counted = runs
-        .iter()
-        .filter(|(date, _)| (first_due..=today).contains(date));
-    let count = counted.clone().count();
-    Ok(PayerOverview {
+    let span = month_of(first_due)..=month_of(today);
+    let mut count = 0_u32;
+    let mut amount = 0_i64;
+    let mut months = BTreeSet::new();
+    for (date, row_amount) in runs {
+        if span.contains(&month_of(date)) {
+            count = count.saturating_add(1);
+            amount = amount.saturating_add(row_amount);
+            months.insert(month_of(date));
+        }
+    }
+    let overview = PayerOverview {
         recurring_id,
-        registered_count: u32::try_from(count).unwrap_or(u32::MAX),
-        registered_amount: counted.fold(0_i64, |sum, (_, amount)| sum.saturating_add(*amount)),
-    })
+        registered_count: count,
+        registered_amount: amount,
+    };
+    Ok((overview, months))
+}
+
+/// The first installment of each stretch in which the payers' fixed parts
+/// add up to more than the installment.
+fn fixed_parts_warnings(loan: &LoanView, rows: &[LoanScheduleRow]) -> Vec<LoanWarning> {
+    let mut out = Vec::new();
+    let mut above = false;
+    for row in rows {
+        let now_above = payers::fixed_above(row.payment.saturating_add(row.fee), &loan.payers);
+        if now_above && !above {
+            out.push(LoanWarning::FixedPartsAboveInstallment { number: row.number });
+        }
+        above = now_above;
+    }
+    out
 }
 
 /// `loan` on `today`, from its `schedule`.
@@ -719,7 +791,7 @@ fn overview(
     loan: &LoanView,
     schedule: LoanSchedule,
     today: Date,
-    payers: Vec<PayerOverview>,
+    registered: Vec<(PayerOverview, BTreeSet<Month>)>,
 ) -> LoanOverview {
     let paid = schedule
         .rows
@@ -736,7 +808,19 @@ fn overview(
     let due_amount = done.iter().fold(0_i64, |sum, row| {
         sum.saturating_add(row.payment).saturating_add(row.fee)
     });
-    let registered_months = payers.iter().map(|payer| payer.registered_count).min();
+    let registered_months = (!registered.is_empty()).then(|| {
+        let every = done
+            .iter()
+            .map(|row| month_of(row.due_date))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .filter(|month| registered.iter().all(|(_, months)| months.contains(month)))
+            .count();
+        u32::try_from(every).unwrap_or(u32::MAX)
+    });
+    let mut warnings = schedule.warnings.clone();
+    warnings.extend(fixed_parts_warnings(loan, &schedule.rows));
+    let payers: Vec<PayerOverview> = registered.into_iter().map(|(payer, _)| payer).collect();
     let registered_amount = payers.iter().fold(0_i64, |sum, payer| {
         sum.saturating_add(payer.registered_amount)
     });
@@ -757,7 +841,7 @@ fn overview(
         registered_months,
         registered_amount,
         due_amount,
-        warnings: schedule.warnings,
+        warnings,
     }
 }
 

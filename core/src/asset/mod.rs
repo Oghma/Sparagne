@@ -83,3 +83,36 @@ pub struct AssetView {
     pub archived: bool,
     pub created_by: String,
 }
+
+/// `owners` trimmed, or why they are not a valid list: 1..=[`MAX_OWNERS`]
+/// entries, each person non-blank and named once, each share in
+/// `1..=FULL_SHARE_BP`, the shares summing to exactly [`FULL_SHARE_BP`].
+pub(crate) fn normalize_owners(owners: &[OwnerShare]) -> crate::Result<Vec<OwnerShare>> {
+    let invalid = |message: String| crate::DomainError::InvalidCommand(message);
+    if owners.is_empty() || owners.len() > MAX_OWNERS {
+        return Err(invalid(format!("owners must be 1..={MAX_OWNERS}")));
+    }
+    let mut out: Vec<OwnerShare> = Vec::with_capacity(owners.len());
+    let mut total = 0_u32;
+    for owner in owners {
+        let person = owner.person.trim();
+        if person.is_empty() {
+            return Err(invalid("an owner must have a name".to_string()));
+        }
+        if out.iter().any(|seen| seen.person == person) {
+            return Err(invalid(format!("{person} is named twice among the owners")));
+        }
+        if !(1..=FULL_SHARE_BP).contains(&owner.share_bp) {
+            return Err(invalid(format!("a share must be 1..={FULL_SHARE_BP}")));
+        }
+        total += owner.share_bp;
+        out.push(OwnerShare {
+            person: person.to_string(),
+            share_bp: owner.share_bp,
+        });
+    }
+    if total != FULL_SHARE_BP {
+        return Err(invalid(format!("the shares must sum to {FULL_SHARE_BP}")));
+    }
+    Ok(out)
+}
