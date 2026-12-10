@@ -49,6 +49,7 @@ struct RecurringTemplateTable: View {
 
     var body: some View {
         let names = store.names
+        let idle = store.idlePayers()
         Panel(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 // Not `hint:`: without its two-line limit the words sit where
@@ -64,7 +65,7 @@ struct RecurringTemplateTable: View {
                 // The top bar's search narrows the templates only; the due card
                 // and the agenda above are what is waiting, whatever is typed.
                 ForEach(store.recurringTemplatesInTableOrder.filter { matchesFilter($0, names: names) }, id: \.id) { template in
-                    row(template, names: names)
+                    row(template, names: names, idle: idle)
                 }
                 // A viewer reads the templates; nothing to add.
                 if store.canWrite { newRow }
@@ -98,7 +99,7 @@ struct RecurringTemplateTable: View {
 
     // MARK: - A template
 
-    private func row(_ template: RecurringView, names: NameBook) -> some View {
+    private func row(_ template: RecurringView, names: NameBook, idle: Set<Uuid>) -> some View {
         let key = RecurringSelection.template(template.id)
         let isSelected = selection == key
         // Archived reads as background; paused, one step back from running.
@@ -142,9 +143,10 @@ struct RecurringTemplateTable: View {
                 }
             }
             .tableCell(minWidth: TemplateColumn.descriptionMinimum)
-            Text(RecurringAmount.text(template))
-                .foregroundStyle(template.archived ? Ink.text3 : template.kind == .expense ? ink : RecurringAmount.color(template))
-                .accessibilityLabel("\(RecurringAmount.text(template)), \(DueRecurringText.kind(template.kind))")
+            Text(RecurringAmount.text(template, idle: idle))
+                .foregroundStyle(template.archived || idle.contains(template.id) ? Ink.text3 : template.kind == .expense ? ink : RecurringAmount.color(template))
+                .help(ifAny: idle.contains(template.id) ? RecurringAmount.zeroForNowHelp : nil)
+                .accessibilityLabel("\(RecurringAmount.text(template, idle: idle)), \(DueRecurringText.kind(template.kind))")
                 .tableCell(width: TemplateColumn.amount, alignment: .trailing)
             Text(ScheduleFormatting.describe(template.schedule)).foregroundStyle(side)
                 .tableCell(minWidth: TemplateColumn.cadenceMinimum)

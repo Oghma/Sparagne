@@ -1905,6 +1905,22 @@
         }
       }
     },
+    "0 for now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 for now"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 per ora"
+          }
+        }
+      }
+    },
     "A balloon of %@ is left for the last installment.": {
       "localizations": {
         "en": {
@@ -13637,6 +13653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il prestito ora finisce prima del primo periodo della ricorrenza: non scade più. Collegane un'altra, oppure archiviala."
+          }
+        }
+      }
+    },
+    "The loan's installment is covered by the other payers' parts this month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The loan's installment is covered by the other payers' parts this month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La rata del prestito è coperta dalle quote degli altri pagatori questo mese"
           }
         }
       }

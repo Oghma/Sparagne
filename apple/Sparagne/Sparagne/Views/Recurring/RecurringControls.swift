@@ -253,6 +253,17 @@ enum RecurringAmount {
         return brings(template.kind) ? "+" + value : value
     }
 
+    /// The amount of a payer template whose part of the current installment
+    /// is zero: «0 per ora», since the template's own amount cannot be 0.
+    static let zeroForNow = String(localized: "0 for now")
+
+    static let zeroForNowHelp = String(localized: "The loan's installment is covered by the other payers' parts this month")
+
+    /// `text`, or «0 per ora» for an `idle` payer (`AppStore.idlePayers`).
+    static func text(_ template: RecurringView, idle: Set<Uuid>) -> String {
+        idle.contains(template.id) ? zeroForNow : text(template)
+    }
+
     /// An agenda tile: `−60,00` or `+2.400,00`; a transfer, which
     /// neither spends nor earns, bare.
     static func signed(_ template: RecurringView) -> String {

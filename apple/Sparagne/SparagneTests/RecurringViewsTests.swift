@@ -23,6 +23,16 @@ struct RecurringViewsTests {
         #expect(RecurringAmount.color(template(.transferWallet)) != RecurringAmount.color(template(.expense)))
     }
 
+    @Test("A payer whose part is zero reads «0 per ora» whatever its template amount; the others keep theirs")
+    func idlePayerAmount() {
+        let payer = template(.expense, amount: 22_020)
+        #expect(RecurringAmount.text(payer, idle: [payer.id]) == RecurringAmount.zeroForNow)
+        #expect(RecurringAmount.text(payer, idle: [payer.id]) != RecurringAmount.text(payer))
+        #expect(RecurringAmount.text(payer, idle: []) == LedgerMoney.bare(22_020))
+        #expect(RecurringAmount.text(payer, idle: ["someone-else"]) == LedgerMoney.bare(22_020))
+        #expect(!RecurringAmount.zeroForNowHelp.isEmpty)
+    }
+
     @Test("A due period shows the part it records, not the template's amount")
     func dueAmountIsThePeriods() {
         #expect(RecurringAmount.text(template(.expense), amount: 22_020) == LedgerMoney.bare(22_020))

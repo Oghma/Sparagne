@@ -69,6 +69,8 @@ struct RecurringInspector: View {
     private var loanPaid: LoanView? { template.flatMap { store.loanPaid(by: $0.id) } }
     /// The active loan whose plan sets the amount: the field is locked.
     private var amountLoan: LoanView? { template.flatMap { store.loanSettingAmount(of: $0.id) } }
+    /// A payer whose part of the current installment is zero: «0 per ora».
+    private var isIdle: Bool { template.map { store.idlePayers().contains($0.id) } ?? false }
     private var isTransfer: Bool { draft.isTransfer }
     private var isNew: Bool { template == nil }
     /// Archived templates are restored before they are edited.
@@ -303,19 +305,30 @@ struct RecurringInspector: View {
     private var amountAndKind: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                TextField(String(localized: "Amount"), text: $draft.amountText, prompt: Text(verbatim: "0,00"))
-                    .textFieldStyle(.plain)
-                    .labelsHidden()
-                    .font(Face.ui(22, .semibold))
-                    .foregroundStyle(amountLoan == nil ? Ink.text : Ink.text2)
-                    .accessibilityLabel(String(localized: "Amount"))
-                    // A loan's installment is the plan's, and keep-in-line
-                    // writes it over whatever is typed.
-                    .disabled(amountLoan != nil)
-                Text(verbatim: "€")
-                    .font(Face.ui(13))
-                    .foregroundStyle(Ink.text3)
-                    .accessibilityHidden(true)
+                if isIdle {
+                    // The template's own amount cannot be 0, so it is not shown.
+                    Text(RecurringAmount.zeroForNow)
+                        .font(Face.ui(22, .semibold))
+                        .foregroundStyle(Ink.text2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .help(RecurringAmount.zeroForNowHelp)
+                        .accessibilityLabel(String(localized: "Amount"))
+                        .accessibilityValue(RecurringAmount.zeroForNow)
+                } else {
+                    TextField(String(localized: "Amount"), text: $draft.amountText, prompt: Text(verbatim: "0,00"))
+                        .textFieldStyle(.plain)
+                        .labelsHidden()
+                        .font(Face.ui(22, .semibold))
+                        .foregroundStyle(amountLoan == nil ? Ink.text : Ink.text2)
+                        .accessibilityLabel(String(localized: "Amount"))
+                        // A loan's installment is the plan's, and keep-in-line
+                        // writes it over whatever is typed.
+                        .disabled(amountLoan != nil)
+                    Text(verbatim: "€")
+                        .font(Face.ui(13))
+                        .foregroundStyle(Ink.text3)
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.horizontal, 12)
             .frame(height: 40)
@@ -324,7 +337,12 @@ struct RecurringInspector: View {
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.14)).padding(-3))
             .padding(3)
 
-            if let loan = amountLoan {
+            if isIdle {
+                Text(RecurringAmount.zeroForNowHelp)
+                    .font(Face.footnote)
+                    .foregroundStyle(Ink.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let loan = amountLoan {
                 Text(String(localized: "Pays an installment of \(loan.name): the amount follows the plan"))
                     .font(Face.footnote)
                     .foregroundStyle(Ink.text2)
