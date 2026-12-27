@@ -341,6 +341,9 @@ final class AppStore {
     var allocationReopening = false
     /// The history is asking before a reopen; the toast steps aside meanwhile.
     var allocationConfirmingReopen = false
+    /// The last move between flows or wallets, while its toast offers to
+    /// undo it (`AppStore+Move.swift`).
+    var moveUndo: MoveUndo?
     /// The last kind change that took rows out of the list on screen, while
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
@@ -1872,6 +1875,7 @@ final class AppStore {
                 )
                 deleted = true
                 history.forget(rows: Set(pending.ids))
+                forgetMoveUndo(rows: Set(pending.ids))
                 await recordDeletion(pending, waiting: waiting)
             }
         }

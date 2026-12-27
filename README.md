@@ -131,7 +131,9 @@ that day and still holds at its lowest afterwards, so money that came in
 later is not there to move, and the sheet names the day of that lowest
 point. It decides no period and leaves
 the plan as it is. Each transfer is an ordinary ledger row, the same as
-`tf> 500 >unallocated >emergenze` typed in the quick-add line.
+`tf> 500 >unallocated >emergenze` typed in the quick-add line. A toast
+undoes the whole move for eight seconds, and ⌘Z after that: its transfers are
+deleted together.
 
 The same sheet moves money between wallets: its Between switch (or Move
 Between Wallets… in the Vault menu and the palette) turns it to the wallets,

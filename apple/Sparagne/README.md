@@ -33,7 +33,7 @@ which is the only thing that talks to `CoreHandle`).
 | `Sparagne/Views/ManagementSheet.swift` | Vault picker plus wallet and envelope balances and management (⌘⇧M); the window has no sidebar |
 | `Sparagne/Views/Sheets.swift` | Onboarding, new wallet/envelope, rename and edit-envelope sheets |
 | `Sparagne/Views/SyncViews.swift` | The rejected-changes and share sheets (the sync status is the top bar's `SyncPill`) |
-| `Sparagne/Views/UndoToast.swift` | The undo bar after a void |
+| `Sparagne/Views/UndoToast.swift` | The undo bar after a void, and the countdown card the toasts of Distribuisci and of a move share |
 | `Sparagne/Sync/` | Transport, typed HTTP API, account and token store, and the sync engine |
 | `Sparagne/Support/` | Money and date formatting (`Formatters.swift`), the mockup's own money format (`LedgerFormat.swift`), the fixed dark palette, type scale and metrics (`Palette.swift`), the quick-add preview line (`QuickAddSummary.swift`), error headlines (`ErrorMessages.swift`) |
 

@@ -8465,6 +8465,22 @@
         }
       }
     },
+    "Move Money": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Money"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spostamento"
+          }
+        }
+      }
+    },
     "Move Up": {
       "localizations": {
         "en": {
@@ -8541,6 +8557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spostate"
+          }
+        }
+      }
+    },
+    "Moved %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spostati %@"
           }
         }
       }
