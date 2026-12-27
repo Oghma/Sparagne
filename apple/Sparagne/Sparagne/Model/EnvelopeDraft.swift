@@ -75,14 +75,7 @@ enum EnvelopeCapKind: String, CaseIterable, Identifiable {
 
 // MARK: - The draft behind an edited line
 
-/// A cell that refused what was typed. The table reports `underlying`, which
-/// carries the core's own message, and puts the focus back on `field`.
-struct EnvelopeDraftError: CellDraftError {
-    typealias Field = EnvelopeField
-
-    let field: EnvelopeField
-    let underlying: Error
-}
+typealias EnvelopeDraftError = CellDraftError<EnvelopeField>
 
 /// What only an `UpdateFlow` needs to say: the fields that actually changed.
 struct EnvelopePatch: Equatable {
@@ -144,12 +137,7 @@ struct EnvelopeDraft: Equatable {
     func resolvedMode(currency: Currency) throws -> FlowMode {
         guard kind.isCapped else { return .unlimited }
         guard let parsed = try amount(cap, in: .cap, currency: currency) else {
-            throw EnvelopeDraftError(
-                field: .cap,
-                underlying: DomainError.InvalidCommand(
-                    message: String(localized: "A capped flow needs a cap amount")
-                )
-            )
+            throw EnvelopeDraftError(.cap, String(localized: "A capped flow needs a cap amount"))
         }
         return kind.mode(cap: parsed)
     }

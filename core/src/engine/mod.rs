@@ -54,6 +54,55 @@ impl Core {
         Ok(receipts)
     }
 
+    /// Restores the transactions of `ids` still voided, one command each, all
+    /// of them or none. A row that is live, or gone, is left out.
+    ///
+    /// Rows voided together may need one another: an expense the income that
+    /// paid for it, an income under a cap the expense that made room. So they
+    /// go in the order they were first written, which held once, and the ones
+    /// refused are tried again after the others, until none goes through; the
+    /// first refusal left is then the error.
+    pub fn restore_transactions(
+        &mut self,
+        vault_id: Uuid,
+        author: &str,
+        ids: &[Uuid],
+    ) -> Result<Vec<Receipt>> {
+        let tx = self.conn.transaction()?;
+        let now = when::unix_seconds(jiff::Timestamp::now());
+        let mut waiting: Vec<(i64, Uuid)> = Vec::new();
+        for id in ids {
+            let written = tx
+                .prepare_cached(
+                    "SELECT rowid FROM transactions
+                     WHERE id = ?1 AND vault_id = ?2 AND voided_at IS NOT NULL",
+                )?
+                .query_row(params![id, vault_id], |r| r.get(0))
+                .optional()?;
+            waiting.extend(written.map(|order| (order, *id)));
+        }
+        waiting.sort_unstable();
+        waiting.dedup();
+        let mut receipts = Vec::with_capacity(waiting.len());
+        while !waiting.is_empty() {
+            let mut refused = Vec::new();
+            for &(order, transaction_id) in &waiting {
+                let command = Command::RestoreTransaction { transaction_id };
+                let env = CommandEnvelope::new(vault_id, author, command);
+                match in_savepoint(&tx, || execute_one(&tx, &env, now))? {
+                    Ok(receipt) => receipts.push(receipt),
+                    Err(err) => refused.push(((order, transaction_id), err)),
+                }
+            }
+            if refused.len() == waiting.len() {
+                return Err(refused.swap_remove(0).1);
+            }
+            waiting = refused.into_iter().map(|(row, _)| row).collect();
+        }
+        tx.commit()?;
+        Ok(receipts)
+    }
+
     /// Runs `work` with a [`Writer`], for a caller with many commands that
     /// stand or fall each on its own: they share one SQLite transaction, so
     /// they cost one commit between them, and a refused one still undoes only
@@ -127,7 +176,10 @@ fn execute_all(tx: &Transaction<'_>, envelopes: &[CommandEnvelope]) -> Result<Ve
 /// Runs `work` under a savepoint and undoes it, and only it, when it fails.
 /// The outer error is SQLite refusing the savepoint itself: the surrounding
 /// transaction is then not to be relied on.
-fn in_savepoint<T>(tx: &Transaction<'_>, work: impl FnOnce() -> Result<T>) -> Result<Result<T>> {
+pub(crate) fn in_savepoint<T>(
+    tx: &Transaction<'_>,
+    work: impl FnOnce() -> Result<T>,
+) -> Result<Result<T>> {
     tx.execute_batch("SAVEPOINT sparagne_apply")?;
     let done = work();
     tx.execute_batch(match done {
@@ -402,6 +454,9 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         } => update::update_transaction(tx, env, *transaction_id, patch).map(|()| None),
         Command::VoidTransaction { transaction_id } => {
             void_transaction(tx, env, *transaction_id, now).map(|()| None)
+        }
+        Command::RestoreTransaction { transaction_id } => {
+            restore_transaction(tx, env, *transaction_id).map(|()| None)
         }
         Command::CreateRecurring {
             transaction_kind,
@@ -930,18 +985,63 @@ fn void_transaction(
     transaction_id: Uuid,
     now: i64,
 ) -> Result<()> {
-    let voided_at: Option<i64> = tx
-        .query_row(
-            "SELECT voided_at FROM transactions WHERE id = ?1 AND vault_id = ?2",
-            params![transaction_id, env.vault_id],
-            |r| r.get(0),
-        )
-        .optional()?
-        .ok_or_else(|| DomainError::not_found("transaction"))?;
-    if voided_at.is_some() {
+    if is_voided(tx, env.vault_id, transaction_id)? {
         return Err(DomainError::invalid_command("transaction already voided"));
     }
     void_live_transaction(tx, env, transaction_id, now)
+}
+
+fn is_voided(tx: &Transaction<'_>, vault_id: Uuid, transaction_id: Uuid) -> Result<bool> {
+    tx.query_row(
+        "SELECT voided_at IS NOT NULL FROM transactions WHERE id = ?1 AND vault_id = ?2",
+        params![transaction_id, vault_id],
+        |r| r.get(0),
+    )
+    .optional()?
+    .ok_or_else(|| DomainError::not_found("transaction"))
+}
+
+/// The inverse of [`void_live_transaction`]: the stored legs move the
+/// balances again and the mark goes, so whatever names the row (a recurring
+/// run, an allocation run, a statement's claims) finds it live. Unlike a void
+/// it passes the cap and the floor a new leg does, and an archived wallet or
+/// flow, which holds nothing, must hold nothing after it: it takes back only
+/// a void made since it was archived. An archived category is no obstacle,
+/// since live rows stay in one too.
+fn restore_transaction(
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    transaction_id: Uuid,
+) -> Result<()> {
+    if !is_voided(tx, env.vault_id, transaction_id)? {
+        return Err(DomainError::invalid_command("transaction is not voided"));
+    }
+    if allocation::was_reopened(tx, transaction_id)? {
+        return Err(DomainError::invalid_command(
+            "the allocation period of the transaction was reopened",
+        ));
+    }
+    for leg in update::load_legs(tx, transaction_id)? {
+        let (what, balance, archived) = match leg.kind {
+            TargetKind::Wallet => {
+                let (balance, archived) = entities::load_wallet(tx, env.vault_id, leg.id)?;
+                ("wallet", balance, archived)
+            }
+            TargetKind::Flow => {
+                let flow = load_flow(tx, env.vault_id, leg.id)?;
+                ("flow", flow.balance, flow.archived)
+            }
+        };
+        if archived && balance + leg.amount != 0 {
+            return Err(DomainError::invalid_command(format!("{what} is archived")));
+        }
+        move_leg(tx, env.vault_id, leg.kind, leg.id, 0, leg.amount)?;
+    }
+    tx.execute(
+        "UPDATE transactions SET voided_at = NULL, voided_by = NULL WHERE id = ?1",
+        params![transaction_id],
+    )?;
+    Ok(())
 }
 
 /// Takes a live transaction of the vault out of the balances and marks it

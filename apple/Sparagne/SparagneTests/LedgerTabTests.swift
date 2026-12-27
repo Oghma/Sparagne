@@ -59,9 +59,9 @@ struct WealthTabTests {
         #expect(OwnersDraft.basisPoints("1,234") == nil)
         #expect(OwnersDraft.basisPoints("") == nil)
         #expect(OwnersDraft.basisPoints("abc") == nil)
-        #expect(OwnersDraft.percentText(5_000) == "50")
-        #expect(OwnersDraft.percentText(3_334) == "33,34")
-        #expect(OwnersDraft.percentText(1_250) == "12,5")
+        #expect(AllocationPercent.text(5_000) == "50")
+        #expect(AllocationPercent.text(3_334) == "33,34")
+        #expect(AllocationPercent.text(1_250) == "12,5")
     }
 
     @Test("An owner's part splits by largest remainder, so the parts make the whole")

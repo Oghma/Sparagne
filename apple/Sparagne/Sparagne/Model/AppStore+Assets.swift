@@ -75,19 +75,13 @@ extension AppStore {
     }
 
     /// «Intestato a» of a loan on no home. The first owners a loan gets, or
-    /// their confirmation, leave no undo step: the core cannot unset them.
+    /// their confirmation («Conferma» saves the ones it shows, its author at
+    /// 100%), leave no undo step: the core cannot unset them.
     @discardableResult
     func setLoanOwners(_ loan: LoanView, owners: [OwnerShare]) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         let set = await core.envelope(vaultId: vault.id, .setLoanOwners(loanId: loan.id, owners: owners))
         return await applyUndoable([set], named: Self.loanChangeName, in: vault.id)
-    }
-
-    /// «Conferma» on a loan whose owners wait to be confirmed: saves the
-    /// owners it shows (its author at 100%) as its own.
-    @discardableResult
-    func confirmLoanOwners(_ loan: LoanView) async -> Bool {
-        await setLoanOwners(loan, owners: loan.owners)
     }
 
     /// Puts the loan on a home, or takes it off with `nil`.

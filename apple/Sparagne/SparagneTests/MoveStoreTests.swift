@@ -187,7 +187,7 @@ struct MoveStoreTests {
 
     // MARK: - Undo
 
-    @Test("A move is one step: ⌘Z deletes every transfer, redo writes them again, and undo follows them")
+    @Test("A move is one step: ⌘Z deletes every transfer, redo brings the same ones back, and undo deletes them once more")
     func undoRedoAMove() async throws {
         let store = try await Self.vault()
         let manager = try LedgerHistoryTests.attachManager(to: store)
@@ -210,7 +210,7 @@ struct MoveStoreTests {
         await store.settle()
         #expect(store.presentedError == nil)
         #expect(Self.transfers(store).count == 2)
-        #expect(first.isDisjoint(with: Self.transfers(store).map(\.id)))
+        #expect(first == Set(Self.transfers(store).map(\.id)))
         #expect(try TestStore.flow("Affitto", in: store).balance == 30_000)
         #expect(try TestStore.flow("Vacanze", in: store).balance == 20_050)
 
@@ -235,7 +235,7 @@ struct MoveStoreTests {
         #expect(!manager.canUndo)
     }
 
-    @Test("A transfer of the move deleted on its own takes the move's undo with it")
+    @Test("A transfer of the move deleted on its own takes the toast with it, and undoes in turn")
     func oneTransferDeleted() async throws {
         let store = try await Self.vault()
         let manager = try LedgerHistoryTests.attachManager(to: store)
@@ -246,13 +246,17 @@ struct MoveStoreTests {
         await store.void(transactionId: transfer.id)
         await store.flushPendingUndo()
         #expect(store.moveUndo == nil)
-        // Only the delete is left, not the move under it.
         #expect(manager.undoActionName == String(localized: "Delete Transactions"))
         manager.undo()
         await store.settle()
         #expect(store.presentedError == nil)
         #expect(try TestStore.flow("Affitto", in: store).balance == 30_000)
-        #expect(!manager.canUndo)
+
+        // The move under it is whole again.
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.transfers(store).isEmpty)
     }
 
     @Test("An undo refused, a transfer deleted elsewhere meanwhile, changes nothing and leaves no redo")

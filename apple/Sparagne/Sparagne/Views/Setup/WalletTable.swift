@@ -108,7 +108,7 @@ struct WalletTable: View {
                     shown: hovered == wallet.id && store.canWrite,
                     archiveHelp: ControlHint.archiveEmpty
                 ) {
-                    Task { await store.archiveWallet(wallet.id) }
+                    Task { await store.perform(.archiveWallet(walletId: wallet.id)) }
                 }
             }
         }
@@ -117,7 +117,7 @@ struct WalletTable: View {
         .contextMenu {
             if store.canWrite {
                 Button(String(localized: "Archive"), role: .destructive) {
-                    Task { await store.archiveWallet(wallet.id) }
+                    Task { await store.perform(.archiveWallet(walletId: wallet.id)) }
                 }
             }
         }
@@ -147,7 +147,7 @@ struct WalletTable: View {
     private var archived: some View {
         ForEach(store.archivedWallets.filter { matchesFilter($0.name) }, id: \.id) { wallet in
             SetupArchivedRow(name: wallet.name, id: wallet.id, hovered: $hovered, canWrite: store.canWrite) {
-                Task { await store.restoreWallet(wallet.id) }
+                Task { await store.perform(.restoreWallet(walletId: wallet.id)) }
             } cells: {
                 nameCell(wallet, dimmed: true)
                 balanceCell(wallet, dimmed: true)
@@ -205,7 +205,7 @@ struct WalletTable: View {
         guard let wallet = store.wallets.first(where: { $0.id == walletId }),
               let name = rows.draft.rename(against: wallet)
         else { return true }
-        Task { await store.renameWallet(walletId, name: name) }
+        Task { await store.perform(.renameWallet(walletId: walletId, name: name)) }
         return true
     }
 

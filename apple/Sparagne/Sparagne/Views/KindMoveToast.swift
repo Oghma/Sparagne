@@ -17,13 +17,7 @@ struct KindMoveToast: View {
         ) {
             store.showMovedRow(notice)
         }
-        .task(id: notice.id) {
-            // What is left of the window: a toast drawn again, after another
-            // toast stepped aside, does not start it over.
-            let left = max(notice.deadline.timeIntervalSinceNow, 0)
-            guard (try? await Task.sleep(for: .seconds(left))) != nil else { return }
-            store.dismissKindMoveNotice(notice.id)
-        }
+        .dismissed(after: notice) { store.dismissKindMoveNotice(notice.id) }
     }
 
     /// "Spostato in Entrate", or for a selection "3 movimenti spostati in Uscite":

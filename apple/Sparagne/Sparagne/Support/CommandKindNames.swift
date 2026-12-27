@@ -29,6 +29,7 @@ enum CommandKindNames {
         case "transfer_flow": String(localized: "Transfer between flows")
         case "update_transaction": String(localized: "Edit transaction")
         case "void_transaction": String(localized: "Delete Transaction")
+        case "restore_transaction": String(localized: "Restore transaction")
         case "create_recurring": String(localized: "Create recurring")
         case "update_recurring": String(localized: "Edit recurring")
         case "archive_recurring": String(localized: "Archive recurring")

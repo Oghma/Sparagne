@@ -76,7 +76,7 @@ struct EnvelopeTable: View {
             // archive it.
             if !flow.isUnallocated, store.canWrite {
                 Button(String(localized: "Archive"), role: .destructive) {
-                    Task { await store.archiveEnvelope(flow.id) }
+                    Task { await store.perform(.archiveFlow(flowId: flow.id)) }
                 }
             }
         }
@@ -133,7 +133,7 @@ struct EnvelopeTable: View {
                 shown: !system && hovered == flow.id && store.canWrite,
                 archiveHelp: ControlHint.archiveEmpty
             ) {
-                Task { await store.archiveEnvelope(flow.id) }
+                Task { await store.perform(.archiveFlow(flowId: flow.id)) }
             }
         }
     }
@@ -182,7 +182,7 @@ struct EnvelopeTable: View {
     private var archived: some View {
         ForEach(store.archivedFlows.filter { matchesFilter($0.name) }, id: \.id) { flow in
             SetupArchivedRow(name: flow.name, id: flow.id, hovered: $hovered, canWrite: store.canWrite) {
-                Task { await store.restoreEnvelope(flow.id) }
+                Task { await store.perform(.restoreFlow(flowId: flow.id)) }
             } cells: {
                 displayCells(flow, dimmed: true)
             }
@@ -329,11 +329,13 @@ struct EnvelopeTable: View {
             // cells, and the write itself belongs to the core actor.
             if !patch.isEmpty {
                 Task {
-                    await store.updateEnvelope(
-                        flowId,
-                        name: patch.name,
-                        mode: patch.mode,
-                        allowNegative: patch.allowNegative
+                    await store.perform(
+                        .updateFlow(
+                            flowId: flowId,
+                            name: patch.name,
+                            mode: patch.mode,
+                            allowNegative: patch.allowNegative
+                        )
                     )
                 }
             }

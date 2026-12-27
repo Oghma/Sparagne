@@ -27,7 +27,7 @@ struct HouseDraftTests {
         ])
         #expect(three.rows.map(\.percent) == ["33,33", "33,33", "33,34"])
         #expect(three.shares().map { $0.map(\.shareBp) } == .success([3_333, 3_333, 3_334]))
-        #expect(OwnersDraft.percentText(2_180) == "21,8")
+        #expect(AllocationPercent.text(2_180) == "21,8")
         #expect(OwnersDraft.basisPoints("12.5") == 1_250)
         #expect(OwnersDraft.basisPoints("33,333") == nil)
         #expect(OwnersDraft.basisPoints("101") == nil)

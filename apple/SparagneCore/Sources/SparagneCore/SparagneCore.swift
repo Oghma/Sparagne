@@ -850,6 +850,12 @@ public protocol CoreHandleProtocol: AnyObject, Sendable {
     func resolveQuickAdd(vaultId: Uuid, parsed: QuickAdd, now: OffsetDateTime, defaults: QuickAddDefaults, people: [String]) throws  -> ResolvedQuickAdd
     
     /**
+     * Brings back the transactions of `ids` still deleted, one command each
+     * under fresh ids, all of them or none, in an order that works.
+     */
+    func restoreTransactions(vaultId: Uuid, author: String, ids: [Uuid]) throws  -> [Receipt]
+    
+    /**
      * Server side of a pull.
      */
     func servePullJson(vaultId: Uuid, since: Int64, limit: UInt32) throws  -> String
@@ -1628,6 +1634,22 @@ open func resolveQuickAdd(vaultId: Uuid, parsed: QuickAdd, now: OffsetDateTime, 
         FfiConverterTypeOffsetDateTime_lower(now),
         FfiConverterTypeQuickAddDefaults_lower(defaults),
         FfiConverterSequenceString.lower(people),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Brings back the transactions of `ids` still deleted, one command each
+     * under fresh ids, all of them or none, in an order that works.
+     */
+open func restoreTransactions(vaultId: Uuid, author: String, ids: [Uuid])throws  -> [Receipt]  {
+    return try  FfiConverterSequenceTypeReceipt.lift(try rustCallWithError(FfiConverterTypeDomainError_lift) {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_method_corehandle_restore_transactions(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeUuid_lower(vaultId),
+        FfiConverterString.lower(author),
+        FfiConverterSequenceTypeUuid.lower(ids),uniffiCallStatus
     )
 })
 }
@@ -9622,6 +9644,14 @@ public enum Command: Equatable, Hashable, Codable {
     case voidTransaction(transactionId: Uuid
     )
     /**
+     * Takes a void back: the same row, id and links, is live again. Refused
+     * when it would break a cap, overdraw a flow that may not go negative or
+     * leave money in an archived wallet or flow, and for a transfer of an
+     * allocation period that was reopened.
+     */
+    case restoreTransaction(transactionId: Uuid
+    )
+    /**
      * A template that the user materializes period by period: `Income`,
      * `Expense`, `Refund` or `TransferWallet` (never `TransferFlow`). The
      * template id is the command id. A transfer moves from `wallet_id` to
@@ -9904,79 +9934,82 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         case 25: return .voidTransaction(transactionId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 26: return .createRecurring(transactionKind: try FfiConverterTypeTransactionKind.read(from: &buf), amount: try FfiConverterInt64.read(from: &buf), walletId: try FfiConverterOptionTypeUuid.read(from: &buf), flowId: try FfiConverterOptionTypeUuid.read(from: &buf), category: try FfiConverterOptionString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), schedule: try FfiConverterTypeSchedule.read(from: &buf), owner: try FfiConverterOptionString.read(from: &buf), toWalletId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        case 26: return .restoreTransaction(transactionId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 27: return .updateRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeRecurringPatch.read(from: &buf)
+        case 27: return .createRecurring(transactionKind: try FfiConverterTypeTransactionKind.read(from: &buf), amount: try FfiConverterInt64.read(from: &buf), walletId: try FfiConverterOptionTypeUuid.read(from: &buf), flowId: try FfiConverterOptionTypeUuid.read(from: &buf), category: try FfiConverterOptionString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), schedule: try FfiConverterTypeSchedule.read(from: &buf), owner: try FfiConverterOptionString.read(from: &buf), toWalletId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
-        case 28: return .archiveRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf)
+        case 28: return .updateRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeRecurringPatch.read(from: &buf)
         )
         
-        case 29: return .restoreRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf)
+        case 29: return .archiveRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 30: return .executeRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf), occurredAt: try FfiConverterTypeOffsetDateTime.read(from: &buf), person: try FfiConverterOptionString.read(from: &buf), amount: try FfiConverterOptionInt64.read(from: &buf)
+        case 30: return .restoreRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 31: return .skipRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
+        case 31: return .executeRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf), occurredAt: try FfiConverterTypeOffsetDateTime.read(from: &buf), person: try FfiConverterOptionString.read(from: &buf), amount: try FfiConverterOptionInt64.read(from: &buf)
         )
         
-        case 32: return .createAllocationPlan(schedule: try FfiConverterTypeSchedule.read(from: &buf), lines: try FfiConverterSequenceTypeAllocationLine.read(from: &buf)
+        case 32: return .skipRecurring(recurringId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
         )
         
-        case 33: return .updateAllocationPlan(planId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAllocationPlanPatch.read(from: &buf)
+        case 33: return .createAllocationPlan(schedule: try FfiConverterTypeSchedule.read(from: &buf), lines: try FfiConverterSequenceTypeAllocationLine.read(from: &buf)
         )
         
-        case 34: return .executeAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf), occurredAt: try FfiConverterTypeOffsetDateTime.read(from: &buf), total: try FfiConverterInt64.read(from: &buf), moves: try FfiConverterSequenceTypeAllocationMove.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf)
+        case 34: return .updateAllocationPlan(planId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAllocationPlanPatch.read(from: &buf)
         )
         
-        case 35: return .skipAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
+        case 35: return .executeAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf), occurredAt: try FfiConverterTypeOffsetDateTime.read(from: &buf), total: try FfiConverterInt64.read(from: &buf), moves: try FfiConverterSequenceTypeAllocationMove.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf)
         )
         
-        case 36: return .reopenAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
+        case 36: return .skipAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
         )
         
-        case 37: return .createLoan(name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), terms: try FfiConverterTypeLoanTerms.read(from: &buf), recurringId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        case 37: return .reopenAllocation(planId: try FfiConverterTypeUuid.read(from: &buf), periodDate: try FfiConverterTypeNaiveDate.read(from: &buf)
         )
         
-        case 38: return .updateLoan(loanId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeLoanPatch.read(from: &buf)
+        case 38: return .createLoan(name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), terms: try FfiConverterTypeLoanTerms.read(from: &buf), recurringId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
-        case 39: return .setLoanRecurring(loanId: try FfiConverterTypeUuid.read(from: &buf), recurringId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        case 39: return .updateLoan(loanId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeLoanPatch.read(from: &buf)
         )
         
-        case 40: return .archiveLoan(loanId: try FfiConverterTypeUuid.read(from: &buf)
+        case 40: return .setLoanRecurring(loanId: try FfiConverterTypeUuid.read(from: &buf), recurringId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
-        case 41: return .restoreLoan(loanId: try FfiConverterTypeUuid.read(from: &buf)
+        case 41: return .archiveLoan(loanId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 42: return .addLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), event: try FfiConverterTypeLoanEvent.read(from: &buf)
+        case 42: return .restoreLoan(loanId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 43: return .removeLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), eventId: try FfiConverterTypeUuid.read(from: &buf)
+        case 43: return .addLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), event: try FfiConverterTypeLoanEvent.read(from: &buf)
         )
         
-        case 44: return .setLoanPayers(loanId: try FfiConverterTypeUuid.read(from: &buf), payers: try FfiConverterSequenceTypeLoanPayer.read(from: &buf)
+        case 44: return .removeLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), eventId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 45: return .setLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        case 45: return .setLoanPayers(loanId: try FfiConverterTypeUuid.read(from: &buf), payers: try FfiConverterSequenceTypeLoanPayer.read(from: &buf)
         )
         
-        case 46: return .setLoanAsset(loanId: try FfiConverterTypeUuid.read(from: &buf), assetId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        case 46: return .setLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
         )
         
-        case 47: return .createAsset(assetKind: try FfiConverterTypeAssetKind.read(from: &buf), name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), value: try FfiConverterInt64.read(from: &buf), acquiredOn: try FfiConverterTypeNaiveDate.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        case 47: return .setLoanAsset(loanId: try FfiConverterTypeUuid.read(from: &buf), assetId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
-        case 48: return .updateAsset(assetId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAssetPatch.read(from: &buf)
+        case 48: return .createAsset(assetKind: try FfiConverterTypeAssetKind.read(from: &buf), name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), value: try FfiConverterInt64.read(from: &buf), acquiredOn: try FfiConverterTypeNaiveDate.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
         )
         
-        case 49: return .archiveAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        case 49: return .updateAsset(assetId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAssetPatch.read(from: &buf)
         )
         
-        case 50: return .restoreAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        case 50: return .archiveAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 51: return .restoreAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -10135,8 +10168,13 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             FfiConverterTypeUuid.write(transactionId, into: &buf)
             
         
-        case let .createRecurring(transactionKind,amount,walletId,flowId,category,note,schedule,owner,toWalletId):
+        case let .restoreTransaction(transactionId):
             writeInt(&buf, Int32(26))
+            FfiConverterTypeUuid.write(transactionId, into: &buf)
+            
+        
+        case let .createRecurring(transactionKind,amount,walletId,flowId,category,note,schedule,owner,toWalletId):
+            writeInt(&buf, Int32(27))
             FfiConverterTypeTransactionKind.write(transactionKind, into: &buf)
             FfiConverterInt64.write(amount, into: &buf)
             FfiConverterOptionTypeUuid.write(walletId, into: &buf)
@@ -10149,23 +10187,23 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .updateRecurring(recurringId,patch):
-            writeInt(&buf, Int32(27))
+            writeInt(&buf, Int32(28))
             FfiConverterTypeUuid.write(recurringId, into: &buf)
             FfiConverterTypeRecurringPatch.write(patch, into: &buf)
             
         
         case let .archiveRecurring(recurringId):
-            writeInt(&buf, Int32(28))
-            FfiConverterTypeUuid.write(recurringId, into: &buf)
-            
-        
-        case let .restoreRecurring(recurringId):
             writeInt(&buf, Int32(29))
             FfiConverterTypeUuid.write(recurringId, into: &buf)
             
         
-        case let .executeRecurring(recurringId,periodDate,occurredAt,person,amount):
+        case let .restoreRecurring(recurringId):
             writeInt(&buf, Int32(30))
+            FfiConverterTypeUuid.write(recurringId, into: &buf)
+            
+        
+        case let .executeRecurring(recurringId,periodDate,occurredAt,person,amount):
+            writeInt(&buf, Int32(31))
             FfiConverterTypeUuid.write(recurringId, into: &buf)
             FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
             FfiConverterTypeOffsetDateTime.write(occurredAt, into: &buf)
@@ -10174,25 +10212,25 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .skipRecurring(recurringId,periodDate):
-            writeInt(&buf, Int32(31))
+            writeInt(&buf, Int32(32))
             FfiConverterTypeUuid.write(recurringId, into: &buf)
             FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
             
         
         case let .createAllocationPlan(schedule,lines):
-            writeInt(&buf, Int32(32))
+            writeInt(&buf, Int32(33))
             FfiConverterTypeSchedule.write(schedule, into: &buf)
             FfiConverterSequenceTypeAllocationLine.write(lines, into: &buf)
             
         
         case let .updateAllocationPlan(planId,patch):
-            writeInt(&buf, Int32(33))
+            writeInt(&buf, Int32(34))
             FfiConverterTypeUuid.write(planId, into: &buf)
             FfiConverterTypeAllocationPlanPatch.write(patch, into: &buf)
             
         
         case let .executeAllocation(planId,periodDate,occurredAt,total,moves,note):
-            writeInt(&buf, Int32(34))
+            writeInt(&buf, Int32(35))
             FfiConverterTypeUuid.write(planId, into: &buf)
             FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
             FfiConverterTypeOffsetDateTime.write(occurredAt, into: &buf)
@@ -10202,19 +10240,19 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .skipAllocation(planId,periodDate):
-            writeInt(&buf, Int32(35))
-            FfiConverterTypeUuid.write(planId, into: &buf)
-            FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
-            
-        
-        case let .reopenAllocation(planId,periodDate):
             writeInt(&buf, Int32(36))
             FfiConverterTypeUuid.write(planId, into: &buf)
             FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
             
         
-        case let .createLoan(name,note,terms,recurringId):
+        case let .reopenAllocation(planId,periodDate):
             writeInt(&buf, Int32(37))
+            FfiConverterTypeUuid.write(planId, into: &buf)
+            FfiConverterTypeNaiveDate.write(periodDate, into: &buf)
+            
+        
+        case let .createLoan(name,note,terms,recurringId):
+            writeInt(&buf, Int32(38))
             FfiConverterString.write(name, into: &buf)
             FfiConverterOptionString.write(note, into: &buf)
             FfiConverterTypeLoanTerms.write(terms, into: &buf)
@@ -10222,59 +10260,59 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .updateLoan(loanId,patch):
-            writeInt(&buf, Int32(38))
+            writeInt(&buf, Int32(39))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterTypeLoanPatch.write(patch, into: &buf)
             
         
         case let .setLoanRecurring(loanId,recurringId):
-            writeInt(&buf, Int32(39))
+            writeInt(&buf, Int32(40))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterOptionTypeUuid.write(recurringId, into: &buf)
             
         
         case let .archiveLoan(loanId):
-            writeInt(&buf, Int32(40))
-            FfiConverterTypeUuid.write(loanId, into: &buf)
-            
-        
-        case let .restoreLoan(loanId):
             writeInt(&buf, Int32(41))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             
         
-        case let .addLoanEvent(loanId,event):
+        case let .restoreLoan(loanId):
             writeInt(&buf, Int32(42))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            
+        
+        case let .addLoanEvent(loanId,event):
+            writeInt(&buf, Int32(43))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterTypeLoanEvent.write(event, into: &buf)
             
         
         case let .removeLoanEvent(loanId,eventId):
-            writeInt(&buf, Int32(43))
+            writeInt(&buf, Int32(44))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterTypeUuid.write(eventId, into: &buf)
             
         
         case let .setLoanPayers(loanId,payers):
-            writeInt(&buf, Int32(44))
+            writeInt(&buf, Int32(45))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterSequenceTypeLoanPayer.write(payers, into: &buf)
             
         
         case let .setLoanOwners(loanId,owners):
-            writeInt(&buf, Int32(45))
+            writeInt(&buf, Int32(46))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterSequenceTypeOwnerShare.write(owners, into: &buf)
             
         
         case let .setLoanAsset(loanId,assetId):
-            writeInt(&buf, Int32(46))
+            writeInt(&buf, Int32(47))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterOptionTypeUuid.write(assetId, into: &buf)
             
         
         case let .createAsset(assetKind,name,note,value,acquiredOn,owners):
-            writeInt(&buf, Int32(47))
+            writeInt(&buf, Int32(48))
             FfiConverterTypeAssetKind.write(assetKind, into: &buf)
             FfiConverterString.write(name, into: &buf)
             FfiConverterOptionString.write(note, into: &buf)
@@ -10284,18 +10322,18 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .updateAsset(assetId,patch):
-            writeInt(&buf, Int32(48))
+            writeInt(&buf, Int32(49))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             FfiConverterTypeAssetPatch.write(patch, into: &buf)
             
         
         case let .archiveAsset(assetId):
-            writeInt(&buf, Int32(49))
+            writeInt(&buf, Int32(50))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             
         
         case let .restoreAsset(assetId):
-            writeInt(&buf, Int32(50))
+            writeInt(&buf, Int32(51))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             
         }
@@ -15123,6 +15161,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_resolve_quick_add() != 59984) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_method_corehandle_restore_transactions() != 51744) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_serve_pull_json() != 14955) {

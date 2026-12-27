@@ -384,6 +384,9 @@ fn every_command() -> Vec<Command> {
         Command::VoidTransaction {
             transaction_id: id(8),
         },
+        Command::RestoreTransaction {
+            transaction_id: id(8),
+        },
         Command::CreateRecurring {
             transaction_kind: TransactionKind::Expense,
             amount: 64_900,

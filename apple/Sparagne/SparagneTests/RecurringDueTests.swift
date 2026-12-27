@@ -175,7 +175,7 @@ struct RecurringDueTests {
         store.presentedError = nil
 
         // Salta still works.
-        await store.skipRecurring(rent.id, periodDate: first)
+        await store.perform(.skipRecurring(recurringId: rent.id, periodDate: first))
         #expect(store.presentedError == nil)
         #expect(Self.due(store, rent).count == 2)
 
@@ -205,7 +205,7 @@ struct RecurringDueTests {
         let rent = try await RecurringFixture.dailyExpense(store, note: "Rent", amount: 999)
         let first = try #require(Self.due(store, rent).first)
 
-        await store.skipRecurring(rent.id, periodDate: first)
+        await store.perform(.skipRecurring(recurringId: rent.id, periodDate: first))
 
         #expect(store.presentedError == nil)
         #expect(Self.due(store, rent).count == 2)
@@ -255,13 +255,13 @@ struct RecurringDueTests {
         let store = try await RecurringFixture.store()
         let rent = try await RecurringFixture.dailyExpense(store, note: "Rent", amount: 100)
 
-        await store.archiveRecurring(rent.id)
+        await store.perform(.archiveRecurring(recurringId: rent.id))
         #expect(store.presentedError == nil)
         #expect(store.recurringTemplates.first { $0.id == rent.id }?.archived == true)
         // An archived template has nothing due.
         #expect(Self.due(store, rent).isEmpty)
 
-        await store.restoreRecurring(rent.id)
+        await store.perform(.restoreRecurring(recurringId: rent.id))
 
         #expect(store.presentedError == nil)
         #expect(store.recurringTemplates.first { $0.id == rent.id }?.archived == false)

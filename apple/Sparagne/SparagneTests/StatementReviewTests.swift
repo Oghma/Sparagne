@@ -267,7 +267,7 @@ struct StatementReviewTests {
         #expect(!again.isAlsoChecked(bank))
 
         // A wallet archived and an envelope gone since are left out.
-        await store.archiveWallet(old)
+        await store.perform(.archiveWallet(walletId: old))
         #expect(!store.wallets.contains { $0.id == old })
         mappings.remember(
             StatementImportTarget(walletId: old, flowId: UUID().uuidString.lowercased()),

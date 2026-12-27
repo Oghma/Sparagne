@@ -117,7 +117,7 @@ struct StatementAccountsTests {
             vaultId: vaultId,
             headers: Self.headers
         )
-        await store.archiveWallet(old)
+        await store.perform(.archiveWallet(walletId: old))
         let third = try await Self.model(store, cash: cash, mappings: mappings)
         #expect(third.destination(ofAccount: "Revolut") == nil)
         #expect(third.previewInput?.options.accountWallets == [])

@@ -465,9 +465,9 @@ private struct CashFundCard: View {
 
 // MARK: - Shared drawing
 
-/// The axes both charts share, in the palette: Swift Charts' defaults are the
+/// The axes the charts share, in the palette: Swift Charts' defaults are the
 /// system's, which are far too bright on this ground.
-private enum ChartAxes {
+enum ChartAxes {
     /// The months' x range. The last month's label is centered on the
     /// plot's trailing edge, where the money axis sits: left to resolve the
     /// collision itself, Swift Charts dropped it, and the month on screen
@@ -489,8 +489,11 @@ private enum ChartAxes {
         }
     }
 
-    static func money(_ scale: (lower: Double, upper: Double, step: Double)) -> some AxisContent {
-        AxisMarks(values: Array(stride(from: scale.lower, through: scale.upper, by: scale.step))) { value in
+    static func money(
+        _ scale: (lower: Double, upper: Double, step: Double),
+        position: AxisMarkPosition = .automatic
+    ) -> some AxisContent {
+        AxisMarks(position: position, values: Array(stride(from: scale.lower, through: scale.upper, by: scale.step))) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Ink.line)
             AxisValueLabel {
                 if let amount = value.as(Double.self) {

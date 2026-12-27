@@ -29,7 +29,7 @@ struct RestoreTests {
 
     // MARK: - ⌘Z after the toast
 
-    @Test("⌘Z after the toast writes the row again with the same fields, redo deletes it, undo brings it back once more")
+    @Test("⌘Z after the toast brings back the very same row, redo deletes it, undo brings it back once more")
     func undoAfterTheToast() async throws {
         let (store, manager) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
@@ -43,13 +43,8 @@ struct RestoreTests {
         await store.settle()
         #expect(store.presentedError == nil)
         let back = try #require(Self.live("Coop", in: store).first)
-        #expect(back.id != old.id)
-        #expect(back.amount == old.amount)
-        #expect(back.occurredAt == old.occurredAt)
-        #expect(back.categoryId == old.categoryId)
-        #expect(back.walletId == old.walletId)
-        #expect(back.flowId == old.flowId)
-        #expect(back.person == old.person)
+        #expect(back == old)
+        #expect(store.transactions.count { $0.note == "Coop" } == 1)
         #expect(store.wallets.first?.balance == 95_000)
 
         manager.redo()
@@ -79,7 +74,30 @@ struct RestoreTests {
         #expect(Self.live("Pane", in: store).count == 1)
         let milk = try #require(Self.live("Latte", in: store).first)
         #expect(milk.categoryIsSystem)
-        #expect(!manager.canUndo)
+        // The steps under the delete hold again.
+        #expect(manager.undoActionName == String(localized: "Add Row"))
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.live("Latte", in: store).isEmpty)
+    }
+
+    @Test("⌘Z on a delete brings back only the rows still deleted")
+    func bulkDeleteWithOneRestored() async throws {
+        let (store, manager) = try await Self.ledger()
+        await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "pane", amount: 100)
+        await store.addRow(day: Date(), flowId: nil, category: nil, note: "latte", amount: 200)
+        let bread = try #require(Self.live("Pane", in: store).first).id
+        await Self.delete(store.rows.map(\.id), in: store)
+        let vault = try #require(store.currentVault)
+        #expect(await store.restore([bread], in: vault.id))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.live("Pane", in: store).map(\.id) == [bread])
+        #expect(Self.live("Latte", in: store).count == 1)
+        #expect(store.wallets.first?.balance == 99_700)
     }
 
     @Test("A row added while the toast is up stays the first to be undone, the delete under it")
@@ -102,7 +120,7 @@ struct RestoreTests {
         #expect(Self.live("Pane", in: store).count == 1)
     }
 
-    @Test("A delete whose rows can no longer be written leaves no step behind once its undo is refused")
+    @Test("A delete whose rows can no longer come back leaves no step behind once its undo is refused")
     func refusedUndo() async throws {
         let (store, manager) = try await Self.ledger()
         let vault = try #require(store.currentVault)
@@ -124,7 +142,7 @@ struct RestoreTests {
 
     // MARK: - Restore
 
-    @Test("Restore writes a deleted entry again; ⌘Z takes it back, and the old delete's step is gone")
+    @Test("Restore brings the deleted row back; ⌘Z deletes it again, and once more undoes the old delete")
     func restoreAnEntry() async throws {
         let (store, manager) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
@@ -135,9 +153,9 @@ struct RestoreTests {
         let voided = try #require(store.rows.first { $0.id == old.id })
         #expect(voided.voided)
         #expect(store.canRestore(voided))
-        let created = try #require(await store.restoreRow(old.id))
+        #expect(await store.restoreRow(old.id))
         #expect(store.presentedError == nil)
-        #expect(Self.live("Coop", in: store).map(\.id) == [created])
+        #expect(Self.live("Coop", in: store).map(\.id) == [old.id])
         #expect(store.wallets.first?.balance == 95_000)
         #expect(manager.undoActionName == String(localized: "Restore Row"))
 
@@ -145,8 +163,12 @@ struct RestoreTests {
         await store.settle()
         #expect(store.presentedError == nil)
         #expect(Self.live("Coop", in: store).isEmpty)
-        // Undoing the delete too would have brought the row back twice.
-        #expect(!manager.canUndo)
+        #expect(manager.undoActionName == String(localized: "Delete Transactions"))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.live("Coop", in: store).map(\.id) == [old.id])
     }
 
     @Test("A deleted transfer comes back with its two ends")
@@ -162,7 +184,7 @@ struct RestoreTests {
         await Self.delete([old.id], in: store)
         #expect(try TestStore.wallet("Contanti", in: store).balance == 0)
 
-        #expect(await store.restoreRow(old.id) != nil)
+        #expect(await store.restoreRow(old.id))
         #expect(store.presentedError == nil)
         let back = try #require(Self.live("Prelievo", in: store).first)
         #expect(back.fromId == conto)
@@ -175,35 +197,58 @@ struct RestoreTests {
         let (store, _) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
         let id = try #require(store.rows.first { $0.note == "Coop" }).id
-        #expect(await store.restoreRow(id) == nil)
+        #expect(await !store.restoreRow(id))
         await Self.delete([id], in: store)
 
         store.setReadOnlyVaults([try #require(store.currentVault).id])
         #expect(!store.canRestore(try #require(store.rows.first { $0.id == id })))
-        #expect(await store.restoreRow(id) == nil)
+        #expect(await !store.restoreRow(id))
         #expect(store.presentedError?.code == "forbidden")
         #expect(Self.live("Coop", in: store).isEmpty)
     }
 
-    @Test("An opening balance has no command that writes it again")
-    func openingBalance() {
-        let opening = TransactionView(
-            id: "opening",
-            kind: .income,
-            occurredAt: "2026-03-01T10:00:00Z",
-            amount: 100,
-            categoryId: "category",
-            category: "Opening",
-            categoryIsSystem: true,
-            note: nil,
-            person: "matteo",
-            createdBy: "matteo",
-            voided: true,
-            walletId: "wallet",
-            flowId: "flow",
-            fromId: nil,
-            toId: nil
+    @Test("A deleted opening balance comes back")
+    func openingBalance() async throws {
+        let (store, _) = try await Self.ledger()
+        store.direction = .income
+        await store.settle()
+        let opening = try #require(store.transactions.first)
+        #expect(TransactionRow.isOpening(opening.category, isSystem: opening.categoryIsSystem))
+        await Self.delete([opening.id], in: store)
+        #expect(store.wallets.first?.balance == 0)
+
+        #expect(await store.restoreRow(opening.id))
+        #expect(store.presentedError == nil)
+        #expect(store.wallets.first?.balance == 100_000)
+    }
+
+    @Test("A restored installment is counted by its loan again")
+    func installment() async throws {
+        let (store, _) = try await Self.ledger()
+        let start = try TestDay.fromToday(0)
+        let day = try #require(NaiveDay.components(start)).day
+        let template = try #require(await store.createRecurring(
+            kind: .expense, amount: 20_000, walletId: nil, flowId: nil, category: "Prestito", note: "Cucina",
+            schedule: Schedule(frequency: .monthly(day: UInt8(day)), interval: 1, startDate: start, endDate: nil),
+            owner: "matteo"
+        ))
+        let terms = LoanTerms(
+            principal: 1_000_000, annualRatePpm: 75_000, months: 60, firstDue: start,
+            installment: .computed, upfrontFees: 0, installmentFee: 0
         )
-        #expect(RowCopy.command(of: opening, author: "matteo") == nil)
+        #expect(await store.createLoan(
+            name: "Cucina", note: nil, terms: terms,
+            payment: .link([LoanPayer(recurringId: template, part: .rest)])
+        ))
+        await store.executeRecurring(template, periodDate: start)
+        await store.settle()
+        let counted = { store.loanOverview.first?.payers.first?.registeredCount }
+        #expect(counted() == 1)
+
+        let row = try #require(Self.live("Cucina", in: store).first)
+        await Self.delete([row.id], in: store)
+        #expect(counted() == 0)
+        #expect(await store.restoreRow(row.id))
+        #expect(counted() == 1)
     }
 }

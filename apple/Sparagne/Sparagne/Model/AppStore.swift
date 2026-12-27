@@ -114,9 +114,6 @@ struct PendingUndo: Identifiable, Equatable, Sendable, UndoCountdown {
     /// The vault the rows live in. Not necessarily the one on screen by the
     /// time the window elapses: the user can switch, and a pull can delete it.
     let vaultId: Uuid
-    /// From the first of the rows to the last: where the core is asked for
-    /// them once they are deleted. `nil` when one was not loaded.
-    let span: DateInterval?
     let startedAt: Date
     let duration: Duration
 }
@@ -288,9 +285,6 @@ final class AppStore {
     /// The last kind change that took rows out of the list on screen, while
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
-    /// The note about restored rows a loan no longer counts as installments
-    /// (`RestoredInstallment.swift`).
-    var restoredInstallment: RestoredInstallment?
 
     // MARK: Filters and view state
 
@@ -901,7 +895,7 @@ final class AppStore {
     /// as the alert and the caller keeps what was typed.
     @discardableResult
     func createWallet(name: String, openingBalance: Int64) async -> Bool {
-        await command(.createWallet(name: name, openingBalance: openingBalance, occurredAt: CoreDate.offset(Date()))) != nil
+        await perform(.createWallet(name: name, openingBalance: openingBalance, occurredAt: CoreDate.offset(Date()))) != nil
     }
 
     /// `true` when the core took it. A refusal (a name already taken, an
@@ -909,7 +903,7 @@ final class AppStore {
     /// keeps what was typed.
     @discardableResult
     func createEnvelope(name: String, mode: FlowMode, allowNegative: Bool, openingAllocation: Int64) async -> Bool {
-        await command(
+        await perform(
             .createFlow(
                 name: name,
                 mode: mode,
@@ -920,55 +914,15 @@ final class AppStore {
         ) != nil
     }
 
-    // MARK: - Wallet and envelope management
-    //
-    // Each says whether the core took it, as the creations do; a refusal is
-    // up as the alert.
-
-    @discardableResult
-    func renameWallet(_ walletId: Uuid, name: String) async -> Bool {
-        await command(.renameWallet(walletId: walletId, name: name)) != nil
-    }
-
-    /// Requires a zero balance in the core; the error surfaces as-is, with no
-    /// check of the app's own before it.
-    @discardableResult
-    func archiveWallet(_ walletId: Uuid) async -> Bool {
-        await command(.archiveWallet(walletId: walletId)) != nil
-    }
-
-    @discardableResult
-    func restoreWallet(_ walletId: Uuid) async -> Bool {
-        await command(.restoreWallet(walletId: walletId)) != nil
-    }
-
-    /// Only the given fields change; Unallocated cannot be updated
-    /// (`.updateFlow`).
-    @discardableResult
-    func updateEnvelope(
-        _ flowId: Uuid,
-        name: String? = nil,
-        mode: FlowMode? = nil,
-        allowNegative: Bool? = nil
-    ) async -> Bool {
-        await command(.updateFlow(flowId: flowId, name: name, mode: mode, allowNegative: allowNegative)) != nil
-    }
-
-    /// Requires a zero balance in the core; the error surfaces as-is.
-    @discardableResult
-    func archiveEnvelope(_ flowId: Uuid) async -> Bool {
-        await command(.archiveFlow(flowId: flowId)) != nil
-    }
-
-    @discardableResult
-    func restoreEnvelope(_ flowId: Uuid) async -> Bool {
-        await command(.restoreFlow(flowId: flowId)) != nil
-    }
+    // MARK: - Commands
 
     /// One command against the vault on screen, then the reload that shows
-    /// what it did. `nil` when nothing was written.
+    /// what it did: how the SETUP and recurring tabs rename, archive and
+    /// restore. `nil` when nothing was written; what the core refuses (a
+    /// wallet archived with money in it) is up as its own words in the alert,
+    /// with no check of the app's before it.
     @discardableResult
-    private func command(_ command: Command) async -> Receipt? {
+    func perform(_ command: Command) async -> Receipt? {
         guard let vault = currentVault, !refusedAsReadOnly() else { return nil }
         return await written(in: vault.id) { try await core.execute(vaultId: vault.id, command) }
     }
@@ -997,7 +951,7 @@ final class AppStore {
     }
 
     /// `command` run under an id minted for it, which comes back as the id of
-    /// what it created: undo voids that row, redo adds it back as a new one.
+    /// what it created: undo voids that row, redo restores it.
     private func executeMinted(_ command: Command, in vaultId: Uuid) async throws -> Uuid {
         let minted = await core.envelope(vaultId: vaultId, command)
         return try await core.execute(envelope: minted).resultId ?? minted.id
@@ -1056,50 +1010,12 @@ final class AppStore {
         return similar ?? []
     }
 
-    /// What `mergeCategory` would refuse, without changing anything.
+    /// What `.mergeCategory` would refuse, without changing anything.
     func previewCategoryMerge(sourceId: Uuid, targetId: Uuid) async -> MergePreview? {
         guard let vault = currentVault else { return nil }
         return await quietly("previewMerge") {
             try await core.read { try $0.previewMerge(vaultId: vault.id, sourceId: sourceId, targetId: targetId) }
         }
-    }
-
-    @discardableResult
-    func createCategory(name: String) async -> Bool {
-        await command(.createCategory(name: name)) != nil
-    }
-
-    /// System categories cannot be renamed; the core refuses it.
-    @discardableResult
-    func renameCategory(_ categoryId: Uuid, name: String) async -> Bool {
-        await command(.renameCategory(categoryId: categoryId, name: name)) != nil
-    }
-
-    @discardableResult
-    func archiveCategory(_ categoryId: Uuid) async -> Bool {
-        await command(.archiveCategory(categoryId: categoryId)) != nil
-    }
-
-    @discardableResult
-    func restoreCategory(_ categoryId: Uuid) async -> Bool {
-        await command(.restoreCategory(categoryId: categoryId)) != nil
-    }
-
-    @discardableResult
-    func addAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await command(.addAlias(categoryId: categoryId, alias: alias)) != nil
-    }
-
-    @discardableResult
-    func removeAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await command(.removeAlias(categoryId: categoryId, alias: alias)) != nil
-    }
-
-    /// Refused when `previewCategoryMerge` reports conflicts; repoints every
-    /// transaction of `sourceId` to `targetId` and deletes the source.
-    @discardableResult
-    func mergeCategory(sourceId: Uuid, targetId: Uuid) async -> Bool {
-        await command(.mergeCategory(sourceId: sourceId, targetId: targetId)) != nil
     }
 
     // MARK: - Recurring
@@ -1120,7 +1036,7 @@ final class AppStore {
         owner: String? = nil,
         toWalletId: Uuid? = nil
     ) async -> Uuid? {
-        await command(
+        await perform(
             .createRecurring(
                 transactionKind: kind,
                 amount: amount,
@@ -1141,19 +1057,7 @@ final class AppStore {
     @discardableResult
     func updateRecurring(_ recurringId: Uuid, patch: RecurringPatch) async -> Bool {
         guard !patch.isEmpty else { return true }
-        return await command(.updateRecurring(recurringId: recurringId, patch: patch)) != nil
-    }
-
-    @discardableResult
-    func archiveRecurring(_ recurringId: Uuid) async -> Bool {
-        await command(.archiveRecurring(recurringId: recurringId)) != nil
-    }
-
-    /// Puts an archived template back on the schedule; the periods it missed
-    /// while archived come back as due.
-    @discardableResult
-    func restoreRecurring(_ recurringId: Uuid) async -> Bool {
-        await command(.restoreRecurring(recurringId: recurringId)) != nil
+        return await perform(.updateRecurring(recurringId: recurringId, patch: patch)) != nil
     }
 
     /// Every period waiting for a decision, oldest first: what the due sheet
@@ -1183,11 +1087,7 @@ final class AppStore {
             )
             return
         }
-        await command(execution(recurringId, owner: owner, periodDate: periodDate, now: Date()))
-    }
-
-    func skipRecurring(_ recurringId: Uuid, periodDate: NaiveDate) async {
-        await command(.skipRecurring(recurringId: recurringId, periodDate: periodDate))
+        await perform(execution(recurringId, owner: owner, periodDate: periodDate, now: Date()))
     }
 
     /// Executes every period on the due list as one batch: all of them are
@@ -1357,7 +1257,7 @@ final class AppStore {
         let created = await written(in: vault.id) {
             // Minted first, so undo knows which row to void.
             let created = try await executeMinted(command, in: vault.id)
-            recordAddedRow(command, id: created, vaultId: vault.id)
+            recordAddedRow(id: created, vaultId: vault.id)
             lastWalletId = entry.walletId ?? lastWalletId
             lastFlowId = envelope ?? lastFlowId
             return created
@@ -1484,7 +1384,7 @@ final class AppStore {
             let command = withExplicitPerson(resolved.command)
             saved = await written(in: vault.id) {
                 let created = try await executeMinted(command, in: vault.id)
-                recordAddedRow(command, id: created, vaultId: vault.id)
+                recordAddedRow(id: created, vaultId: vault.id)
                 // The core reports what the names resolved to, so the sticky
                 // defaults never depend on the shape of the command.
                 lastWalletId = resolved.walletId ?? lastWalletId
@@ -1552,11 +1452,11 @@ final class AppStore {
     func void(transactionIds ids: [Uuid]) async {
         guard let vault = currentVault, !isReadOnly, !ids.isEmpty else { return }
         await flushPendingUndo()
-        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, span: span(of: ids), startedAt: Date(), duration: undoWindow)
+        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, startedAt: Date(), duration: undoWindow)
         // The rows are hidden now, the cursor with them if it was on one.
         ledgerEditor.rowsChanged()
         // ⌘Z while the toast is up is the toast's own Undo; afterwards it
-        // writes the rows again (`recordDeletion`).
+        // brings the rows back (`recordDeletion`).
         history.recordPendingVoid(name: String(localized: "Delete Transactions")) { [weak self] in self?.undo() }
         let window = undoWindow
         let sleep = sleeper
@@ -1565,15 +1465,6 @@ final class AppStore {
             guard !Task.isCancelled else { return }
             await self?.flushPendingUndo()
         }
-    }
-
-    /// When the rows with `ids` happened, first to last; `nil` unless all of
-    /// them are loaded.
-    private func span(of ids: [Uuid]) -> DateInterval? {
-        let wanted = Set(ids)
-        let dates = transactions.filter { wanted.contains($0.id) }.compactMap { CoreDate.date($0.occurredAt) }
-        guard dates.count == wanted.count, let first = dates.min(), let last = dates.max() else { return nil }
-        return DateInterval(start: first, end: last)
     }
 
     /// Cancels the pending void; nothing was ever executed. Edit ▸ Undo has
@@ -1593,9 +1484,9 @@ final class AppStore {
     /// A vault that no longer exists takes its rows with it, so the void is
     /// dropped without a word rather than refused with a "Not found".
     ///
-    /// There is no un-void, so ⌘Z loses every earlier step about the rows,
-    /// which could only be refused now; the delete stays on the stack, and
-    /// undoing it writes the rows again as new ones (`recordDeletion`).
+    /// The delete stays on the stack: undoing it brings the rows back
+    /// (`recordDeletion`), and the earlier steps about them, below it, hold
+    /// again.
     func flushPendingUndo() async {
         guard let pending = pendingUndo else { return }
         pendingUndo = nil
@@ -1613,9 +1504,8 @@ final class AppStore {
                     pending.ids.map { .voidTransaction(transactionId: $0) }
                 )
                 deleted = true
-                history.forget(rows: Set(pending.ids))
                 forgetMoveUndo(rows: Set(pending.ids))
-                await recordDeletion(pending, waiting: waiting)
+                recordDeletion(pending, waiting: waiting)
             }
         }
         if !deleted { history.drop(waiting) }
@@ -1662,8 +1552,16 @@ final class AppStore {
         return await written(in: vaultId) { try await core.executeBatch(vaultId: vaultId, commands) } != nil
     }
 
+    /// Brings back the deleted rows of `ids`, all of them or none, as the very
+    /// rows they were; one that is back already is left as it is. Says whether
+    /// it went through; a refusal is already on the alert.
+    func restore(_ ids: [Uuid], in vaultId: Uuid) async -> Bool {
+        guard !refusedAsReadOnly() else { return false }
+        return await written(in: vaultId) { try await core.restoreTransactions(vaultId: vaultId, ids: ids) } != nil
+    }
+
     /// Applies `command` under an id minted for it and returns the id of what
-    /// it created: redo adds a row back as a new one, and has to know which.
+    /// it created.
     func applyMinted(_ command: Command, in vaultId: Uuid) async -> Uuid? {
         guard !refusedAsReadOnly() else { return nil }
         return await written(in: vaultId) { try await executeMinted(command, in: vaultId) }

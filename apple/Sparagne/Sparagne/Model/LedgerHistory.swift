@@ -22,13 +22,12 @@ struct RowPatch: Equatable, Sendable {
 final class LedgerHistory {
     // A step is recorded after its write went through, never inside typing. The manager is
     // synchronous and the writes are not: a handler registers the reversed step at once and
-    // queues the write. A void in the core makes every earlier step about its rows
-    // impossible, so `forget(rows:)` drops them; the delete keeps a step of its own, which
-    // writes the rows again.
+    // queues the write. A row written again under a new id (a kind change) leaves every
+    // earlier step about the old one impossible, so `forget(rows:)` drops them.
 
     /// What a step is registered under; the handler keeps it alive while the step is on a stack.
     final class Target {
-        /// Mutable because redoing an added row adds it under a new id.
+        /// Mutable because a kind change writes its rows under new ids.
         var rows: Set<Uuid>
 
         init(rows: Set<Uuid>) {
@@ -142,8 +141,12 @@ final class LedgerHistory {
 
     /// `pending` leaves no step: it was refused, or cannot be undone.
     func drop(_ pending: PendingVoid?) {
-        guard let pending else { return }
-        manager?.removeAllActions(withTarget: pending.target)
+        if let pending { drop(pending.target) }
+    }
+
+    /// The step of `target` was refused: it is offered no more, either way.
+    func drop(_ target: Target) {
+        manager?.removeAllActions(withTarget: target)
     }
 
     /// One registration, one group of its own. Steps are recorded after an
@@ -165,8 +168,8 @@ final class LedgerHistory {
         drop(takePendingVoid())
     }
 
-    /// `rows` were voided in the core: every earlier step about them could
-    /// only be refused now, so none is offered.
+    /// `rows` were voided for good, replaced or taken back: every earlier
+    /// step about them could only be refused now, so none is offered.
     func forget(rows: Set<Uuid>) {
         // The handlers were the targets' only owners: the entries empty out
         // by themselves and `register` sweeps them.

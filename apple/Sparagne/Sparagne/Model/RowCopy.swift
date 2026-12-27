@@ -1,6 +1,6 @@
 import SparagneCore
 
-/// The command that writes a stored row again, as a new one: a kind change, a copy, a restore.
+/// The command that writes a stored row again, as a new one: a kind change, a copy.
 nonisolated enum RowCopy {
     /// `view` with every field it has now, but for those given: another kind
     /// of entry, another amount, another moment. The date keeps its offset,

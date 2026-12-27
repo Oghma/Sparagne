@@ -129,6 +129,10 @@ INSERT INTO loan_payers (loan_id, ordinal, recurring_id, share_bp, fixed_amount)
 DROP INDEX ux_loans_recurring;
 ALTER TABLE loans DROP COLUMN recurring_id;
 ";
+/// No table changes. The version tells apart the cores that read
+/// `restore_transaction`: an older one could not replay a log holding it, so
+/// it must refuse the file rather than fail at its next sync.
+const MIGRATION_V8: &str = "";
 /// Every step, keyed by the version it leads to: a database at version `v`
 /// runs, in order, each step whose key is above `v`.
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -138,8 +142,9 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (5, MIGRATION_V5),
     (6, MIGRATION_V6),
     (7, MIGRATION_V7),
+    (8, MIGRATION_V8),
 ];
-const SCHEMA_VERSION: i64 = 7;
+const SCHEMA_VERSION: i64 = 8;
 
 /// Handle to one local database (one file per account, many vaults).
 pub struct Core {
@@ -356,8 +361,9 @@ mod tests {
             .command_id
     }
 
-    /// A file as `version` left it, holding alice's vault "Casa": the assets,
-    /// the payers and the transfer destination are gone, at version 6 the
+    /// A file as `version` left it, holding alice's vault "Casa": before
+    /// version 7 the assets, the payers and the transfer destination are gone,
+    /// at version 6 the
     /// loan tables are back as version 6 made them, before it they are gone
     /// too, before version 5 the allocation tables and the index
     /// on the transactions' command too, before version 4 the person and
@@ -367,14 +373,16 @@ mod tests {
         let path = temp_database();
         let casa = create_vault(&mut Core::open(&path).unwrap(), "Casa");
         let conn = Connection::open(&path).unwrap();
-        conn.execute_batch(
-            "DROP TABLE loan_payers;
-             DROP TABLE loan_events;
-             DROP TABLE loans;
-             DROP TABLE assets;
-             ALTER TABLE recurring_templates DROP COLUMN to_wallet_id;",
-        )
-        .unwrap();
+        if version < 7 {
+            conn.execute_batch(
+                "DROP TABLE loan_payers;
+                 DROP TABLE loan_events;
+                 DROP TABLE loans;
+                 DROP TABLE assets;
+                 ALTER TABLE recurring_templates DROP COLUMN to_wallet_id;",
+            )
+            .unwrap();
+        }
         if version == 6 {
             conn.execute_batch(MIGRATION_V6).unwrap();
         }
@@ -507,6 +515,11 @@ mod tests {
     #[test]
     fn a_version_6_database_migrates_to_the_current_version() {
         migrates_from(6);
+    }
+
+    #[test]
+    fn a_version_7_database_migrates_to_the_current_version() {
+        migrates_from(7);
     }
 
     /// A version 6 loan linked to a template gets that template as its only

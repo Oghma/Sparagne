@@ -66,7 +66,8 @@ nonisolated extension Command {
             [.categoryNames, .categoryList]
         case .mergeCategory:
             [.categoryNames, .categoryList, .transactions]
-        case .income, .expense, .refund, .transferWallet, .transferFlow, .voidTransaction:
+        case .income, .expense, .refund, .transferWallet, .transferFlow, .voidTransaction,
+             .restoreTransaction:
             .ledger
         case .updateTransaction(_, let patch):
             patch.changesOnlyTheNote ? .notes : .ledger

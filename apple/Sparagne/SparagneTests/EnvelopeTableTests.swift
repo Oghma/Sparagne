@@ -172,7 +172,7 @@ struct EnvelopeTableTests {
         let patch = try draft.patch(against: flow, currency: store.currency)
         #expect(patch.mode == nil)
 
-        await store.updateEnvelope(flow.id, name: patch.name, mode: patch.mode, allowNegative: patch.allowNegative)
+        await store.perform(.updateFlow(flowId: flow.id, name: patch.name, mode: patch.mode, allowNegative: patch.allowNegative))
         #expect(store.presentedError == nil)
 
         let updated = try #require(store.flows.first { $0.id == flow.id })

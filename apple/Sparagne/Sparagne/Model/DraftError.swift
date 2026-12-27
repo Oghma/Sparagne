@@ -21,22 +21,35 @@ extension DraftError {
     var isGuidance: Bool { false }
 }
 
-/// A cell of a table that refused what was typed: the table reports
-/// `underlying`, which carries the core's own message, and puts the focus
-/// back on `field`.
-protocol CellDraftError: DraftError {
-    var field: Field { get }
+/// An error that only says where another one, `underlying`, comes from.
+protocol WrappingError: Error {
     var underlying: Error { get }
 }
 
-extension CellDraftError {
+/// A cell of a table that refused what was typed: the table reports
+/// `underlying`, which carries the core's own message, and puts the focus
+/// back on `field`.
+struct CellDraftError<Field: Sendable>: DraftError, WrappingError {
+    let field: Field
+    let underlying: Error
+
+    init(field: Field, underlying: Error) {
+        self.field = field
+        self.underlying = underlying
+    }
+
+    /// A refusal of the table's own, in the shape of the core's.
+    init(_ field: Field, _ message: String) {
+        self.init(field: field, underlying: DomainError.InvalidCommand(message: message))
+    }
+
     var faultyField: Field? { field }
     var message: String { ErrorMessages.text(for: underlying) }
 }
 
 extension Error {
     /// What to report: the error under a cell's, or the error itself.
-    var reported: Error { (self as? any CellDraftError)?.underlying ?? self }
+    var reported: Error { (self as? any WrappingError)?.underlying ?? self }
 }
 
 /// The line at the left of a form's footer (`FormFooterNote`): in grey what

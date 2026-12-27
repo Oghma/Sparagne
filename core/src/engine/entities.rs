@@ -39,7 +39,11 @@ pub(super) fn set_wallet_archived(cx: Cx<'_>, wallet_id: Uuid, archived: bool) -
 }
 
 /// `(balance, archived)` of a wallet of the vault.
-fn load_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Uuid) -> Result<(i64, bool)> {
+pub(super) fn load_wallet(
+    tx: &Transaction<'_>,
+    vault_id: Uuid,
+    wallet_id: Uuid,
+) -> Result<(i64, bool)> {
     query_one(
         tx,
         "wallet",

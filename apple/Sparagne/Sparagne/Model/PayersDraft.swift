@@ -63,7 +63,7 @@ struct PayersDraft: Equatable, Sendable {
     init(payers: [LoanPayer]) {
         rows = payers.map { payer in
             switch payer.part {
-            case .share(let bp): Row(recurringId: payer.recurringId, kind: .share, text: OwnersDraft.percentText(bp))
+            case .share(let bp): Row(recurringId: payer.recurringId, kind: .share, text: AllocationPercent.text(bp))
             case .fixed(let amount): Row(recurringId: payer.recurringId, kind: .fixed, text: LedgerMoney.bare(amount))
             case .rest: Row(recurringId: payer.recurringId, kind: .rest)
             }
@@ -105,9 +105,9 @@ struct PayersDraft: Equatable, Sendable {
         let hasRest = rows.contains { $0.kind == .rest }
         let hasFixed = rows.contains { $0.kind == .fixed }
         if hasRest {
-            guard shares < OwnersDraft.full else { return .failure(.sum) }
+            guard shares < AllocationPercent.full else { return .failure(.sum) }
         } else {
-            guard !hasFixed, shares == OwnersDraft.full else { return .failure(.sum) }
+            guard !hasFixed, shares == AllocationPercent.full else { return .failure(.sum) }
         }
         return .success(payers)
     }
@@ -140,7 +140,7 @@ struct PayersDraft: Equatable, Sendable {
         for (index, payer) in payers.enumerated() {
             if case .share(let bp) = payer.part {
                 let product = afterFixed.multipliedFullWidth(by: Int64(bp))
-                let (whole, remainder) = Int64(OwnersDraft.full).dividingFullWidth(product)
+                let (whole, remainder) = Int64(AllocationPercent.full).dividingFullWidth(product)
                 out[index] = whole
                 left = max(left - whole, 0)
                 remainders.append((remainder, index))
@@ -181,7 +181,7 @@ struct PayersDraft: Equatable, Sendable {
             filled.rows[index].text = LedgerMoney.bare(known[index])
         } else {
             filled.rows[index].kind = .share
-            filled.rows[index].text = OwnersDraft.percentText(OwnersDraft.full / UInt32(rows.count))
+            filled.rows[index].text = AllocationPercent.text(AllocationPercent.full / UInt32(rows.count))
         }
         return filled
     }

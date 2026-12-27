@@ -26,25 +26,19 @@ extension AppStore {
         }
     }
 
-    /// Records a row just added. Undo voids it at once, not through the toast:
-    /// taking back what was just typed is the whole point, there is nothing to
-    /// confirm. Redo adds it again as a new row, under a new id, since a voided
-    /// row cannot come back; the step follows it there. The toast that shows
-    /// where a signed row went goes with the row.
-    func recordAddedRow(_ command: Command, id: Uuid, vaultId: Uuid, name: String = String(localized: "Add Row")) {
-        history.record(rows: [id]) { target in
+    /// Records a row just added or restored. Undo voids it at once, not
+    /// through the toast: taking back what was just done is the whole point,
+    /// there is nothing to confirm. The toast that shows where a signed row
+    /// went goes with the row. Redo restores it.
+    func recordAddedRow(id: Uuid, vaultId: Uuid, name: String = String(localized: "Add Row")) {
+        history.record(rows: [id]) { _ in
             LedgerStep(
                 name: name,
                 undo: { [weak self] in
-                    guard let self, let id = target.rows.first else { return }
-                    guard await apply([.voidTransaction(transactionId: id)], in: vaultId) else { return }
+                    guard let self, await apply([.voidTransaction(transactionId: id)], in: vaultId) else { return }
                     if kindMoveNotice?.transactionId == id { kindMoveNotice = nil }
-                    forgetRestoredInstallment(of: [id])
                 },
-                redo: { [weak self] in
-                    guard let created = await self?.applyMinted(command, in: vaultId) else { return }
-                    target.rows = [created]
-                }
+                redo: { [weak self] in _ = await self?.restore([id], in: vaultId) }
             )
         }
     }

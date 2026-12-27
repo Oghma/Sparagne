@@ -51,7 +51,7 @@ struct MergeCategorySheet: View {
             FormCancelButton { dismiss() }
             FormPrimaryButton(title: String(localized: "Merge")) {
                 guard let targetId else { return }
-                Task { await store.mergeCategory(sourceId: source.id, targetId: targetId) }
+                Task { await store.perform(.mergeCategory(sourceId: source.id, targetId: targetId)) }
                 dismiss()
             }
             .disabled(targetId == nil || preview?.ok == false)

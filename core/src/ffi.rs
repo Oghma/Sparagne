@@ -167,6 +167,17 @@ impl CoreHandle {
         self.lock()?.execute_batch(envelopes)
     }
 
+    /// Brings back the transactions of `ids` still deleted, one command each
+    /// under fresh ids, all of them or none, in an order that works.
+    pub fn restore_transactions(
+        &self,
+        vault_id: Uuid,
+        author: String,
+        ids: Vec<Uuid>,
+    ) -> Result<Vec<Receipt>, DomainError> {
+        self.lock()?.restore_transactions(vault_id, &author, &ids)
+    }
+
     /// Resolves the wallet, flow and person names of a parsed quick-add line
     /// against the vault and `people` (who the app lets a row be for), and
     /// returns the command to execute plus the ids the names resolved to.

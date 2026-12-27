@@ -194,7 +194,7 @@ extension AppStore {
                 amount: amount + fee,
                 walletId: expense.walletId,
                 flowId: expense.flowId,
-                category: LoanLink.category(expense.category),
+                category: LoanLink.note(expense.category),
                 note: String(localized: "\(loan.name): early repayment"),
                 occurredAt: Self.stamp(day: CoreDate.localDay(date) ?? now, likeTimeOf: now),
                 person: explicitPerson(expense.owner)
@@ -438,13 +438,13 @@ extension AppStore {
     }
 
     /// The debt left on `date` for a new early repayment, from the schedule
-    /// of the loan as saved (`LoanLink.residual`); with `reporting`, the
+    /// of the loan as saved (`LoanFacts.residual`); with `reporting`, the
     /// core's refusal goes on the alert.
     private func residualDebt(of loan: LoanView, on date: NaiveDate, reporting: Bool) async -> Int64? {
         let schedule = reporting
             ? await loanPlan(terms: loan.terms, events: loan.events)
             : await previewLoan(terms: loan.terms, events: loan.events)
-        return schedule.map { LoanLink.residual(on: date, schedule: $0, terms: loan.terms, events: loan.events) }
+        return schedule.map { LoanFacts.residual(on: date, of: loan, schedule: $0) }
     }
 
     /// The schedule of `terms` and `events`, `known` when given, or `nil`
@@ -561,7 +561,7 @@ enum LoanLink {
             amount: amount,
             walletId: target.walletId,
             flowId: target.flowId,
-            category: category(target.category),
+            category: note(target.category),
             note: name.trimmed,
             schedule: cadence,
             owner: owner
@@ -618,42 +618,15 @@ enum LoanLink {
         }
     }
 
-    /// The debt a new early repayment dated `date` can take, read from the
-    /// loan's schedule without it: the residual after the last installment
-    /// due on or before that day and the events of its stretch, which a new
-    /// event follows, its id being the latest. Before the first installment,
-    /// the amount borrowed less the repayments already made before it, each
-    /// cut to what was left, in the order the schedule applied them.
-    static func residual(on date: NaiveDate, schedule: LoanSchedule, terms: LoanTerms, events: [LoanEventView]) -> Int64 {
-        if let row = schedule.rows.last(where: { $0.dueDate <= date }) { return row.residual }
-        var left = terms.principal
-        for id in schedule.eventIdsBeforeFirst {
-            guard case .prepayment(_, let amount, _, _)? = events.first(where: { $0.id == id })?.event else { continue }
-            left -= min(amount, left)
-        }
-        return left
-    }
-
     /// Events by date, then by id, as `LoanView.events` lists them.
     static func ordered(_ events: [LoanEventView]) -> [LoanEventView] {
-        events.sorted { (day(of: $0.event), $0.id) < (day(of: $1.event), $1.id) }
+        events.sorted { ($0.event.effectiveDate, $0.id) < ($1.event.effectiveDate, $1.id) }
     }
 
-    private static func day(of event: LoanEvent) -> NaiveDate {
-        switch event {
-        case .rateChange(let date, _, _), .prepayment(let date, _, _, _): date
-        }
-    }
-
-    /// A trimmed note, `nil` when blank.
+    /// A trimmed note or category, `nil` (Uncategorized for that) when blank.
     static func note(_ text: String?) -> String? {
         let trimmed = (text ?? "").trimmed
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    /// A trimmed category, `nil` (Uncategorized) when blank.
-    static func category(_ text: String) -> String? {
-        note(text)
     }
 }
 

@@ -78,7 +78,7 @@ struct TransferEndsTests {
         // out of Cash comes back in.
         let cash = try TestStore.flow("Cash", in: store)
         await store.addRow(day: Date(), flowId: cash.id, category: "Regali", note: "busta", amount: 1_000, kind: .income)
-        await store.archiveEnvelope(cash.id)
+        await store.perform(.archiveFlow(flowId: cash.id))
         #expect(store.presentedError == nil)
         #expect(!store.flows.contains { $0.id == cash.id })
         let transfer = try #require(store.rows.first { $0.kind == .transferFlow })

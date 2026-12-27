@@ -205,6 +205,13 @@ pub enum Command {
     VoidTransaction {
         transaction_id: Uuid,
     },
+    /// Takes a void back: the same row, id and links, is live again. Refused
+    /// when it would break a cap, overdraw a flow that may not go negative or
+    /// leave money in an archived wallet or flow, and for a transfer of an
+    /// allocation period that was reopened.
+    RestoreTransaction {
+        transaction_id: Uuid,
+    },
 
     /// A template that the user materializes period by period: `Income`,
     /// `Expense`, `Refund` or `TransferWallet` (never `TransferFlow`). The
@@ -599,6 +606,7 @@ macro_rules! person_slot {
             | Self::TransferWallet { .. }
             | Self::TransferFlow { .. }
             | Self::VoidTransaction { .. }
+            | Self::RestoreTransaction { .. }
             | Self::ArchiveRecurring { .. }
             | Self::RestoreRecurring { .. }
             | Self::SkipRecurring { .. }
@@ -653,6 +661,7 @@ impl Command {
             Self::TransferFlow { .. } => "transfer_flow",
             Self::UpdateTransaction { .. } => "update_transaction",
             Self::VoidTransaction { .. } => "void_transaction",
+            Self::RestoreTransaction { .. } => "restore_transaction",
             Self::CreateRecurring { .. } => "create_recurring",
             Self::UpdateRecurring { .. } => "update_recurring",
             Self::ArchiveRecurring { .. } => "archive_recurring",
@@ -710,6 +719,7 @@ impl Command {
             | Self::RemoveAlias { .. }
             | Self::MergeCategory { .. }
             | Self::VoidTransaction { .. }
+            | Self::RestoreTransaction { .. }
             | Self::CreateRecurring { .. }
             | Self::UpdateRecurring { .. }
             | Self::ArchiveRecurring { .. }
@@ -803,6 +813,7 @@ impl Command {
             | Self::RemoveAlias { .. }
             | Self::MergeCategory { .. }
             | Self::VoidTransaction { .. }
+            | Self::RestoreTransaction { .. }
             | Self::ArchiveRecurring { .. }
             | Self::RestoreRecurring { .. }
             | Self::ExecuteRecurring { .. }

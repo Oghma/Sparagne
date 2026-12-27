@@ -76,26 +76,20 @@ struct AssetDraft: Equatable, Sendable {
     /// Every field read, or the first in error, in the sheet's order: name,
     /// deed price, owners.
     func fields(currency: Currency = .eur) -> Result<AssetFields, AssetDraftError> {
-        let name = name.trimmed
-        guard !name.isEmpty else { return .failure(.name) }
-        let value: Int64
-        switch valueAmount(currency: currency) {
-        case .success(let amount): value = amount
-        case .failure(let error): return .failure(error)
+        Result { () throws(AssetDraftError) in
+            let name = name.trimmed
+            guard !name.isEmpty else { throw .name }
+            let value = try valueAmount(currency: currency).get()
+            let owners = try owners.shares().mapError(AssetDraftError.owners).get()
+            let note = note.trimmed
+            return AssetFields(
+                name: name,
+                note: note.isEmpty ? nil : note,
+                value: value,
+                acquiredOn: CoreDate.day(acquiredOn),
+                owners: owners
+            )
         }
-        let owners: [OwnerShare]
-        switch self.owners.shares() {
-        case .success(let shares): owners = shares
-        case .failure(let error): return .failure(.owners(error))
-        }
-        let note = note.trimmed
-        return .success(AssetFields(
-            name: name,
-            note: note.isEmpty ? nil : note,
-            value: value,
-            acquiredOn: CoreDate.day(acquiredOn),
-            owners: owners
-        ))
     }
 
     /// What `UpdateAsset` sends for `asset`: only the fields that differ. A

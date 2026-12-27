@@ -283,7 +283,7 @@ struct HouseStoreTests {
         #expect(confirmed.owners == kitchen.owners)
 
         let car = try Self.loan(store, "Auto")
-        #expect(await store.confirmLoanOwners(car))
+        #expect(await store.setLoanOwners(car, owners: car.owners))
         #expect(try Self.loan(store, "Auto").ownersSet)
         #expect(try Self.loan(store, "Auto").owners == car.owners)
     }
@@ -426,7 +426,7 @@ struct HouseStoreTests {
         let manager = try LedgerHistoryTests.attachManager(to: store)
 
         #expect(!(try Self.loan(store, "Cucina").ownersSet))
-        #expect(await store.confirmLoanOwners(try Self.loan(store, "Cucina")))
+        #expect(await store.setLoanOwners(try Self.loan(store, "Cucina"), owners: try Self.loan(store, "Cucina").owners))
         #expect(!manager.canUndo)
 
         // Set once, a change of theirs can be put back.
