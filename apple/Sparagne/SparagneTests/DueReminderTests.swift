@@ -52,30 +52,30 @@ struct DueReminderTests {
         var memory = ReminderMemory()
         let one = Self.items(["2026-10-01"])
         let two = Self.items(["2026-10-01", "2026-10-02"])
-        #expect(memory.shouldNotify(about: one, today: "2026-10-02", enabled: true, isWatching: false))
-        #expect(!memory.shouldNotify(about: one, today: "2026-10-02", enabled: true, isWatching: false))
-        #expect(!memory.shouldNotify(about: two, today: "2026-10-02", enabled: true, isWatching: false))
-        #expect(memory.shouldNotify(about: two, today: "2026-10-03", enabled: true, isWatching: false))
-        #expect(!memory.shouldNotify(about: two, today: "2026-10-04", enabled: true, isWatching: false))
+        do { let notifies = memory.shouldNotify(about: one, today: "2026-10-02", enabled: true, isWatching: false); #expect(notifies) }
+        do { let notifies = memory.shouldNotify(about: one, today: "2026-10-02", enabled: true, isWatching: false); #expect(!notifies) }
+        do { let notifies = memory.shouldNotify(about: two, today: "2026-10-02", enabled: true, isWatching: false); #expect(!notifies) }
+        do { let notifies = memory.shouldNotify(about: two, today: "2026-10-03", enabled: true, isWatching: false); #expect(notifies) }
+        do { let notifies = memory.shouldNotify(about: two, today: "2026-10-04", enabled: true, isWatching: false); #expect(!notifies) }
     }
 
     @Test("What was on screen, or due before the reminders were turned on, is not notified")
     func alreadySeen() {
         var memory = ReminderMemory()
         let seen = Self.items(["2026-10-01"], allocation: "2026-10-01")
-        #expect(!memory.shouldNotify(about: seen, today: "2026-10-01", enabled: true, isWatching: true))
-        #expect(!memory.shouldNotify(about: seen, today: "2026-10-02", enabled: true, isWatching: false))
+        do { let notifies = memory.shouldNotify(about: seen, today: "2026-10-01", enabled: true, isWatching: true); #expect(!notifies) }
+        do { let notifies = memory.shouldNotify(about: seen, today: "2026-10-02", enabled: true, isWatching: false); #expect(!notifies) }
 
         memory = ReminderMemory()
-        #expect(!memory.shouldNotify(about: seen, today: "2026-10-01", enabled: false, isWatching: false))
-        #expect(!memory.shouldNotify(about: seen, today: "2026-10-01", enabled: true, isWatching: false))
+        do { let notifies = memory.shouldNotify(about: seen, today: "2026-10-01", enabled: false, isWatching: false); #expect(!notifies) }
+        do { let notifies = memory.shouldNotify(about: seen, today: "2026-10-01", enabled: true, isWatching: false); #expect(!notifies) }
     }
 
     @Test("Deciding a period notifies nothing")
     func fewer() {
         var memory = ReminderMemory(known: Self.items(["2026-10-01", "2026-10-02"]).all, lastNotified: "2026-10-01")
-        #expect(!memory.shouldNotify(about: Self.items(["2026-10-02"]), today: "2026-10-02", enabled: true, isWatching: false))
-        #expect(!memory.shouldNotify(about: Self.items([]), today: "2026-10-02", enabled: true, isWatching: false))
+        do { let notifies = memory.shouldNotify(about: Self.items(["2026-10-02"]), today: "2026-10-02", enabled: true, isWatching: false); #expect(!notifies) }
+        do { let notifies = memory.shouldNotify(about: Self.items([]), today: "2026-10-02", enabled: true, isWatching: false); #expect(!notifies) }
     }
 
     // MARK: - The toggle

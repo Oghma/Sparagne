@@ -67,6 +67,30 @@ jobs:
             exit 1
           fi
 
+  # The app's Swift that needs no window (models, sync, the non-view parts of
+  # the views) compiled and tested on Linux against the core. The `apple` job
+  # below is the only one that builds the views, and it cannot gate.
+  swift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Named, so the script takes this image and not the runner's own Swift.
+      SWIFT_IMAGE: swift:6.4-noble
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build and test the Swift on Linux
+        run: scripts/check-swift-linux.sh
+
   # Licenses, duplicate crates and where crates come from (`deny.toml`). The
   # advisories are checked on their own schedule (`deps.yml`), so a new one
   # does not fail a change that has nothing to do with it.

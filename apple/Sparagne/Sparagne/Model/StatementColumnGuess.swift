@@ -167,7 +167,9 @@ nonisolated struct StatementColumnGuess: Equatable, Sendable {
     /// `1.850,00 €`, `EUR 12.50`.
     static func readsAsAmount(_ value: String) -> Bool {
         guard !readsAsDate(value) else { return false }
-        let shape = #"^([A-Z]{3}|[€$£])?\s*[+\-−]?\s*([€$£]\s*)?\d[\d.,'’\s]*[+\-]?\s*([A-Z]{3}|[€$£])?$"#
+        // Known codes only: any three capitals would take «BAR 12» for money.
+        let code = "EUR|USD|GBP|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN|CZK|HUF|RON"
+        let shape = #"^(\#(code)|[€$£])?\s*[+\-−]?\s*([€$£]\s*)?\d[\d.,'’\s]*[+\-]?\s*(\#(code)|[€$£])?$"#
         return value.range(of: shape, options: .regularExpression) != nil
     }
 }

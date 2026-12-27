@@ -71,7 +71,7 @@ struct AppStoreTests {
         // Another year and a search that finds nothing: still a vault in use.
         store.stepMonth(by: -24)
         store.searchText = "nothing like it"
-        await store.reload()
+        await store.settle()
         #expect(store.rows.isEmpty)
         #expect(store.hasActivity)
     }
