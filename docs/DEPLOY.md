@@ -4,7 +4,7 @@
 > line), 2026-10-08 (image on GHCR, §3.2; release binary, §3.3),
 > 2026-11-10 (trusted proxies, §2.1; a proxy on another machine, §3.3) and
 > 2026-12-27 (quick start; daily backup with Compose, §4; the upgrade notes
-> of every version together, §8).
+> of every version together, §8; invites, §2.2).
 > See also: `server/Dockerfile`, `server/deploy/`,
 > `.github/workflows/release.yml`.
 
@@ -51,6 +51,8 @@ certificate from Caddy's internal CA (§3.3).
 | `SPARAGNE_BIND` | `0.0.0.0:3000` | address:port to listen on. The Docker image already sets `0.0.0.0:3000` (Caddy is in front); without Docker, prefer `127.0.0.1:3000` with the proxy on the same machine. |
 | `SPARAGNE_DATA_DIR` | `/data` | directory holding `vaults.sqlite` and `server.sqlite`. |
 | `SPARAGNE_ALLOW_REGISTRATION` | `true` | when `false`, `POST /auth/register` answers `403 registration_disabled`. |
+| `SPARAGNE_INVITE_REGISTRATION` | `true` | whether an invite to a vault makes an account while registration is closed (§2.2); when `false`, `POST /invites/register` answers `403 registration_disabled` too, and only people who have an account can use one. |
+| `SPARAGNE_INVITE_TTL_DAYS` | `3` | how many days an invite waits to be used. |
 | `SPARAGNE_TOKEN_TTL_DAYS` | `30` | how long a login token stays valid. |
 | `SPARAGNE_TRUST_PROXY` | `false` (`true` in `compose.yml`) | when `true`, the client's address is the last entry of `X-Forwarded-For` instead of the TCP peer, whoever the peer is (§2.1). |
 | `SPARAGNE_TRUSTED_PROXIES` | (empty) | the proxies, as addresses or CIDRs separated by commas (`192.168.1.10`, `172.16.0.0/12,::1`): `X-Forwarded-For` counts only when the TCP peer is one of them. It wins over `SPARAGNE_TRUST_PROXY`; an entry that is not an address or a CIDR stops the server at start (§2.1). |
@@ -75,7 +77,10 @@ resets the counts) and before computing any hash:
   password in `POST /auth/password` also counts as a failed login.
 - **Per address**: 30 failed logins in 15 minutes from the same address
   (for IPv6, the same /64) → `429`, whatever the username.
-- **Registration**: at most 10 attempts an hour per address, valid or not.
+- **Registration**: at most 10 attempts an hour per address, valid or not,
+  those with an invite included.
+- **Invites**: a token the server never issued counts as a failed login of
+  the address, in the same count.
 
 **Which address.** Without a proxy it is the TCP peer. Behind a proxy the
 peer is always the proxy, and every client would share one count: told to
@@ -102,6 +107,41 @@ trust:
 
 With both set the list wins, and the log says so at start.
 
+### 2.2 Invites
+
+The owner of a vault can share it with a link instead of a username: Share…
+in the app makes one, and it is sent by any channel. The link is
+`https://your-domain/invite#<token>`; the invited person pastes it in the
+app, which reads the server's address and the token from it. Opened in a
+browser it only shows a page that says so, and the token, being in the
+fragment, never reaches the server or the proxy's log that way.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /vaults/{id}/invites` | the owner | `{"role": "editor"}` or `"viewer"` → `201` with the `token`, shown this once |
+| `GET /vaults/{id}/invites` | the owner | the pending ones, and those used (by whom) or expired in the last 30 days |
+| `DELETE /vaults/{id}/invites/{invite}` | the owner | cancels it; `410 invite_used` when somebody already joined with it: remove the member instead |
+| `POST /invites/preview` | the holder | `{"token"}` → the vault's name, who invites, the role, whether an account can be made; spends nothing |
+| `POST /invites/accept` | the holder, logged in | joins the vault; `409 already_member` changes nothing |
+| `POST /invites/register` | the holder | `{"token", "username", "password"}` → an account, already in the vault and logged in, or nothing at all |
+
+- A token is 32 random bytes, stored as its sha256 like a session's. It works
+  **once**, for `SPARAGNE_INVITE_TTL_DAYS`, on one vault and with one role.
+  One that was never issued, was cancelled, or whose vault was deleted is
+  `404 invite_invalid`; one too old or spent is `410 invite_expired` or
+  `410 invite_used`.
+- Whoever holds the link can use it, so it is worth a private channel. If the
+  wrong person joined, the owner sees the name in the list and removes them.
+- **It makes accounts even with registration closed.** Closing registration
+  keeps out whoever merely reaches the server; an invite comes from somebody
+  who has an account. A new account sees the vault it was invited to and
+  nothing else, but it can create vaults of its own and invite others in
+  turn: with `SPARAGNE_INVITE_REGISTRATION=false` only `user add` makes
+  accounts.
+- Changing a password, `user passwd` and `user revoke` also cancel the
+  invites of that account nobody used, as they end its other sessions.
+- `invite list` and `invite revoke` (§3.1) see every vault's.
+
 ## 3. First start
 
 1. `cd server/deploy && cp .env.example .env`, then set `DOMAIN` (the real
@@ -119,15 +159,16 @@ With both set the list wins, and the log says so at start.
    `SPARAGNE_ALLOW_REGISTRATION=true` in `.env`, then `docker compose up -d`
    again (it recreates only the `sparagne` container with the new
    variable), and close it again once they have: anyone who can reach the
-   server can sign up while it is open. **Sharing a vault does not create accounts**:
-   `PUT /vaults/{id}/members` with a username that does not exist answers
-   `404 not_found`, so the account has to exist first.
+   server can sign up while it is open. For one person an invite does the
+   same without opening it (§2.2). **Sharing with a username does not create
+   accounts**: `PUT /vaults/{id}/members` with one that does not exist
+   answers `404 not_found`.
 
 ### 3.1 Accounts from the command line
 
 The same binary manages the accounts: `sparagne-server` (or
 `sparagne-server serve`) runs the server, `sparagne-server user …` works on
-the accounts and exits. It opens only `server.sqlite` in the data directory
+the accounts, `sparagne-server invite …` on the invites (§2.2), and exits. It opens only `server.sqlite` in the data directory
 (`--data-dir`, else `SPARAGNE_DATA_DIR`, else `./data`) and refuses a
 directory that does not hold one instead of creating an empty one. It is
 meant for a running server: SQLite in WAL mode with a busy timeout copes
@@ -141,6 +182,8 @@ to create accounts with registration closed.
 | `user passwd <name>` | new password from the first line of stdin, and revokes every token of the account (it has to log in again everywhere) |
 | `user list` | one account per line: username, tab, creation date (UTC) |
 | `user revoke <name>` | revokes every token of the account, the password stays |
+| `invite list` | one invite per line: id, vault, role, who made it, and whether it is pending, used (by whom) or expired |
+| `invite revoke <id>` | cancels an invite nobody used yet |
 
 Usernames and passwords follow the registration rules (username 3-32
 characters of `[a-z0-9_.-]`, lowercased; password at least 8 characters).
@@ -637,3 +680,20 @@ Rows restored by an earlier version stay as they are: copies under a new id,
 beside the deleted row they came from. Do not restore that one as well, or the
 movement counts twice; to have the original back with its links, delete the
 copy first.
+
+### 8.8 Invites to a vault
+
+The vaults and their schema are not involved. `server.sqlite` goes to
+version 2 by itself at start: one new table, `vault_invites`.
+
+1. **Registration closed is a little less closed.** After the upgrade
+   whoever owns a vault can let a new person in with an invite, account
+   included. To keep it as it was, set `SPARAGNE_INVITE_REGISTRATION=false`
+   **before** starting the new version. A `compose.yml` from before this
+   version does not hand the variable to the container: replace it too.
+2. **Server and apps in any order.** An app older than the server has no
+   invites and shares by username as before. An app newer than the server
+   says, in the Share sheet, that the server does not support them yet.
+3. **Going back needs no restore**: an older binary opens the new
+   `server.sqlite` and ignores the table. The links sent meanwhile stop
+   working, until the new version is back.

@@ -8,6 +8,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod extract;
+pub mod invites;
 pub mod members;
 pub mod ratelimit;
 pub mod state;
@@ -44,6 +45,18 @@ pub fn router(state: AppState) -> Router {
             "/vaults/{vault_id}/members/{username}",
             delete(members::remove),
         )
+        .route(
+            "/vaults/{vault_id}/invites",
+            get(invites::list).post(invites::create),
+        )
+        .route(
+            "/vaults/{vault_id}/invites/{invite_id}",
+            delete(invites::revoke),
+        )
+        .route("/invites/preview", post(invites::preview))
+        .route("/invites/accept", post(invites::accept))
+        .route("/invites/register", post(invites::register))
+        .route("/invite", get(invites::landing))
         .fallback(missing)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

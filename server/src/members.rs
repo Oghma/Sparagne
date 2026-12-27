@@ -90,7 +90,7 @@ fn known(db: &ServerDb, username: &str) -> ApiResult<User> {
         .ok_or_else(ApiError::not_found)
 }
 
-fn require_owner(db: &ServerDb, vault_id: Uuid, user_id: Uuid) -> ApiResult<()> {
+pub(crate) fn require_owner(db: &ServerDb, vault_id: Uuid, user_id: Uuid) -> ApiResult<()> {
     if membership(db, vault_id, user_id)? == MemberRole::Owner {
         Ok(())
     } else {
