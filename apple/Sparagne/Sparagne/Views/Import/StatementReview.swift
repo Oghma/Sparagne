@@ -705,9 +705,10 @@ struct StatementReportView: View {
                                         Text(ErrorMessages.summary(for: rejection.code))
                                             .foregroundStyle(Ink.negative)
                                             .layoutPriority(1)
-                                        Text(verbatim: rejection.message)
+                                        let recovery = ErrorMessages.recovery(for: rejection.code, message: rejection.message)
+                                        Text(verbatim: recovery ?? rejection.message)
                                             .foregroundStyle(Ink.text3)
-                                            .help(rejection.message)
+                                            .help(ErrorMessages.explained(recovery, details: rejection.message) ?? "")
                                     }
                                 }
                             }

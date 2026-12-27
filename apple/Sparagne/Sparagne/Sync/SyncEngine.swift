@@ -61,7 +61,7 @@ final class SyncEngine {
     /// in it outlive the session in `AccountStore.vaultRoles`.
     private(set) var serverVaults: [VaultSummary] = []
     /// What went wrong in the last login, register or logout: a localized
-    /// headline, and the server's own words when they add something.
+    /// headline, and what to do about it, the server's own words last.
     private(set) var authMessage: String?
     private(set) var authDetail: String?
     /// Raised once by a sync that produced new rejections; the window lowers
@@ -405,7 +405,7 @@ final class SyncEngine {
             if failure.isOffline {
                 status = .offline
             } else {
-                status = .error(failure.isUnauthorized ? ErrorMessages.sessionExpired : describe(failure))
+                status = .error(failure.isUnauthorized ? ErrorMessages.sessionExpired : ErrorMessages.text(for: failure))
             }
         } else {
             status = .idle
@@ -498,6 +498,7 @@ final class SyncEngine {
         let username = AccountRules.normalize(username: raw)
         guard let url = account.baseURL else {
             authMessage = ServerError.notConfigured.summary
+            authDetail = ErrorMessages.detail(for: ServerError.notConfigured)
             return
         }
         let api = ServerAPI(transport: makeTransport(url))
@@ -518,7 +519,7 @@ final class SyncEngine {
             let failure = Self.asServerError(error)
             // On the login route a 401 is the credentials, not a session.
             authMessage = failure.isUnauthorized ? ErrorMessages.wrongCredentials : failure.summary
-            authDetail = failure.isUnauthorized ? nil : failure.detail
+            authDetail = failure.isUnauthorized ? nil : ErrorMessages.detail(for: failure)
         }
     }
 
@@ -652,11 +653,6 @@ final class SyncEngine {
         case let error as DomainError: ServerError(status: 0, code: error.code, message: error.message)
         default: ServerError(status: 0, code: "unexpected", message: error.localizedDescription)
         }
-    }
-
-    /// Headline plus the server's own words, when it wrote any.
-    private func describe(_ error: ServerError) -> String {
-        error.detail.map { "\(error.summary): \($0)" } ?? error.summary
     }
 
     /// What one round of push or pull did to a vault.

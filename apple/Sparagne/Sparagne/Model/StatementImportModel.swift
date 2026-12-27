@@ -1387,7 +1387,7 @@ enum StatementFileError: Error, Equatable {
 /// A problem shown under the sheet's own buttons: an alert would wait behind the sheet.
 struct StatementImportProblem: Equatable, Sendable {
     let headline: String
-    /// The core's English message, or the system's; may be empty.
+    /// What to do and the core's own message, or the system's; may be empty.
     let detail: String
 
     init(headline: String, detail: String = "") {
@@ -1398,7 +1398,7 @@ struct StatementImportProblem: Equatable, Sendable {
     init(_ error: Error) {
         switch error {
         case let error as DomainError:
-            self.init(headline: ErrorMessages.summary(for: error.code), detail: error.message)
+            self.init(headline: ErrorMessages.summary(for: error.code), detail: ErrorMessages.detail(for: error) ?? "")
         case StatementFileError.notText:
             self.init(headline: String(localized: "This file is not text"))
         case StatementFileError.noHeader:

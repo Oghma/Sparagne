@@ -1,11 +1,12 @@
 import Foundation
 import SparagneCore
 
-/// Headlines for the stable error codes in
+/// The words for the stable error codes in
 /// `apple/SparagneCore/Sources/SparagneCore/ErrorCodes.swift`: every
 /// `DomainError` and `QuickAddError` code, mapped to a short user-facing
-/// sentence. The alert keeps the Rust `Display` text
-/// (`AppError.message`) as its secondary detail; this is the headline.
+/// headline (`summary`) and to what can be done about it (`recovery`). The
+/// text the core or the server sent is English and technical: it comes last,
+/// after "Details:" (`explained`).
 ///
 /// `"domain_error"` is never produced by the core itself (`QuickAddError
 /// .Domain` carries the wrapped `DomainError`'s own code, not that literal);
@@ -70,6 +71,151 @@ nonisolated enum ErrorMessages {
         return String(localized: "\(name) is not a member of this vault")
     }
 
+    // MARK: - What to do about it
+
+    /// What the user can do about a `code`, under its headline; `nil` when the
+    /// headline says it all. `message` is the text that came with it, read
+    /// only for the two cases with no code of their own: data written by a
+    /// newer version than this one. `onServer` tells the codes the core and
+    /// the server share apart, whose cause is elsewhere when the server is
+    /// the one refusing.
+    static func recovery(for code: String, message: String = "", onServer: Bool = false) -> String? {
+        switch code {
+        case "insufficient_funds":
+            String(localized: "The flow holds less than this and cannot go below zero. Move money into it first, or allow it to go below zero in Setup.")
+        case "max_balance_reached":
+            String(localized: "The flow would hold more than its cap. Put less into it, or raise the cap in Setup.")
+        // The server answers the same for what does not exist and for what
+        // the account may not see.
+        case "not_found" where onServer:
+            String(localized: "The server knows no such user or vault, or this account may not see it. Check the spelling, and that the vault is still shared with you.")
+        case "not_found":
+            String(localized: "It may have been changed or deleted in the meantime, here or on another Mac. Look at the list again.")
+        // The only name the server refuses is a username.
+        case "already_exists" where onServer:
+            String(localized: "Someone already has that username. Choose another one, or log in if it is yours.")
+        case "already_exists":
+            String(localized: "It is already there, perhaps in the archive or added from another Mac. If it is a name, choose another one.")
+        case "invalid_amount":
+            String(localized: "The figure is out of range or not written as a number: use digits and at most two decimals.")
+        case "invalid_name":
+            String(localized: "The name is empty, reserved, or that of an archived category. Choose another one, or restore the category in Setup.")
+        case "invalid_flow":
+            String(localized: "Unallocated cannot be renamed, capped or archived, a cap must be above zero, and a flow has to be empty before it is archived.")
+        case "currency_mismatch":
+            String(localized: "The vault's amounts are all in its own currency.")
+        // A page or an answer this core could not read: a command it does not
+        // know yet, written by a newer app (`from_json`, `core/src/sync.rs`).
+        case "invalid_command" where message.contains("malformed "):
+            String(localized: "The server sent something this version cannot read, probably from a newer Sparagne. Update Sparagne on this Mac, then sync again.")
+        case "invalid_command":
+            String(localized: "Its state does not allow it, perhaps because something changed in the meantime. Look at it again, then retry.")
+        case "invalid_cursor":
+            String(localized: "The list changed while it was loading. Go to another month and back to read it again.")
+        case "storage_error" where onServer:
+            String(localized: "The server could not read or write its data. Try again later; if it goes on, whoever runs it should check its log and its free space.")
+        // `Core::init`, `core/src/store.rs`.
+        case "storage_error" where message.contains("is newer than this core"):
+            String(localized: "A newer Sparagne wrote this database. Update Sparagne on this Mac to open it.")
+        case "storage_error":
+            String(localized: "The database on this Mac could not be read or written. Check the free space on the disk, save a copy with File \u{25B8} Back Up Database\u{2026}, then quit Sparagne and open it again.")
+        case "offline":
+            String(localized: "Check the connection, and the server address in Account & Server. What you write stays on this Mac until the server answers.")
+        case "unauthorized":
+            String(localized: "Log in again in Account & Server. Your changes wait on this Mac.")
+        // The wait is in the headline (`tooManyAttempts`).
+        case "too_many_requests":
+            nil
+        case "forbidden":
+            String(localized: "Your role in this vault does not allow it, or only its owner may do it. The owner can change your role.")
+        case "author_mismatch":
+            String(localized: "The changes waiting here are signed with another name. Log out and log in again to sign them with this account.")
+        case "not_a_member":
+            String(localized: "Share the vault with them first, or put the row on someone who belongs to it.")
+        case "registration_disabled":
+            String(localized: "Ask whoever runs the server to create the account, then log in with it.")
+        // A field the server does not take, or a command it does not know.
+        case "invalid_request":
+            String(localized: "Check what you typed. If it was syncing, the server may be older than this app: whoever runs it should update it.")
+        case "invalid_response":
+            String(localized: "Check that the address in Account & Server is a Sparagne server's, and that the server and this app are up to date.")
+        case "invalid_server_url":
+            String(localized: "Correct it in Account & Server: it is written like https://sparagne.example.com.")
+        case "server_error":
+            String(localized: "Try again later. If it goes on, whoever runs the server should check its log.")
+        default:
+            String(localized: "Try again. If it happens again, quit Sparagne and open it again.")
+        }
+    }
+
+    /// The same for an error of the core. `nil` for one the app raised itself
+    /// with a sentence of its own ("A capped flow needs a cap amount"), which
+    /// is already what the user needs to read: the core's texts carry the
+    /// prefix or the ending of their `Display` (`core/src/error.rs`).
+    static func recovery(for error: DomainError) -> String? {
+        let isCores = switch error {
+        case .InvalidCommand(let message): message.hasPrefix("invalid command: ")
+        case .InvalidAmount(let message): message.hasPrefix("invalid amount: ")
+        case .NotFound(let message): message.hasSuffix(" not found")
+        default: true
+        }
+        return isCores ? recovery(for: error.code, message: error.message) : nil
+    }
+
+    /// The same for a line of the quick-add, by the grammar's own rules
+    /// (`core/src/quick_add.rs`).
+    static func recovery(for error: QuickAddError) -> String? {
+        switch error {
+        case .EmptyInput, .MissingAmount:
+            String(localized: "The amount comes first, after its sign if there is one: -12.50 pizza")
+        case .InvalidAmount:
+            String(localized: "Write it above zero, with at most two decimals and nothing between the thousands: 1250.50")
+        case .DuplicateMarker:
+            String(localized: "A line takes one # category, one @ wallet, one > flow and one ! person; a transfer takes two @ or two >.")
+        case .MarkerNotAllowed:
+            String(localized: "tw> takes two @ wallets, tf> takes two > flows, and neither takes a category or a person.")
+        case .MissingTransferTarget:
+            String(localized: "Say where the money leaves and where it goes: tw> 100 @bank @cash, or tf> 50 >unallocated >groceries")
+        case .InvalidDate:
+            String(localized: "Write the day as 5/9, 5/9/2026, 2026-09-05, yesterday or -3d.")
+        case .DuplicateDate:
+            String(localized: "Leave only one on the line.")
+        case .AmbiguousName:
+            String(localized: "Choose one, or type more of its name.")
+        case .UnknownName(let kind, _) where kind == "person":
+            String(localized: "Check the spelling: a part of the name is enough.")
+        case .UnknownName:
+            String(localized: "Check the spelling: a part of the name is enough. Archived ones do not count.")
+        case .SameTarget:
+            String(localized: "A transfer needs two different ones.")
+        case .Domain(let code, let message):
+            recovery(for: code, message: message)
+        }
+    }
+
+    /// The text under a headline: what to do, then the `details` as they came.
+    /// With nothing to add to them the details stand alone, being the app's
+    /// or the system's own words then.
+    static func explained(_ recovery: String?, details: String?) -> String? {
+        let details = details.flatMap { $0.isEmpty ? nil : $0 }
+        guard let recovery else { return details }
+        guard let details else { return recovery }
+        return "\(recovery)\n\(String(localized: "Details: \(details)"))"
+    }
+
+    /// Why the database could not be opened, for the window that has nothing
+    /// else to show: no menu can back it up then.
+    static func launchFailure(_ error: Error) -> String {
+        guard let error = error as? DomainError else { return error.localizedDescription }
+        let isNewer = error.message.contains("is newer than this core")
+        let recovery = isNewer
+            ? recovery(for: error)
+            : String(localized: "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place.")
+        return explained(recovery, details: error.message) ?? error.message
+    }
+
+    // MARK: - For the sheets
+
     /// The headline a sheet shows for an error it caught: a server's or the
     /// core's code in words, and the system's own description for anything
     /// else.
@@ -81,22 +227,28 @@ nonisolated enum ErrorMessages {
         }
     }
 
-    /// The line under `headline(for:)`: the server's or the core's English
-    /// words, when there are any; nothing for any other error, whose
-    /// headline already says all it has.
+    /// The text under `headline(for:)`: what to do, and the server's or the
+    /// core's own words after it; nothing for any other error, whose headline
+    /// already says all it has.
     static func detail(for error: Error) -> String? {
         switch error {
-        case let error as ServerError: error.detail
-        case let error as DomainError: error.message
+        // Status 0 never reached a server: the core's refusal of what one
+        // sent (`SyncEngine.asServerError`), or no answer at all.
+        case let error as ServerError:
+            explained(
+                error.isRateLimited ? nil : recovery(for: error.code, message: error.message, onServer: error.status != 0),
+                details: error.detail
+            )
+        case let error as DomainError: explained(recovery(for: error), details: error.message)
         default: nil
         }
     }
 
-    /// Both on one line, `headline: detail`, for a sheet that has room for
+    /// Headline and detail in one text, a line each, for a place that has
     /// only one.
-    static func line(for error: Error) -> String {
+    static func text(for error: Error) -> String {
         let headline = headline(for: error)
-        return detail(for: error).map { "\(headline): \($0)" } ?? headline
+        return detail(for: error).map { "\(headline)\n\($0)" } ?? headline
     }
 
     /// A person cell or a `!name` that matches nobody who may be named on a

@@ -126,7 +126,7 @@ struct ManagementSheet: View {
                 try await engine.removeFromThisMac(vault.id)
                 removalFailure = nil
             } catch {
-                removalFailure = ErrorMessages.line(for: error)
+                removalFailure = ErrorMessages.text(for: error)
             }
         }
     }

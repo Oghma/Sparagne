@@ -45,7 +45,7 @@ struct ContentView: View {
             await opened.bootstrap()
             sync?.start()
         } catch {
-            launchFailure = error.localizedDescription
+            launchFailure = ErrorMessages.launchFailure(error)
         }
     }
 }
@@ -217,7 +217,7 @@ struct MainWindow: View {
                     Button(String(localized: "Cancel"), role: .cancel) {}
                 }
             } message: { error in
-                Text(error.message)
+                Text(error.explanation)
             }
     }
 

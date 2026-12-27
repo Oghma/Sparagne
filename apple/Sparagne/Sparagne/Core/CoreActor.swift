@@ -602,6 +602,14 @@ extension RejectedEntry: Identifiable {
     /// The localized headline for the server's code, naming the person when
     /// the row was put on someone outside the vault.
     var summary: String { ErrorMessages.summary(for: command.code, detail: command.detail) }
+    /// Why, and what can be done, with the server's own words last. A command
+    /// refused on this Mac (a vault only read, or no longer shared) already
+    /// carries the app's words.
+    var reason: String {
+        let message = command.message
+        if [SyncEngine.readOnlyMessage, SyncEngine.noLongerSharedMessage].contains(message) { return message }
+        return ErrorMessages.explained(ErrorMessages.recovery(for: command.code, message: message), details: message) ?? ""
+    }
     /// What the refused command did, in words (`CommandKindNames`).
     var kindName: String { CommandKindNames.name(for: command.kind) }
 }
