@@ -2,18 +2,20 @@ import SwiftUI
 import SparagneCore
 
 /// ⌘K: the one-line quick-add grammar, floating near the top of the window,
-/// and the command palette when the line starts with `>`.
+/// and the command palette when the line starts with `>` or ⇧⌘P opened it.
 ///
 /// The grid covers the common case; this covers the fast case, where the
 /// whole row is one line of text and the fingers never leave the keyboard.
 /// One field, two grammars: a transaction, or a command. Under the field the
 /// parsed line is laid out as chips (`QuickAddTokens`), one per field it will
-/// write, so a line read differently from what was meant shows before ↩. On
-/// a vault that is only read, the field is the palette alone
-/// (`commandsOnly`).
+/// write, so a line read differently from what was meant shows before ↩.
+/// Opened with ⇧⌘P, or on a vault that is only read, the field is the
+/// palette alone (`commandsOnly`).
 struct QuickAddOverlay: View {
     @Bindable var store: AppStore
     let engine: SyncEngine?
+    /// Opened with ⇧⌘P: the palette from the start, with no `>` to type.
+    let asPalette: Bool
     @Binding var isPresented: Bool
 
     @FocusState private var focused: Bool
@@ -24,11 +26,11 @@ struct QuickAddOverlay: View {
 
     static let width: CGFloat = 600
 
-    /// An account that only reads the vault cannot add a row, so for it the
-    /// panel is the palette and nothing else: the list shows from the start,
-    /// whatever is typed filters it, and the `>` may be typed or not. ⌘K
-    /// stays the one way into the palette (`SparagneApp`, File menu).
-    private var commandsOnly: Bool { !store.canWrite }
+    /// The panel is the palette and nothing else: the list shows from the
+    /// start, whatever is typed filters it, and the `>` may be typed or not.
+    /// Always so for an account that only reads the vault, which has no row
+    /// to add.
+    private var commandsOnly: Bool { asPalette || !store.canWrite }
 
     /// `>` in first position turns the field into the palette.
     private var isCommand: Bool { commandsOnly || CommandPaletteModel.isCommand(store.quickAddText) }
@@ -136,11 +138,10 @@ struct QuickAddOverlay: View {
         .frame(height: 52)
     }
 
-    /// The grammar by example, or for a vault that is only read, why the
-    /// panel lists commands and takes no line.
+    /// The grammar by example, or what the palette takes.
     private var placeholder: String {
         commandsOnly
-            ? String(localized: "Type a command: this vault is read-only")
+            ? String(localized: "Type a command")
             : String(localized: "-12.50 pizza #food @cash >groceries")
     }
 

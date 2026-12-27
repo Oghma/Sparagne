@@ -24,16 +24,14 @@ struct SparagneApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {
-                // ⌘K is the only way into the command palette, so a vault
-                // that is only read keeps it, under the name of what the
-                // panel then is (`QuickAddOverlay.commandsOnly`).
-                post(
-                    store?.canWrite == false
-                        ? String(localized: "Command Palette\u{2026}")
-                        : AppShortcut.quickAdd.title,
-                    .focusQuickAdd
-                )
-                .appShortcut(.quickAdd)
+                post(AppShortcut.quickAdd.title, .focusQuickAdd)
+                    .appShortcut(.quickAdd)
+                    .disabled(store?.canWrite == false)
+
+                // Not only a `>` typed in the quick-add line: a vault that is
+                // only read has no line, and keeps its commands.
+                post(AppShortcut.commandPalette.title, .openCommandPalette)
+                    .appShortcut(.commandPalette)
 
                 post(AppShortcut.duplicateLastRow.title, .duplicateLastRow)
                     .appShortcut(.duplicateLastRow)
@@ -164,6 +162,8 @@ struct SparagneApp: App {
 extension Notification.Name {
     /// ⌘K: opens the quick-add line over the grid.
     static let focusQuickAdd = Notification.Name("it.oghma.sparagne.focusQuickAdd")
+    /// ⇧⌘P: opens the same panel as the command palette alone.
+    static let openCommandPalette = Notification.Name("it.oghma.sparagne.openCommandPalette")
     /// ⌘F: focuses the search field of the ledger header.
     static let focusSearch = Notification.Name("it.oghma.sparagne.focusSearch")
     /// ⌘D: copies the last row of the month into the empty line.

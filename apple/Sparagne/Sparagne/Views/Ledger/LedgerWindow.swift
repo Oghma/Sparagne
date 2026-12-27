@@ -13,6 +13,8 @@ struct LedgerWindow: View {
 
     @FocusState private var searchFocused: Bool
     @State private var showsQuickAdd = false
+    /// The panel was opened as the palette (⇧⌘P), not as the quick-add line.
+    @State private var opensPalette = false
     /// The window's, shared with its text fields: the ledger's steps go on the
     /// same stack as the typing, so Edit ▸ Undo takes back whichever came last.
     @Environment(\.undoManager) private var undoManager
@@ -52,14 +54,17 @@ struct LedgerWindow: View {
                         }
                     // Near the top, over the sheet's first rows: where the
                     // eye already is when ⌘K is pressed.
-                    QuickAddOverlay(store: store, engine: engine, isPresented: $showsQuickAdd)
+                    QuickAddOverlay(store: store, engine: engine, asPalette: opensPalette, isPresented: $showsQuickAdd)
                         .padding(.top, Metrics.topBar + 28)
                         .padding(.horizontal, Metrics.gutter)
                 }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusQuickAdd)) { _ in
-            showsQuickAdd = true
+            openPanel(asPalette: false)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
+            openPanel(asPalette: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusSearch)) { _ in
             // The Riepilogo has no field, so ⌘F goes to the Mastro's: the
@@ -108,6 +113,14 @@ struct LedgerWindow: View {
         ) { result in
             if case .failure(let error) = result { store.report(error) }
         }
+    }
+
+    /// ⌘K and ⇧⌘P open one panel in its two modes. Going from one to the other
+    /// empties the field: a query is no line, nor a line a query.
+    private func openPanel(asPalette: Bool) {
+        if opensPalette != asPalette { store.quickAddText = "" }
+        opensPalette = asPalette
+        showsQuickAdd = true
     }
 
     @ViewBuilder

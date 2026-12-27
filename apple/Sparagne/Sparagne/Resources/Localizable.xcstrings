@@ -14945,18 +14945,18 @@
         }
       }
     },
-    "Type a command: this vault is read-only": {
+    "Type a command": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type a command: this vault is read-only"
+            "value": "Type a command"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi un comando: questo vault è in sola lettura"
+            "value": "Scrivi un comando"
           }
         }
       }
