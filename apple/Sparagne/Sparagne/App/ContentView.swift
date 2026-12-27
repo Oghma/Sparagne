@@ -152,60 +152,29 @@ struct MainWindow: View {
             // vault: AppKit lays the title bar out again on every new title,
             // and puts the zoom button back where it was for a frame.
             .navigationTitle(title)
+            // One toast at a time: the void's, Distribuisci's for the vault on
+            // screen (hidden while the history's Annulla asks), a move's, a
+            // kind change that took rows to the other list (its Mostra can
+            // wait, and ⌘Z needs no toast), and last the note on a restored
+            // installment its loan no longer counts, which offers nothing.
             .overlay(alignment: .bottom) {
+                let vaultId = store.currentVault?.id
                 if let pending = store.pendingUndo {
-                    UndoToast(pending: pending) { store.undo() }
-                        .padding(.bottom, 48)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    toast(UndoToast(pending: pending) { store.undo() })
+                } else if let undo = store.allocationUndo, undo.vaultId == vaultId {
+                    if !store.allocationConfirmingReopen { toast(AllocationUndoToast(undo: undo, store: store)) }
+                } else if let undo = store.moveUndo, undo.vaultId == vaultId {
+                    toast(MoveUndoToast(undo: undo, store: store))
+                } else if let notice = store.kindMoveNotice, notice.vaultId == vaultId {
+                    toast(KindMoveToast(notice: notice, store: store))
+                } else if let notice = store.restoredInstallment, notice.vaultId == vaultId {
+                    toast(RestoredInstallmentToast(notice: notice, store: store))
                 }
             }
             .motion(.default, value: store.pendingUndo)
-            // Distribuisci's own toast, for the vault on screen; the void's
-            // goes first when both are up, and the history's Annulla while it
-            // asks.
-            .overlay(alignment: .bottom) {
-                if store.pendingUndo == nil, !store.allocationConfirmingReopen,
-                   let undo = store.allocationUndo, undo.vaultId == store.currentVault?.id {
-                    AllocationUndoToast(undo: undo, store: store)
-                        .padding(.bottom, 48)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
             .motion(.default, value: store.allocationUndo)
-            // A move's toast, after those two.
-            .overlay(alignment: .bottom) {
-                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
-                   let undo = store.moveUndo, undo.vaultId == store.currentVault?.id {
-                    MoveUndoToast(undo: undo, store: store)
-                        .padding(.bottom, 48)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
             .motion(.default, value: store.moveUndo)
-            // A kind change that took rows to the other list, last in line:
-            // its Mostra can wait, and ⌘Z needs no toast.
-            .overlay(alignment: .bottom) {
-                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
-                   store.moveUndo?.vaultId != store.currentVault?.id,
-                   let notice = store.kindMoveNotice, notice.vaultId == store.currentVault?.id {
-                    KindMoveToast(notice: notice, store: store)
-                        .padding(.bottom, 48)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
             .motion(.default, value: store.kindMoveNotice)
-            // A restored installment its loan no longer counts: only a note,
-            // after every toast that offers something.
-            .overlay(alignment: .bottom) {
-                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
-                   store.moveUndo?.vaultId != store.currentVault?.id,
-                   store.kindMoveNotice?.vaultId != store.currentVault?.id,
-                   let notice = store.restoredInstallment, notice.vaultId == store.currentVault?.id {
-                    RestoredInstallmentToast(notice: notice, store: store)
-                        .padding(.bottom, 48)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
             .motion(.default, value: store.restoredInstallment)
             .onChange(of: store.needsOnboarding) { _, needed in
                 if needed {
@@ -267,6 +236,12 @@ struct MainWindow: View {
             } message: { error in
                 Text(error.explanation)
             }
+    }
+
+    private func toast(_ content: some View) -> some View {
+        content
+            .padding(.bottom, 48)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     /// The commands that open one of the window's sheets. The Vault menu and
@@ -394,15 +369,13 @@ struct MainWindow: View {
     /// sync, another vault).
     @ViewBuilder
     private func loanSheet(_ request: LoanSheetRequest) -> some View {
-        switch request {
-        case .edit(let id):
-            if let loan = store.loans.first(where: { $0.id == id }) { LoanSheet(store: store, loan: loan) }
-        case .addEvent(let id):
-            if let loan = store.loans.first(where: { $0.id == id }) { LoanEventSheet(store: store, loan: loan) }
-        case .schedule(let id):
-            if let loan = store.loans.first(where: { $0.id == id }) { LoanScheduleSheet(store: store, loan: loan) }
-        case .createRecurring(let id):
-            if let loan = store.loans.first(where: { $0.id == id }) { LoanRecurringSheet(store: store, loan: loan) }
+        if let loan = store.loans.first(where: { $0.id == request.loanId }) {
+            switch request {
+            case .edit: LoanSheet(store: store, loan: loan)
+            case .addEvent: LoanEventSheet(store: store, loan: loan)
+            case .schedule: LoanScheduleSheet(store: store, loan: loan)
+            case .createRecurring: LoanRecurringSheet(store: store, loan: loan)
+            }
         }
     }
 }
