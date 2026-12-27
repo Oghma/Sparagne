@@ -168,32 +168,34 @@ final class StatementImportModel {
     private(set) var previewProblem: StatementImportProblem?
     private(set) var isPreviewing = false
 
-    /// Categories typed in the review, by line. A line not here shows the
-    /// row's category (a description rule's or the bank's match) or the
-    /// history's suggestion.
-    private(set) var editedCategories: [UInt32: String] = [:] {
-        didSet { if editedCategories != oldValue { noteEdit() } }
+    /// What the user changed about the rows in the review.
+    private(set) var edits = ReviewEdits() {
+        didSet { if edits != oldValue { noteEdit() } }
     }
-    /// Notes typed in the review, by line. A line not here shows the row's
-    /// note: a description rule's, else the bank's text.
-    private(set) var editedNotes: [UInt32: String] = [:] {
-        didSet { if editedNotes != oldValue { noteEdit() } }
-    }
-    /// Kinds picked in the review, by line, over the rules.
-    private(set) var editedActions: [UInt32: StatementAction] = [:] {
-        didSet { if editedActions != oldValue { noteEdit() } }
-    }
-    /// Envelopes picked in the review, by line, as real flow ids
-    /// (Unallocated's included). A line not here goes to `flowId`.
-    private(set) var editedFlows: [UInt32: Uuid] = [:] {
-        didSet { if editedFlows != oldValue { noteEdit() } }
-    }
-    /// What becomes of a flagged row, by line, over the core's default, with
-    /// the transaction the choice was made about: rows of one amount pair
-    /// with transactions as a whole, so a change elsewhere may give the line
-    /// another match, which the choice is not about.
-    private(set) var matchDecisions: [UInt32: MatchDecision] = [:] {
-        didSet { if matchDecisions != oldValue { noteEdit() } }
+
+    /// The user's changes to the previewed rows, each by line; a line in
+    /// none of them is as the preview says. `overrides` turns them into what
+    /// the core takes. A new file starts with none.
+    struct ReviewEdits: Equatable {
+        /// Categories typed. A line not here shows the row's category (a
+        /// description rule's or the bank's match) or the history's
+        /// suggestion.
+        var categories: [UInt32: String] = [:]
+        /// Notes typed. A line not here shows the row's note: a description
+        /// rule's, else the bank's text.
+        var notes: [UInt32: String] = [:]
+        /// Kinds picked, over the rules.
+        var actions: [UInt32: StatementAction] = [:]
+        /// Envelopes picked, as real flow ids (Unallocated's included). A
+        /// line not here goes to `flowId`.
+        var flows: [UInt32: Uuid] = [:]
+        /// What becomes of a flagged row, over the core's default, with the
+        /// transaction the choice was made about: rows of one amount pair
+        /// with transactions as a whole, so a change elsewhere may give the
+        /// line another match, which the choice is not about.
+        var matches: [UInt32: MatchDecision] = [:]
+        /// New rows ticked off: they go to the core as `skip`.
+        var excluded: Set<UInt32> = []
     }
 
     /// A choice over a row's match and the transaction it was made about.
@@ -201,10 +203,6 @@ final class StatementImportModel {
         let choice: StatementMatchChoice
         /// The row's `existing` when the choice was made.
         let existing: Uuid?
-    }
-    /// New rows ticked off in the review: they go to the core as `skip`.
-    private(set) var excludedLines: Set<UInt32> = [] {
-        didSet { if excludedLines != oldValue { noteEdit() } }
     }
     /// Lines a description rule was made from in the review.
     private(set) var ruledLines: Set<UInt32> = []
@@ -351,12 +349,7 @@ final class StatementImportModel {
             guessFormats()
             preview = nil
             previewProblem = nil
-            editedCategories = [:]
-            editedNotes = [:]
-            editedActions = [:]
-            editedFlows = [:]
-            matchDecisions = [:]
-            excludedLines = []
+            edits = ReviewEdits()
             ruledLines = []
             showsEveryRow = false
             changedLines = []
@@ -736,8 +729,8 @@ final class StatementImportModel {
         }
         let releasedMapping = mapping.mappingActions(released)
         if releasedMapping != mapping { mapping = releasedMapping }
-        let edited = editedActions.mapValues(released)
-        if edited != editedActions { editedActions = edited }
+        let actions = edits.actions.mapValues(released)
+        if actions != edits.actions { edits.actions = actions }
     }
 
     // MARK: - Description rules
@@ -783,9 +776,9 @@ final class StatementImportModel {
             .flatMap { mapping.descriptionRules.indices.contains($0) ? $0 : nil }
             ?? mapping.descriptionRules.count
         mapping.descriptionRules.insert(rule, at: index)
-        editedActions[row.line] = nil
-        editedNotes[row.line] = nil
-        editedCategories[row.line] = nil
+        edits.actions[row.line] = nil
+        edits.notes[row.line] = nil
+        edits.categories[row.line] = nil
         ruledLines.insert(row.line)
         return index
     }
@@ -880,11 +873,11 @@ final class StatementImportModel {
         // no longer offers, or the core's default for it now, is not sent;
         // one about a row not previewed yet is.
         let shown = Dictionary((preview?.rows ?? []).map { ($0.line, $0) }, uniquingKeysWith: { $1 })
-        let lines = Set(editedActions.keys).union(editedFlows.keys).union(matchDecisions.keys).sorted()
+        let lines = Set(edits.actions.keys).union(edits.flows.keys).union(edits.matches.keys).sorted()
         return lines.compactMap { line in
-            let action = editedActions[line]
-            let flow = editedFlows[line].flatMap { $0 == fileFlow ? nil : $0 }
-            let onMatch = matchDecisions[line].flatMap { decision -> StatementMatchChoice? in
+            let action = edits.actions[line]
+            let flow = edits.flows[line].flatMap { $0 == fileFlow ? nil : $0 }
+            let onMatch = edits.matches[line].flatMap { decision -> StatementMatchChoice? in
                 guard let row = shown[line] else { return decision.choice }
                 return holds(decision, for: row) ? decision.choice : nil
             }
@@ -1007,7 +1000,7 @@ final class StatementImportModel {
         // Every row ticked off goes to skipped, out of what it would have
         // been: new, replacing, a possible duplicate (moved or kept) or a
         // transfer already there.
-        let ticked = preview.rows.filter { Self.takesTick($0) && excludedLines.contains($0.line) }
+        let ticked = preview.rows.filter { Self.takesTick($0) && edits.excluded.contains($0.line) }
         let tickedNew = ticked.filter { $0.status == .new }
         // The core counts a replacing row among the possible duplicates; it
         // is written all the same, unless ticked off.
@@ -1048,29 +1041,29 @@ final class StatementImportModel {
     /// row's category (a description rule's, else the bank's match), else
     /// the history's suggestion for its note.
     func categoryText(for row: StatementRow) -> String {
-        editedCategories[row.line] ?? row.category ?? suggestions[row.note] ?? ""
+        edits.categories[row.line] ?? row.category ?? suggestions[row.note] ?? ""
     }
 
     func setCategory(_ text: String, for line: UInt32) {
-        editedCategories[line] = text
+        edits.categories[line] = text
     }
 
     /// What the note field of a row shows: the user's text, else the row's
     /// note (a description rule's, else the bank's text).
     func noteText(for row: StatementRow) -> String {
-        editedNotes[row.line] ?? row.note
+        edits.notes[row.line] ?? row.note
     }
 
     func setNote(_ text: String, for line: UInt32) {
-        editedNotes[line] = text
+        edits.notes[line] = text
     }
 
     func isIncluded(_ line: UInt32) -> Bool {
-        !excludedLines.contains(line)
+        !edits.excluded.contains(line)
     }
 
     func setIncluded(_ included: Bool, line: UInt32) {
-        if included { excludedLines.remove(line) } else { excludedLines.insert(line) }
+        if included { edits.excluded.remove(line) } else { edits.excluded.insert(line) }
     }
 
     /// Whether the review offers a kind for the row: one the rules decided,
@@ -1087,7 +1080,7 @@ final class StatementImportModel {
 
     /// What a row is taken for: the user's kind, else what the rules said.
     func action(for row: StatementRow) -> StatementAction {
-        editedActions[row.line] ?? row.action
+        edits.actions[row.line] ?? row.action
     }
 
     /// Gives a row its own kind. The kind the rules give it already (the
@@ -1101,18 +1094,18 @@ final class StatementImportModel {
         let base = row.baseAction ?? row.action
         let resolved = base == .bySign && (row.kind == .income || row.kind == .expense)
             && action == (row.outflow ? .expense : .income)
-        if action == base || resolved { editedActions[row.line] = nil } else { editedActions[row.line] = action }
-        if self.action(for: row) != before { matchDecisions[row.line] = nil }
+        if action == base || resolved { edits.actions[row.line] = nil } else { edits.actions[row.line] = action }
+        if self.action(for: row) != before { edits.matches[row.line] = nil }
     }
 
     /// The envelope of an entry: the user's, else the file's.
     func flow(for row: StatementRow) -> Uuid? {
-        editedFlows[row.line] ?? fileFlowId
+        edits.flows[row.line] ?? fileFlowId
     }
 
     /// Puts a row in an envelope of its own; the file's forgets the edit.
     func setFlow(_ flow: Uuid, for row: StatementRow) {
-        if flow == fileFlowId { editedFlows[row.line] = nil } else { editedFlows[row.line] = flow }
+        if flow == fileFlowId { edits.flows[row.line] = nil } else { edits.flows[row.line] = flow }
     }
 
     /// A row that matched a transaction already in the vault: flagged, or
@@ -1186,7 +1179,7 @@ final class StatementImportModel {
     /// (`holds(_:for:)`): one made about another match, before a re-plan,
     /// or one the default has come to equal, is neither shown nor sent.
     private func userChoice(for row: StatementRow) -> StatementMatchChoice? {
-        guard let decision = matchDecisions[row.line], holds(decision, for: row) else { return nil }
+        guard let decision = edits.matches[row.line], holds(decision, for: row) else { return nil }
         return decision.choice
     }
 
@@ -1216,16 +1209,16 @@ final class StatementImportModel {
     func setMatchChoice(_ choice: StatementMatchChoice, for row: StatementRow) {
         guard Self.isFlagged(row), availableChoices(for: row).contains(choice) else { return }
         if choice == defaultChoice(for: row) {
-            matchDecisions[row.line] = nil
+            edits.matches[row.line] = nil
         } else {
-            matchDecisions[row.line] = MatchDecision(choice: choice, existing: row.existing?.id)
+            edits.matches[row.line] = MatchDecision(choice: choice, existing: row.existing?.id)
         }
     }
 
     /// Every choice over a match, gone with a change that re-plans every
     /// row: the match it was about may be another now, or none.
     private func forgetMatchChoices() {
-        if !matchDecisions.isEmpty { matchDecisions = [:] }
+        if !edits.matches.isEmpty { edits.matches = [:] }
     }
 
     /// The choices a new preview shows no longer hold (about no match,
@@ -1234,13 +1227,13 @@ final class StatementImportModel {
     /// rows marked after a sync stay marked.
     private func pruneMatchChoices(against preview: StatementPreview) {
         let rows = Dictionary(preview.rows.map { ($0.line, $0) }, uniquingKeysWith: { $1 })
-        let stale = matchDecisions.filter { line, decision in
+        let stale = edits.matches.filter { line, decision in
             guard let row = rows[line] else { return true }
             return !holds(decision, for: row)
         }
         guard !stale.isEmpty else { return }
         let marked = changedLines
-        for line in stale.keys { matchDecisions[line] = nil }
+        for line in stale.keys { edits.matches[line] = nil }
         changedLines = marked
     }
 
@@ -1283,14 +1276,14 @@ final class StatementImportModel {
             let untouched = StatementRowOverride(line: row.line, category: nil, note: nil, skip: false)
             var override = choices[row.line] ?? untouched
             override.onMatch = userChoice(for: row)
-            let tickedOff = Self.takesTick(row) && excludedLines.contains(row.line)
+            let tickedOff = Self.takesTick(row) && edits.excluded.contains(row.line)
             if tickedOff { override.skip = true }
             let written = !tickedOff && (row.status == .new || Self.replaces(row))
             if written, Self.takesCategory(row) {
                 let text = categoryText(for: row).trimmingCharacters(in: .whitespacesAndNewlines)
                 if !text.isEmpty, text != row.category { override.category = text }
             }
-            if written, let typed = editedNotes[row.line] {
+            if written, let typed = edits.notes[row.line] {
                 let note = typed.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !note.isEmpty, note != row.note { override.note = note }
             }
@@ -1332,7 +1325,7 @@ final class StatementImportModel {
         }
         guard let input = previewInput, let text, let vaultId, let detection else { return }
         let replacing = Set(
-            preview?.rows.filter { Self.replaces($0) && !excludedLines.contains($0.line) }.map(\.line) ?? []
+            preview?.rows.filter { Self.replaces($0) && !edits.excluded.contains($0.line) }.map(\.line) ?? []
         )
         do {
             let result = try await store.core.importStatement(

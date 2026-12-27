@@ -24,7 +24,7 @@ extension StatementImportModel {
     /// popover hangs from it.
     func needsDecision(_ row: StatementRow) -> Bool {
         if changedLines.contains(row.line) || ruledLines.contains(row.line) { return true }
-        if editedActions[row.line] != nil || matchDecisions[row.line] != nil { return true }
+        if edits.actions[row.line] != nil || edits.matches[row.line] != nil { return true }
         return switch row.status {
         case .invalid: true
         case .new: Self.isFlagged(row) || Self.isUnpairedHalf(row)

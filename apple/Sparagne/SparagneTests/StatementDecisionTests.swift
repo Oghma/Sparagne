@@ -50,7 +50,7 @@ struct StatementDecisionTests {
 
         model.makeRule(from: try StatementFixture.row(model, line: 4))
         await model.refreshPreview()
-        #expect(model.editedActions.isEmpty)
+        #expect(model.edits.actions.isEmpty)
         #expect(model.reviewRows.map(\.line) == [4])
     }
 
