@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use crate::{
     auth::{CurrentUser, normalize_username},
+    db::now,
     error::{ApiError, ApiResult},
     extract::{Json, Path},
     state::AppState,
@@ -51,12 +52,7 @@ pub async fn set(
             if db.membership(vault_id, target.id)? == Some(MemberRole::Owner) {
                 return Err(ApiError::forbidden());
             }
-            db.set_membership(
-                vault_id,
-                target.id,
-                request.role,
-                jiff::Timestamp::now().as_second(),
-            )
+            db.set_membership(vault_id, target.id, request.role, now())
         })
         .await?;
     Ok(StatusCode::NO_CONTENT)
