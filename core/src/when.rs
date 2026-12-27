@@ -37,6 +37,10 @@ use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::Offset;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
+use scan::{Scan, exactly, field, fixed, fraction, literal, number, year};
+
+pub mod scan;
+
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
 /// chrono's `FixedOffset` takes offsets strictly inside one day.
 const MAX_OFFSET_SECONDS: i32 = 86_399;
@@ -179,17 +183,10 @@ pub fn parse_date(s: &str) -> Result<Date, ParseError> {
 /// chrono's `NaiveDate::parse_from_str(s, "%Y-%m-%d")`: like [`parse_date`],
 /// but the dashes must follow the numbers directly and nothing may trail.
 pub fn parse_date_ymd(s: &str) -> Result<Date, ParseError> {
-    fn dash(s: &str) -> Result<&str, ParseError> {
-        match s.strip_prefix('-') {
-            Some(rest) => Ok(rest),
-            None if s.is_empty() => Err(ParseError::TooShort),
-            None => Err(ParseError::Invalid),
-        }
-    }
     let (s, year) = year(s)?;
-    let s = dash(s)?;
+    let s = exactly(s, '-')?;
     let (s, month) = field(s, 2, 1..=12)?;
-    let s = dash(s)?;
+    let s = exactly(s, '-')?;
     let (s, day) = field(s, 2, 1..=31)?;
     if !s.is_empty() {
         return Err(ParseError::TooLong);
@@ -503,80 +500,6 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-type Scan<'a, T> = Result<(&'a str, T), ParseError>;
-
-/// chrono's `scan::number`: `min` to `max` ASCII digits, more are left over.
-fn number(s: &str, min: usize, max: usize) -> Scan<'_, i64> {
-    let bytes = s.as_bytes();
-    if bytes.len() < min {
-        return Err(ParseError::TooShort);
-    }
-    let mut n = 0i64;
-    for (i, &c) in bytes.iter().take(max).enumerate() {
-        if !c.is_ascii_digit() {
-            return if i < min {
-                Err(ParseError::Invalid)
-            } else {
-                Ok((&s[i..], n))
-            };
-        }
-        n = n
-            .checked_mul(10)
-            .and_then(|n| n.checked_add(i64::from(c - b'0')))
-            .ok_or(ParseError::OutOfRange)?;
-    }
-    Ok((&s[max.min(bytes.len())..], n))
-}
-
-/// A field of at most `width` digits after optional whitespace, checked
-/// against `range` as soon as it is read (chrono's `Parsed::set_*`).
-fn field(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
-    let (s, v) = number(s.trim_start(), 1, width)?;
-    if !range.contains(&v) {
-        return Err(ParseError::OutOfRange);
-    }
-    Ok((s, v))
-}
-
-/// Optional whitespace, then `c`.
-fn literal(s: &str, c: char) -> Result<&str, ParseError> {
-    let s = s.trim_start();
-    match s.strip_prefix(c) {
-        Some(rest) => Ok(rest),
-        None if s.is_empty() => Err(ParseError::TooShort),
-        None => Err(ParseError::Invalid),
-    }
-}
-
-/// A year with an optional sign; without one, at most four digits.
-fn year(s: &str) -> Scan<'_, i64> {
-    let s = s.trim_start();
-    let (s, v) = if let Some(rest) = s.strip_prefix('-') {
-        let (s, v) = number(rest, 1, usize::MAX)?;
-        (s, -v)
-    } else if let Some(rest) = s.strip_prefix('+') {
-        number(rest, 1, usize::MAX)?
-    } else {
-        number(s, 1, 4)?
-    };
-    if i32::try_from(v).is_err() {
-        return Err(ParseError::OutOfRange);
-    }
-    Ok((s, v))
-}
-
-/// `.` and one to nine digits, further digits skipped; nothing if no dot.
-fn fraction(s: &str) -> Scan<'_, i64> {
-    let Some(digits) = s.strip_prefix('.') else {
-        return Ok((s, 0));
-    };
-    let (rest, v) = number(digits, 1, 9)?;
-    let consumed = digits.len() - rest.len();
-    let scale = 10i64.pow(u32::try_from(9 - consumed).unwrap_or(0));
-    let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
-    Ok((rest, v * scale))
-}
-
 /// chrono's `scan::timezone_offset` with colons or spaces between hours and
 /// minutes, `Z`, and U+2212 MINUS SIGN allowed; minutes are required.
 fn offset(mut s: &str) -> Scan<'_, i64> {
@@ -628,6 +551,7 @@ fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
     let s = literal(s, ':')?;
     let (s, second) = field(s, 2, 0..=60)?;
     let (s, nano) = fraction(s)?;
+    let nano = nano.unwrap_or(0);
     let s = s.trim_start();
     let (s, offset_secs) = match s.as_bytes() {
         [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
@@ -637,24 +561,6 @@ fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
         return Err(ParseError::TooLong);
     }
     assemble([year, month, day, hour, minute, second, nano], offset_secs)
-}
-
-/// chrono's `scan::char`: exactly `c`, nothing skipped.
-fn exactly(s: &str, c: char) -> Result<&str, ParseError> {
-    match s.strip_prefix(c) {
-        Some(rest) => Ok(rest),
-        None if s.is_empty() => Err(ParseError::TooShort),
-        None => Err(ParseError::Invalid),
-    }
-}
-
-/// Exactly `width` digits, checked against `range`.
-fn fixed(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
-    let (s, v) = number(s, width, width)?;
-    if !range.contains(&v) {
-        return Err(ParseError::OutOfRange);
-    }
-    Ok((s, v))
 }
 
 /// chrono's `scan::timezone_offset` as its `parse_rfc3339` calls it: `Z`, or
@@ -708,6 +614,7 @@ fn parse_strict(s: &str) -> Result<OffsetDateTime, ParseError> {
     let s = exactly(s, ':')?;
     let (s, second) = fixed(s, 2, 0..=60)?;
     let (s, nano) = fraction(s)?;
+    let nano = nano.unwrap_or(0);
     let (s, offset_secs) = strict_offset(s)?;
     if !s.is_empty() {
         return Err(ParseError::TooLong);

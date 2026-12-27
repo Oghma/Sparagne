@@ -20,7 +20,7 @@
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime, ISOWeekDate, Time, Weekday};
 
-use crate::when::{add_days, days_between, ymd};
+use crate::when::{ParseError, add_days, days_between, scan, ymd};
 
 /// A wall-clock date and time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -309,6 +309,18 @@ enum Error {
     NotEnough,
 }
 
+impl From<ParseError> for Error {
+    fn from(error: ParseError) -> Self {
+        match error {
+            // Scanners hand back what they do not read, so they never find
+            // the text too long.
+            ParseError::Invalid | ParseError::TooLong => Self::Invalid,
+            ParseError::TooShort => Self::TooShort,
+            ParseError::OutOfRange => Self::OutOfRange,
+        }
+    }
+}
+
 type Res<T> = Result<T, Error>;
 type Scan<'a, T> = Res<(&'a str, T)>;
 
@@ -332,8 +344,9 @@ fn parse_items<'a>(parsed: &mut Parsed, mut s: &'a str, items: &[Item<'_>]) -> R
 
 fn parse_numeric<'a>(parsed: &mut Parsed, s: &'a str, numeric: Numeric) -> Res<&'a str> {
     use Numeric as N;
-    let (width, signed) = match numeric {
-        N::Year | N::IsoYear => (4, true),
+    // A year has its own scanner, for its sign.
+    let width = match numeric {
+        N::Year | N::IsoYear => None,
         N::YearDiv100
         | N::YearMod100
         | N::IsoYearMod100
@@ -345,20 +358,15 @@ fn parse_numeric<'a>(parsed: &mut Parsed, s: &'a str, numeric: Numeric) -> Res<&
         | N::Hour
         | N::Hour12
         | N::Minute
-        | N::Second => (2, false),
-        N::Quarter | N::NumDaysFromSun | N::WeekdayFromMon => (1, false),
-        N::Ordinal => (3, false),
-        N::Nanosecond => (9, false),
-        N::Timestamp => (usize::MAX, false),
+        | N::Second => Some(2),
+        N::Quarter | N::NumDaysFromSun | N::WeekdayFromMon => Some(1),
+        N::Ordinal => Some(3),
+        N::Nanosecond => Some(9),
+        N::Timestamp => Some(usize::MAX),
     };
-    let s = s.trim_start();
-    let (s, v) = if signed && let Some(digits) = s.strip_prefix('-') {
-        let (s, v) = number(digits, 1, usize::MAX)?;
-        (s, 0i64.checked_sub(v).ok_or(Error::OutOfRange)?)
-    } else if signed && let Some(digits) = s.strip_prefix('+') {
-        number(digits, 1, usize::MAX)?
-    } else {
-        number(s, 1, width)?
+    let (s, v) = match width {
+        Some(width) => scan::number(s.trim_start(), 1, width)?,
+        None => scan::year(s)?,
     };
     match numeric {
         N::Year => parsed.set_year(v)?,
@@ -428,17 +436,16 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
             set_consistent(&mut parsed.hour_div_12, u32::from(pm))?;
             Ok(&s[2..])
         }
-        Fixed::Fraction => match s.strip_prefix('.') {
-            Some(digits) => {
-                let (s, nano) = nanosecond(digits)?;
+        Fixed::Fraction => {
+            let (s, nano) = scan::fraction(s)?;
+            if let Some(nano) = nano {
                 set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
-                Ok(s)
             }
-            None => Ok(s),
-        },
+            Ok(s)
+        }
         Fixed::FractionDigits(count) => match s.strip_prefix('.') {
             Some(digits) => {
-                let (s, nano) = nanosecond_fixed(digits, count)?;
+                let (s, nano) = scan::nanosecond_fixed(digits, count)?;
                 set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
                 Ok(s)
             }
@@ -448,7 +455,7 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
             if s.len() < count {
                 return Err(Error::TooShort);
             }
-            let (s, nano) = nanosecond_fixed(s, count)?;
+            let (s, nano) = scan::nanosecond_fixed(s, count)?;
             set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
             Ok(s)
         }
@@ -502,56 +509,7 @@ fn rfc3339_relaxed<'a>(parsed: &mut Parsed, s: &'a str) -> Res<&'a str> {
     Ok(s)
 }
 
-// ---- scanning, chrono's `format/scan.rs` -----------------------------------
-
-/// `min` to `max` ASCII digits; more are left over.
-fn number(s: &str, min: usize, max: usize) -> Scan<'_, i64> {
-    let bytes = s.as_bytes();
-    if bytes.len() < min {
-        return Err(Error::TooShort);
-    }
-    let mut n = 0i64;
-    for (i, &c) in bytes.iter().take(max).enumerate() {
-        if !c.is_ascii_digit() {
-            return if i < min {
-                Err(Error::Invalid)
-            } else {
-                Ok((&s[i..], n))
-            };
-        }
-        n = n
-            .checked_mul(10)
-            .and_then(|n| n.checked_add(i64::from(c - b'0')))
-            .ok_or(Error::OutOfRange)?;
-    }
-    Ok((&s[max.min(bytes.len())..], n))
-}
-
-const SCALE: [i64; 10] = [
-    0,
-    100_000_000,
-    10_000_000,
-    1_000_000,
-    100_000,
-    10_000,
-    1_000,
-    100,
-    10,
-    1,
-];
-
-/// One to nine digits of a fraction, in nanoseconds; further digits skipped.
-fn nanosecond(s: &str) -> Scan<'_, i64> {
-    let (rest, v) = number(s, 1, 9)?;
-    let v = v * SCALE[s.len() - rest.len()];
-    Ok((rest.trim_start_matches(|c: char| c.is_ascii_digit()), v))
-}
-
-/// Exactly `digits` digits of a fraction, in nanoseconds.
-fn nanosecond_fixed(s: &str, digits: usize) -> Scan<'_, i64> {
-    let (s, v) = number(s, digits, digits)?;
-    Ok((s, v * SCALE[digits]))
-}
+// ---- names, chrono's `format/scan.rs` --------------------------------------
 
 /// Months by their first three letters, any case.
 fn short_month0(s: &str) -> Scan<'_, u8> {
