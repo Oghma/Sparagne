@@ -107,7 +107,7 @@ struct AllocationDueCard: View {
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
-            .frame(height: 40)
+            .frame(height: Metrics.scaled(40))
             .background(Ink.sheet, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.line2, lineWidth: 1))
             .disabled(!store.canWrite || working)
@@ -115,7 +115,7 @@ struct AllocationDueCard: View {
                 .font(Face.ui(11.5))
                 .foregroundStyle(Ink.text3)
         }
-        .frame(width: 220, alignment: .leading)
+        .frame(width: Metrics.scaled(220), alignment: .leading)
     }
 
     /// The incomes that make the base up, oldest first.
@@ -140,17 +140,17 @@ struct AllocationDueCard: View {
         HStack(spacing: 8) {
             Text(RecurringDayText.weekday(CoreDate.day(row.occurredAt)))
                 .foregroundStyle(Ink.text2)
-                .frame(width: 76, alignment: .leading)
+                .frame(width: Metrics.scaled(76), alignment: .leading)
             Text(row.note.isEmpty ? row.category : row.note)
                 .foregroundStyle(Ink.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("+" + LedgerMoney.bare(row.absoluteAmount))
                 .foregroundStyle(Ink.positive)
-                .frame(width: 96, alignment: .trailing)
+                .frame(width: Metrics.scaled(96), alignment: .trailing)
         }
         .font(Face.row)
         .lineLimit(1)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .accessibilityElement(children: .combine)
     }
 

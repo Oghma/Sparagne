@@ -85,7 +85,7 @@ struct AllocationInspector: View {
             Text(value).fontWeight(.semibold).foregroundStyle(Ink.text)
         }
         .font(Face.row)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .overlay(alignment: .bottom) { DashedRule() }
         .accessibilityElement(children: .combine)
     }

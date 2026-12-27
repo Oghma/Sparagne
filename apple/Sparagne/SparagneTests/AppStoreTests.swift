@@ -824,6 +824,22 @@ struct ErrorMessagesTests {
         }
     }
 
+    @Test("Every code of the core and the server says what can be done about it")
+    func everyCodeHasARecovery() {
+        let general = ErrorMessages.recovery(for: "domain_error")
+        for code in [
+            "insufficient_funds", "max_balance_reached", "not_found", "already_exists",
+            "invalid_amount", "invalid_name", "invalid_flow", "currency_mismatch",
+            "invalid_command", "invalid_cursor", "storage_error",
+            "offline", "unauthorized", "forbidden", "author_mismatch",
+            "registration_disabled", "invalid_request", "invalid_response",
+            "invalid_server_url", "server_error", "not_a_member",
+        ] {
+            let recovery = ErrorMessages.recovery(for: code)
+            #expect(recovery != nil && recovery != general, "nothing to do for \(code)")
+        }
+    }
+
     @Test("A change refused for naming someone outside the vault says who, from the server's detail, in the app's language")
     func notAMemberNamesThePerson() {
         let command = RejectedCommand(

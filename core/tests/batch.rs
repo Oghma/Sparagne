@@ -1,12 +1,13 @@
 //! `Core::execute_batch`: several commands in one local transaction, each
-//! keeping its own log row and syncing on its own.
+//! keeping its own log row and syncing on its own. `Core::write_many`: many
+//! writes that share a transaction and are refused one by one.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 use common::{
-    T0, all, create_vault, entry, flow_cmd, list, setup,
+    T0, TempDb, all, create_vault, entry, flow_cmd, list, setup,
     sync::{ALL, category, exec, projection, pull, spend, sync, vault_of},
     wallet_cmd,
 };
@@ -253,4 +254,64 @@ fn batch_commands_are_pushed_and_rejected_one_by_one() {
     let ids: Vec<Uuid> = list(&alice, vault, &all()).iter().map(|t| t.id).collect();
     assert!(ids.contains(&fits_id));
     assert!(!ids.contains(&too_much_id));
+}
+
+#[test]
+fn write_many_undoes_only_what_is_refused() {
+    let mut fx = setup();
+    let vault = fx.vault;
+    let last = fx.core.last_seq(vault).unwrap();
+    let casa = env(vault, "alice", category("Casa"));
+    let broken = env(
+        vault,
+        "alice",
+        Command::Expense(entry(0, Some(fx.wallet), None, None, T0)),
+    );
+    let sport = env(vault, "alice", category("Sport"));
+    let auto = env(vault, "alice", category("Auto"));
+
+    fx.core
+        .write_many(|writer| {
+            assert_eq!(writer.execute(&casa)?.seq, last + 1);
+            assert_eq!(
+                writer.execute(&broken).unwrap_err().code(),
+                "invalid_amount"
+            );
+            // A batch is all or nothing, and only itself.
+            let batch = [sport.clone(), broken.clone()];
+            assert_eq!(
+                writer.execute_batch(&batch).unwrap_err().code(),
+                "invalid_amount"
+            );
+            assert_eq!(writer.receipt(sport.id)?, None);
+            assert_eq!(writer.execute(&auto)?.seq, last + 2);
+            // What this transaction wrote is already in the log it reads.
+            assert!(writer.execute(&casa)?.deduplicated);
+            assert_eq!(writer.receipt(casa.id)?.unwrap().seq, last + 1);
+            Ok(())
+        })
+        .unwrap();
+
+    let log = fx.core.commands_since(vault, last).unwrap();
+    let ids: Vec<Uuid> = log.iter().map(|r| r.envelope.id).collect();
+    assert_eq!(ids, [casa.id, auto.id]);
+}
+
+#[test]
+fn write_many_is_one_commit_and_keeps_what_went_in_before_a_failure() {
+    let db = TempDb::new("write-many");
+    let mut core = Core::open(db.path()).unwrap();
+    let vault = create_vault(&mut core, "alice", "Casa");
+    let other = Core::open(db.path()).unwrap();
+
+    let err = core
+        .write_many(|writer| -> Result<(), DomainError> {
+            writer.execute(&env(vault, "alice", category("Uno")))?;
+            writer.execute(&env(vault, "alice", category("Due")))?;
+            assert_eq!(other.last_seq(vault).unwrap(), 1, "not committed yet");
+            Err(DomainError::Storage("disk".to_string()))
+        })
+        .unwrap_err();
+    assert_eq!(err, DomainError::Storage("disk".to_string()));
+    assert_eq!(other.last_seq(vault).unwrap(), 3);
 }

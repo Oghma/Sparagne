@@ -18,6 +18,9 @@ struct StatementImportSheet: View {
     private let file: URL?
     @State private var model: StatementImportModel
     @State private var choosingFile = false
+    /// Import was pressed with an advised wallet not ticked: the sheet asks
+    /// first, as importing again cannot undo it.
+    @State private var confirmingUnticked = false
     /// The list under the CATEGORY field being typed into, the review's
     /// (`StatementReview`) or a description rule's (`StatementMappingEditor`).
     /// Held here because the footer's ↩ and esc are the list's while it is
@@ -31,8 +34,7 @@ struct StatementImportSheet: View {
 
     /// Wider and taller than the other sheets: the review has nine columns,
     /// ten for an export holding several accounts, an editable note among
-    /// them. Still narrower than the window's narrowest (`ContentView`,
-    /// 1176).
+    /// them. It hangs over the sides of a compact window (`WindowWidth`).
     private static let size = CGSize(width: 1140, height: 640)
 
     /// `engine` syncs the vault before a file is planned and before it is
@@ -64,7 +66,7 @@ struct StatementImportSheet: View {
         } footer: {
             buttons
         }
-        .frame(height: Self.size.height)
+        .frame(height: Metrics.scaled(Self.size.height))
         .preferredColorScheme(.dark)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: Self.fileTypes) { result in
             switch result {
@@ -82,6 +84,35 @@ struct StatementImportSheet: View {
         .task(id: model.previewInput) {
             guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
             await model.refreshPreview()
+        }
+        .alert(
+            String(localized: "Some rows may already be in another wallet"),
+            isPresented: $confirmingUnticked
+        ) {
+            Button(String(localized: "Tick and check again")) { model.tickLookalikes() }
+            Button(String(localized: "Import anyway"), role: .destructive) {
+                Task { await model.runImport() }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(verbatim: untickedMessage)
+        }
+    }
+
+    /// The wallets advised and not ticked, each with its rows, and what
+    /// importing without them does.
+    private var untickedMessage: String {
+        let wallets = model.lookalikes.map { StatementText.lookalike(rows: $0.rows, wallet: $0.wallet.name) + "." }
+        return wallets.joined(separator: "\n") + "\n\n"
+            + String(localized: "Imported now, they will be there twice, and importing the file again will not fix it. Ticked under Duplicates also in, their entries are matched with the rows first.")
+    }
+
+    /// Import, or first the question about the wallets not ticked.
+    private func startImport() {
+        if model.lookalikes.isEmpty {
+            Task { await model.runImport() }
+        } else {
+            confirmingUnticked = true
         }
     }
 
@@ -259,7 +290,7 @@ struct StatementImportSheet: View {
                 FormCancelButton(title: String(localized: "Back"), shortcut: !completion.isOpen) { model.step = .mapping }
                     .disabled(model.isImporting)
                 FormPrimaryButton(title: importTitle, shortcut: !completion.isOpen) {
-                    Task { await model.runImport() }
+                    startImport()
                 }
                 .disabled(!model.counts.writesAnything || model.isImporting || model.isPreviewing || model.preview == nil)
             case .report:

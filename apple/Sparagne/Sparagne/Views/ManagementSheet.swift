@@ -126,7 +126,7 @@ struct ManagementSheet: View {
                 try await engine.removeFromThisMac(vault.id)
                 removalFailure = nil
             } catch {
-                removalFailure = ErrorMessages.line(for: error)
+                removalFailure = ErrorMessages.text(for: error)
             }
         }
     }
@@ -178,7 +178,7 @@ private struct TabLink: View {
                     .foregroundStyle(Ink.text3)
             }
             .padding(.horizontal, Metrics.cardPad)
-            .frame(height: 34)
+            .frame(height: Metrics.scaled(34))
             .background(hovered && isEnabled ? Ink.raised : Color.clear)
             .contentShape(Rectangle())
         }

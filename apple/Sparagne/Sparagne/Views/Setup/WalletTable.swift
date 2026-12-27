@@ -4,8 +4,8 @@ import SparagneCore
 /// Column geometry of the wallet table, as the canvas
 /// has it: NOME takes what is left, SALDO 140 and the action column 36.
 private enum WalletColumn {
-    static let nameMinimum: CGFloat = 100
-    static let balance: CGFloat = 140
+    static var nameMinimum: CGFloat { Metrics.scaled(100) }
+    static var balance: CGFloat { Metrics.scaled(140) }
 }
 
 /// The vault's wallets as a table edited by rows (`editsRows`); SALDO is typed only as an opening balance.

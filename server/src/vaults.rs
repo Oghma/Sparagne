@@ -1,11 +1,11 @@
 //! Vault routes: listing, push (which also creates a vault) and pull.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use axum::extract::State;
 use serde::Deserialize;
 use sparagne_core::{
-    Command, CommandEnvelope,
+    Command, CommandEnvelope, Core,
     sync::{
         MemberRole, PullResponse, PushOutcome, PushRequest, PushResponse, PushResult, VaultSummary,
     },
@@ -31,24 +31,7 @@ pub async fn list(
     let summaries = state
         .run(move |state| {
             let roles = state.db().memberships_of_user(user.id)?;
-            let core = state.core();
-            // One query for every vault's last seq, then one lookup per
-            // membership: no scan of the whole vault table.
-            let seqs: HashMap<Uuid, i64> = core.last_seqs()?.into_iter().collect();
-            let mut out = Vec::with_capacity(roles.len());
-            for (vault_id, role) in roles {
-                let Some(vault) = core.vault(vault_id)? else {
-                    continue;
-                };
-                out.push(VaultSummary {
-                    id: vault.id,
-                    name: vault.name,
-                    currency: vault.currency,
-                    owner: vault.owner,
-                    role,
-                    last_seq: seqs.get(&vault_id).copied().unwrap_or(0),
-                });
-            }
+            let mut out = state.core().vault_summaries(&roles)?;
             // Names may repeat: the id, a v7 uuid minted with the vault, keeps
             // namesakes in the order they were created.
             out.sort_by_cached_key(|v| (v.name.to_lowercase(), v.id));
@@ -101,23 +84,28 @@ pub async fn push(
                 .collect();
 
             let mut core = state.core();
-            for envelope in commands {
-                let command_id = envelope.id;
-                // A command the log already holds answers its seq again, even
-                // if the person it names has left the vault since.
-                let stray = match stranger(&envelope, &members) {
-                    Some(name) if core.receipt(command_id)?.is_none() => Some(name),
-                    _ => None,
-                };
-                let outcome = match stray {
-                    Some(name) => not_a_member(&name),
-                    None => PushOutcome::of(core.execute(envelope))?,
-                };
-                results.push(PushResult {
-                    command_id,
-                    outcome,
-                });
-            }
+            // One transaction for the whole push rather than a commit per
+            // command; a refused command still undoes only itself.
+            core.write_many(|writer| {
+                for envelope in &commands {
+                    let command_id = envelope.id;
+                    // A command the log already holds answers its seq again,
+                    // even if the person it names has left the vault since.
+                    let stray = match stranger(envelope, &members) {
+                        Some(name) if writer.receipt(command_id)?.is_none() => Some(name),
+                        _ => None,
+                    };
+                    let outcome = match stray {
+                        Some(name) => not_a_member(&name),
+                        None => PushOutcome::of(writer.execute(envelope))?,
+                    };
+                    results.push(PushResult {
+                        command_id,
+                        outcome,
+                    });
+                }
+                Ok(())
+            })?;
             Ok(PushResponse {
                 results,
                 last_seq: core.last_seq(vault_id)?,
@@ -163,6 +151,10 @@ fn not_a_member(name: &str) -> PushOutcome {
 /// already exists without a membership for the caller, are both `404`: the
 /// caller may not learn whether the id is taken. The name plays no part: vault
 /// names are labels, so one the caller already used is just another vault.
+///
+/// The vault and the membership live in two files, so a crash may leave the
+/// first without the second. The same push then finishes the job
+/// (`half_claimed`) instead of answering `404` for ever.
 fn claim(
     state: &AppState,
     vault_id: Uuid,
@@ -177,20 +169,19 @@ fn claim(
     let command_id = envelope.id;
     let receipt = {
         let mut core = state.core();
-        if core.last_seq(vault_id)? > 0 {
+        let last_seq = core.last_seq(vault_id)?;
+        if last_seq > 0 && !half_claimed(state, &core, vault_id, last_seq, user)? {
             // Somebody else's vault, one whose membership vanished, or one
             // its owner deleted (the log outlives the projection): the caller
             // is not a member, so it does not exist for them.
             return Err(ApiError::not_found());
         }
+        // On a half claimed vault this only reads the receipt again.
         core.execute(envelope)?
     };
-    state.db().set_membership(
-        vault_id,
-        user.id,
-        MemberRole::Owner,
-        jiff::Timestamp::now().as_second(),
-    )?;
+    state
+        .db()
+        .set_membership(vault_id, user.id, MemberRole::Owner, crate::db::now())?;
     Ok(PushResult {
         command_id,
         outcome: PushOutcome::Applied {
@@ -198,6 +189,25 @@ fn claim(
             result_id: receipt.result_id,
         },
     })
+}
+
+/// Whether the vault is what a [`claim`] of the caller's leaves when it stops
+/// between its two writes: theirs, with nobody in it and nothing in its log
+/// after the `CreateVault`, since every other command needs a membership
+/// first. A vault that lost its members later has a longer log or another
+/// owner, and stays closed.
+fn half_claimed(
+    state: &AppState,
+    core: &Core,
+    vault_id: Uuid,
+    last_seq: i64,
+    user: &CurrentUser,
+) -> ApiResult<bool> {
+    Ok(last_seq == 1
+        && core
+            .vault(vault_id)?
+            .is_some_and(|vault| vault.owner == user.username)
+        && state.db().members_of_vault(vault_id)?.is_empty())
 }
 
 /// Query of `GET /vaults/{vault_id}/pull`.

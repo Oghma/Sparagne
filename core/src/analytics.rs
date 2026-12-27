@@ -36,7 +36,7 @@ use uuid::Uuid;
 use crate::{
     Core, DomainError, PeriodTotals, Result, TransactionKind,
     category::OPENING_KEY,
-    query::{blob, to_fixed},
+    query::{blob, check_range, to_fixed},
     store::{query_all, str_enum},
 };
 
@@ -242,16 +242,6 @@ fn find_or_push<T>(
         slots.len() - 1
     });
     &mut slots[index]
-}
-
-/// Rejects an empty or inverted range the same way the other read queries do.
-fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
-    if from >= to {
-        return Err(DomainError::invalid_command(
-            "invalid range: from must be < to",
-        ));
-    }
-    Ok(())
 }
 
 /// Rejects boundaries that cannot describe consecutive half-open buckets.

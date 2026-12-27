@@ -1,14 +1,15 @@
 # Run from server/deploy/:
 #
 #   cp .env.example .env   # edit DOMAIN, SPARAGNE_VERSION and the rest
-#   # edit Caddyfile: replace sparagne.example.com with the real domain
 #   docker compose up -d
 #
 # The server is the release image from GHCR. To build it from this checkout
 # instead: docker compose -f compose.yml -f compose.build.yml up -d --build
 #
-# Backups: `docker compose exec sparagne backup.sh` writes straight to
-# ./backups on the host (server/deploy/backup.sh ships inside the image).
+# Backups: with COMPOSE_PROFILES=backup in .env the `backup` service takes one
+# a day; `docker compose exec sparagne backup.sh` takes one now. Both write
+# straight to ./backups on the host (server/deploy/backup.sh ships inside the
+# image).
 #
 # Accounts, with registration closed or open:
 #   printf '%s\n' "$PW" | docker compose exec -T sparagne sparagne-server user add alice
@@ -41,8 +42,39 @@ services:
       SPARAGNE_LOGIN_WINDOW_SECS: ${SPARAGNE_LOGIN_WINDOW_SECS:-900}
       SPARAGNE_IP_MAX_FAILURES: ${SPARAGNE_IP_MAX_FAILURES:-30}
       RUST_LOG: ${RUST_LOG:-info}
+      # For a backup.sh run by hand here: it prunes ./backups too, so it has
+      # to keep what the backup service keeps.
+      RETENTION_DAYS: ${SPARAGNE_BACKUP_RETENTION_DAYS:-30}
     expose:
       - "3000"
+
+  # A backup a day into ./backups (docs/DEPLOY.md §4), only with
+  # COMPOSE_PROFILES=backup in .env. The server's image, for its backup.sh and
+  # its user; backup-schedule.sh calls the one and, from root, becomes the
+  # other.
+  backup:
+    profiles: [backup]
+    image: ghcr.io/oghma/sparagne-server:${SPARAGNE_VERSION:?set SPARAGNE_VERSION in .env}
+    restart: unless-stopped
+    user: root
+    # An init as PID 1, so that stopping the container ends the wait for the
+    # next backup at once.
+    init: true
+    entrypoint: ["bash", "/backup-schedule.sh"]
+    network_mode: none
+    depends_on:
+      sparagne:
+        condition: service_healthy
+    volumes:
+      - sparagne-data:/data
+      - ./backups:/backups
+      - ./backup-schedule.sh:/backup-schedule.sh:ro
+    environment:
+      BACKUP_TIME: ${SPARAGNE_BACKUP_TIME:-03:30}
+      RETENTION_DAYS: ${SPARAGNE_BACKUP_RETENTION_DAYS:-30}
+    healthcheck:
+      test: ["CMD", "test", "!", "-e", "/tmp/backup-failed"]
+      interval: 1m
 
   caddy:
     image: caddy:2-alpine
@@ -52,6 +84,9 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      # The site address in the Caddyfile.
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

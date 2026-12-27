@@ -13,6 +13,8 @@ struct SyncPill: View {
     let present: (MainWindow.SheetKind) -> Void
 
     @State private var showsPopover = false
+    /// Too narrow a window for the words: the state's shape stands for them.
+    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         let state = SyncPillState(engine: engine)
@@ -20,12 +22,13 @@ struct SyncPill: View {
             showsPopover.toggle()
         } label: {
             HStack(spacing: 6) {
-                StatusDot(color: Self.color(state.tone))
+                StatusDot(color: Self.color(state.tone), symbol: Self.symbol(state.tone), alwaysSymbol: compact)
                     .accessibilityHidden(true)
-                Text(state.title)
+                if !compact { Text(state.title) }
             }
         }
         .buttonStyle(.pill(state.tone == .warning ? .warning : .neutral))
+        .help(ifAny: compact ? state.title : nil)
         .accessibilityLabel(String(localized: "Sync"))
         .accessibilityValue(state.title)
         .popover(isPresented: $showsPopover, arrowEdge: .bottom) {
@@ -45,6 +48,17 @@ struct SyncPill: View {
         case .warning: Ink.warning
         }
     }
+
+    /// The same as a shape, for who does not go by the color.
+    static func symbol(_ tone: SyncPillState.Tone) -> String {
+        switch tone {
+        case .positive: "checkmark"
+        case .active: "arrow.triangle.2.circlepath"
+        case .muted: "minus"
+        case .negative: "xmark"
+        case .warning: "exclamationmark.triangle.fill"
+        }
+    }
 }
 
 /// The card under the pill: the state in a line, the account in a few
@@ -61,7 +75,7 @@ private struct SyncPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                StatusDot(color: SyncPill.color(state.tone))
+                StatusDot(color: SyncPill.color(state.tone), symbol: SyncPill.symbol(state.tone))
                     .accessibilityHidden(true)
                 Text(state.headline)
                     .font(Face.ui(13.5, .semibold))
@@ -92,7 +106,7 @@ private struct SyncPopover: View {
             }
         }
         .padding(14)
-        .frame(width: 300, alignment: .leading)
+        .frame(width: Metrics.scaled(300), alignment: .leading)
         // The popover draws the rounded card and its border; this is the
         // ground inside it, a step above the bars.
         .background(Ink.float)
@@ -120,7 +134,7 @@ private struct SyncPopover: View {
         GridRow {
             Text(label)
                 .foregroundStyle(Ink.text2)
-                .frame(width: 86, alignment: .leading)
+                .frame(width: Metrics.scaled(86), alignment: .leading)
             Text(value)
                 .foregroundStyle(Ink.text)
                 .lineLimit(1)

@@ -88,7 +88,7 @@ pub struct AssetView {
 /// entries, each person non-blank and named once, each share in
 /// `1..=FULL_SHARE_BP`, the shares summing to exactly [`FULL_SHARE_BP`].
 pub(crate) fn normalize_owners(owners: &[OwnerShare]) -> crate::Result<Vec<OwnerShare>> {
-    let invalid = |message: String| crate::DomainError::InvalidCommand(message);
+    let invalid = |message: String| crate::DomainError::invalid_command(message);
     if owners.is_empty() || owners.len() > MAX_OWNERS {
         return Err(invalid(format!("owners must be 1..={MAX_OWNERS}")));
     }

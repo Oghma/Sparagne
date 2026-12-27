@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// The two charts under the table, side by side at half
-/// the width each.
+/// the width each, or one over the other in a compact window.
 ///
 /// The two cards are as tall as each other, with the charts at the bottom:
 /// a header that wraps on a narrow window (the cash fund's growth by
@@ -10,8 +10,13 @@ import SwiftUI
 struct SummaryCharts: View {
     let year: YearSummary
 
+    @Environment(\.isCompactWindow) private var compact
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        let layout = compact
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        layout {
             CashFlowCard(year: year).frame(maxWidth: .infinity)
             CashFundCard(year: year).frame(maxWidth: .infinity)
         }
@@ -28,19 +33,24 @@ private struct CashFlowCard: View {
     let year: YearSummary
 
     @State private var selected: Double?
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     private struct Series: Identifiable {
         let id: String
         let name: String
         let tint: Color
+        /// The line's own points under Differentiate Without Color, and the
+        /// same shape in the legend.
+        let symbol: BasicChartSymbolShape
+        let symbolName: String
         let value: (YearMonth) -> Int64
     }
 
     private var series: [Series] {
         [
-            Series(id: "income", name: String(localized: "Income"), tint: Ink.chartIncome, value: { $0.income }),
-            Series(id: "expenses", name: String(localized: "Expenses"), tint: Ink.chartExpense, value: { $0.expense }),
-            Series(id: "savings", name: String(localized: "Savings"), tint: Ink.chartSavings, value: { $0.savings }),
+            Series(id: "income", name: String(localized: "Income"), tint: Ink.chartIncome, symbol: .circle, symbolName: "circle.fill", value: { $0.income }),
+            Series(id: "expenses", name: String(localized: "Expenses"), tint: Ink.chartExpense, symbol: .square, symbolName: "square.fill", value: { $0.expense }),
+            Series(id: "savings", name: String(localized: "Savings"), tint: Ink.chartSavings, symbol: .triangle, symbolName: "triangle.fill", value: { $0.savings }),
         ]
     }
 
@@ -53,6 +63,10 @@ private struct CashFlowCard: View {
     /// Finished months, then the segment into the unfinished one.
     private var solid: [YearMonth] { endsUnfinished ? Array(months.dropLast()) : months }
     private var dashed: [YearMonth] { endsUnfinished && months.count >= 2 ? Array(months.suffix(2)) : [] }
+
+    /// The months drawn as points too: the only one, which makes no line, or
+    /// all of them under Differentiate Without Color.
+    private var marked: [YearMonth] { withoutColor || months.count == 1 ? months : [] }
 
     private var scale: (lower: Double, upper: Double, step: Double) {
         ChartScale.nice(
@@ -73,7 +87,7 @@ private struct CashFlowCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     SectionLabel(text: String(localized: "Income and expenses"), tint: Ink.text2)
                     Spacer(minLength: 8)
-                    ChartLegend(entries: series.map { ($0.name, $0.tint) })
+                    ChartLegend(entries: series.map { ($0.name, $0.tint, withoutColor ? $0.symbolName : nil) })
                 }
                 Spacer(minLength: 8)
                 chart
@@ -110,12 +124,13 @@ private struct CashFlowCard: View {
                     .foregroundStyle(line.tint)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round, dash: [4, 4]))
                 }
-                if months.count == 1, let only = months.first {
+                ForEach(marked, id: \.month) { month in
                     PointMark(
-                        x: .value("", Double(only.month.month)),
-                        y: .value("", ChartScale.major(line.value(only)))
+                        x: .value("", Double(month.month.month)),
+                        y: .value("", ChartScale.major(line.value(month)))
                     )
-                    .symbolSize(24)
+                    .symbol(withoutColor ? line.symbol : BasicChartSymbolShape.circle)
+                    .symbolSize(withoutColor ? 36 : 24)
                     .foregroundStyle(line.tint)
                 }
             }
@@ -171,7 +186,7 @@ private struct CashFlowCard: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(minWidth: 150)
-        .background(Ink.line, in: RoundedRectangle(cornerRadius: 8))
+        .background(Ink.raised, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.line2, lineWidth: 1))
     }
 
@@ -198,6 +213,8 @@ private struct CashFlowCard: View {
 /// (`YearSummary.projection`).
 private struct CashFundCard: View {
     let year: YearSummary
+
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     private struct Point: Identifiable {
         /// 0 is the start of the year, 1...12 the months.
@@ -394,6 +411,8 @@ private struct CashFundCard: View {
             }
             ForEach(drops) { point in
                 PointMark(x: .value("", Double(point.id)), y: .value("", ChartScale.major(point.total)))
+                    // A cross where the red alone would say it.
+                    .symbol(withoutColor ? BasicChartSymbolShape.cross : BasicChartSymbolShape.circle)
                     .symbolSize(44)
                     .foregroundStyle(Ink.negative)
             }
@@ -485,13 +504,21 @@ private enum ChartAxes {
 /// Swift Charts' own legend cannot be styled; this is the palette's version
 /// of it, with a short line for a swatch.
 private struct ChartLegend: View {
-    let entries: [(String, Color)]
+    /// The name, the line's color, and the symbol of its points if it has them.
+    let entries: [(String, Color, String?)]
 
     var body: some View {
         HStack(spacing: 12) {
             ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
                 HStack(spacing: 5) {
-                    Capsule().fill(entry.1).frame(width: 12, height: 2)
+                    if let symbol = entry.2 {
+                        Image(systemName: symbol)
+                            .font(.system(size: 7))
+                            .foregroundStyle(entry.1)
+                            .accessibilityHidden(true)
+                    } else {
+                        Capsule().fill(entry.1).frame(width: 12, height: 2)
+                    }
                     Text(entry.0)
                         .font(Face.ui(11.5, .medium))
                         .foregroundStyle(Ink.text2)

@@ -124,7 +124,7 @@ private struct SankeyGraph: View {
     private static let litOpacity = 0.7
     private static let fadedOpacity = 0.1
     /// One line of a label, and the room between two labels.
-    private static let lineHeight: CGFloat = 14
+    private static var lineHeight: CGFloat { Metrics.scaled(14) }
     private static let labelSpacing: CGFloat = 2
     /// Between a bar and its label.
     private static let labelGap: CGFloat = 6
@@ -373,8 +373,8 @@ private struct SankeyGraph: View {
 
     /// The name and the figure side by side, as `labelText` sets them.
     private func oneLineWidth(_ node: CashFlowSankey.Node) -> CGFloat {
-        let name = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
-        let figure = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        let name = NSFont.monospacedDigitSystemFont(ofSize: 11.5 * Metrics.textScale, weight: .medium)
+        let figure = NSFont.monospacedDigitSystemFont(ofSize: 11 * Metrics.textScale, weight: .regular)
         return (node.title as NSString).size(withAttributes: [.font: name]).width
             + Self.figureGap
             + (self.figure(node) as NSString).size(withAttributes: [.font: figure]).width
@@ -415,7 +415,7 @@ private struct SankeyGraph: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(minWidth: 150)
-        .background(Ink.line, in: RoundedRectangle(cornerRadius: 8))
+        .background(Ink.raised, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.line2, lineWidth: 1))
         .fixedSize()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { tipSize = $0 }

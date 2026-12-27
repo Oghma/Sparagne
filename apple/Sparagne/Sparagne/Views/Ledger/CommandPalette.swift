@@ -1,7 +1,7 @@
 import SwiftUI
 import SparagneCore
 
-/// One entry of the ⌘K command palette.
+/// One entry of the command palette (⇧⌘P, or a `>` in the ⌘K line).
 ///
 /// `run` is whatever the menu item of the same name already does: the palette
 /// is a second way to reach the app's actions, never a second implementation
@@ -304,6 +304,12 @@ extension CommandPaletteModel {
             },
         ])
         actions.append(contentsOf: flowFilterActions(store: store))
+        actions.append(post(
+            .showHelp,
+            "help",
+            AppShortcut.help.title,
+            ["help", "aiuto", "shortcut", "scorciatoie", "syntax", "sintassi", "keys", "tasti"]
+        ))
 
         return actions
     }
@@ -375,7 +381,7 @@ extension CommandPaletteModel {
 
 // MARK: - The list under the field
 
-/// The rows of the ⌘K panel while its line starts with `>`
+/// The rows of the ⌘K panel while it is the palette
 /// (`QuickAddOverlay`): a list of choices inside the same panel, not a second
 /// dialog. The active row is tinted with the accent rather than filled with
 /// it, as the completion list's is; the panel's footer carries the keys.

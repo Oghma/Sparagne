@@ -281,6 +281,57 @@ async fn creating_a_vault_that_already_belongs_to_someone_else_is_not_found() {
     assert_eq!(res.code(), "not_found");
 }
 
+/// A server that stopped between the two writes of a first push: alice's vault
+/// is in the core with nobody in it. Returns the api, her token and the
+/// `CreateVault`.
+async fn half_claimed() -> (Api, String, CommandEnvelope) {
+    let api = Api::new();
+    let token = api.register("alice").await;
+    let create = CommandEnvelope::create_vault("alice", "Main", Currency::Eur);
+    api.state.core().execute(create.clone()).unwrap();
+    (api, token, create)
+}
+
+#[tokio::test]
+async fn a_vault_left_without_its_owner_is_claimed_by_the_same_push() {
+    let (api, token, create) = half_claimed().await;
+    let vault = create.id;
+    let cash = CommandEnvelope::new(vault, "alice", wallet_cmd("Cash", 0));
+
+    // Nobody else gets in, not even by naming the vault's id.
+    let mallory = api.register("mallory").await;
+    let mut forged = CommandEnvelope::create_vault("mallory", "Mine", Currency::Eur);
+    forged.id = vault;
+    forged.vault_id = vault;
+    let res = api.push(&mallory, vault, vec![forged]).await;
+    assert_eq!(res.status, StatusCode::NOT_FOUND);
+
+    // Alice's device never got an answer, so it sends the same push again.
+    let res = api.push(&token, vault, vec![create, cash]).await;
+    assert_eq!(res.status, StatusCode::OK, "{:?}", res.body);
+    let response: PushResponse = res.json();
+    assert_eq!(applied(&response.results[0]), 1);
+    assert_eq!(applied(&response.results[1]), 2);
+    let listed: Vec<VaultSummary> = api.get("/vaults", &token).await.json();
+    assert_eq!(listed.len(), 1);
+    assert_eq!((listed[0].id, listed[0].last_seq), (vault, 2));
+    assert_eq!(listed[0].role.as_str(), "owner");
+}
+
+#[tokio::test]
+async fn a_vault_without_members_whose_log_went_on_is_not_claimed_again() {
+    let (api, token, create) = half_claimed().await;
+    let vault = create.id;
+    let cash = CommandEnvelope::new(vault, "alice", wallet_cmd("Cash", 0));
+    api.state.core().execute(cash).unwrap();
+
+    // No interrupted claim leaves this: the memberships went some other way,
+    // and a push does not bring them back.
+    let res = api.push(&token, vault, vec![create]).await;
+    assert_eq!(res.status, StatusCode::NOT_FOUND);
+    assert_eq!(res.code(), "not_found");
+}
+
 #[tokio::test]
 async fn post_vaults_is_gone() {
     let api = Api::new();

@@ -15,10 +15,14 @@ struct StatementMappingEditor: View {
     let completion: CategoryCompletionModel
 
     @Environment(\.formMetrics) private var metrics
+    /// The optional columns are out under Advanced.
+    @State private var showsAdvanced = false
+    /// "Custom…" was picked: the pattern's field stays out whatever it says.
+    @State private var typesPattern = false
 
     /// A column of the sample: wide enough to tell a date from an amount,
     /// narrow enough for most headers to fit without scrolling.
-    private static let sampleColumn: CGFloat = 118
+    private static var sampleColumn: CGFloat { Metrics.scaled(118) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -62,7 +66,10 @@ struct StatementMappingEditor: View {
         switch model.source {
         case .remembered: String(localized: "Remembered from the last import")
         case .preset(let name): String(localized: "Preset: \(name)")
-        case .blank: String(localized: "New: choose the columns below")
+        case .blank:
+            model.columnGuess?.isUseful == true
+                ? String(localized: "New: check the columns guessed below")
+                : String(localized: "New: choose the columns below")
         }
     }
 
@@ -126,7 +133,7 @@ struct StatementMappingEditor: View {
                     label: String(localized: "Start day"),
                     day: Binding(get: { model.since ?? since }, set: { model.since = $0 })
                 )
-                .frame(width: 150)
+                .frame(width: Metrics.scaled(150))
             } else {
                 Text(String(localized: "Whole file"))
                     .font(Face.ui(metrics.fontSize))
@@ -176,9 +183,9 @@ struct StatementMappingEditor: View {
 
     /// An account's name, its rows and its picker: "Conto Corrente Arancio"
     /// whole, "12 righe", and the wallet names.
-    private static let accountColumn: CGFloat = 200
-    private static let rowsColumn: CGFloat = 80
-    private static let pickerWidth: CGFloat = 300
+    private static var accountColumn: CGFloat { Metrics.scaled(200) }
+    private static var rowsColumn: CGFloat { Metrics.scaled(80) }
+    private static var pickerWidth: CGFloat { Metrics.scaled(300) }
 
     /// What an account's picker offers: the file's wallet, any active
     /// wallet, or leaving its rows out.
@@ -266,6 +273,8 @@ struct StatementMappingEditor: View {
 
     // MARK: - Columns and format
 
+    /// The columns every statement has; the others, which most banks leave
+    /// out or nobody needs, fold under Advanced.
     private var columns: some View {
         FormGroup(String(localized: "Columns")) {
             FormRow(Self.required(String(localized: "Date"))) {
@@ -274,7 +283,48 @@ struct StatementMappingEditor: View {
             FormRow(Self.required(String(localized: "Amount"))) {
                 requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
             }
+            if let split = model.splitAmounts {
+                FormNote(
+                    String(localized: "“\(split.moneyOut)” and “\(split.moneyIn)” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."),
+                    tone: .warning
+                )
+            }
             FormRow(String(localized: "Description")) { descriptionColumns }
+            advancedToggle
+            if showsAdvanced { advancedColumns }
+        }
+    }
+
+    /// Folds the optional columns away, saying how many the mapping uses so
+    /// that a preset's or a remembered one's are never hidden silently.
+    private var advancedToggle: some View {
+        let used = model.optionalColumnsUsed
+        return Button {
+            showsAdvanced.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: showsAdvanced ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Ink.text3)
+                    .frame(width: 10)
+                Text(String(localized: "Advanced columns"))
+                    .foregroundStyle(Ink.text2)
+                if used > 0 {
+                    Text(String(localized: "\(used) in use"))
+                        .foregroundStyle(Ink.text3)
+                }
+                Spacer(minLength: 0)
+            }
+            .font(Face.ui(metrics.fontSize))
+            .frame(minHeight: metrics.controlHeight + 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsAdvanced ? String(localized: "Expanded") : String(localized: "Collapsed"))
+    }
+
+    private var advancedColumns: some View {
+        Group {
             FormRow(String(localized: "Type")) {
                 optionalColumn(String(localized: "Type"), $model.mapping.typeColumn)
             }
@@ -347,25 +397,37 @@ struct StatementMappingEditor: View {
     }
 
     private var format: some View {
-        FormGroup(String(localized: "Format")) {
+        let example = StatementDateExample.among(model.sampleValues(of: model.mapping.dateColumn))
+        let pattern = StatementDateChoice.pattern(of: model.mapping.dateFormat)
+        // A pattern being typed stays in its field even while it spells one
+        // of the menu's own.
+        let choice: StatementDateChoice = typesPattern && pattern != nil ? .custom : StatementDateChoice(model.mapping.dateFormat)
+        return FormGroup(String(localized: "Format")) {
             FormRow(String(localized: "Date format")) {
                 FormPicker(
                     label: String(localized: "Date format"),
                     selection: Binding(
-                        get: { StatementDateChoice(model.mapping.dateFormat) },
-                        set: { model.chooseDateFormat($0.format(keeping: model.mapping.dateFormat)) }
+                        get: { choice },
+                        set: { picked in
+                            typesPattern = picked == .custom
+                            model.chooseDateFormat(picked.format(keeping: model.mapping.dateFormat, example: example))
+                        }
                     ),
                     options: StatementDateChoice.allCases,
-                    title: { $0.label }
+                    title: { $0.label(for: example) }
                 )
+                .help(String(localized: "Choose the one written as the dates in the file are."))
             }
-            if StatementDateChoice(model.mapping.dateFormat) == .custom {
+            if choice == .custom {
                 FormRow(String(localized: "Pattern")) {
                     FormTextField(
                         label: String(localized: "Pattern"),
                         text: Binding(
-                            get: { StatementDateChoice.pattern(of: model.mapping.dateFormat) ?? "" },
-                            set: { model.chooseDateFormat(.custom(pattern: $0)) }
+                            get: { pattern ?? "" },
+                            set: { typed in
+                                typesPattern = true
+                                model.chooseDateFormat(.custom(pattern: typed))
+                            }
                         )
                     )
                     .help(String(localized: "A strftime pattern, for example:") + " %d.%m.%Y %H:%M")
@@ -460,7 +522,7 @@ struct StatementMappingEditor: View {
         .font(Face.label)
         .foregroundStyle(Ink.text2)
         .padding(.horizontal, 8)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .contentShape(Rectangle())
     }
 
@@ -542,7 +604,7 @@ struct StatementMappingEditor: View {
             }
             HStack(spacing: 6) {
                 StatusField { model.addSkipStatus($0) }
-                    .frame(width: 140)
+                    .frame(width: Metrics.scaled(140))
                 ForEach(offered, id: \.self) { value in
                     Button {
                         model.addSkipStatus(value)
@@ -608,15 +670,11 @@ struct LookalikeNotes: View {
                 ForEach(lookalikes, id: \.wallet.id) { lookalike in
                     HStack(spacing: 8) {
                         Image(systemName: "info.circle")
-                            .font(.system(size: metrics.fontSize - 2))
+                            .font(.system(size: (metrics.fontSize - 2) * Metrics.textScale))
                             .foregroundStyle(Ink.text3)
                             .accessibilityHidden(true)
-                        // The wallet's name sits after "in" in both
-                        // languages, so the sentence is built around it
-                        // rather than carry a plural with two arguments.
-                        Text(verbatim: String(localized: "\(lookalike.rows) rows also look like entries in")
-                            + " \(lookalike.wallet.name): "
-                            + String(localized: "tick it under Duplicates also in"))
+                        Text(verbatim: StatementText.lookalike(rows: lookalike.rows, wallet: lookalike.wallet.name)
+                            + ": " + String(localized: "tick it under Duplicates also in"))
                             .font(Face.ui(metrics.fontSize - 1))
                             .foregroundStyle(Ink.text2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -662,7 +720,7 @@ struct DescriptionRuleEditor: View {
     /// The remove button's track, as the type rules have it.
     private static let removeWidth: CGFloat = 20
     /// "12 righe" with room to spare.
-    private static let countWidth: CGFloat = 60
+    private static var countWidth: CGFloat { Metrics.scaled(60) }
 
     var body: some View {
         if model.mapping.descriptionRules.indices.contains(index) {
@@ -853,7 +911,7 @@ private struct StatusChips: View {
                     }
                     .font(Face.ui(11.5))
                     .padding(.horizontal, 7)
-                    .frame(height: 20)
+                    .frame(height: Metrics.scaled(20))
                     .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
                     .fixedSize()
                 }

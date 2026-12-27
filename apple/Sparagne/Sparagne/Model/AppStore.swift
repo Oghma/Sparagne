@@ -18,9 +18,16 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
     /// it is about: a person nobody here goes by, or several that match.
     private let headline: String?
 
-    /// The localized headline for `code` (`ErrorMessages.swift`); the alert
-    /// keeps `message`, the Rust `Display` text, as its secondary detail.
+    /// What can be done about it, when `message` is the core's English text;
+    /// `nil` when the app wrote `message` itself, for the user to read.
+    private let recovery: String?
+
+    /// The localized headline for `code` (`ErrorMessages.swift`).
     var summary: String { headline ?? ErrorMessages.summary(for: code) }
+
+    /// The alert's text under `summary`: `recovery` with the core's own words
+    /// as its details, or the app's `message`.
+    var explanation: String { ErrorMessages.explained(recovery, details: message) ?? "" }
 
     var errorDescription: String? { summary }
 
@@ -29,17 +36,19 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
         message: String,
         candidates: [String] = [],
         ambiguousFragment: String? = nil,
-        headline: String? = nil
+        headline: String? = nil,
+        recovery: String? = nil
     ) {
         self.code = code
         self.message = message
         self.candidates = candidates
         self.ambiguousFragment = ambiguousFragment
         self.headline = headline
+        self.recovery = recovery
     }
 
     init(_ error: DomainError) {
-        self.init(code: error.code, message: error.message)
+        self.init(code: error.code, message: error.message, recovery: ErrorMessages.recovery(for: error))
     }
 
     /// `line` is the quick-add line the error is about. An ambiguous name
@@ -56,6 +65,10 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
             }
         case .UnknownName(let kind, let name) where kind == "person":
             headline = ErrorMessages.unknownPerson(name)
+        case .UnknownName(let kind, let name) where kind == "wallet":
+            headline = String(localized: "No wallet matches “\(name)”")
+        case .UnknownName(let kind, let name) where kind == "flow":
+            headline = String(localized: "No flow matches “\(name)”")
         default:
             break
         }
@@ -64,7 +77,8 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
             message: error.message,
             candidates: error.candidates,
             ambiguousFragment: fragment,
-            headline: headline
+            headline: headline,
+            recovery: ErrorMessages.recovery(for: error)
         )
     }
 }
@@ -100,6 +114,9 @@ struct PendingUndo: Identifiable, Equatable, Sendable, UndoCountdown {
     /// The vault the rows live in. Not necessarily the one on screen by the
     /// time the window elapses: the user can switch, and a pull can delete it.
     let vaultId: Uuid
+    /// From the first of the rows to the last: where the core is asked for
+    /// them once they are deleted. `nil` when one was not loaded.
+    let span: DateInterval?
     let startedAt: Date
     let duration: Duration
 }
@@ -342,6 +359,9 @@ final class AppStore {
     var allocationReopening = false
     /// The history is asking before a reopen; the toast steps aside meanwhile.
     var allocationConfirmingReopen = false
+    /// The last move between flows or wallets, while its toast offers to
+    /// undo it (`AppStore+Move.swift`).
+    var moveUndo: MoveUndo?
     /// The last kind change that took rows out of the list on screen, while
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
@@ -485,7 +505,7 @@ final class AppStore {
         }
     }
     /// The optional WALLET column. Display only: it
-    /// changes what the grid draws and what ⌘E writes, never what is loaded,
+    /// changes what the grid draws and what ⌥⌘E writes, never what is loaded,
     /// so it does not reload.
     var showWalletColumn: Bool {
         didSet {
@@ -502,6 +522,15 @@ final class AppStore {
     /// goes at the first keystroke, not with the reload: it named rows of the
     /// list being narrowed.
     var searchText = "" { didSet { if searchText != oldValue { selection.clear() } } }
+    /// How far the search looks. Past the month, what it finds is
+    /// `searchResults`, shown in the grid's place (`AppStore+Search.swift`).
+    var searchScope: SearchScope = .month { didSet { if searchScope != oldValue { filtersChanged() } } }
+    /// Written only by the loader in `AppStore+Search.swift`, hence not
+    /// `private(set)`; `nil` while no search goes past the month.
+    var searchResults: SearchResults?
+    /// Which search may write `searchResults`, as `loadGeneration` does for
+    /// the month.
+    @ObservationIgnored var searchGeneration = 0
     var quickAddText = ""
 
     /// The rows picked for a bulk action, with the gestures and the actions
@@ -608,10 +637,13 @@ final class AppStore {
     var archivedFlows: [FlowView] { snapshot?.flows.filter { $0.archived && !$0.isUnallocated } ?? [] }
 
     /// Loaded rows minus those waiting on the undo toast.
-    var rows: [TransactionRow] {
-        guard let pending = pendingUndo, pending.vaultId == currentVault?.id else { return allRows }
+    var rows: [TransactionRow] { withoutPendingVoid(allRows) }
+
+    /// `rows` minus those waiting on the undo toast.
+    func withoutPendingVoid(_ rows: [TransactionRow]) -> [TransactionRow] {
+        guard let pending = pendingUndo, pending.vaultId == currentVault?.id else { return rows }
         let hidden = Set(pending.ids)
-        return allRows.filter { !hidden.contains($0.id) }
+        return rows.filter { !hidden.contains($0.id) }
     }
 
     func flowName(_ flow: FlowView) -> String {
@@ -732,6 +764,7 @@ final class AppStore {
         clearingStaleFilter = false
         // It names a row of the vault being left.
         revealedRow = nil
+        searchResults = nil
         tabFilter = ""
         // A void still counting down is not undone by leaving: it carries its
         // own vault, so it lands where its rows are, and the vault it left
@@ -778,6 +811,7 @@ final class AppStore {
             loanOverview = []
             linkedInstallments = []
             clearWealth()
+            searchResults = nil
             ledgerEditor.rowsChanged()
             return
         }
@@ -847,6 +881,7 @@ final class AppStore {
                 clearingStaleFilter = false
             }
         }
+        await loadSearchResults()
     }
 
     /// The window on screen, as the core wants it.
@@ -1009,7 +1044,7 @@ final class AppStore {
     }
 
     /// Every remaining page of the month, for what must see all of it and
-    /// not just what has been scrolled to: the ⌘E export.
+    /// not just what has been scrolled to: the ⌥⌘E export.
     func loadAll() async {
         while let cursor = nextCursor {
             await loadMore()
@@ -1021,6 +1056,12 @@ final class AppStore {
 
     private var filter: TransactionFilter {
         let bounds = month.bounds()
+        return listFilter(from: bounds.from, to: bounds.to, ascending: true)
+    }
+
+    /// What the Mastro's filters and its search ask for, between two moments;
+    /// `nil` for no limit on that side.
+    func listFilter(from: UtcDateTime?, to: UtcDateTime?, ascending: Bool) -> TransactionFilter {
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Transfers belong to neither direction; the View menu adds them to
         // whichever one is showing rather than replacing it. Under a flow
@@ -1035,15 +1076,15 @@ final class AppStore {
             direction.kinds
         }
         return TransactionFilter(
-            from: bounds.from,
-            to: bounds.to,
+            from: from,
+            to: to,
             kinds: kinds,
             includeVoided: showVoided,
             includeTransfers: showTransfers || flowFilter != nil,
             flowId: flowFilter,
             text: text.isEmpty ? nil : text,
             person: person,
-            ascending: true
+            ascending: ascending
         )
     }
 
@@ -1816,10 +1857,11 @@ final class AppStore {
     func void(transactionIds ids: [Uuid]) async {
         guard let vault = currentVault, !isReadOnly, !ids.isEmpty else { return }
         await flushPendingUndo()
-        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, startedAt: Date(), duration: undoWindow)
+        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, span: span(of: ids), startedAt: Date(), duration: undoWindow)
         // The rows are hidden now, the cursor with them if it was on one.
         ledgerEditor.rowsChanged()
-        // ⌘Z while the toast is up is the toast's own Undo.
+        // ⌘Z while the toast is up is the toast's own Undo; afterwards it
+        // writes the rows again (`recordDeletion`).
         history.recordPendingVoid(name: String(localized: "Delete Transactions")) { [weak self] in self?.undo() }
         let window = undoWindow
         let sleep = sleeper
@@ -1828,6 +1870,15 @@ final class AppStore {
             guard !Task.isCancelled else { return }
             await self?.flushPendingUndo()
         }
+    }
+
+    /// When the rows with `ids` happened, first to last; `nil` unless all of
+    /// them are loaded.
+    private func span(of ids: [Uuid]) -> DateInterval? {
+        let wanted = Set(ids)
+        let dates = transactions.filter { wanted.contains($0.id) }.compactMap { CoreDate.date($0.occurredAt) }
+        guard dates.count == wanted.count, let first = dates.min(), let last = dates.max() else { return nil }
+        return DateInterval(start: first, end: last)
     }
 
     /// Cancels the pending void; nothing was ever executed. Edit ▸ Undo has
@@ -1847,14 +1898,16 @@ final class AppStore {
     /// A vault that no longer exists takes its rows with it, so the void is
     /// dropped without a word rather than refused with a "Not found".
     ///
-    /// A void written is never undoable: there is no un-void. ⌘Z loses it, and
-    /// every earlier step about its rows, which could only be refused now.
+    /// There is no un-void, so ⌘Z loses every earlier step about the rows,
+    /// which could only be refused now; the delete stays on the stack, and
+    /// undoing it writes the rows again as new ones (`recordDeletion`).
     func flushPendingUndo() async {
         guard let pending = pendingUndo else { return }
         pendingUndo = nil
         undoTask?.cancel()
         undoTask = nil
-        history.forgetPendingVoid()
+        let waiting = history.takePendingVoid()
+        var deleted = false
         await guarded {
             guard try await core.read({ try $0.vaults() }).contains(where: { $0.id == pending.vaultId }) else { return }
             // Another vault's void changes nothing on screen: after a switch
@@ -1864,9 +1917,13 @@ final class AppStore {
                     vaultId: pending.vaultId,
                     pending.ids.map { .voidTransaction(transactionId: $0) }
                 )
+                deleted = true
                 history.forget(rows: Set(pending.ids))
+                forgetMoveUndo(rows: Set(pending.ids))
+                await recordDeletion(pending, waiting: waiting)
             }
         }
+        if !deleted { history.drop(waiting) }
     }
 
     // MARK: - Editing

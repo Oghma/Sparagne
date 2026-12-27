@@ -83,7 +83,7 @@ impl Core {
                 transaction_view,
             )
             .optional()?
-            .ok_or_else(|| DomainError::NotFound("transaction".to_string()))?;
+            .ok_or_else(|| DomainError::not_found("transaction"))?;
         load_legs(&self.conn, std::slice::from_mut(&mut view))?;
         Ok(view)
     }

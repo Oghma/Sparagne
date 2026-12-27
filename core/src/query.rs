@@ -238,7 +238,7 @@ impl Core {
     pub fn snapshot(&self, vault_id: Uuid) -> Result<VaultSnapshot> {
         let vault = self
             .vault(vault_id)?
-            .ok_or_else(|| DomainError::NotFound("vault".to_string()))?;
+            .ok_or_else(|| DomainError::not_found("vault"))?;
 
         let wallets = query_all(
             &self.conn,
@@ -395,17 +395,11 @@ impl Core {
         limit: usize,
         cursor: Option<&str>,
     ) -> Result<Page> {
-        if let (Some(from), Some(to)) = (filter.from, filter.to)
-            && from >= to
-        {
-            return Err(DomainError::InvalidCommand(
-                "invalid range: from must be < to".to_string(),
-            ));
+        if let (Some(from), Some(to)) = (filter.from, filter.to) {
+            check_range(from, to)?;
         }
         if matches!(&filter.kinds, Some(k) if k.is_empty()) {
-            return Err(DomainError::InvalidCommand(
-                "kinds must not be empty".to_string(),
-            ));
+            return Err(DomainError::invalid_command("kinds must not be empty"));
         }
 
         let mut sql = format!(
@@ -415,56 +409,7 @@ impl Core {
         );
         let mut args: Vec<Value> = vec![blob(vault_id)];
 
-        for (kind, target) in [("wallet", filter.wallet_id), ("flow", filter.flow_id)] {
-            if let Some(id) = target {
-                sql.push_str(
-                    " AND EXISTS (SELECT 1 FROM legs l WHERE l.transaction_id = t.id AND l.target_kind = ? AND l.target_id = ?)",
-                );
-                args.push(Value::Text(kind.to_string()));
-                args.push(blob(id));
-            }
-        }
-        if let Some(from) = filter.from {
-            sql.push_str(" AND t.occurred_at >= ?");
-            args.push(Value::Integer(when::unix_seconds(from)));
-        }
-        if let Some(to) = filter.to {
-            sql.push_str(" AND t.occurred_at < ?");
-            args.push(Value::Integer(when::unix_seconds(to)));
-        }
-        match &filter.kinds {
-            Some(kinds) => {
-                let marks = vec!["?"; kinds.len()].join(", ");
-                sql.push_str(&format!(" AND t.kind IN ({marks})"));
-                args.extend(kinds.iter().map(|k| Value::Text(k.as_str().to_string())));
-            }
-            None if !filter.include_transfers => {
-                sql.push_str(" AND t.kind NOT IN ('transfer_wallet', 'transfer_flow')");
-            }
-            None => {}
-        }
-        if !filter.include_voided {
-            sql.push_str(" AND t.voided_at IS NULL");
-        }
-        if let Some(text) = filter.text.as_deref() {
-            let trimmed = text.trim();
-            if !trimmed.is_empty() {
-                let escaped = trimmed
-                    .replace('\\', "\\\\")
-                    .replace('%', "\\%")
-                    .replace('_', "\\_");
-                sql.push_str(
-                    " AND (t.note LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.name LIKE ? ESCAPE '\\' COLLATE NOCASE)",
-                );
-                let pattern = format!("%{escaped}%");
-                args.push(Value::Text(pattern.clone()));
-                args.push(Value::Text(pattern));
-            }
-        }
-        if let Some(person) = filter.person.as_deref() {
-            sql.push_str(" AND t.person = ?");
-            args.push(Value::Text(person.to_string()));
-        }
+        push_filter(&mut sql, &mut args, filter);
         if let Some(cursor) = cursor {
             let (at, id) = parse_cursor(cursor)?;
             let cmp = if filter.ascending { '>' } else { '<' };
@@ -503,12 +448,94 @@ impl Core {
 
     /// Log entries of a vault with `seq > since_seq`, in order.
     pub fn commands_since(&self, vault_id: Uuid, since_seq: i64) -> Result<Vec<CommandRecord>> {
-        log_records(
+        self.commands_page(vault_id, since_seq, usize::MAX)
+    }
+
+    /// The first `limit` entries of [`Self::commands_since`]. The limit is
+    /// SQLite's to apply, so a page costs its own rows and not the whole tail
+    /// of the log.
+    pub(crate) fn commands_page(
+        &self,
+        vault_id: Uuid,
+        since_seq: i64,
+        limit: usize,
+    ) -> Result<Vec<CommandRecord>> {
+        read_log(
             &self.conn,
-            "vault_id = ?1 AND seq > ?2 AND status = 'applied'",
-            params![vault_id, since_seq],
+            "WHERE vault_id = ?1 AND seq > ?2 AND status = 'applied' ORDER BY seq LIMIT ?3",
+            params![
+                vault_id,
+                since_seq,
+                i64::try_from(limit).unwrap_or(i64::MAX)
+            ],
         )
     }
+}
+
+/// Appends to `sql`, which ends in a `WHERE` clause on `transactions t` and
+/// `categories c`, one condition for each field of `filter` that is set, and
+/// their values to `args`.
+fn push_filter(sql: &mut String, args: &mut Vec<Value>, filter: &TransactionFilter) {
+    for (kind, target) in [("wallet", filter.wallet_id), ("flow", filter.flow_id)] {
+        if let Some(id) = target {
+            sql.push_str(
+                " AND EXISTS (SELECT 1 FROM legs l WHERE l.transaction_id = t.id AND l.target_kind = ? AND l.target_id = ?)",
+            );
+            args.push(Value::Text(kind.to_string()));
+            args.push(blob(id));
+        }
+    }
+    if let Some(from) = filter.from {
+        sql.push_str(" AND t.occurred_at >= ?");
+        args.push(Value::Integer(when::unix_seconds(from)));
+    }
+    if let Some(to) = filter.to {
+        sql.push_str(" AND t.occurred_at < ?");
+        args.push(Value::Integer(when::unix_seconds(to)));
+    }
+    match &filter.kinds {
+        Some(kinds) => {
+            let marks = vec!["?"; kinds.len()].join(", ");
+            sql.push_str(&format!(" AND t.kind IN ({marks})"));
+            args.extend(kinds.iter().map(|k| Value::Text(k.as_str().to_string())));
+        }
+        None if !filter.include_transfers => {
+            sql.push_str(" AND t.kind NOT IN ('transfer_wallet', 'transfer_flow')");
+        }
+        None => {}
+    }
+    if !filter.include_voided {
+        sql.push_str(" AND t.voided_at IS NULL");
+    }
+    if let Some(text) = filter.text.as_deref() {
+        let trimmed = text.trim();
+        if !trimmed.is_empty() {
+            let escaped = trimmed
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            sql.push_str(
+                " AND (t.note LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.name LIKE ? ESCAPE '\\' COLLATE NOCASE)",
+            );
+            let pattern = format!("%{escaped}%");
+            args.push(Value::Text(pattern.clone()));
+            args.push(Value::Text(pattern));
+        }
+    }
+    if let Some(person) = filter.person.as_deref() {
+        sql.push_str(" AND t.person = ?");
+        args.push(Value::Text(person.to_string()));
+    }
+}
+
+/// Rejects an empty or inverted range for every read query that takes one.
+pub(crate) fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
+    if from >= to {
+        return Err(DomainError::invalid_command(
+            "invalid range: from must be < to",
+        ));
+    }
+    Ok(())
 }
 
 /// Log rows matching a `WHERE` clause, ordered by local seq.
@@ -520,9 +547,18 @@ pub(crate) fn log_records(
     where_clause: &str,
     args: impl rusqlite::Params,
 ) -> Result<Vec<CommandRecord>> {
+    read_log(conn, &format!("WHERE {where_clause} ORDER BY seq"), args)
+}
+
+/// Log rows decoded; `clauses` is everything after the `FROM`.
+pub(crate) fn read_log(
+    conn: &rusqlite::Connection,
+    clauses: &str,
+    args: impl rusqlite::Params,
+) -> Result<Vec<CommandRecord>> {
     let sql = format!(
         "SELECT id, vault_id, seq, author, payload, created_at, result_id, server_seq
-         FROM commands WHERE {where_clause} ORDER BY seq"
+         FROM commands {clauses}"
     );
     query_all(conn, &sql, args, |r| {
         Ok(CommandRecord {

@@ -81,8 +81,8 @@ struct StatementReviewTests {
         model.setCategory("", for: 5)
 
         #expect(model.overrides == [StatementRowOverride(line: 2, category: "Bakery", note: nil, skip: false)])
-        #expect(model.editedActions.isEmpty)
-        #expect(model.editedFlows.isEmpty)
+        #expect(model.edits.actions.isEmpty)
+        #expect(model.edits.flows.isEmpty)
         #expect(model.matchChoices.isEmpty)
 
         // A row ticked off is only skipped: what was typed into it stays home.
@@ -134,11 +134,11 @@ struct StatementReviewTests {
 
         model.setAction(.expense, for: pos)
         model.setAction(.income, for: salary)
-        #expect(model.editedActions.isEmpty)
+        #expect(model.edits.actions.isEmpty)
 
         model.setAction(.income, for: pos)
         model.setAction(.refund, for: salary)
-        #expect(model.editedActions == [2: .income, 3: .refund])
+        #expect(model.edits.actions == [2: .income, 3: .refund])
 
         model.setAction(.bySign, for: pos)
         #expect(model.overrides == [StatementRowOverride(line: 3, category: nil, note: nil, skip: false, action: .refund)])
@@ -152,7 +152,7 @@ struct StatementReviewTests {
         #expect(edited.action == .income)
         #expect(edited.baseAction == .bySign)
         model.setAction(.expense, for: edited)
-        #expect(model.editedActions == [3: .refund])
+        #expect(model.edits.actions == [3: .refund])
     }
 
     // MARK: - What re-runs the preview
@@ -300,7 +300,7 @@ struct StatementReviewTests {
             StatementDescriptionRule(contains: "Top-up", action: .transferIn(fromWalletId: nil)),
             StatementDescriptionRule(contains: "GROCER", note: "Grocer"),
         ])
-        #expect(model.editedActions[3] == .transferOut(toWalletId: nil))
+        #expect(model.edits.actions[3] == .transferOut(toWalletId: nil))
     }
 
     @Test("A remembered description rule naming a wallet gone or the target is adopted without it")
@@ -350,11 +350,11 @@ struct StatementReviewTests {
         #expect(model.mapping.descriptionRules == [
             StatementDescriptionRule(contains: "METRO TICKET", action: .refund, category: "Transport", note: "Metro"),
         ])
-        #expect(model.editedActions[3] == nil)
-        #expect(model.editedCategories[3] == nil)
-        #expect(model.editedNotes[3] == nil)
+        #expect(model.edits.actions[3] == nil)
+        #expect(model.edits.categories[3] == nil)
+        #expect(model.edits.notes[3] == nil)
         // Its envelope is not the rule's business.
-        #expect(model.editedFlows[3] == casa)
+        #expect(model.edits.flows[3] == casa)
 
         // The bank's own text is no note to stamp on other rows; the
         // history's suggestion becomes the category.

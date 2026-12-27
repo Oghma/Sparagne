@@ -55,12 +55,12 @@ struct LoanSheet: View {
                 // The note beside the name: the canvas has no row for it.
                 FormRow(String(localized: "Name")) {
                     HStack(spacing: 10) {
-                        FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: 260)
+                        FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: Metrics.scaled(260))
                         FormTextField(label: String(localized: "Note"), text: $draft.note, prompt: String(localized: "note, optional"))
                     }
                 }
                 FormRow(String(localized: "Amount")) {
-                    UnitField(label: String(localized: "Amount"), text: $draft.principal, unit: "\u{20AC}").frame(width: 160)
+                    UnitField(label: String(localized: "Amount"), text: $draft.principal, unit: "\u{20AC}").frame(width: Metrics.scaled(160))
                 }
                 rateRow
                 if draft.rateIsEstimate {
@@ -69,7 +69,7 @@ struct LoanSheet: View {
                 durationRow
                 FormRow(String(localized: "First installment")) {
                     HStack(spacing: 10) {
-                        LoanDayField(label: String(localized: "First installment"), date: $draft.firstDue).frame(width: 200)
+                        LoanDayField(label: String(localized: "First installment"), date: $draft.firstDue).frame(width: Metrics.scaled(200))
                         hint(String(localized: "then every month, on day \(Calendar.current.component(.day, from: draft.firstDue))"))
                     }
                 }
@@ -77,14 +77,14 @@ struct LoanSheet: View {
                 FormRow(String(localized: "Upfront fees")) {
                     HStack(spacing: 10) {
                         UnitField(label: String(localized: "Upfront fees"), text: $draft.upfrontFees, unit: "\u{20AC}", prompt: "0,00")
-                            .frame(width: 130)
+                            .frame(width: Metrics.scaled(130))
                         hint(String(localized: "application, survey, substitute tax"))
                     }
                 }
                 FormRow(String(localized: "Fee per installment")) {
                     HStack(spacing: 10) {
                         UnitField(label: String(localized: "Fee per installment"), text: $draft.installmentFee, unit: "\u{20AC}", prompt: "0,00")
-                            .frame(width: 130)
+                            .frame(width: Metrics.scaled(130))
                         hint(String(localized: "collection fee, if the bank charges it"))
                     }
                 }
@@ -170,7 +170,7 @@ struct LoanSheet: View {
                     fixed: true
                 )
                 UnitField(label: draft.rateKind == .tan ? Self.tanLabel : Self.taegLabel, text: $draft.rate, unit: "%")
-                    .frame(width: 100)
+                    .frame(width: Metrics.scaled(100))
                 if let terms, draft.rateIsEstimate || draft.solvesRate {
                     hint("\(Self.tanLabel) \(WealthText.rate(terms.annualRatePpm, decimals: 3))")
                 }
@@ -181,7 +181,7 @@ struct LoanSheet: View {
     private var durationRow: some View {
         FormRow(String(localized: "Duration")) {
             HStack(spacing: 10) {
-                UnitField(label: String(localized: "Duration"), text: $draft.duration).frame(width: 64)
+                UnitField(label: String(localized: "Duration"), text: $draft.duration).frame(width: Metrics.scaled(64))
                 SegmentedStrip(
                     options: [LoanDraft.DurationUnit.years, .months],
                     selection: $draft.durationUnit,
@@ -222,7 +222,7 @@ struct LoanSheet: View {
                     }
                 case .contract:
                     UnitField(label: String(localized: "Installment"), text: $draft.installment, unit: "\u{20AC}")
-                        .frame(width: 130)
+                        .frame(width: Metrics.scaled(130))
                     // A total with the collection fee in it would count the
                     // fee twice, with «Spese per rata».
                     hint(String(localized: "without the fee per installment"))
@@ -342,7 +342,7 @@ struct LoanSheet: View {
                         Button(home.name) { draft.assetId = home.id }
                     }
                 }
-                .frame(width: 260)
+                .frame(width: Metrics.scaled(260))
                 .disabled(homes.isEmpty)
             }
             if let home {

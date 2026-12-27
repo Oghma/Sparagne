@@ -4,12 +4,12 @@ import SparagneCore
 /// Column geometry of the sheet's table. A takes what is left: the sheet's
 /// 640 points of content less the rest leave it about 148.
 private enum MoveColumn {
-    static let nameMinimum: CGFloat = 100
-    static let figure: CGFloat = 96
-    static let amount: CGFloat = 112
-    static let actions: CGFloat = 92
+    static var nameMinimum: CGFloat { Metrics.scaled(100) }
+    static var figure: CGFloat { Metrics.scaled(96) }
+    static var amount: CGFloat { Metrics.scaled(112) }
+    static var actions: CGFloat { Metrics.scaled(92) }
     static let padding: CGFloat = 6
-    static let rowHeight: CGFloat = 30
+    static var rowHeight: CGFloat { Metrics.scaled(30) }
 }
 
 /// "Move between flows" or between wallets: money out of one into several at once, outside the plan.
@@ -68,7 +68,7 @@ struct MoveSheet: View {
                 FormRow(String(localized: "From")) { source(check, targets: targets) }
                 FormRow(String(localized: "Date")) {
                     DayField(label: String(localized: "Date"), day: $draft.day)
-                        .frame(width: 240)
+                        .frame(width: Metrics.scaled(240))
                 }
                 FormRow(String(localized: "Note")) {
                     FormTextField(label: String(localized: "Note"), text: $draft.note, prompt: String(localized: "optional"))
@@ -136,7 +136,7 @@ struct MoveSheet: View {
                 options: targets.map(\.id),
                 title: { id in name(id, in: targets) }
             )
-            .frame(width: 240)
+            .frame(width: Metrics.scaled(240))
             if let balance = check.sourceBalance?.balance {
                 Text(balanceLabel(balance))
                     .font(Face.row)
@@ -248,7 +248,7 @@ struct MoveSheet: View {
             .multilineTextAlignment(.trailing)
             .foregroundStyle(wrong ? Ink.negative : Ink.text)
             .padding(.horizontal, 6)
-            .frame(height: 22)
+            .frame(height: Metrics.scaled(22))
             .background(Ink.sheet, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(border, lineWidth: 1))
             .focused($focused, equals: row.targetId)

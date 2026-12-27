@@ -42,14 +42,14 @@ struct AssetSheet: View {
         ) {
             FormGroup {
                 FormRow(String(localized: "Name")) {
-                    FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: 260)
+                    FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: Metrics.scaled(260))
                 }
                 FormRow(String(localized: "Deed price")) {
-                    UnitField(label: String(localized: "Deed price"), text: $draft.value, unit: "\u{20AC}").frame(width: 160)
+                    UnitField(label: String(localized: "Deed price"), text: $draft.value, unit: "\u{20AC}").frame(width: Metrics.scaled(160))
                 }
                 FormNote(String(localized: "Only the deed: no notary, agency or taxes. It does not follow the market."))
                 FormRow(String(localized: "Deed date")) {
-                    LoanDayField(label: String(localized: "Deed date"), date: $draft.acquiredOn).frame(width: 200)
+                    LoanDayField(label: String(localized: "Deed date"), date: $draft.acquiredOn).frame(width: Metrics.scaled(200))
                 }
                 FormRow(String(localized: "Owned by"), alignment: .top) {
                     OwnersField(draft: $draft.owners, people: store.assignablePeople)
@@ -63,7 +63,7 @@ struct AssetSheet: View {
                             Button(loanTitle(loan.id)) { draft.loanId = loan.id }
                         }
                     }
-                    .frame(width: 300)
+                    .frame(width: Metrics.scaled(300))
                 }
                 FormNote(String(localized: "Active loans on no other home. The mortgage takes the home's shares."))
                 FormRow(String(localized: "Note")) {

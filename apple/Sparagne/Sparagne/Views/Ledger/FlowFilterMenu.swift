@@ -54,7 +54,7 @@ struct FlowFilterMenu: View {
             }
         }
         .padding(.horizontal, 9)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .background(Capsule().fill(isOn ? Ink.raised : Color.clear))
         .overlay(
             Capsule().strokeBorder(

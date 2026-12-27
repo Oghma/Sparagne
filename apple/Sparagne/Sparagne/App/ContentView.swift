@@ -21,6 +21,7 @@ struct ContentView: View {
                 ProgressView()
             }
         }
+        .followsSystemContrast()
         .task { await open() }
     }
 
@@ -45,7 +46,7 @@ struct ContentView: View {
             await opened.bootstrap()
             sync?.start()
         } catch {
-            launchFailure = error.localizedDescription
+            launchFailure = ErrorMessages.launchFailure(error)
         }
     }
 }
@@ -80,6 +81,8 @@ struct MainWindow: View {
         case loan(LoanSheetRequest)
         /// «Nuova casa» with `nil`, «Modifica casa» with the home's id.
         case asset(Uuid?)
+        /// The quick-add grammar and the shortcuts, from the Help menu.
+        case help
 
         var id: String {
             switch self {
@@ -96,6 +99,7 @@ struct MainWindow: View {
             case .newLoan: "newLoan"
             case .loan(let request): "loan-\(request)"
             case .asset(let id): "asset-\(id ?? "new")"
+            case .help: "help"
             }
         }
     }
@@ -106,7 +110,7 @@ struct MainWindow: View {
             // takes its place, from the window's top edge, with the traffic
             // lights inside it (`TopBar`, `WindowChrome`).
             .ignoresSafeArea(.container, edges: .top)
-            .frame(minWidth: 1176, minHeight: 640)
+            .frame(minWidth: WindowWidth.minimum, minHeight: 640)
             .preferredColorScheme(.dark)
             // Not drawn, but the Window menu lists the window by it. Only the
             // vault: AppKit lays the title bar out again on every new title,
@@ -119,7 +123,7 @@ struct MainWindow: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.pendingUndo)
+            .motion(.default, value: store.pendingUndo)
             // Distribuisci's own toast, for the vault on screen; the void's
             // goes first when both are up, and the history's Annulla while it
             // asks.
@@ -131,18 +135,29 @@ struct MainWindow: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.allocationUndo)
+            .motion(.default, value: store.allocationUndo)
+            // A move's toast, after those two.
+            .overlay(alignment: .bottom) {
+                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
+                   let undo = store.moveUndo, undo.vaultId == store.currentVault?.id {
+                    MoveUndoToast(undo: undo, store: store)
+                        .padding(.bottom, 48)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .motion(.default, value: store.moveUndo)
             // A kind change that took rows to the other list, last in line:
             // its Mostra can wait, and ⌘Z needs no toast.
             .overlay(alignment: .bottom) {
                 if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
+                   store.moveUndo?.vaultId != store.currentVault?.id,
                    let notice = store.kindMoveNotice, notice.vaultId == store.currentVault?.id {
                     KindMoveToast(notice: notice, store: store)
                         .padding(.bottom, 48)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.kindMoveNotice)
+            .motion(.default, value: store.kindMoveNotice)
             .onChange(of: store.needsOnboarding) { _, needed in
                 if needed {
                     sheet = .vault
@@ -161,6 +176,8 @@ struct MainWindow: View {
                 await engine?.refreshMembers(ofVault: store.currentVault?.id)
             }
             .onPosted(.openManagement) { sheet = .manage }
+            // Never in place of a sheet being filled in.
+            .onPosted(.showHelp) { if sheet == nil { sheet = .help } }
             // The Vault menu and the palette act on the vault on screen; the
             // management sheet seeds the same sheets with the vault it shows.
             .onPosted(.newVault) { sheet = .vault }
@@ -226,7 +243,7 @@ struct MainWindow: View {
                     Button(String(localized: "Cancel"), role: .cancel) {}
                 }
             } message: { error in
-                Text(error.message)
+                Text(error.explanation)
             }
     }
 
@@ -254,6 +271,7 @@ struct MainWindow: View {
         case "newloan": if store.canWrite { sheet = .newLoan }
         case "newhome": if store.canWrite { sheet = .asset(nil) }
         case "rejected": sheet = .rejected
+        case "help": sheet = .help
         default: break
         }
     }
@@ -306,6 +324,8 @@ struct MainWindow: View {
             LoanSheet(store: store)
         case .loan(let request):
             loanSheet(request)
+        case .help:
+            HelpSheet()
         case .asset(nil):
             AssetSheet(store: store, asset: nil)
         case .asset(let id?):

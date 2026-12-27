@@ -28,7 +28,7 @@ struct AllocationTab: View {
     @State private var rowOpen = false
 
     var body: some View {
-        HStack(spacing: 0) {
+        SidePanelLayout(width: RecurringTab.inspectorWidth) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     AllocationDueCard(
@@ -55,7 +55,7 @@ struct AllocationTab: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            Rectangle().fill(Ink.line).frame(width: 1)
+        } side: {
             AllocationInspector(
                 store: store,
                 draft: $schedule,
@@ -65,7 +65,6 @@ struct AllocationTab: View {
                 today: today,
                 shortcuts: !rowOpen
             )
-            .frame(width: RecurringTab.inspectorWidth)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: previewInputs) {

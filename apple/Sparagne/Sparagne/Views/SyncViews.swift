@@ -59,7 +59,7 @@ private struct RejectedRow: View {
                 Text(change.summary)
                     .font(Face.ui(13))
                     .foregroundStyle(Ink.text)
-                Text(change.command.message)
+                Text(change.reason)
                     .font(Face.ui(11.5))
                     .foregroundStyle(Ink.text2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -119,7 +119,7 @@ struct ShareVaultSheet: View {
                     options: [MemberRole.editor, .viewer],
                     title: \.label
                 )
-                .frame(width: 120)
+                .frame(width: Metrics.scaled(120))
                 Button(String(localized: "Add")) {
                     let username = trimmedUsername
                     act {
@@ -163,7 +163,7 @@ struct ShareVaultSheet: View {
             members = try await engine.members(ofVault: vault.id)
             message = nil
         } catch {
-            message = ErrorMessages.line(for: error)
+            message = ErrorMessages.text(for: error)
         }
     }
 
@@ -176,7 +176,7 @@ struct ShareVaultSheet: View {
                 try await work()
                 message = nil
             } catch {
-                message = ErrorMessages.line(for: error)
+                message = ErrorMessages.text(for: error)
             }
             await load()
             busy = false
@@ -257,7 +257,7 @@ struct AccountSettingsView: View {
             }
         }
         .padding(20)
-        .frame(width: 460, alignment: .topLeading)
+        .frame(width: Metrics.scaled(460), alignment: .topLeading)
         .environment(\.formMetrics, .sheet)
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(engine: engine) }
     }

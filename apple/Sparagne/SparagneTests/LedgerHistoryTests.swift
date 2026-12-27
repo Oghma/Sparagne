@@ -153,8 +153,8 @@ struct LedgerHistoryTests {
         #expect(manager.undoActionName == String(localized: "Add Row"))
     }
 
-    @Test("A void that reached the core leaves nothing to undo, not even the row's own earlier steps")
-    func flushedVoidIsNotUndoable() async throws {
+    @Test("A void that reached the core drops the row's own earlier steps and leaves the delete alone to undo")
+    func flushedVoidLeavesOnlyTheDelete() async throws {
         let (store, manager) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
         let row = try Self.row("Coop", in: store)
@@ -166,8 +166,16 @@ struct LedgerHistoryTests {
         await store.flushPendingUndo()
 
         #expect(store.presentedError == nil)
-        #expect(!manager.canUndo)
+        #expect(manager.undoActionName == String(localized: "Delete Transactions"))
         #expect(!manager.canRedo)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        // As it was when it was deleted, and nothing older under it.
+        #expect(try Self.row("Coop", in: store).absoluteAmount == 6_000)
+        #expect(!manager.canUndo)
+        #expect(manager.canRedo)
     }
 
     @Test("The toast's own Undo button leaves Edit ▸ Undo with nothing to cancel")

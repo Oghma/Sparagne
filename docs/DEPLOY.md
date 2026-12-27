@@ -1,10 +1,34 @@
 # Sparagne v2 — Running the server
 
 > 2026-09-12, updated 2026-09-23 (login limits, accounts from the command
-> line), 2026-10-08 (image on GHCR, §3.2; release binary, §3.3) and
-> 2026-11-10 (trusted proxies, §2.1; a proxy on another machine, §3.3).
+> line), 2026-10-08 (image on GHCR, §3.2; release binary, §3.3),
+> 2026-11-10 (trusted proxies, §2.1; a proxy on another machine, §3.3) and
+> 2026-12-27 (quick start; daily backup with Compose, §4; the upgrade notes
+> of every version together, §8).
 > See also: `server/Dockerfile`, `server/deploy/`,
 > `.github/workflows/release.yml`.
+
+## Quick start
+
+A host with Docker, ports 80 and 443 reachable, and a DNS record pointing
+at it:
+
+```sh
+git clone --depth 1 https://github.com/Oghma/Sparagne && cd Sparagne/server/deploy
+cp .env.example .env
+nano .env                            # DOMAIN, and SPARAGNE_VERSION: the release to run
+docker compose up -d                 # the server, Caddy with HTTPS, a daily backup
+curl https://your-domain/health      # {"status":"ok"}
+```
+
+Sign up from the app at `https://your-domain`, then close registration: set
+`SPARAGNE_ALLOW_REGISTRATION=false` in `.env` and run `docker compose up -d`
+again.
+
+- Each step explained, and accounts from the command line: §3.
+- No Docker, or a local network without a domain: §3.3.
+- Backups and restoring one: §4, §5.
+- Upgrading: §6, after reading the notes of the new version in §8.
 
 ## 1. TLS is required
 
@@ -77,17 +101,18 @@ With both set the list wins, and the log says so at start.
 
 ## 3. First start
 
-1. `cd server/deploy && cp .env.example .env`, then set `DOMAIN`,
-   `SPARAGNE_VERSION` (the release to run, §3.2) and the other variables.
-2. In `Caddyfile`, replace `sparagne.example.com` with the real domain.
-3. `docker compose up -d` (pulls `ghcr.io/oghma/sparagne-server` at the
+1. `cd server/deploy && cp .env.example .env`, then set `DOMAIN` (the real
+   domain: `compose.yml` hands it to Caddy, whose `Caddyfile` needs no
+   edit), `SPARAGNE_VERSION` (the release to run, §3.2) and the other
+   variables.
+2. `docker compose up -d` (pulls `ghcr.io/oghma/sparagne-server` at the
    version in `.env` and starts `sparagne` + `caddy`). The host only needs
    `server/deploy/` and Docker: no sources, no Rust.
-4. Check `curl https://your-domain/health` → `{"status":"ok"}`.
-5. Create the accounts you need: with `SPARAGNE_ALLOW_REGISTRATION=true`
+3. Check `curl https://your-domain/health` → `{"status":"ok"}`.
+4. Create the accounts you need: with `SPARAGNE_ALLOW_REGISTRATION=true`
    (the default) from the app's sign-up screen or `POST /auth/register`; in
    any case with the CLI (§3.1).
-6. Close registration: set `SPARAGNE_ALLOW_REGISTRATION=false` in `.env`,
+5. Close registration: set `SPARAGNE_ALLOW_REGISTRATION=false` in `.env`,
    then `docker compose up -d` again (it recreates only the `sparagne`
    container with the new variable). From then on, new accounts are created
    with the CLI only (§3.1). **Sharing a vault does not create accounts**:
@@ -272,8 +297,13 @@ integrity_check`, and applies a retention in days.
   ```
 
   The dump appears directly in `server/deploy/backups/<timestamp>/` on the
-  host. For the retention: `docker compose exec sparagne env
-  RETENTION_DAYS=30 backup.sh`.
+  host, and dumps older than `SPARAGNE_BACKUP_RETENTION_DAYS` in `.env` (30
+  days if unset) are deleted. For another retention once: `docker compose
+  exec sparagne env RETENTION_DAYS=60 backup.sh`.
+
+  If it answers `Permission denied`, Docker created `./backups` as root's:
+  `docker compose exec -u root sparagne chown sparagne /backups` hands it to
+  the image's user, once. The daily backup below does so by itself.
 
 - **Without Docker** (it needs the `sqlite3` command):
 
@@ -282,17 +312,51 @@ integrity_check`, and applies a retention in days.
       backup.sh
   ```
 
-Schedule it with cron or a systemd timer, whichever the platform has.
+**Every day, by itself:**
+
+- **Docker Compose**: the `backup` service, which runs the same `backup.sh`
+  from the same image. It is on when `.env` has these lines, as
+  `.env.example` does (only the first is required):
+
+  ```sh
+  COMPOSE_PROFILES=backup
+  SPARAGNE_BACKUP_TIME=03:30          # HH:MM, UTC
+  SPARAGNE_BACKUP_RETENTION_DAYS=30   # days a backup is kept, 0 for ever
+  ```
+
+  An `.env` older than the service does not have them: add them, then
+  `docker compose up -d`. The first backup is taken at once, as whenever the
+  service starts and the last day has none; `docker compose logs backup`
+  shows it and the time of the next. If a backup fails, `docker compose ps`
+  shows the service as `unhealthy` until one succeeds. To turn it off,
+  `docker compose rm -sf backup`, then remove the `COMPOSE_PROFILES` line.
+- **Without Docker**: `install.sh` sets up a systemd timer (03:30, kept 30
+  days; §3.3). Installed by hand, schedule the command above with cron or a
+  systemd timer, whichever the platform has.
+
+`./backups` is on the same disk as the databases: copy it to another
+machine too.
 
 ## 5. Restore
 
-1. Stop the server (`docker compose stop sparagne`, or `systemctl stop
+1. Stop the server (`docker compose stop`, or `systemctl stop
    sparagne-server` without Docker): the two SQLite files must not be
    touched while the process writes.
 2. Copy `vaults.sqlite` and `server.sqlite` from the chosen backup over the
    files in `SPARAGNE_DATA_DIR` (also remove any `-wal`/`-shm` left over
    from the old files, so SQLite starts from a clean state).
 3. Start the server again.
+
+With Docker Compose, from `server/deploy/`, with a directory of `./backups`
+as the backup:
+
+```sh
+B=20261227T033000Z
+docker compose stop
+docker compose run --rm --no-deps --entrypoint sh sparagne -c \
+    "rm -f /data/*.sqlite-wal /data/*.sqlite-shm && cp /backups/$B/*.sqlite /data/"
+docker compose up -d
+```
 
 A `.backup` dump is a complete, consistent SQLite file: it needs no replay
 or manual migration, only the normal start (§6).
@@ -305,6 +369,7 @@ or manual migration, only the normal start (§6).
      compose up -d sparagne` (Caddy stays as it is). From an install that
      built the image from the sources, before 2.0.0: also update
      `compose.yml` and add `SPARAGNE_VERSION` to `.env` (`.env.example`).
+     When `compose.yml` itself changes, see also §8.6.
    - Compose from the sources: `git pull`, then `docker compose -f
      compose.yml -f compose.build.yml up -d --build sparagne`.
    - Without Docker: `sh /root/update.sh` (§3.3), which takes this backup
@@ -321,8 +386,27 @@ or manual migration, only the normal start (§6).
    with an explicit error instead of corrupting the data: in that case put
    back an up-to-date binary or restore an earlier backup.
 3. Back up (§4) before any major upgrade regardless.
+4. Read the notes of every version in between (§8): some fix the order in
+   which the server and the apps are upgraded, and going back from a new
+   schema is a restore.
 
-### 6.1 Moving to schema v3
+## 7. Logs and health check
+
+- Structured logs on stdout through `tracing`, controlled by `RUST_LOG`
+  (`docker compose logs -f sparagne`, or `journalctl -u sparagne-server -f`
+  without Docker).
+- `GET /health` answers `{"status":"ok"}` without authentication: it is
+  also the Docker image's `HEALTHCHECK` (`docker ps` shows `healthy`).
+- At start, the `listening` line reports the effective configuration,
+  limits and `trust_proxy` included (`none`, `any` or the list of
+  `SPARAGNE_TRUSTED_PROXIES`): that is where to check that the proxy is
+  seen the way it should be.
+
+## 8. Upgrade notes by version
+
+What each version asks for beyond the steps of §6, oldest first.
+
+### 8.1 Moving to schema v3
 
 The 2026-09-23 version takes the core's schema to version 3 (vault names
 become labels and may repeat) and adds password changes, leaving a vault
@@ -340,7 +424,7 @@ and the login limits' `429` to the API (§2.1). The order matters:
    of point 1, losing what reached the server in the meantime. The same
    holds for the local database of an app already upgraded.
 
-### 6.2 Moving to schema v4 (person and owner)
+### 8.2 Moving to schema v4 (person and owner)
 
 The 2026-10-08 version takes the core's schema to version 4: a transaction
 has a **person** distinct from its author (`transactions.person`) and a
@@ -348,7 +432,7 @@ recurring template has an **owner** (`recurring_templates.owner`). Existing
 rows fill themselves in with their author. The server also refuses, command
 by command, a command naming as person or owner someone who is not a member
 of the vault (`not_a_member`). The order matters, and it is **the reverse
-of §6.1**:
+of §8.1**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker.
@@ -368,14 +452,14 @@ of §6.1**:
    what reached the server in the meantime. The same holds for the local
    database of an app already upgraded.
 
-### 6.3 Moving to schema v5 (allocation plan)
+### 8.3 Moving to schema v5 (allocation plan)
 
 This version takes the core's schema to version 5: two new tables,
 `allocation_plans` (a vault's plan) and `allocation_runs` (the periods
 decided, one row per plan and period), and five new command kinds in the
 log: `create_allocation_plan`, `update_allocation_plan`,
 `execute_allocation`, `skip_allocation` and `reopen_allocation`. The order
-matters, and it is **the same as §6.2**:
+matters, and it is **the same as §8.2**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker.
@@ -395,7 +479,7 @@ matters, and it is **the same as §6.2**:
    what reached the server in the meantime. The same holds for the local
    database of an app already upgraded.
 
-### 6.4 Moving to schema v6 (loans)
+### 8.4 Moving to schema v6 (loans)
 
 This version takes the core's schema to version 6: two new tables, `loans`
 (a vault's loans and mortgages) and `loan_events` (their rate changes and
@@ -404,8 +488,8 @@ early repayments), and seven new command kinds in the log: `create_loan`,
 `add_loan_event` and `remove_loan_event`. It also adds an optional field,
 `amount`, to the existing `execute_recurring` command: the installment of a
 linked loan, which the app reads from the schedule. Two hazards come
-together: the **new kinds** (as in §6.3) and the **new field** (as in
-§6.2). The order matters, and it is **the same as §6.2 and §6.3**:
+together: the **new kinds** (as in §8.3) and the **new field** (as in
+§8.2). The order matters, and it is **the same as §8.2 and §8.3**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker.
@@ -430,19 +514,7 @@ together: the **new kinds** (as in §6.3) and the **new field** (as in
    what reached the server in the meantime. The same holds for the local
    database of an app already upgraded.
 
-## 7. Logs and health check
-
-- Structured logs on stdout through `tracing`, controlled by `RUST_LOG`
-  (`docker compose logs -f sparagne`, or `journalctl -u sparagne-server -f`
-  without Docker).
-- `GET /health` answers `{"status":"ok"}` without authentication: it is
-  also the Docker image's `HEALTHCHECK` (`docker ps` shows `healthy`).
-- At start, the `listening` line reports the effective configuration,
-  limits and `trust_proxy` included (`none`, `any` or the list of
-  `SPARAGNE_TRUSTED_PROXIES`): that is where to check that the proxy is
-  seen the way it should be.
-
-### 6.5 Moving to schema v7 (homes, owners, loan payers, recurring refunds and transfers)
+### 8.5 Moving to schema v7 (homes, owners, loan payers, recurring refunds and transfers)
 
 This version takes the core's schema to version 7: a new table `assets`
 (the homes), `loan_payers` (the templates that pay a loan, each with its
@@ -455,7 +527,7 @@ part), two new columns of `loans` (`asset_id`, `owners`), a new column of
 kinds, and `to_wallet_id`. The migration has one data step: the template a
 loan was linked to (`loans.recurring_id`, which is dropped) becomes its one
 payer, taking every installment, so the real mortgage's link survives as a
-single payer. The order matters, and it is **the same as §6.2 to §6.4**:
+single payer. The order matters, and it is **the same as §8.2 to §8.4**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker, and/or a snapshot of the container.
@@ -505,3 +577,23 @@ single payer. The order matters, and it is **the same as §6.2 to §6.4**:
    templates' amounts then follow their parts. The loans that existed
    before have no owner set: they show as the creator's, «da confermare»,
    until someone sets them or puts them on a home.
+
+### 8.6 The Compose files: the domain from `.env`, the daily backup
+
+For a Compose install whose `server/deploy/` predates these two changes; the
+schema is not involved, and nothing changes until the files are replaced.
+
+1. **The domain.** It used to be written in `Caddyfile` by hand, and nothing
+   read `DOMAIN` in `.env`. Now `compose.yml` hands `DOMAIN` to Caddy and
+   refuses to run without it. Before replacing the files, check that
+   `DOMAIN` in `.env` is the real domain and not still
+   `sparagne.example.com`. A `Caddyfile` with changes of its own can stay as
+   it is: the domain written in it keeps working.
+2. **Run `docker compose up -d` once without a service name**, so Caddy is
+   recreated with the new file and variable. The certificate is kept.
+3. **The daily backup** is off until `.env` has `COMPOSE_PROFILES=backup`
+   (§4). A cron job that runs `docker compose exec sparagne backup.sh` keeps
+   working and is no longer needed with the service on.
+4. **Retention.** `backup.sh` run in the `sparagne` container keeps 30 days
+   unless told otherwise, where it kept 14: set
+   `SPARAGNE_BACKUP_RETENTION_DAYS=14` in `.env` to go back.

@@ -2,18 +2,20 @@ import SwiftUI
 import SparagneCore
 
 /// ⌘K: the one-line quick-add grammar, floating near the top of the window,
-/// and the command palette when the line starts with `>`.
+/// and the command palette when the line starts with `>` or ⇧⌘P opened it.
 ///
 /// The grid covers the common case; this covers the fast case, where the
 /// whole row is one line of text and the fingers never leave the keyboard.
 /// One field, two grammars: a transaction, or a command. Under the field the
 /// parsed line is laid out as chips (`QuickAddTokens`), one per field it will
-/// write, so a line read differently from what was meant shows before ↩. On
-/// a vault that is only read, the field is the palette alone
-/// (`commandsOnly`).
+/// write, so a line read differently from what was meant shows before ↩.
+/// Opened with ⇧⌘P, or on a vault that is only read, the field is the
+/// palette alone (`commandsOnly`).
 struct QuickAddOverlay: View {
     @Bindable var store: AppStore
     let engine: SyncEngine?
+    /// Opened with ⇧⌘P: the palette from the start, with no `>` to type.
+    let asPalette: Bool
     @Binding var isPresented: Bool
 
     @FocusState private var focused: Bool
@@ -21,14 +23,16 @@ struct QuickAddOverlay: View {
     /// What the vault's history files the line's note under, when the line
     /// names no category: shown beside the chips, added only by ⇥.
     @State private var hint: NoteSuggestion?
+    /// The `?` beside the field is on: the grammar shows under the line.
+    @State private var showsGuide = false
 
-    static let width: CGFloat = 600
+    static var width: CGFloat { Metrics.scaled(600) }
 
-    /// An account that only reads the vault cannot add a row, so for it the
-    /// panel is the palette and nothing else: the list shows from the start,
-    /// whatever is typed filters it, and the `>` may be typed or not. ⌘K
-    /// stays the one way into the palette (`SparagneApp`, File menu).
-    private var commandsOnly: Bool { !store.canWrite }
+    /// The panel is the palette and nothing else: the list shows from the
+    /// start, whatever is typed filters it, and the `>` may be typed or not.
+    /// Always so for an account that only reads the vault, which has no row
+    /// to add.
+    private var commandsOnly: Bool { asPalette || !store.canWrite }
 
     /// `>` in first position turns the field into the palette.
     private var isCommand: Bool { commandsOnly || CommandPaletteModel.isCommand(store.quickAddText) }
@@ -50,6 +54,12 @@ struct QuickAddOverlay: View {
             } else if !trimmed.isEmpty {
                 Hairline()
                 parsed
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            }
+            if showsGuide, !isCommand {
+                Hairline()
+                QuickAddGuideList()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
             }
@@ -131,16 +141,33 @@ struct QuickAddOverlay: View {
                 return .handled
             }
             .onSubmit(submit)
+            if !isCommand { guideButton }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(height: Metrics.scaled(52))
     }
 
-    /// The grammar by example, or for a vault that is only read, why the
-    /// panel lists commands and takes no line.
+    /// Shows and hides the grammar; the field keeps the caret.
+    private var guideButton: some View {
+        Button {
+            showsGuide.toggle()
+        } label: {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: 14))
+                .foregroundStyle(showsGuide ? Ink.accent : Ink.text3)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "How to write a line"))
+        .accessibilityLabel(String(localized: "How to write a line"))
+        .accessibilityAddTraits(showsGuide ? .isSelected : [])
+    }
+
+    /// The grammar by example, or what the palette takes.
     private var placeholder: String {
         commandsOnly
-            ? String(localized: "Type a command: this vault is read-only")
+            ? String(localized: "Type a command")
             : String(localized: "-12.50 pizza #food @cash >groceries")
     }
 
@@ -163,7 +190,8 @@ struct QuickAddOverlay: View {
 
     // MARK: - The parsed line
 
-    /// The chips, or the parser's complaint in red.
+    /// The chips, or what is wrong with the line in red and how to write it.
+    /// The parser's own words are the tooltip.
     @ViewBuilder
     private var parsed: some View {
         switch store.preview(quickAdd: trimmed) {
@@ -179,11 +207,18 @@ struct QuickAddOverlay: View {
             }
             .accessibilityElement(children: .combine)
         case .failure(let error):
-            Text(error.message)
-                .font(Face.row)
-                .foregroundStyle(Ink.negative)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ErrorMessages.summary(for: error.code))
+                    .foregroundStyle(Ink.negative)
+                if let recovery = ErrorMessages.recovery(for: error) {
+                    Text(recovery)
+                        .foregroundStyle(Ink.text2)
+                }
+            }
+            .font(Face.row)
+            .fixedSize(horizontal: false, vertical: true)
+            .help(error.message)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -297,7 +332,7 @@ private struct TokenChip: View {
         .font(Face.row)
         .lineLimit(1)
         .padding(.horizontal, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.raised, in: RoundedRectangle(cornerRadius: 6))
     }
 }
@@ -316,7 +351,7 @@ private struct HintChip: View {
         .lineLimit(1)
         .padding(.leading, 4)
         .padding(.trailing, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Suggested category \(category), tab to add it"))

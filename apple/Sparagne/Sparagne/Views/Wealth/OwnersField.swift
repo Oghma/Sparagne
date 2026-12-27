@@ -62,7 +62,7 @@ struct OwnersField: View {
                 Button(String(localized: "More people\u{2026}")) { splitInTwo() }
             }
         }
-        .frame(width: 220)
+        .frame(width: Metrics.scaled(220))
     }
 
     /// «Più persone…»: the person shown and the next one, 50/50.
@@ -85,13 +85,13 @@ struct OwnersField: View {
                     Button(name) { draft.rows[index].person = name }
                 }
             }
-            .frame(width: 180)
+            .frame(width: Metrics.scaled(180))
             if isComplement {
                 // Worked out, not typed: what the others leave.
                 Text(verbatim: "\(row.percent) %")
                     .font(Face.ui(12.5))
                     .foregroundStyle(Ink.text2)
-                    .frame(width: 96, alignment: .trailing)
+                    .frame(width: Metrics.scaled(96), alignment: .trailing)
                     .help(String(localized: "What the others leave, to make 100%"))
             } else {
                 UnitField(
@@ -102,7 +102,7 @@ struct OwnersField: View {
                     ),
                     unit: "%"
                 )
-                .frame(width: 96)
+                .frame(width: Metrics.scaled(96))
             }
             SetupIconButton(
                 symbol: "xmark",

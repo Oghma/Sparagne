@@ -3,11 +3,11 @@ import SparagneCore
 
 /// Column geometry of the schedule's table: Residuo takes what is left.
 private enum ScheduleColumn {
-    static let number: CGFloat = 44
-    static let due: CGFloat = 104
-    static let figure: CGFloat = 96
-    static let fee: CGFloat = 72
-    static let residualMinimum: CGFloat = 110
+    static var number: CGFloat { Metrics.scaled(44) }
+    static var due: CGFloat { Metrics.scaled(104) }
+    static var figure: CGFloat { Metrics.scaled(96) }
+    static var fee: CGFloat { Metrics.scaled(72) }
+    static var residualMinimum: CGFloat { Metrics.scaled(110) }
     static let padding: CGFloat = 6
 }
 
@@ -154,7 +154,7 @@ struct LoanScheduleSheet: View {
                 .fixedSize()
             Rectangle().fill(Ink.accent.opacity(0.6)).frame(width: 24, height: 1)
         }
-        .frame(height: 14)
+        .frame(height: Metrics.scaled(14))
         .accessibilityElement(children: .combine)
     }
 

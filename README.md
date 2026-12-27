@@ -15,7 +15,7 @@ Version 1 (Rust engine, HTTP server, Telegram bot, terminal UI) lives at tag
 ## Install
 
 Server and app share one version: a release tag `vX.Y.Z` names both. Upgrade
-the server before the apps (`docs/DEPLOY.md` §6).
+the server before the apps (`docs/DEPLOY.md` §6 and, version by version, §8).
 
 ### Server
 
@@ -24,13 +24,13 @@ The release image, for linux/amd64 and linux/arm64, is
 
 ```sh
 cd server/deploy && cp .env.example .env   # set DOMAIN and SPARAGNE_VERSION
-docker compose up -d
+docker compose up -d                       # the server, Caddy, a daily backup
 ```
 
 `gh attestation verify oci://ghcr.io/oghma/sparagne-server:<version> --repo
 Oghma/Sparagne` checks that an image was built by this repository's release
-workflow. `docs/DEPLOY.md` has the full setup (TLS via Caddy, login
-limits, backups, upgrades, building the image from the sources).
+workflow. `docs/DEPLOY.md` starts with a quick start and has the full setup (TLS
+via Caddy, login limits, backups, upgrades, building the image from the sources).
 
 Accounts can also be managed from the command line, which is the way to add
 them once registration is closed: `sparagne-server user add <name>` and
@@ -118,6 +118,45 @@ taken from the balance), then into the categories each flow paid. Moves
 between flows are not in it, only who spent; a Month | Year switch picks the
 period, and it follows the person filter.
 
+### Quick add, commands and shortcuts
+
+File › Quick Add… (⌘K) takes a whole transaction as one line, such as
+`-12.50 pizza #food @cash >groceries`; `+` makes it an income and `r` a
+refund, `!name` says who it is for, a day (`5/9`, `yesterday`, `-3d`) dates
+it, and `tw>` and `tf>` move money between two wallets or two flows. The `?`
+beside the field lists every marker with an example, and a line that cannot be
+read says how to write it. File › Command Palette… (⇧⌘P), or a `>` at the
+start of the line, lists the app's commands; a vault that is only read has the
+palette and no quick add.
+
+Help › Shortcuts and Syntax (⌘?) has the grammar and every shortcut. Show
+Deleted is ⌥⌘V, Export CSV ⌥⌘E and Show Wallet Column ⌥⌘C, so that ⇧⌘V, ⌘E
+and ⇧⌘W keep what they mean to text fields and windows.
+
+### Settings
+
+Settings (⌘,) holds the account and the server, then what belongs to this
+Mac. Text size (Small, Default, Large, Larger) scales every font of the app
+and the rows, columns and sheets that hold it. The rest follows System
+Settings › Accessibility › Display: Reduce Motion stops the toasts sliding,
+Increase Contrast brightens the lines and the secondary text, and
+Differentiate Without Color gives the sync states, the lines of the charts
+and a recurring entry with no wallet a shape or a mark besides their color.
+
+The Dock icon counts the recurring periods and the allocation waiting for a
+decision in the vault on screen. Notifications, off until turned on in
+Settings, say the same once a day at most, when something new falls due
+while the app is running behind other windows.
+
+### Window
+
+The window narrows to 900 points at the default text size, about half a
+large display in Split View. Under 1176 points the panel at the right of a
+tab (the Mastro's figures, the inspectors) folds behind a handle at the
+window's edge, which opens it over the sheet, and picking a row opens it
+too; the Setup's columns and the Riepilogo's paired cards stack, and the top
+and bottom bars drop the words they can do without.
+
 ### Allocation plan
 
 The Riparto tab (⌘4) shares out the incomes that reached Unallocated among
@@ -130,7 +169,7 @@ flow), skip the period, or reopen the latest decision to undo it. The
 tabs are Riepilogo (⌘1), Mastro (⌘2), Ricorrenze (⌘3), Riparto (⌘4),
 Patrimonio (⌘5) and Setup (⌘6). The plan lives in the vault, so every member sees it and a
 period is decided once; before creating one, upgrade every Mac that syncs
-(`docs/DEPLOY.md` §6.3). An income counts in one period only: edited or
+(`docs/DEPLOY.md` §8.3). An income counts in one period only: edited or
 deleted after its period was shared out, it is not shared again; reopen the
 period to redo it.
 
@@ -146,7 +185,9 @@ that day and still holds at its lowest afterwards, so money that came in
 later is not there to move, and the sheet names the day of that lowest
 point. It decides no period and leaves
 the plan as it is. Each transfer is an ordinary ledger row, the same as
-`tf> 500 >unallocated >emergenze` typed in the quick-add line.
+`tf> 500 >unallocated >emergenze` typed in the quick-add line. A toast
+undoes the whole move for eight seconds, and ⌘Z after that: its transfers are
+deleted together.
 
 The same sheet moves money between wallets: its Between switch (or Move
 Between Wallets… in the Vault menu and the palette) turns it to the wallets,
@@ -168,7 +209,7 @@ typed, in the Ricorrenze tab or from the Mastro's due rows (a transfer there
 shows only with the Transfers chip on). The kind of a template can be changed
 with Change to… as before, now among the four; a template becomes a transfer
 from its own wallet. These kinds are new commands:
-upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §6.5).
+upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §8.5).
 
 ### Wealth
 
@@ -255,8 +296,14 @@ installments leave, the second whose debt it is. The progress is by date,
 since the bank debits by itself and installments from before Sparagne count;
 "recorded X of Y" next to it checks the ledger, counting by month, per payer.
 Because the commands are new, upgrade every Mac that syncs before creating a
-loan or recording a linked installment (`docs/DEPLOY.md` §6.4), and again
-before the homes, the owners and the payers (§6.5).
+loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
+before the homes, the owners and the payers (§8.5).
+
+⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
+home, owners), an archiving and a restoring, each as a whole; if any of it was
+changed again since, here or on another Mac, it says so and changes nothing. It
+does not take back a new loan or home (the core deletes none: archive it), a
+loan's event (remove it from the inspector) or a loan's first owners.
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to
@@ -276,7 +323,13 @@ itself dropped on the window, reads a bank or card CSV (UTF-8, falling back
 to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
-exporting the same header share them, wallet included). Pick the
+exporting the same header share them, wallet included). For a bank it does
+not know it guesses the date, amount and description columns from their names,
+in Italian or English, and how they are written from their values: check them,
+and change what is wrong (the date formats are shown as they would write a
+date of the file). A file with money out and money in under two columns has no
+single amount to read, and the page says so. The columns only some banks have
+(type, status, currency, account…) are under Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come
@@ -288,36 +341,41 @@ wallet also searched up to 3 days before it can still stand for one of the
 file's first rows, while that wallet's older entries and its transfers from
 before the start day never do.
 
-The preview shows what happens to every row. Each row can be given another
-kind (a transfer names the other wallet), note, category (prefilled from the
-vault's history) and flow, or be left out; its context menu makes a
-description rule from it. A row with the same amount going the same way as a
-transaction already in the vault (an expense for money out, an income or a
-refund for money in), at most 3 days apart, in the statement's wallet or in
-one ticked under "Duplicates also in" (chosen anew for every file), is a
-possible duplicate and is not imported: the transaction found stands for it.
-One found in another wallet, such as a spend typed by hand into Cash, is moved
-into the statement's wallet or the row imported anyway; one in the statement's
-wallet is kept or the row imported anyway. A wallet forgotten under
-"Duplicates also in" cannot be made up for by importing the file again: its
-rows are in by then. The review and the mapping page name the wallets whose
-entries look like new rows of the file, never one a statement goes to, with a
-button that ticks them. The other side of a transfer between two of your
-wallets, already recorded from the other bank's statement or by hand, is
-recognised at most 4 days apart and not imported twice; recorded as an income
-or expense instead, it can be deleted and replaced by the transfer. That is
-the default when the entry is at most a day apart, or up to four days when
-another bank's export put it into a wallet statements go to (the app knows
-them from the imports it remembers, so a bonifico that spans a weekend is
-replaced by default once the receiving bank's export is in), never for an
-entry in a wallet searched under "Duplicates also in" or dated before the
-start day. Any matched row can be left out with its box, which writes and
-records nothing. Near a file's first or last days, a match that another
-export's row already stands for is more likely that row's neighbour: the row
-is imported by default, and the review says so. A synced vault is synced
-before the preview and again before the import; if the plan changed
-meanwhile, or the preview had not caught up with the last change, nothing is
-written and the review says so. Importing the same file again adds nothing.
+The preview opens on the rows that need a decision: the ones that matched
+something already in the vault, the transfers waiting for their other wallet
+and the ones that cannot be read. The others are counted above them, ready or
+left out, and one click shows every row. The "?" beside a row's status says
+why it is marked so: what it matched, how many days apart and where. Each row
+can be given another kind (a transfer names the other wallet), note, category
+(prefilled from the vault's history) and flow, or be left out; its context
+menu makes a description rule from it. A row with the same amount going the
+same way as a transaction already in the vault (an expense for money out, an
+income or a refund for money in), at most 3 days apart, in the statement's
+wallet or in one ticked under "Duplicates also in" (chosen anew for every
+file), is a possible duplicate and is not imported: the transaction found
+stands for it. One found in another wallet, such as a spend typed by hand into
+Cash, is moved into the statement's wallet or the row imported anyway; one in
+the statement's wallet is kept or the row imported anyway. A wallet forgotten
+under "Duplicates also in" cannot be made up for by importing the file again:
+its rows are in by then. The review and the mapping page name the wallets
+whose entries look like new rows of the file, never one a statement goes to,
+with a button that ticks them, and the import asks before it writes while one
+is left unticked. The other side of a transfer between two of your wallets,
+already recorded from the other bank's statement or by hand, is recognised at
+most 4 days apart and not imported twice; recorded as an income or expense
+instead, it can be deleted and replaced by the transfer. That is the default
+when the entry is at most a day apart, or up to four days when another bank's
+export put it into a wallet statements go to (the app knows them from the
+imports it remembers, so a bonifico that spans a weekend is replaced by
+default once the receiving bank's export is in), never for an entry in a
+wallet searched under "Duplicates also in" or dated before the start day. Any
+matched row can be left out with its box, which writes and records nothing.
+Near a file's first or last days, a match that another export's row already
+stands for is more likely that row's neighbour: the row is imported by
+default, and the review says so. A synced vault is synced before the preview
+and again before the import; if the plan changed meanwhile, or the preview had
+not caught up with the last change, nothing is written and the review says so.
+Importing the same file again adds nothing.
 
 An export holding every account of yours, as the BudgetBakers Wallet app
 writes it (`;`, one row per movement with its `account`, its `type` saying

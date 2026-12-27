@@ -10,6 +10,8 @@ struct RecurringTab: View {
     /// the layout never jumps between a tab with an inspector and one
     /// without.
     @State private var picked: RecurringSelection?
+    /// Every pick, the same template again included (`SidePanelLayout.picks`).
+    @State private var picks = 0
     /// The day everything on the tab counts from. Taken again when the
     /// calendar day turns and whenever the due list changes, so a tab left
     /// open past midnight does not keep counting from yesterday.
@@ -21,10 +23,10 @@ struct RecurringTab: View {
     /// new template's first draft. `nil` for a blank one.
     @State private var seed: RecurringDraft?
 
-    static let inspectorWidth: CGFloat = 340
+    static var inspectorWidth: CGFloat { Metrics.scaled(340) }
 
     var body: some View {
-        HStack(spacing: 0) {
+        SidePanelLayout(width: Self.inspectorWidth, picks: picks) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     DueRecurringCard(store: store, today: today)
@@ -32,14 +34,14 @@ struct RecurringTab: View {
                     RecurringTemplateTable(store: store, today: today, next: next, selection: shown) {
                         seed = nil
                         picked = $0
+                        picks += 1
                     }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            Rectangle().fill(Ink.line).frame(width: 1)
+        } side: {
             inspector
-                .frame(width: Self.inspectorWidth)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: store.currentVault?.id) {
@@ -144,6 +146,7 @@ struct RecurringTab: View {
         if store.canWrite {
             seed = nil
             picked = .new
+            picks += 1
         }
     }
 
@@ -153,6 +156,7 @@ struct RecurringTab: View {
         store.recurringFocus = nil
         seed = nil
         picked = .template(id)
+        picks += 1
     }
 }
 

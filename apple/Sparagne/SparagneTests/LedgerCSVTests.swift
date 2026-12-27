@@ -4,7 +4,7 @@ import Testing
 
 @testable import Sparagne
 
-/// `LedgerCSV`'s rendering, a pure function over `[TransactionRow]` (⌘E).
+/// `LedgerCSV`'s rendering, a pure function over `[TransactionRow]` (⌥⌘E).
 struct LedgerCSVTests {
     /// The one data line of a single-row export, as its raw comma-split
     /// fields (none of the fixtures here embed a comma inside a field, so a
@@ -75,6 +75,13 @@ struct LedgerCSVTests {
             LedgerCSV.fileName(vault: "Casa", month: month, direction: .expenses, flow: "Viaggi Estate")
                 == "casa-2026-10-expenses-viaggi-estate.csv"
         )
+    }
+
+    @Test("A search past the month names the year, or every month, in the file")
+    func fileNameOfASearch() {
+        let month = MonthKey(year: 2026, month: 10)
+        #expect(LedgerCSV.fileName(vault: "Casa", month: month, scope: .year, direction: .expenses) == "casa-2026-expenses.csv")
+        #expect(LedgerCSV.fileName(vault: "Casa", month: month, scope: .all, direction: .income) == "casa-all-income.csv")
     }
 
     @Test("The export carries the wallet column only while the grid is showing it")

@@ -184,4 +184,92 @@ struct MoveStoreTests {
         #expect(Self.transfers(store).isEmpty)
         #expect(store.transactions.filter { $0.kind == .transferWallet && !$0.voided }.map(\.toId) == [cash])
     }
+
+    // MARK: - Undo
+
+    @Test("A move is one step: ⌘Z deletes every transfer, redo writes them again, and undo follows them")
+    func undoRedoAMove() async throws {
+        let store = try await Self.vault()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.move(try Self.draft(store, [("Affitto", "300"), ("Vacanze", "200,50")])))
+        #expect(manager.undoActionName == String(localized: "Move Money"))
+        let first = Set(Self.transfers(store).map(\.id))
+        #expect(store.moveUndo?.ids == first)
+        #expect(store.moveUndo?.total == 50_050)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.transfers(store).isEmpty)
+        #expect(try TestStore.unallocated(in: store).balance == 100_000)
+        // The toast has nothing left to take back.
+        #expect(store.moveUndo == nil)
+        #expect(!manager.canUndo)
+
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.transfers(store).count == 2)
+        #expect(first.isDisjoint(with: Self.transfers(store).map(\.id)))
+        #expect(try TestStore.flow("Affitto", in: store).balance == 30_000)
+        #expect(try TestStore.flow("Vacanze", in: store).balance == 20_050)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(Self.transfers(store).isEmpty)
+        #expect(try TestStore.unallocated(in: store).balance == 100_000)
+    }
+
+    @Test("The toast's Undo deletes the whole move and leaves ⌘Z nothing to do twice")
+    func toastUndo() async throws {
+        let store = try await Self.vault()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.move(try Self.draft(store, [("Affitto", "300"), ("Vacanze", "200")])))
+
+        await store.undoMove()
+        #expect(store.presentedError == nil)
+        #expect(store.moveUndo == nil)
+        #expect(Self.transfers(store).isEmpty)
+        #expect(try TestStore.unallocated(in: store).balance == 100_000)
+        #expect(!manager.canUndo)
+    }
+
+    @Test("A transfer of the move deleted on its own takes the move's undo with it")
+    func oneTransferDeleted() async throws {
+        let store = try await Self.vault()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.move(try Self.draft(store, [("Affitto", "300"), ("Vacanze", "200")])))
+        let rent = try TestStore.flow("Affitto", in: store).id
+        let transfer = try #require(Self.transfers(store).first { $0.toId == rent })
+
+        await store.void(transactionId: transfer.id)
+        await store.flushPendingUndo()
+        #expect(store.moveUndo == nil)
+        // Only the delete is left, not the move under it.
+        #expect(manager.undoActionName == String(localized: "Delete Transactions"))
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try TestStore.flow("Affitto", in: store).balance == 30_000)
+        #expect(!manager.canUndo)
+    }
+
+    @Test("An undo refused, a transfer deleted elsewhere meanwhile, changes nothing and leaves no redo")
+    func undoRefused() async throws {
+        let store = try await Self.vault()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let vault = try #require(store.currentVault)
+        #expect(await store.move(try Self.draft(store, [("Affitto", "300"), ("Vacanze", "200")])))
+        let rent = try TestStore.flow("Affitto", in: store).id
+        let transfer = try #require(Self.transfers(store).first { $0.toId == rent })
+        try await store.core.execute(vaultId: vault.id, .voidTransaction(transactionId: transfer.id))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError != nil)
+        await store.reload()
+        #expect(try TestStore.flow("Vacanze", in: store).balance == 20_000)
+        #expect(!manager.canRedo)
+    }
 }

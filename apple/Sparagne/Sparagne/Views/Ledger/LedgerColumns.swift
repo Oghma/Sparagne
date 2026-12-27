@@ -22,7 +22,8 @@ enum LedgerColumn: String, CaseIterable, Sendable {
     /// What DESCRIZIONE keeps whatever the other columns take.
     static let noteMinimum: CGFloat = 120
 
-    /// The width the column opens at, inside its padding: the canvas's, and
+    /// The width the column opens at, inside its padding: the canvas's at the
+    /// text size picked in Settings, and
     /// what Reset Column Widths goes back to.
     var standard: CGFloat {
         let outer: CGFloat = switch self {
@@ -33,7 +34,7 @@ enum LedgerColumn: String, CaseIterable, Sendable {
         case .amount: 96
         case .person: 84
         }
-        return outer - 2 * GridColumn.padding
+        return Metrics.scaled(outer) - 2 * GridColumn.padding
     }
 
     /// The columns after DESCRIZIONE hang from the right edge, so each one's
@@ -110,14 +111,18 @@ struct LedgerColumnWidths: Equatable, Sendable {
 ///
 /// Measured with AppKit's fonts, the same faces `Face` draws with.
 enum LedgerColumnFit {
-    private static let rowFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-    private static let smallFont = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular)
-    private static let labelFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+    private static var rowFont: NSFont { font(12, .regular) }
+    private static var smallFont: NSFont { font(10.5, .regular) }
+    private static var labelFont: NSFont { font(11, .medium) }
     /// The ENVELOPE cell's select mark and the gap before it, drawn while a
     /// row is open (`EnvelopeSelectCell`).
     private static let selectMark: CGFloat = 12
     /// A point of air either side, so rounding never truncates the widest.
     private static let slack: CGFloat = 2
+
+    private static func font(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
+        .monospacedDigitSystemFont(ofSize: size * Metrics.textScale, weight: weight)
+    }
 
     static func width(of text: String, font: NSFont) -> CGFloat {
         ceil((text as NSString).size(withAttributes: [.font: font]).width)

@@ -5,17 +5,17 @@ import SparagneCore
 /// what is left. Beside the inspector the narrowest window leaves Nome
 /// about 160 points.
 private enum LoanColumn {
-    static let nameMinimum: CGFloat = 150
-    static let installment: CGFloat = 104
-    static let rate: CGFloat = 64
-    static let progress: CGFloat = 124
-    static let home: CGFloat = 96
-    static let ownersMinimum: CGFloat = 130
-    static let residual: CGFloat = 120
-    static let end: CGFloat = 84
+    static var nameMinimum: CGFloat { Metrics.scaled(150) }
+    static var installment: CGFloat { Metrics.scaled(104) }
+    static var rate: CGFloat { Metrics.scaled(64) }
+    static var progress: CGFloat { Metrics.scaled(124) }
+    static var home: CGFloat { Metrics.scaled(96) }
+    static var ownersMinimum: CGFloat { Metrics.scaled(130) }
+    static var residual: CGFloat { Metrics.scaled(120) }
+    static var end: CGFloat { Metrics.scaled(84) }
     static let warning: CGFloat = 28
-    static let rowHeight: CGFloat = 32
-    static let meter: CGFloat = 110
+    static var rowHeight: CGFloat { Metrics.scaled(32) }
+    static var meter: CGFloat { Metrics.scaled(110) }
 }
 
 /// «Prestiti e mutui»: every loan as a row, the running ones first and the

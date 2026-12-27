@@ -22,8 +22,9 @@ struct RowPatch: Equatable, Sendable {
 final class LedgerHistory {
     // A step is recorded after its write went through, never inside typing. The manager is
     // synchronous and the writes are not: a handler registers the reversed step at once and
-    // queues the write. A void in the core makes every step about its rows impossible, so
-    // `forget(rows:)` drops them.
+    // queues the write. A void in the core makes every earlier step about its rows
+    // impossible, so `forget(rows:)` drops them; the delete keeps a step of its own, which
+    // writes the rows again.
 
     /// What a step is registered under; the handler keeps it alive while the step is on a stack.
     final class Target {
@@ -35,12 +36,24 @@ final class LedgerHistory {
         }
     }
 
+    /// The delete the toast counts down, from the moment it is asked for. Its
+    /// place on the stack is taken then and kept once it is written, below
+    /// whatever was done meanwhile.
+    final class PendingVoid {
+        fileprivate let target = Target(rows: [])
+        /// What ⌘Z does once the voids are in the core; until then it cancels
+        /// them.
+        fileprivate var written: LedgerStep?
+        /// ⌘Z took it off the stack before it was written.
+        fileprivate var spent = false
+    }
+
     private weak var manager: UndoManager?
     /// The targets that may still be on a stack; the manager holds the only
     /// strong references, through the handlers.
     private var targets: [WeakTarget] = []
     /// The void waiting on the toast, if it was recorded: ⌘Z cancels it.
-    private var pendingVoid: Target?
+    private var pendingVoid: PendingVoid?
 
     /// The undo and redo writes, in the order the keys were pressed.
     private let writes = SerialQueue()
@@ -63,8 +76,7 @@ final class LedgerHistory {
     }
 
     private func register(_ step: LedgerStep, on target: Target) {
-        targets.removeAll { $0.target == nil }
-        if !targets.contains(where: { $0.target === target }) { targets.append(WeakTarget(target: target)) }
+        keepTrack(of: target)
         group(step.name) { manager in
             manager.registerUndo(withTarget: target) { [weak self, target] _ in
                 // Registered while the manager is undoing, the reversed step
@@ -75,21 +87,63 @@ final class LedgerHistory {
         }
     }
 
+    private func keepTrack(of target: Target) {
+        targets.removeAll { $0.target == nil }
+        if !targets.contains(where: { $0.target === target }) { targets.append(WeakTarget(target: target)) }
+    }
+
     /// Records the void the toast is counting down: ⌘Z while it is up does
-    /// what the toast's Undo button does. Nothing to redo: the void was never
-    /// written, and voiding again is one click away.
+    /// what the toast's Undo button does. Nothing to redo then: the void was
+    /// never written, and voiding again is one click away. Once it is written
+    /// (`voidWritten`) the same place on the stack undoes the delete.
     func recordPendingVoid(name: String, cancel: @escaping @MainActor () -> Void) {
         forgetPendingVoid()
         guard manager != nil else { return }
-        let target = Target(rows: [])
-        pendingVoid = target
+        let pending = PendingVoid()
+        pendingVoid = pending
+        keepTrack(of: pending.target)
         group(name) { manager in
-            manager.registerUndo(withTarget: target) { [weak self, target] _ in
+            manager.registerUndo(withTarget: pending.target) { [weak self, pending] _ in
+                if let step = pending.written {
+                    self?.register(step.reversed, on: pending.target)
+                    self?.writes.enqueue(step.undo)
+                    return
+                }
+                pending.spent = true
+                // On its way to the core, it can no longer be cancelled: its
+                // step comes back once it is written.
+                guard let self, pendingVoid === pending else { return }
                 // Off the stack already: nothing left for `forgetPendingVoid`.
-                if self?.pendingVoid === target { self?.pendingVoid = nil }
+                pendingVoid = nil
                 cancel()
             }
         }
+    }
+
+    /// The pending void is being written: no longer the toast's to cancel,
+    /// and the caller's to end, with `voidWritten` or `drop`. `nil` when none
+    /// was recorded.
+    func takePendingVoid() -> PendingVoid? {
+        defer { pendingVoid = nil }
+        return pendingVoid
+    }
+
+    /// `pending` was written: what `build` makes is its step from now on, in
+    /// the place it already has on the stack, or on top when ⌘Z was pressed
+    /// while it was being written.
+    func voidWritten(_ pending: PendingVoid?, rows: Set<Uuid>, _ build: (Target) -> LedgerStep) {
+        guard let pending, !pending.spent else {
+            record(rows: rows, build)
+            return
+        }
+        pending.target.rows = rows
+        pending.written = build(pending.target)
+    }
+
+    /// `pending` leaves no step: it was refused, or cannot be undone.
+    func drop(_ pending: PendingVoid?) {
+        guard let pending else { return }
+        manager?.removeAllActions(withTarget: pending.target)
     }
 
     /// One registration, one group of its own. Steps are recorded after an
@@ -106,16 +160,13 @@ final class LedgerHistory {
 
     // MARK: - Forgetting
 
-    /// The toast went away, by its button or because the void was written:
-    /// ⌘Z has nothing left to cancel.
+    /// The toast was dismissed by its button: ⌘Z has nothing left to cancel.
     func forgetPendingVoid() {
-        guard let target = pendingVoid else { return }
-        pendingVoid = nil
-        manager?.removeAllActions(withTarget: target)
+        drop(takePendingVoid())
     }
 
-    /// `rows` were voided in the core: every step about them could only be
-    /// refused now, so none is offered.
+    /// `rows` were voided in the core: every earlier step about them could
+    /// only be refused now, so none is offered.
     func forget(rows: Set<Uuid>) {
         // The handlers were the targets' only owners: the entries empty out
         // by themselves and `register` sweeps them.

@@ -191,6 +191,6 @@ enum StatementFixture {
 }
 
 extension StatementImportModel {
-    /// The choices of `matchDecisions`, by line.
-    var matchChoices: [UInt32: StatementMatchChoice] { matchDecisions.mapValues(\.choice) }
+    /// The choices of `edits.matches`, by line.
+    var matchChoices: [UInt32: StatementMatchChoice] { edits.matches.mapValues(\.choice) }
 }

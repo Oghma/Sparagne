@@ -660,7 +660,7 @@ struct StatementMatchTests {
 
         // The cell says transfer: an expense is the user's own choice, kept.
         model.setAction(.expense, for: row)
-        #expect(model.editedActions[2] == .expense)
+        #expect(model.edits.actions[2] == .expense)
     }
 
     // MARK: - Near the file's edges

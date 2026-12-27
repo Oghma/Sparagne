@@ -18,7 +18,7 @@ which is the only thing that talks to `CoreHandle`).
 | `Sparagne/Model/LedgerModel.swift` | `MonthKey` and the calendar arithmetic behind it, `LedgerDirection`, `LedgerTab` and `LedgerSummary` |
 | `Sparagne/App/` | The app entry (`SparagneApp`: menus and shortcuts), `ContentView`, `WindowChrome` (the traffic lights inside the top bar, a draggable bar) and `LaunchOptions` (`-SparagneDatabase`, `-SparagneTab`) |
 | `Sparagne/Views/Chrome/` | The window's own chrome: the 44 pt `TopBar` (vault selector, month stepper, search, due pill, Add, `SyncPill`), the `SheetTabBar` along the bottom with each tab's `StatusLine` |
-| `Sparagne/Views/Ledger/` | The Mastro tab: `LedgerWindow` (top bar, sheet, tab bar), `FilterBar`, the `LedgerGrid` ruled sheet, `LedgerRow` (with the pending recurring rows), `SelectionBar`, `SummaryPanel`, the command palette |
+| `Sparagne/Views/Ledger/` | The Mastro tab: `LedgerWindow` (top bar, sheet, tab bar), `FilterBar`, the `LedgerGrid` ruled sheet, `SearchResultsView` (a search past the month), `LedgerRow` (with the pending recurring rows), `SelectionBar`, `SummaryPanel`, the command palette |
 | `Sparagne/Views/QuickAdd/` | The ⌘K panel: the parsed line as chips, and the command palette after `>` |
 | `Sparagne/Views/Summary/` | The Riepilogo tab: the to-do strip, KPI cards, cap bars, the month-by-month table, the people and envelopes cards, two charts, the `CashFlowSankeyCard`, the category list, the heaviest expenses and the months × categories grid |
 | `Sparagne/Views/Recurring/` | The Ricorrenze tab: to confirm, next 30 days, templates table and inspector |
@@ -33,7 +33,7 @@ which is the only thing that talks to `CoreHandle`).
 | `Sparagne/Views/ManagementSheet.swift` | Vault picker plus wallet and envelope balances and management (⌘⇧M); the window has no sidebar |
 | `Sparagne/Views/Sheets.swift` | Onboarding, new wallet/envelope, rename and edit-envelope sheets |
 | `Sparagne/Views/SyncViews.swift` | The rejected-changes and share sheets (the sync status is the top bar's `SyncPill`) |
-| `Sparagne/Views/UndoToast.swift` | The undo bar after a void |
+| `Sparagne/Views/UndoToast.swift` | The undo bar after a void, and the countdown card the toasts of Distribuisci and of a move share |
 | `Sparagne/Sync/` | Transport, typed HTTP API, account and token store, and the sync engine |
 | `Sparagne/Support/` | Money and date formatting (`Formatters.swift`), the mockup's own money format (`LedgerFormat.swift`), the fixed dark palette, type scale and metrics (`Palette.swift`), the quick-add preview line (`QuickAddSummary.swift`), error headlines (`ErrorMessages.swift`) |
 
@@ -58,11 +58,17 @@ that reach across the whole window (`SparagneApp.swift`'s menu commands) are:
 | `⌘K` | quick-add panel over the sheet; a leading `>` turns it into the command palette |
 | `⌘D` | duplicate the last row |
 | `⌘F` | go to the Mastro and focus the search field in the top bar |
-| `⌘E` | export the rows on screen as CSV |
+| `⌘E` | export the rows on screen as CSV, a wider search's results included |
 | `⌘⇧M` | management sheet: vault, wallets, envelopes, recurring |
 | `⌘⇧C` | the Setup tab: wallets, envelopes and categories |
 | `⌘⇧V` / `⌘⇧T` | show voided rows / show transfers |
 | `⌥←` / `⌥→` | previous / next month |
+
+Month | Year | All beside the search field says how far it looks. Within the
+month the grid narrows as you type; over the year or the whole vault the rows
+found are listed under their months, newest first, in the grid's columns but
+only to read, and under the same filters (direction, person, flow, chips). A
+click on one opens its month with the row selected.
 
 The Mastro's grid is edited a cell at a time, as a spreadsheet is
 (`LedgerEditor`, `LedgerCursor`). A click selects a cell, a double click
@@ -85,6 +91,13 @@ with an amount in it.
 
 With no cell selected, `⌫` deletes the rows picked with `⌘`-click and
 `⇧`-click (`⌘A` picks them all), or the row under the pointer.
+
+A delete shows a toast that takes it back for five seconds; after that `⌘Z`
+still does, and so does Restore in the menu of a deleted row (View ▸ Show
+Deleted). The core cannot un-delete: the row comes back as a new one with the
+same fields, "recorded by" whoever brings it back, and no longer tied to the
+recurring period or the statement line that recorded it. An opening balance
+cannot be restored.
 
 ### Changing an entry's kind
 
@@ -142,8 +155,11 @@ The inspector's "…" menu has Change to… with the other kinds (Expense, Incom
 Refund, Transfer). A transfer takes the money from the template's own wallet
 and asks for the destination in a popover; a template with no wallet cannot
 become one. It asks for
-confirmation and has no undo: the template is archived, and a copy of the other
-kind starts from the first period after the last one recorded or skipped.
+confirmation: the template is archived, and a copy of the other
+kind starts from the first period after the last one recorded or skipped. ⌘Z
+archives the copy and restores the original, until a period of either is
+recorded or skipped or one of the two is edited; then it changes nothing and
+says so.
 It is refused while periods are waiting, when the owner has left (not for a
 transfer, which names no owner), with unsaved edits, for an archived template,
 for one that pays a loan, in a read-only vault, and when no periods are

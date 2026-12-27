@@ -108,9 +108,9 @@ struct RecurringInspector: View {
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: { request in
             if request.kind == .transferWallet {
-                Text(String(localized: "The template is archived and a transfer starts on \(RecurringDayText.short(request.start, today: today)). It has no flow, category or owner. This cannot be undone."))
+                Text(String(localized: "The template is archived and a transfer starts on \(RecurringDayText.short(request.start, today: today)). It has no flow, category or owner. You can undo this until one of its periods is recorded or skipped."))
             } else {
-                Text(String(localized: "The template is archived and a new one starts on \(RecurringDayText.short(request.start, today: today)). This cannot be undone."))
+                Text(String(localized: "The template is archived and a new one starts on \(RecurringDayText.short(request.start, today: today)). You can undo this until one of its periods is recorded or skipped."))
             }
         }
         // The saved template moved under the open draft (a save, the table's
@@ -221,7 +221,8 @@ struct RecurringInspector: View {
         }
     }
 
-    /// The alert's question before the change, which no undo takes back.
+    /// The alert's question before the change, which Edit ▸ Undo takes
+    /// back only until the new template's periods are decided.
     private static func kindQuestion(_ kind: TransactionKind) -> String {
         switch kind {
         case .income: String(localized: "Change to an income?")
@@ -288,7 +289,7 @@ struct RecurringInspector: View {
             }
         }
         .padding(12)
-        .frame(width: 260)
+        .frame(width: Metrics.scaled(260))
     }
 
     // MARK: - Amount and kind
@@ -322,7 +323,7 @@ struct RecurringInspector: View {
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 40)
+            .frame(height: Metrics.scaled(40))
             .background(Ink.card, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.accent, lineWidth: 1))
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.14)).padding(-3))
@@ -524,7 +525,7 @@ struct RecurringInspector: View {
             }
         }
         .font(Face.row)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .overlay(alignment: .bottom) { DashedRule() }
         .accessibilityElement(children: .combine)
     }

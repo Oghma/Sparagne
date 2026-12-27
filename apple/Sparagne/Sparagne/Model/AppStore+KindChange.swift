@@ -99,20 +99,12 @@ extension AppStore {
     @discardableResult
     func duplicateTransfer(_ rowId: Uuid) async -> Uuid? {
         guard let vault = currentVault, !refusedAsReadOnly(), let view = loadedView(rowId), !view.voided,
-              let from = view.fromId, let to = view.toId
+              view.kind == .transferWallet || view.kind == .transferFlow
         else { return nil }
         let occurredAt = Self.stamp(day: Date(), likeTimeOf: CoreDate.date(view.occurredAt) ?? Date())
-        let note = view.note.flatMap { $0.isEmpty ? nil : $0 }
-        let command: Command
-        switch view.kind {
-        case .transferWallet:
-            command = .transferWallet(amount: view.amount, fromWalletId: from, toWalletId: to, note: note, occurredAt: occurredAt)
-        case .transferFlow:
-            command = .transferFlow(amount: view.amount, fromFlowId: from, toFlowId: to, note: note, occurredAt: occurredAt)
-        case .income, .expense, .refund:
-            return nil
-        }
-        guard let created = await applyMinted(command, in: vault.id) else { return nil }
+        guard let command = RowCopy.command(of: view, occurredAt: occurredAt, author: currentAuthor),
+              let created = await applyMinted(command, in: vault.id)
+        else { return nil }
         recordAddedRow(command, id: created, vaultId: vault.id)
         return created
     }

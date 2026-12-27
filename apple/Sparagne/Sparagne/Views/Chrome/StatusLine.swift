@@ -19,7 +19,21 @@ struct StatusLine: View {
     var savedAt: Date?
 
     var body: some View {
-        let items = shown
+        // Beside the tabs of a narrow window: when it was saved goes first,
+        // then the figures from the first one: a sum is the last.
+        ViewThatFits(in: .horizontal) {
+            line(shown)
+            ForEach(Array((0...items.count).reversed()), id: \.self) { count in
+                line(Array(items.suffix(count)))
+            }
+        }
+        // One sentence for VoiceOver, rather than a stop per fragment, with
+        // what did not fit too.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.spoken(shown))
+    }
+
+    private func line(_ items: [StatusItem]) -> some View {
         HStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 if index > 0 {
@@ -41,9 +55,6 @@ struct StatusLine: View {
         .foregroundStyle(Ink.text3)
         .lineLimit(1)
         .fixedSize()
-        // One sentence for VoiceOver, rather than a stop per fragment.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.spoken(items))
     }
 
     private var shown: [StatusItem] {

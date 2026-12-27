@@ -9,13 +9,13 @@ import SwiftUI
 struct YearTable: View {
     let year: YearSummary
 
-    private static let monthWidth: CGFloat = 116
+    private static var monthWidth: CGFloat { Metrics.scaled(116) }
     /// `-12.345,67` and its padding.
-    private static let figureWidth: CGFloat = 88
+    private static var figureWidth: CGFloat { Metrics.scaled(88) }
     /// TASSO holds `-26%` at most, `< -100%` at worst: it sits close to
     /// RISPARMIO, the figure it is the share of, at the same width in a wide
     /// window as in a narrow one.
-    private static let rateWidth: CGFloat = 64
+    private static var rateWidth: CGFloat { Metrics.scaled(64) }
 
     /// The person columns, none under the PERSONA filter.
     private var people: [String] { year.person == nil ? year.people : [] }
@@ -109,7 +109,7 @@ struct YearTable: View {
         }
         .font(Face.ui(12, weight))
         .foregroundStyle(row.kind == .opening ? Ink.text2 : (dim ? Ink.text3 : Ink.text))
-        .frame(height: isSum ? 28 : Metrics.rowHeight)
+        .frame(height: isSum ? Metrics.scaled(28) : Metrics.rowHeight)
         .background {
             if row.isCurrent {
                 RoundedRectangle(cornerRadius: 4).fill(Ink.raised)

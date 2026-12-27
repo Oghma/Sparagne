@@ -253,7 +253,7 @@ struct LoanTargetRows: View {
                     Button(wallet.name) { target.walletId = wallet.id }
                 }
             }
-            .frame(width: 240)
+            .frame(width: Metrics.scaled(240))
         }
         FormRow(String(localized: "Flow")) {
             FormMenu(
@@ -266,11 +266,11 @@ struct LoanTargetRows: View {
                     Button(flow.name) { target.flowId = flow.id }
                 }
             }
-            .frame(width: 240)
+            .frame(width: Metrics.scaled(240))
         }
         FormRow(String(localized: "Category")) {
             CategoryFormField(label: String(localized: "Category"), text: $target.category, store: store, completion: completion)
-                .frame(width: 240)
+                .frame(width: Metrics.scaled(240))
         }
         if showsOwner {
             FormRow(String(localized: "Person")) {
@@ -283,7 +283,7 @@ struct LoanTargetRows: View {
                     options: AppStore.distinct(store.assignablePeople + [target.owner ?? store.currentAuthor]),
                     title: { $0 }
                 )
-                .frame(width: 240)
+                .frame(width: Metrics.scaled(240))
             }
         }
     }

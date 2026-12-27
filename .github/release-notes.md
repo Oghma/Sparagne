@@ -20,7 +20,7 @@ updates it, its databases backed up first (`docs/DEPLOY.md` §3.3).
 
 **Upgrade the server before the apps**: back it up, set
 `SPARAGNE_VERSION={{VERSION}}` in `server/deploy/.env`, then
-`docker compose pull sparagne && docker compose up -d sparagne`
+`docker compose pull && docker compose up -d`
 (`docs/DEPLOY.md` §6).
 
 ## App (macOS 27, Apple silicon)
