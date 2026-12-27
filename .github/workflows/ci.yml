@@ -56,6 +56,17 @@ jobs:
           done
           diff -u "$RUNNER_TEMP/install.shared" "$RUNNER_TEMP/update.shared"
 
+      - name: String catalog
+        # Every string in the Swift code has its key and its Italian, and no
+        # key is left behind. `unused` only lists them, so a list fails here.
+        run: |
+          python3 scripts/catalog.py check
+          unused="$(python3 scripts/catalog.py unused)"
+          if [ -n "$unused" ]; then
+            printf 'unused keys:\n%s\n' "$unused"
+            exit 1
+          fi
+
   # Licenses, duplicate crates and where crates come from (`deny.toml`). The
   # advisories are checked on their own schedule (`deps.yml`), so a new one
   # does not fail a change that has nothing to do with it.
