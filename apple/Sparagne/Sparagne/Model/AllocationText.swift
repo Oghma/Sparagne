@@ -14,6 +14,15 @@ enum AllocationText {
         }
     }
 
+    /// What a line of `kind` asks for.
+    static func meaning(_ kind: AllocationRuleKind) -> String {
+        switch kind {
+        case .fixed: String(localized: "The same amount every period, such as 250 or 1.000,50")
+        case .percent: String(localized: "A share of the whole total, such as 10 or 12,5")
+        case .fillToCap: String(localized: "What the flow is missing to reach its cap, set in Setup")
+        }
+    }
+
     /// The Regola column of a closed row: `"Fisso 1.400,00"`, `"10% del
     /// totale"`, `"Fino al tetto 3.000,00"`. `cap` is the envelope's, for
     /// Al tetto; without one the rule says only what it would do.
@@ -57,6 +66,24 @@ enum AllocationText {
             return Tag(text: String(localized: "no cap"), warns: true)
         case .archived:
             return Tag(text: String(localized: "archived"), warns: true)
+        }
+    }
+
+    /// What the Stato tag means.
+    static func meaning(_ line: PreviewLine) -> String {
+        switch line.status {
+        case .full:
+            line.rule == .fillToCap && line.wanted == 0
+                ? String(localized: "The flow is at its cap already, so the line asks for nothing")
+                : String(localized: "The line gets all it asks for")
+        case .capLimited:
+            String(localized: "The line gets less than it asks for: the flow's cap takes no more")
+        case .short:
+            String(localized: "The lines above have used up the total: move this one up to serve it earlier")
+        case .noCap:
+            String(localized: "The rule fills the flow to its cap, and the flow has none: the line gets nothing")
+        case .archived:
+            String(localized: "The flow is archived: the line gets nothing")
         }
     }
 

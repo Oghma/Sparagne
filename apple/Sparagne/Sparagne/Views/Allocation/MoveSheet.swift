@@ -61,12 +61,20 @@ struct MoveSheet: View {
                         options: [TargetKind.flow, .wallet],
                         selection: Binding(get: { draft.side }, set: { setSide($0) }),
                         label: { $0 == .flow ? String(localized: "Flows") : String(localized: "Wallets") },
-                        fixed: true
+                        fixed: true,
+                        explain: {
+                            $0 == .flow
+                                ? String(localized: "Changes what the money is meant for; it stays in the same wallets")
+                                : String(localized: "Changes where the money sits, such as a withdrawal; it stays in the same flows")
+                        }
                     )
                     .disabled(moving)
                 }
                 FormRow(String(localized: "From")) { source(check, targets: targets) }
-                FormRow(String(localized: "Date")) {
+                FormRow(
+                    String(localized: "Date"),
+                    help: String(localized: "The balances below are those of this day; on a past day only what the source held then, and has not spent since, can move")
+                ) {
                     DayField(label: String(localized: "Date"), day: $draft.day)
                         .frame(width: Metrics.scaled(240))
                 }
@@ -176,9 +184,11 @@ struct MoveSheet: View {
         SetupHeaderRow {
             Text(String(localized: "To")).tableCell(minWidth: MoveColumn.nameMinimum, padding: MoveColumn.padding)
             Text(String(localized: "Balance")).tableCell(width: MoveColumn.figure, alignment: .trailing, padding: MoveColumn.padding)
+                .explained(String(localized: "What it holds on the date chosen"))
             // A wallet has no cap, so no room under one.
             if isFlows {
                 Text(String(localized: "Room")).tableCell(width: MoveColumn.figure, alignment: .trailing, padding: MoveColumn.padding)
+                    .explained(ControlHint.room)
             }
             Text(String(localized: "Amount")).tableCell(width: MoveColumn.amount, alignment: .trailing, padding: MoveColumn.padding)
             Text(String(localized: "Balance after"))
@@ -221,6 +231,7 @@ struct MoveSheet: View {
                 if active, let room = row.room, room > 0, row.amount != room {
                     Button(String(localized: "To cap")) { draft.fill(row.targetId, room: room) }
                         .buttonStyle(.chrome(.ghost, small: true))
+                        .explained(String(localized: "Puts in the amount that fills the flow to its cap"))
                 }
                 SetupIconButton(
                     symbol: "xmark",

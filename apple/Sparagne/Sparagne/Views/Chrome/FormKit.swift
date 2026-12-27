@@ -94,16 +94,27 @@ struct FormGroup<Content: View>: View {
 /// The label is hidden from VoiceOver: the control carries the same words as
 /// its own label, and reading both would say them twice. A row whose value
 /// is plain text is a `FormValueRow`.
+///
+/// `help` is a rule of the field its label does not say, on hover anywhere on
+/// the row; a control with a tooltip of its own keeps it. Always there or
+/// never for one row: a tooltip that came and went would take the caret.
 struct FormRow<Content: View>: View {
     let label: String
     var alignment: VerticalAlignment = .center
+    var help: String?
     @ViewBuilder var content: Content
 
     @Environment(\.formMetrics) private var metrics
 
-    init(_ label: String, alignment: VerticalAlignment = .center, @ViewBuilder content: () -> Content) {
+    init(
+        _ label: String,
+        alignment: VerticalAlignment = .center,
+        help: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.label = label
         self.alignment = alignment
+        self.help = help
         self.content = content()
     }
 
@@ -118,6 +129,8 @@ struct FormRow<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: metrics.controlHeight + 2)
+        .contentShape(Rectangle())
+        .help(ifAny: help)
     }
 }
 
@@ -333,6 +346,8 @@ struct FormPicker<Option: Hashable>: View {
 struct FormSwitch: View {
     let label: String
     let isOn: Bool
+    /// What switching it does, on hover; the label without one.
+    var help: String?
     let set: (Bool) -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -353,9 +368,10 @@ struct FormSwitch: View {
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.5)
-        .help(label)
+        .help(help ?? label)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+        .accessibilityHint(help ?? "")
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(isOn ? String(localized: "Enabled") : String(localized: "Disabled"))
         .accessibilityAction { set(!isOn) }

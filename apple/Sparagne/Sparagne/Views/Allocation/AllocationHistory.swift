@@ -79,8 +79,10 @@ struct AllocationHistory: View {
         SetupHeaderRow(horizontalPadding: 4, accessibilityHeader: true) {
             Text(String(localized: "Period")).tableCell(width: HistoryColumn.period)
             Text(String(localized: "Outcome")).tableCell(width: HistoryColumn.outcome)
+                .explained(String(localized: "Shared out among the flows, or skipped: its incomes handled by hand"))
             Text(String(localized: "Detail")).tableCell(minWidth: HistoryColumn.detailMinimum)
             Text(String(localized: "Distributed")).tableCell(width: HistoryColumn.distributed, alignment: .trailing)
+                .explained(String(localized: "What went into the flows; transfers deleted since are not counted"))
             Text(verbatim: "").tableCell(width: HistoryColumn.action)
         }
     }
@@ -102,6 +104,9 @@ struct AllocationHistory: View {
                     Button(String(localized: "allocation.undo", defaultValue: "Undo")) { confirming = run }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .disabled(store.allocationReopening)
+                        .explained(run.outcome == .executed
+                            ? String(localized: "Deletes the period's transfers and puts it back to share out")
+                            : String(localized: "Puts the period back to share out"))
                 } else {
                     Text(verbatim: "")
                 }

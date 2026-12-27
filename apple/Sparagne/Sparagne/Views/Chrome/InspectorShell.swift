@@ -100,10 +100,11 @@ struct InspectorSwitch: View {
     let label: String
     let isOn: Bool
     var disabled = false
+    var help: String?
     let set: (Bool) -> Void
 
     var body: some View {
-        FormSwitch(label: label, isOn: isOn, set: set)
+        FormSwitch(label: label, isOn: isOn, help: help, set: set)
             .disabled(disabled)
         Text(label)
             .font(Face.row)

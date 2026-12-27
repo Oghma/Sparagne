@@ -63,12 +63,19 @@ struct AllocationPlanTable: View {
     private var header: some View {
         SetupHeaderRow(horizontalPadding: 4, accessibilityHeader: true) {
             Text(verbatim: "#").tableCell(width: PlanColumn.order, alignment: .center, hitTestable: true)
+                .explained(String(localized: "The order the lines are served in, from the first until the total runs out"))
             Text(String(localized: "Flow")).tableCell(minWidth: PlanColumn.envelopeMinimum, hitTestable: true)
+                .explained(String(localized: "Where the line's share goes; it comes out of Unallocated"))
             Text(String(localized: "Rule")).tableCell(width: PlanColumn.rule, hitTestable: true)
+                .explained(String(localized: "How much the line asks for: a fixed amount, a percentage of the total or what fills the flow to its cap; a click on a line changes it"))
             Text(String(localized: "Room")).tableCell(width: PlanColumn.room, alignment: .trailing, hitTestable: true)
+                .explained(ControlHint.room)
             Text(String(localized: "Gets")).tableCell(width: PlanColumn.gets, alignment: .trailing, hitTestable: true)
+                .explained(String(localized: "What the line gets out of the total above, or out of the incomes so far while nothing is due"))
             Text(String(localized: "Balance after")).tableCell(width: PlanColumn.after, alignment: .trailing, hitTestable: true)
+                .explained(String(localized: "What the flow would hold once the total is shared out"))
             Text(String(localized: "Status")).tableCell(width: PlanColumn.status, hitTestable: true)
+                .explained(String(localized: "Whether the line gets all it asks for, or what stops it"))
             Text(verbatim: "").tableCell(width: PlanColumn.move, hitTestable: true)
         }
     }
@@ -152,11 +159,14 @@ struct AllocationPlanTable: View {
             Group {
                 if let line {
                     let tag = AllocationText.tag(line, due: due)
-                    if tag.warns {
-                        RowTag(text: tag.text, tint: Ink.accent)
-                    } else {
-                        SetupTag(text: tag.text)
+                    Group {
+                        if tag.warns {
+                            RowTag(text: tag.text, tint: Ink.accent)
+                        } else {
+                            SetupTag(text: tag.text)
+                        }
                     }
+                    .explained(AllocationText.meaning(line))
                 } else {
                     Text(verbatim: "")
                 }
@@ -170,9 +180,17 @@ struct AllocationPlanTable: View {
         Group {
             if store.canWrite {
                 HStack(spacing: 2) {
-                    moveButton(symbol: "chevron.up", label: String(localized: "Move Up")) { move(key, by: -1) }
+                    moveButton(
+                        symbol: "chevron.up",
+                        label: String(localized: "Move Up"),
+                        help: String(localized: "Serves the line earlier (\u{2325}\u{2191} on the open line)")
+                    ) { move(key, by: -1) }
                         .disabled(index == 0)
-                    moveButton(symbol: "chevron.down", label: String(localized: "Move Down")) { move(key, by: 1) }
+                    moveButton(
+                        symbol: "chevron.down",
+                        label: String(localized: "Move Down"),
+                        help: String(localized: "Serves the line later (\u{2325}\u{2193} on the open line)")
+                    ) { move(key, by: 1) }
                         .disabled(index == lines.count - 1)
                 }
             } else {
@@ -182,8 +200,8 @@ struct AllocationPlanTable: View {
         .tableCell(width: PlanColumn.move, alignment: .trailing, hitTestable: true)
     }
 
-    private func moveButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        SetupIconButton(symbol: symbol, help: label, label: label, symbolSize: 9, symbolWeight: .bold, action: action)
+    private func moveButton(symbol: String, label: String, help: String, action: @escaping () -> Void) -> some View {
+        SetupIconButton(symbol: symbol, help: help, label: label, symbolSize: 9, symbolWeight: .bold, action: action)
     }
 
     // MARK: - The open row's cells
@@ -241,7 +259,8 @@ struct AllocationPlanTable: View {
                 ),
                 label: AllocationText.kind,
                 name: String(localized: "Rule"),
-                fixed: true
+                fixed: true,
+                explain: { AllocationText.meaning($0) }
             )
             if kind.takesValue {
                 TextField(String(localized: "Amount or percentage"), text: draft.value, prompt: Text(verbatim: ""))
@@ -256,6 +275,7 @@ struct AllocationPlanTable: View {
                     .focused($focus, equals: focusKey)
                     .onSubmit { commitFocused() }
                     .accessibilityLabel(String(localized: "Amount or percentage"))
+                    .explained(AllocationText.meaning(kind))
             } else {
                 Text(cap.map(LedgerMoney.bare) ?? String(localized: "no cap"))
                     .foregroundStyle(Ink.text3)
@@ -268,6 +288,7 @@ struct AllocationPlanTable: View {
                     }
                     .accessibilityLabel(String(localized: "Cap"))
                     .accessibilityValue(cap.map(LedgerMoney.bare) ?? String(localized: "no cap"))
+                    .explained(String(localized: "The flow's cap: it is changed in Setup, not here"))
             }
         }
         .tableCell(width: PlanColumn.rule, hitTestable: true)
@@ -329,6 +350,7 @@ struct AllocationPlanTable: View {
         .frame(height: Metrics.scaled(26))
         .overlay(alignment: .top) { Rectangle().fill(Ink.line2).frame(height: 1) }
         .accessibilityElement(children: .combine)
+        .explained(String(localized: "What the lines ask for together, and what they get; above 100% the total cannot cover the percentages"))
     }
 
     // MARK: - Actions

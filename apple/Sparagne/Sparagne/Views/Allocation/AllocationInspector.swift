@@ -29,6 +29,10 @@ struct AllocationInspector: View {
             subtitle: String(localized: "\(ScheduleFormatting.describe(draft.schedule)) \u{00B7} from \(RecurringDayText.full(draft.startDate))"),
             footerDisabled: working
         ) {
+            FormNote(
+                String(localized: "The plan never moves money by itself: when a period falls due this tab shows what each flow would get, and you share it out or skip it."),
+                indented: false
+            )
             ScheduleEditor(draft: $draft, cadences: cadences, showsEnd: false) {
                 FormNote(
                     String(localized: "The first allocation counts the incomes from the start date; the later ones those that arrived after the last allocation, shared out or skipped."),
@@ -132,7 +136,12 @@ struct AllocationInspector: View {
     private var footer: some View {
         if let plan {
             if store.canWrite {
-                InspectorSwitch(label: Self.enabledLabel, isOn: plan.enabled, disabled: working) { on in
+                InspectorSwitch(
+                    label: Self.enabledLabel,
+                    isOn: plan.enabled,
+                    disabled: working,
+                    help: String(localized: "Off, the plan keeps its lines and no period falls due")
+                ) { on in
                     $working.run { await store.setAllocationEnabled(on) }
                 }
             } else {

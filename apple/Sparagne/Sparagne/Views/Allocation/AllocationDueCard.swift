@@ -75,6 +75,7 @@ struct AllocationDueCard: View {
                         $working.run { await store.skipAllocation() }
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
+                    .explained(String(localized: "Closes the period without moving anything: its incomes are left to you, and no later period counts them"))
                     Button(String(localized: "Share out \(LedgerMoney.bare(preview?.distributed ?? 0))")) {
                         guard let total else { return }
                         let shown = lines
@@ -82,6 +83,7 @@ struct AllocationDueCard: View {
                     }
                     .buttonStyle(.chrome(.primary, small: true))
                     .disabled(total == nil || preview == nil)
+                    .explained(String(localized: "Moves each line's share from Unallocated to its flow, one transfer per flow; the latest one can be undone from the history"))
                 }
                 .disabled(working || saving)
             }
@@ -101,6 +103,7 @@ struct AllocationDueCard: View {
                     .font(Face.ui(20, .semibold))
                     .foregroundStyle(total == nil ? Ink.negative : Ink.text)
                     .accessibilityLabel(String(localized: "Total to share out"))
+                    .explained(String(localized: "The sum of the incomes listed here, or any amount you type instead"))
                 Text(verbatim: "€")
                     .font(Face.ui(13))
                     .foregroundStyle(Ink.text3)
@@ -162,7 +165,9 @@ struct AllocationDueCard: View {
             FlowLayout(horizontal: 18, vertical: 6) {
                 figure(String(localized: "Distributed"), preview.distributed)
                 figure(String(localized: "Left in Unallocated"), preview.remainder)
+                    .help(String(localized: "The part of the total no line takes"))
                 figure(String(localized: "Unallocated after"), preview.unallocatedAfter)
+                    .help(String(localized: "What Unallocated would hold in all, the money from before included"))
                 ForEach(Array(preview.lines.enumerated()), id: \.offset) { _, line in
                     if line.amount < line.wanted, line.status == .short || line.status == .capLimited {
                         RowTag(

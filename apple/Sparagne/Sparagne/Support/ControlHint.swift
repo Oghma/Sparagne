@@ -42,4 +42,8 @@ enum ControlHint {
     static var capReached: String {
         String(localized: "The flow has reached its cap")
     }
+
+    static var room: String {
+        String(localized: "What the flow can still take before its cap; a dash without a cap")
+    }
 }

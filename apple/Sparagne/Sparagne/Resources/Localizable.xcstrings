@@ -2601,6 +2601,22 @@
         }
       }
     },
+    "A share of the whole total, such as 10 or 12,5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A share of the whole total, such as 10 or 12,5"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una quota di tutto il totale, per esempio 10 o 12,5"
+          }
+        }
+      }
+    },
     "A storage error occurred": {
       "localizations": {
         "en": {
@@ -4817,6 +4833,38 @@
         }
       }
     },
+    "Changes what the money is meant for; it stays in the same wallets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes what the money is meant for; it stays in the same wallets"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia a cosa è destinato il denaro; resta negli stessi conti"
+          }
+        }
+      }
+    },
+    "Changes where the money sits, such as a withdrawal; it stays in the same flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes where the money sits, such as a withdrawal; it stays in the same flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia dove sta il denaro, per esempio un prelievo; resta negli stessi flussi"
+          }
+        }
+      }
+    },
     "Check that the address in Account & Server is a Sparagne server's, and that the server and this app are up to date.": {
       "localizations": {
         "en": {
@@ -5133,6 +5181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiudi"
+          }
+        }
+      }
+    },
+    "Closes the period without moving anything: its incomes are left to you, and no later period counts them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closes the period without moving anything: its incomes are left to you, and no later period counts them"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiude il periodo senza spostare nulla: le sue entrate restano a te e nessun periodo successivo le conta"
           }
         }
       }
@@ -6077,6 +6141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vault eliminato"
+          }
+        }
+      }
+    },
+    "Deletes the period's transfers and puts it back to share out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the period's transfers and puts it back to share out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina i trasferimenti del periodo e lo rimette da distribuire"
           }
         }
       }
@@ -8229,6 +8309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "How much the line asks for: a fixed amount, a percentage of the total or what fills the flow to its cap; a click on a line changes it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much the line asks for: a fixed amount, a percentage of the total or what fills the flow to its cap; a click on a line changes it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto chiede la riga: un importo fisso, una percentuale del totale o quanto riempie il flusso fino al tetto; un clic su una riga la modifica"
           }
         }
       }
@@ -10777,6 +10873,22 @@
         }
       }
     },
+    "Moves each line's share from Unallocated to its flow, one transfer per flow; the latest one can be undone from the history": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves each line's share from Unallocated to its flow, one transfer per flow; the latest one can be undone from the history"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta la parte di ogni riga da Non allocato al suo flusso, un trasferimento per flusso; l'ultimo riparto si può annullare dallo storico"
+          }
+        }
+      }
+    },
     "Move…": {
       "localizations": {
         "en": {
@@ -12361,6 +12473,22 @@
         }
       }
     },
+    "Off, the plan keeps its lines and no period falls due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, the plan keeps its lines and no period falls due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spento, il piano conserva le sue righe e nessun periodo scade"
+          }
+        }
+      }
+    },
     "Offline": {
       "localizations": {
         "en": {
@@ -13269,6 +13397,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riporta la cella com'era, o annulla la selezione"
+          }
+        }
+      }
+    },
+    "Puts in the amount that fills the flow to its cap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts in the amount that fills the flow to its cap"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mette l'importo che riempie il flusso fino al suo tetto"
+          }
+        }
+      }
+    },
+    "Puts the period back to share out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts the period back to share out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimette il periodo da distribuire"
           }
         }
       }
@@ -14865,6 +15025,38 @@
         }
       }
     },
+    "Serves the line earlier (⌥↑ on the open line)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serves the line earlier (⌥↑ on the open line)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serve la riga prima (⌥↑ sulla riga aperta)"
+          }
+        }
+      }
+    },
+    "Serves the line later (⌥↓ on the open line)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serves the line later (⌥↓ on the open line)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serve la riga dopo (⌥↓ sulla riga aperta)"
+          }
+        }
+      }
+    },
     "Session expired": {
       "localizations": {
         "en": {
@@ -15101,6 +15293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condividi prima il vault con questa persona, oppure intesta il movimento a chi ne fa parte."
+          }
+        }
+      }
+    },
+    "Shared out among the flows, or skipped: its incomes handled by hand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared out among the flows, or skipped: its incomes handled by hand"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distribuito tra i flussi, o saltato: le sue entrate gestite a mano"
           }
         }
       }
@@ -16465,6 +16673,22 @@
         }
       }
     },
+    "The balances below are those of this day; on a past day only what the source held then, and has not spent since, can move": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The balances below are those of this day; on a past day only what the source held then, and has not spent since, can move"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I saldi qui sotto sono quelli di questo giorno; in un giorno passato si può spostare solo quello che la fonte aveva allora e non ha speso dopo"
+          }
+        }
+      }
+    },
     "The bank’s category only picks one of yours with the same name or alias; it never creates one.": {
       "localizations": {
         "en": {
@@ -16817,6 +17041,38 @@
         }
       }
     },
+    "The flow is archived: the line gets nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow is archived: the line gets nothing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso è archiviato: la riga non riceve nulla"
+          }
+        }
+      }
+    },
+    "The flow is at its cap already, so the line asks for nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow is at its cap already, so the line asks for nothing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso è già al tetto, quindi la riga non chiede nulla"
+          }
+        }
+      }
+    },
     "The flow never holds more than its cap: spending from it makes room again": {
       "localizations": {
         "en": {
@@ -16861,6 +17117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il flusso supererebbe il suo tetto. Mettici meno, oppure alza il tetto nella Configurazione."
+          }
+        }
+      }
+    },
+    "The flow's cap: it is changed in Setup, not here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow's cap: it is changed in Setup, not here"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tetto del flusso: si cambia in Configurazione, non qui"
           }
         }
       }
@@ -16929,6 +17201,38 @@
         }
       }
     },
+    "The line gets all it asks for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The line gets all it asks for"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga riceve tutto quello che chiede"
+          }
+        }
+      }
+    },
+    "The line gets less than it asks for: the flow's cap takes no more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The line gets less than it asks for: the flow's cap takes no more"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga riceve meno di quello che chiede: il tetto del flusso non prende altro"
+          }
+        }
+      }
+    },
     "The line under it reads the month on screen and the eleven before, so a yearly expense counts once": {
       "localizations": {
         "en": {
@@ -16941,6 +17245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La riga sotto guarda il mese a schermo e gli undici prima, così una spesa annuale conta una volta sola"
+          }
+        }
+      }
+    },
+    "The lines above have used up the total: move this one up to serve it earlier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lines above have used up the total: move this one up to serve it earlier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le righe sopra hanno esaurito il totale: spostala in su per servirla prima"
           }
         }
       }
@@ -17201,6 +17521,22 @@
         }
       }
     },
+    "The order the lines are served in, from the first until the total runs out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The order the lines are served in, from the first until the total runs out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ordine in cui le righe vengono servite, dalla prima finché il totale basta"
+          }
+        }
+      }
+    },
     "The owner stopped sharing these vaults with you, or they were removed from the server. What was synced before stays here, read-only, until you remove it.": {
       "localizations": {
         "en": {
@@ -17213,6 +17549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+          }
+        }
+      }
+    },
+    "The part of the total no line takes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The part of the total no line takes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La parte del totale che nessuna riga prende"
           }
         }
       }
@@ -17261,6 +17613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il piano in cifre"
+          }
+        }
+      }
+    },
+    "The plan never moves money by itself: when a period falls due this tab shows what each flow would get, and you share it out or skip it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan never moves money by itself: when a period falls due this tab shows what each flow would get, and you share it out or skip it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il piano non sposta mai denaro da solo: quando un periodo scade, questa scheda mostra quanto riceverebbe ogni flusso e tu lo distribuisci o lo salti."
           }
         }
       }
@@ -17361,6 +17729,22 @@
         }
       }
     },
+    "The rule fills the flow to its cap, and the flow has none: the line gets nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rule fills the flow to its cap, and the flow has none: the line gets nothing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La regola riempie il flusso fino al tetto, ma il flusso non ne ha uno: la riga non riceve nulla"
+          }
+        }
+      }
+    },
     "The rules of the Columns page say to skip rows like this one.": {
       "localizations": {
         "en": {
@@ -17373,6 +17757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le regole della pagina Colonne dicono di saltare le righe come questa."
+          }
+        }
+      }
+    },
+    "The same amount every period, such as 250 or 1.000,50": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same amount every period, such as 250 or 1.000,50"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo stesso importo ogni periodo, per esempio 250 o 1.000,50"
           }
         }
       }
@@ -17597,6 +17997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le quote devono fare 100%"
+          }
+        }
+      }
+    },
+    "The sum of the incomes listed here, or any amount you type instead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sum of the incomes listed here, or any amount you type instead"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La somma delle entrate elencate qui, o l'importo che scrivi al suo posto"
           }
         }
       }
@@ -19969,6 +20385,22 @@
         }
       }
     },
+    "What Unallocated would hold in all, the money from before included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Unallocated would hold in all, the money from before included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto resterebbe in tutto in Non allocato, compreso il denaro di prima"
+          }
+        }
+      }
+    },
     "What all the wallets hold at the end of the month; ▲ or ▼ says whether it went up or down": {
       "localizations": {
         "en": {
@@ -20049,6 +20481,22 @@
         }
       }
     },
+    "What it holds on the date chosen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it holds on the date chosen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto contiene nella data scelta"
+          }
+        }
+      }
+    },
     "What kind of expense or income it is.": {
       "localizations": {
         "en": {
@@ -20065,6 +20513,22 @@
         }
       }
     },
+    "What the flow can still take before its cap; a dash without a cap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the flow can still take before its cap; a dash without a cap"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto può ancora prendere il flusso prima del tetto; un trattino senza tetto"
+          }
+        }
+      }
+    },
     "What the flow held at the end of the month on screen": {
       "localizations": {
         "en": {
@@ -20077,6 +20541,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quanto c'era nel flusso alla fine del mese mostrato"
+          }
+        }
+      }
+    },
+    "What the flow is missing to reach its cap, set in Setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the flow is missing to reach its cap, set in Setup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto manca al flusso per arrivare al suo tetto, deciso in Configurazione"
+          }
+        }
+      }
+    },
+    "What the flow would hold once the total is shared out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the flow would hold once the total is shared out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto ci sarebbe nel flusso dopo aver distribuito il totale"
+          }
+        }
+      }
+    },
+    "What the line gets out of the total above, or out of the incomes so far while nothing is due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the line gets out of the total above, or out of the incomes so far while nothing is due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto riceve la riga dal totale qui sopra, o dalle entrate arrivate finora se non c'è nulla da distribuire"
+          }
+        }
+      }
+    },
+    "What the lines ask for together, and what they get; above 100% the total cannot cover the percentages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the lines ask for together, and what they get; above 100% the total cannot cover the percentages"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto chiedono le righe insieme e quanto ricevono; oltre il 100% il totale non può coprire le percentuali"
           }
         }
       }
@@ -20161,6 +20689,22 @@
         }
       }
     },
+    "What went into the flows; transfers deleted since are not counted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What went into the flows; transfers deleted since are not counted"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è andato nei flussi; i trasferimenti eliminati dopo non contano"
+          }
+        }
+      }
+    },
     "What went out during the month, refunds taken off and transfers left out": {
       "localizations": {
         "en": {
@@ -20225,6 +20769,22 @@
         }
       }
     },
+    "Where the line's share goes; it comes out of Unallocated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the line's share goes; it comes out of Unallocated"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove va la parte della riga; esce da Non allocato"
+          }
+        }
+      }
+    },
     "Where the money sits: an account, a card, cash.": {
       "localizations": {
         "en": {
@@ -20237,6 +20797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dove sta il denaro: un conto in banca, una carta, i contanti."
+          }
+        }
+      }
+    },
+    "Whether the line gets all it asks for, or what stops it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether the line gets all it asks for, or what stops it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se la riga riceve tutto quello che chiede, o cosa la ferma"
           }
         }
       }
