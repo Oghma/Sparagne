@@ -100,6 +100,12 @@ nonisolated struct TabLists: Equatable, Sendable {
 // MARK: - From a load
 
 nonisolated extension VaultData {
+    /// `init(_:)` off the main actor: a thousand rows, their dates parsed,
+    /// and the year's tables would otherwise be a stutter at every write.
+    @concurrent static func build(_ load: VaultLoad) async -> VaultData {
+        VaultData(load)
+    }
+
     init(_ load: VaultLoad) {
         accounts = Accounts(snapshot: load.snapshot, names: NameBook(snapshot: load.snapshot))
         categories = Categories(

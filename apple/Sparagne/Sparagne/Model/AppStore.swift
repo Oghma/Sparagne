@@ -673,7 +673,7 @@ final class AppStore {
     }
 
     /// Everything on screen, read again in one visit to the core: one
-    /// consistent window.
+    /// consistent window. What it shows is worked out off the main actor too.
     func reload() async {
         // Counted without a vault too: the load of one that has just gone
         // must not bring it back.
@@ -691,7 +691,7 @@ final class AppStore {
         let request = loadRequest(vaultId: vault.id)
         await guarded {
             let load = try await core.load(request)
-            let data = VaultData(load)
+            let data = await VaultData.build(load)
             // A newer month asked for its own load while this one was in the
             // air: the answer on the table is the stale one, so drop it.
             guard generation == loadGeneration else { return }
