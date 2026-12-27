@@ -14,6 +14,8 @@ struct SegmentedStrip<Option: Hashable>: View {
     /// At its own width whatever it is offered, for a strip in a table cell
     /// or a form row that would otherwise squeeze it.
     var fixed = false
+    /// What a segment's label does not say, on hover and as VoiceOver's hint.
+    var explain: ((Option) -> String?)?
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -56,6 +58,7 @@ struct SegmentedStrip<Option: Hashable>: View {
                 .accessibilityLabel(label(option))
                 .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { if isEnabled { selection = option } }
+                .explained(ifAny: explain?(option))
             }
         }
         .padding(1)

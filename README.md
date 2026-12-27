@@ -163,6 +163,11 @@ window's edge, which opens it over the sheet, and picking a row opens it
 too; the Setup's columns and the Riepilogo's paired cards stack, and the top
 and bottom bars drop the words they can do without.
 
+Whatever does not say it in words explains itself on hover, and to VoiceOver
+as a hint: the column headings (what a column holds and what can be typed in
+its cells), the marks and tags, the switches, the filters and the icon
+buttons, with the shortcut where there is one.
+
 ### Allocation plan
 
 The Riparto tab (⌘4) shares out the incomes that reached Unallocated among

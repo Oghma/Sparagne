@@ -37,6 +37,7 @@ struct FlowFilterMenu: View {
             .fixedSize()
             .accessibilityLabel(String(localized: "Flow"))
             .accessibilityValue(name ?? String(localized: "All flows"))
+            .explained(String(localized: "Shows the rows of one flow only, the moves in and out of it included"))
 
             if isOn {
                 Button {

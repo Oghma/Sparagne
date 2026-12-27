@@ -16,7 +16,11 @@ struct PersonSegments: View {
                 options: [nil] + store.peopleInRows.map(Optional.some),
                 selection: $store.person,
                 label: { $0 ?? String(localized: "Everyone") },
-                name: String(localized: "Person")
+                name: String(localized: "Person"),
+                explain: { person in
+                    person.map { String(localized: "Only \($0)'s rows and figures, in the Ledger, the Summary and Wealth") }
+                        ?? String(localized: "Everyone's rows and figures together")
+                }
             )
         }
     }

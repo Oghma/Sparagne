@@ -72,13 +72,21 @@ struct LedgerRowView: View, SheetLine {
         if editable, isEdited(field) {
             GridCell(width: width, alignment: alignment, content: editor)
         } else {
-            sheetCell(field, width: width, alignment: alignment, content: shown)
+            sheetCell(field, width: width, alignment: alignment, hint: hint(field), content: shown)
         }
+    }
+
+    /// What the selected cell takes, on hover; the other cells stay quiet,
+    /// and so does the PERSONA of a row recorded for someone else, whose
+    /// tooltip says by whom.
+    private func hint(_ field: RowField) -> String? {
+        guard isSelected(field), store.canWrite, !row.voided, !(field == .person && row.isOnBehalf) else { return nil }
+        return LedgerHint.cell(field, of: row.kind)
     }
 
     private var dateCell: some View {
         cell(.date, width: columns[.date]) {
-            CellField(field: .date, key: key(.date), edited: edited)
+            CellField(field: .date, key: key(.date), edited: edited, kind: row.kind)
         } shown: {
             DayLabel(date: row.occurredAt, tint: ink(Ink.text), struck: row.voided)
         }
@@ -108,7 +116,7 @@ struct LedgerRowView: View, SheetLine {
 
     private var noteCell: some View {
         cell(.note, width: nil) {
-            CellField(field: .note, key: key(.note), edited: edited)
+            CellField(field: .note, key: key(.note), edited: edited, kind: row.kind)
         } shown: {
             HStack(spacing: 6) {
                 if row.note.isEmpty {
@@ -118,9 +126,11 @@ struct LedgerRowView: View, SheetLine {
                 }
                 if row.kind == .refund {
                     RowTag(text: String(localized: "refund"), tint: Ink.positive)
+                        .help(ControlHint.refund)
                 }
                 if let route = row.transferRoute {
                     RowTag(text: route, tint: ink(Ink.text2))
+                        .help(String(localized: "Money moved from the first to the second: neither an expense nor an income"))
                 }
             }
         }
@@ -132,7 +142,7 @@ struct LedgerRowView: View, SheetLine {
     /// typed into. Between wallets it is the cell of the route (`route`).
     private var walletCell: some View {
         cell(.wallet, width: columns[.wallet], editable: !row.isTransfer) {
-            CellField(field: .wallet, key: key(.wallet), edited: edited)
+            CellField(field: .wallet, key: key(.wallet), edited: edited, kind: row.kind)
         } shown: {
             route(.wallet) { text(row.walletDisplay, Ink.text2) }
         }
@@ -179,7 +189,8 @@ struct LedgerRowView: View, SheetLine {
                 field: .person,
                 key: key(.person),
                 edited: edited,
-                hint: row.isOnBehalf ? LedgerAccessibility.recordedBy(row.recordedBy) : ""
+                hint: row.isOnBehalf ? LedgerAccessibility.recordedBy(row.recordedBy) : "",
+                kind: row.kind
             )
         } shown: {
             text(row.person, Ink.text2)
@@ -189,7 +200,7 @@ struct LedgerRowView: View, SheetLine {
 
     private var amountCell: some View {
         cell(.amount, width: columns[.amount], alignment: .trailing) {
-            CellField(field: .amount, key: key(.amount), edited: edited, alignment: .trailing)
+            CellField(field: .amount, key: key(.amount), edited: edited, alignment: .trailing, kind: row.kind)
         } shown: {
             text(Self.amountText(row), amountTint)
         }

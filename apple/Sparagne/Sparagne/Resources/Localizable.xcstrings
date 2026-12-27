@@ -2505,6 +2505,22 @@
         }
       }
     },
+    "A recurring entry that fell due: nothing is written until you record it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A recurring entry that fell due: nothing is written until you record it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ricorrenza scaduta: non si scrive nulla finché non la registri"
+          }
+        }
+      }
+    },
     "A refund": {
       "localizations": {
         "en": {
@@ -2617,6 +2633,22 @@
         }
       }
     },
+    "A transfer belongs to whoever recorded it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer belongs to whoever recorded it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trasferimento è di chi l'ha registrato."
+          }
+        }
+      }
+    },
     "A transfer cannot change kind": {
       "localizations": {
         "en": {
@@ -2661,6 +2693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un trasferimento dal primo conto al secondo"
+          }
+        }
+      }
+    },
+    "A transfer has no category.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer has no category."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trasferimento non ha categoria."
           }
         }
       }
@@ -3113,6 +3161,22 @@
         }
       }
     },
+    "Adds the column of the wallet each row moved money in (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the column of the wallet each row moved money in (%@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunge la colonna con il conto di ogni movimento (%@)"
+          }
+        }
+      }
+    },
     "Advanced columns": {
       "localizations": {
         "en": {
@@ -3333,6 +3397,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registra anche l'uscita nel Mastro"
+          }
+        }
+      }
+    },
+    "Also shows the deleted rows, struck through: Restore is in their menu (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also shows the deleted rows, struck through: Restore is in their menu (%@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra anche i movimenti eliminati, barrati: Ripristina è nel loro menu (%@)"
+          }
+        }
+      }
+    },
+    "Also shows the moves between wallets and between flows (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also shows the moves between wallets and between flows (%@)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra anche gli spostamenti tra conti e tra flussi (%@)"
           }
         }
       }
@@ -5921,6 +6017,22 @@
         }
       }
     },
+    "Deleted rows and transfers among the selected are left as they are": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted rows and transfers among the selected are left as they are"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra le righe selezionate, quelle eliminate e i trasferimenti restano come sono"
+          }
+        }
+      }
+    },
     "Deleted vault": {
       "localizations": {
         "en": {
@@ -5933,6 +6045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vault eliminato"
+          }
+        }
+      }
+    },
+    "Deletes the row, with a few seconds to undo; ⌘⌫ deletes the one of the selected cell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the row, with a few seconds to undo; ⌘⌫ deletes the one of the selected cell"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina il movimento, con qualche secondo per annullare; ⌘⌫ elimina quello della cella selezionata"
           }
         }
       }
@@ -6189,6 +6317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fatto"
+          }
+        }
+      }
+    },
+    "Drag to resize the %@ column; a double click fits it to its contents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to resize the %@ column; a double click fits it to its contents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascina per ridimensionare la colonna %@; un doppio clic la adatta al contenuto"
           }
         }
       }
@@ -6925,6 +7069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutti"
+          }
+        }
+      }
+    },
+    "Everyone's rows and figures together": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone's rows and figures together"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movimenti e cifre di tutti, insieme"
           }
         }
       }
@@ -8305,6 +8465,22 @@
         }
       }
     },
+    "In the vault's currency, without a sign; a refund carries a minus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the vault's currency, without a sign; a refund carries a minus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella valuta del vault, senza segno; un rimborso ha il meno."
+          }
+        }
+      }
+    },
     "Income": {
       "localizations": {
         "en": {
@@ -8349,6 +8525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrata"
+          }
+        }
+      }
+    },
+    "Income less the expenses, refunds taken off them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Income less the expenses, refunds taken off them"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le entrate meno le uscite, tolti i rimborsi"
           }
         }
       }
@@ -9537,6 +9729,38 @@
         }
       }
     },
+    "Lists the expenses and the refunds; a new row is an expense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists the expenses and the refunds; a new row is an expense"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenca le uscite e i rimborsi; una riga nuova è una spesa"
+          }
+        }
+      }
+    },
+    "Lists the incomes; a new row is an income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists the incomes; a new row is an income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenca le entrate; una riga nuova è un'entrata"
+          }
+        }
+      }
+    },
     "Loan Archiving": {
       "localizations": {
         "en": {
@@ -9985,6 +10209,22 @@
         }
       }
     },
+    "Money moved from the first to the second: neither an expense nor an income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money moved from the first to the second: neither an expense nor an income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denaro spostato dal primo al secondo: né spesa né entrata"
+          }
+        }
+      }
+    },
     "Money out": {
       "localizations": {
         "en": {
@@ -9997,6 +10237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uscite"
+          }
+        }
+      }
+    },
+    "Money that comes back: it lowers the expenses instead of counting as income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money that comes back: it lowers the expenses instead of counting as income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denaro che torna indietro: riduce le uscite invece di contare come entrata"
           }
         }
       }
@@ -12153,6 +12409,22 @@
         }
       }
     },
+    "Only %@'s rows and figures, in the Ledger, the Summary and Wealth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %@'s rows and figures, in the Ledger, the Summary and Wealth"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo movimenti e cifre di %@, nel Mastro, nel Riepilogo e nel Patrimonio"
+          }
+        }
+      }
+    },
     "Only on this Mac": {
       "localizations": {
         "en": {
@@ -12313,6 +12585,22 @@
         }
       }
     },
+    "Opens and closes the list of the flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens and closes the list of the flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre e chiude l'elenco dei flussi"
+          }
+        }
+      }
+    },
     "Original amount": {
       "localizations": {
         "en": {
@@ -12469,6 +12757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quota del pagatore %lld"
+          }
+        }
+      }
+    },
+    "Passes over this period: nothing is written, and the next one comes due as usual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passes over this period: nothing is written, and the next one comes due as usual"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salta questo periodo: non si scrive nulla e il prossimo scade come sempre"
           }
         }
       }
@@ -12693,6 +12997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli il flusso della riga"
+          }
+        }
+      }
+    },
+    "Pick from the list: typing part of a name narrows it, ↩ takes the one highlighted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick from the list: typing part of a name narrows it, ↩ takes the one highlighted."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli dall'elenco: scrivendo parte del nome si restringe, ↩ prende quello evidenziato."
           }
         }
       }
@@ -14961,6 +15281,22 @@
         }
       }
     },
+    "Shows the rows of one flow only, the moves in and out of it included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the rows of one flow only, the moves in and out of it included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra solo i movimenti di un flusso, compresi gli spostamenti in entrata e in uscita"
+          }
+        }
+      }
+    },
     "Signed in as": {
       "localizations": {
         "en": {
@@ -16161,6 +16497,22 @@
         }
       }
     },
+    "The day the money moved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day the money moved."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il giorno in cui si è mosso il denaro."
+          }
+        }
+      }
+    },
     "The day; also 5/9/2026, 2026-09-05, yesterday or -3d": {
       "localizations": {
         "en": {
@@ -16529,6 +16881,70 @@
         }
       }
     },
+    "The month is not over: its figures still change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month is not over: its figures still change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mese non è finito: le cifre cambiano ancora"
+          }
+        }
+      }
+    },
+    "The month on screen in full color, the others faded; a month that spent more than it earned hangs below the line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month on screen in full color, the others faded; a month that spent more than it earned hangs below the line"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mese mostrato a colore pieno, gli altri sbiaditi; un mese che ha speso più di quanto è entrato pende sotto la linea"
+          }
+        }
+      }
+    },
+    "The month's income, what each person spent from each flow, refunds taken off, and what each saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month's income, what each person spent from each flow, refunds taken off, and what each saved"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le entrate del mese, quanto ciascuno ha speso da ogni flusso, tolti i rimborsi, e quanto ha risparmiato"
+          }
+        }
+      }
+    },
+    "The month's six heaviest categories: each with its share of the spending and a bar against the first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month's six heaviest categories: each with its share of the spending and a bar against the first"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le sei categorie più pesanti del mese: ognuna con la sua quota della spesa e una barra rispetto alla prima"
+          }
+        }
+      }
+    },
     "The name is empty, reserved, or that of an archived category. Choose another one, or restore the category in Setup.": {
       "localizations": {
         "en": {
@@ -16557,6 +16973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La nuova password deve avere almeno 8 caratteri."
+          }
+        }
+      }
+    },
+    "The next row: fill it in and press ↩, or move off it, to record it; without an amount nothing is recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next row: fill it in and press ↩, or move off it, to record it; without an amount nothing is recorded"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prossima riga: compilala e premi ↩, o passa a un'altra, per registrarla; senza importo non si registra nulla"
           }
         }
       }
@@ -17433,6 +17865,22 @@
         }
       }
     },
+    "This transfer only moves money between two flows or two wallets: it has nothing here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This transfer only moves money between two flows or two wallets: it has nothing here."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo trasferimento sposta denaro solo tra due flussi o tra due conti: qui non ha nulla."
+          }
+        }
+      }
+    },
     "This vault has no allocation plan.": {
       "localizations": {
         "en": {
@@ -18161,6 +18609,22 @@
         }
       }
     },
+    "Turns the rows into expenses, incomes or refunds; transfers, deleted rows and opening balances are left as they are": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the rows into expenses, incomes or refunds; transfers, deleted rows and opening balances are left as they are"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasforma le righe in spese, entrate o rimborsi; trasferimenti, righe eliminate e saldi iniziali restano come sono"
+          }
+        }
+      }
+    },
     "Two columns, out and in": {
       "localizations": {
         "en": {
@@ -18193,6 +18657,22 @@
         }
       }
     },
+    "Type a category or one of its aliases and pick it from the list; a new name creates the category.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a category or one of its aliases and pick it from the list; a new name creates the category."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi una categoria o un suo alias e sceglila dall'elenco; un nome nuovo crea la categoria."
+          }
+        }
+      }
+    },
     "Type a command": {
       "localizations": {
         "en": {
@@ -18205,6 +18685,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi un comando"
+          }
+        }
+      }
+    },
+    "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi un giorno: 29 resta nel mese mostrato, 29/8 e 29/8/2026 vanno dove vuoi."
+          }
+        }
+      }
+    },
+    "Type a person's name, or enough of it to tell it from the others.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a person's name, or enough of it to tell it from the others."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il nome della persona, o quanto basta per distinguerlo dagli altri."
+          }
+        }
+      }
+    },
+    "Type a wallet's name, or enough of it to tell it from the others.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a wallet's name, or enough of it to tell it from the others."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il nome del conto, o quanto basta per distinguerlo dagli altri."
           }
         }
       }
@@ -18237,6 +18765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi un importo per %@"
+          }
+        }
+      }
+    },
+    "Type any text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type any text."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi un testo qualsiasi."
           }
         }
       }
@@ -18349,6 +18893,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi l'importo estinto"
+          }
+        }
+      }
+    },
+    "Type the amount, such as 12,50.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the amount, such as 12,50."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi l'importo, per esempio 12,50."
+          }
+        }
+      }
+    },
+    "Type the amount, such as 12,50; put + before it for an income, - for an expense, r for a refund (r20).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the amount, such as 12,50; put + before it for an income, - for an expense, r for a refund (r20)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi l'importo, per esempio 12,50; mettici davanti + per un'entrata, - per una spesa, r per un rimborso (r20)."
           }
         }
       }
@@ -19153,6 +19729,22 @@
         }
       }
     },
+    "What kind of expense or income it is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of expense or income it is."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che tipo di spesa o di entrata è."
+          }
+        }
+      }
+    },
     "What the money is meant for: groceries, holidays, emergencies.": {
       "localizations": {
         "en": {
@@ -19169,6 +19761,22 @@
         }
       }
     },
+    "What the money is set aside for.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the money is set aside for."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cosa è destinato il denaro."
+          }
+        }
+      }
+    },
     "What the others leave, to make 100%": {
       "localizations": {
         "en": {
@@ -19181,6 +19789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che lasciano gli altri, per fare 100%"
+          }
+        }
+      }
+    },
+    "What the transaction was, in your own words.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the transaction was, in your own words."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che cos'è il movimento, a parole tue."
           }
         }
       }
@@ -19229,6 +19853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dove"
+          }
+        }
+      }
+    },
+    "Where the money sits: an account, a card, cash.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the money sits: an account, a card, cash."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove sta il denaro: un conto in banca, una carta, i contanti."
           }
         }
       }
@@ -19341,6 +19981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi ha speso cosa; i trasferimenti tra flussi non compaiono"
+          }
+        }
+      }
+    },
+    "Who the transaction is for.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who the transaction is for."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi è il movimento."
           }
         }
       }
@@ -19517,6 +20173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi il giorno come 5/9, 5/9/2026, 2026-09-05, ieri o -3d."
+          }
+        }
+      }
+    },
+    "Writes this period's transaction in the Ledger, dated the day it fell due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes this period's transaction in the Ledger, dated the day it fell due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrive nel Mastro il movimento di questo periodo, con la data della scadenza"
           }
         }
       }
@@ -22757,6 +23429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” è archiviata."
+          }
+        }
+      }
+    },
+    "↩ or a double click changes where the money comes from and where it goes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ or a double click changes where the money comes from and where it goes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ o un doppio clic cambiano da dove viene il denaro e dove va."
           }
         }
       }

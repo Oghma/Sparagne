@@ -57,17 +57,22 @@ struct CellField: View {
     var prompt = ""
     var alignment: TextAlignment = .leading
     var tint: Color = Ink.text
-    /// What VoiceOver adds after the field's name and value.
+    /// What VoiceOver adds after the field's name and value, before what the
+    /// cell takes (`LedgerHint.cell`).
     var hint = ""
+    /// The stored row's kind; `nil` on the empty line.
+    var kind: TransactionKind?
 
     var body: some View {
+        let takes = LedgerHint.cell(field, of: kind)
         textField
             .textFieldStyle(.plain)
             .font(Face.row)
             .multilineTextAlignment(alignment)
             .foregroundStyle(tint)
             .accessibilityLabel(field.label)
-            .accessibilityHint(hint)
+            .help(takes)
+            .accessibilityHint(hint.isEmpty ? takes : "\(hint). \(takes)")
             .focused(edited.focus, equals: key)
             .cellFocusRing(true)
             .cellKeys(edited, key: key)

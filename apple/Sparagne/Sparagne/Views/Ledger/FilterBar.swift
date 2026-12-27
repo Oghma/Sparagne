@@ -18,7 +18,13 @@ struct FilterBar: View {
                 options: LedgerDirection.allCases,
                 selection: $store.direction,
                 label: { $0.label },
-                name: String(localized: "Direction")
+                name: String(localized: "Direction"),
+                explain: { direction in
+                    switch direction {
+                    case .expenses: String(localized: "Lists the expenses and the refunds; a new row is an expense")
+                    case .income: String(localized: "Lists the incomes; a new row is an income")
+                    }
+                }
             )
 
             PersonSegments(store: store)
@@ -30,9 +36,21 @@ struct FilterBar: View {
                 .frame(width: 1, height: 16)
                 .accessibilityHidden(true)
 
-            FilterChip(title: String(localized: "Transfers"), isOn: $store.showTransfers)
-            FilterChip(title: String(localized: "Deleted"), isOn: $store.showVoided)
-            FilterChip(title: String(localized: "Wallet column"), isOn: $store.showWalletColumn)
+            FilterChip(
+                title: String(localized: "Transfers"),
+                help: String(localized: "Also shows the moves between wallets and between flows (\(AppShortcut.showTransfers.symbols))"),
+                isOn: $store.showTransfers
+            )
+            FilterChip(
+                title: String(localized: "Deleted"),
+                help: String(localized: "Also shows the deleted rows, struck through: Restore is in their menu (\(AppShortcut.showDeleted.symbols))"),
+                isOn: $store.showVoided
+            )
+            FilterChip(
+                title: String(localized: "Wallet column"),
+                help: String(localized: "Adds the column of the wallet each row moved money in (\(AppShortcut.showWalletColumn.symbols))"),
+                isOn: $store.showWalletColumn
+            )
 
             Spacer(minLength: 0)
         }
@@ -47,6 +65,8 @@ struct FilterBar: View {
 /// usual says so at a glance.
 struct FilterChip: View {
     let title: String
+    /// What it adds to the sheet, with its shortcut.
+    let help: String
     @Binding var isOn: Bool
 
     var body: some View {
@@ -71,5 +91,6 @@ struct FilterChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
+        .explained(help)
     }
 }

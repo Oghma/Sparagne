@@ -18,6 +18,8 @@ struct SheetCell<Content: View>: View {
     var alignment: Alignment = .leading
     let selected: Bool
     let onClick: () -> Void
+    /// What can be typed here, on hover.
+    var hint: String?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -25,6 +27,7 @@ struct SheetCell<Content: View>: View {
             content
                 .frame(maxWidth: .infinity, alignment: alignment)
                 .cellSelectionRing(selected)
+                .help(ifAny: hint)
         }
         .onTapGesture(perform: onClick)
     }
@@ -55,6 +58,7 @@ extension SheetLine {
         _ field: RowField,
         width: CGFloat?,
         alignment: Alignment = .leading,
+        hint: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         SheetCell(
@@ -62,6 +66,7 @@ extension SheetLine {
             alignment: alignment,
             selected: isSelected(field),
             onClick: { onClick(field) },
+            hint: hint,
             content: content
         )
     }

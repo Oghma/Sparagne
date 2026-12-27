@@ -103,7 +103,7 @@ struct RowDeleteButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(String(localized: "Delete Transaction"))
+        .explained(String(localized: "Deletes the row, with a few seconds to undo; \u{2318}\u{232B} deletes the one of the selected cell"))
         .accessibilityLabel(String(localized: "Delete Transaction"))
     }
 }

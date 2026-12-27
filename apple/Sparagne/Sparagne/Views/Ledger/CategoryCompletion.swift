@@ -152,6 +152,7 @@ struct CategoryCell: View {
             .font(Face.row)
             .foregroundStyle(Ink.text)
             .accessibilityLabel(RowField.category.label)
+            .explained(LedgerHint.cell(.category))
             .focused(edited.focus, equals: key)
             .cellFocusRing(true)
             .cellKeys(edited, key: key)

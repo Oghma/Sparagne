@@ -53,9 +53,14 @@ struct SavingsHero: View {
     var body: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                CardHeading(title: String(localized: "Savings in \(SummaryText.monthName(summary.month.month))"), minHeight: 0) {
+                CardHeading(
+                    title: String(localized: "Savings in \(SummaryText.monthName(summary.month.month))"),
+                    help: ControlHint.savings,
+                    minHeight: 0
+                ) {
                     if isCurrent {
                         SetupTag(text: String(localized: "in progress"))
+                            .explained(ControlHint.monthInProgress)
                     }
                 }
 
@@ -157,7 +162,11 @@ struct PersonMatrix: View {
     var body: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                CardHeading(title: String(localized: "By person"), minHeight: 0)
+                CardHeading(
+                    title: String(localized: "By person"),
+                    help: String(localized: "The month's income, what each person spent from each flow, refunds taken off, and what each saved"),
+                    minHeight: 0
+                )
                 if people.isEmpty {
                     Text(String(localized: "No activity this month"))
                         .font(Face.row)
@@ -274,7 +283,11 @@ struct CategoryBreakdown: View {
     var body: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                CardHeading(title: String(localized: "Expenses by category"), minHeight: 0)
+                CardHeading(
+                    title: String(localized: "Expenses by category"),
+                    help: String(localized: "The month's six heaviest categories: each with its share of the spending and a bar against the first"),
+                    minHeight: 0
+                )
                 if shown.isEmpty {
                     Text(String(localized: "Nothing spent this month"))
                         .font(Face.row)
@@ -300,7 +313,11 @@ struct TrailingMonths: View {
     var body: some View {
         Panel {
             VStack(alignment: .leading, spacing: 0) {
-                CardHeading(title: heading, minHeight: 0)
+                CardHeading(
+                    title: heading,
+                    help: String(localized: "The month on screen in full color, the others faded; a month that spent more than it earned hangs below the line"),
+                    minHeight: 0
+                )
                 SavingsBars(
                     values: summary.trailing.map(LedgerSummary.savings),
                     labels: summary.trailingMonths.map { LedgerDate.monthInitial($0.month) },

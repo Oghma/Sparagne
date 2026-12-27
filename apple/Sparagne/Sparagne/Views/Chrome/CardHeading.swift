@@ -5,6 +5,8 @@ struct CardHeading<Trailing: View>: View {
     let title: String
     var count: Int?
     var hint: String?
+    /// What the card's figures are, when the title alone does not say it.
+    var help: String?
     /// A Setup card's column headings sit closer under it.
     var bottomPadding: CGFloat = 8
     /// Room for a control; the Mastro's panel, whose cards carry none, passes 0.
@@ -23,6 +25,7 @@ struct CardHeading<Trailing: View>: View {
             .foregroundStyle(Ink.text2)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .explained(ifAny: help)
             Spacer(minLength: 8)
             if let hint {
                 Text(hint)
@@ -39,8 +42,15 @@ struct CardHeading<Trailing: View>: View {
 }
 
 extension CardHeading where Trailing == EmptyView {
-    init(title: String, count: Int? = nil, hint: String? = nil, bottomPadding: CGFloat = 8, minHeight: CGFloat = 22) {
-        self.init(title: title, count: count, hint: hint, bottomPadding: bottomPadding, minHeight: minHeight) {
+    init(
+        title: String,
+        count: Int? = nil,
+        hint: String? = nil,
+        help: String? = nil,
+        bottomPadding: CGFloat = 8,
+        minHeight: CGFloat = 22
+    ) {
+        self.init(title: title, count: count, hint: hint, help: help, bottomPadding: bottomPadding, minHeight: minHeight) {
             EmptyView()
         }
     }

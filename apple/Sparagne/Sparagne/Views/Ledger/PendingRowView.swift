@@ -28,6 +28,7 @@ struct PendingRowView: View {
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Ink.text3)
             }
+            .help(ControlHint.periodToConfirm)
             GridCell(width: columns[.date]) {
                 DayLabel(date: CoreDate.localDay(period.date) ?? store.month.start(), tint: Ink.text2)
             }
@@ -46,6 +47,7 @@ struct PendingRowView: View {
                         HStack(spacing: 6) {
                             note
                             RowTag(text: String(localized: "to confirm"), tint: Ink.accent)
+                                .help(ControlHint.periodToConfirm)
                         }
                         note
                     }
@@ -54,6 +56,7 @@ struct PendingRowView: View {
                     if !store.isReadOnly {
                         Button(String(localized: "Skip")) { $working.run { await store.skipRecurring(template.id, periodDate: period.date) } }
                             .buttonStyle(RowButtonStyle(tone: .ghost))
+                            .help(ControlHint.skipPeriod)
                         // Off while the owner is someone who left the vault:
                         // the server would refuse the row. The row's style
                         // does not dim by itself, as the chrome's does.
@@ -61,7 +64,7 @@ struct PendingRowView: View {
                             .buttonStyle(RowButtonStyle(tone: .accent))
                             .disabled(ownerLeft)
                             .opacity(ownerLeft ? 0.4 : 1)
-                            .help(ifAny: ownerLeft ? AppStore.ownerLeftExplanation : nil)
+                            .help(ownerLeft ? AppStore.ownerLeftExplanation : ControlHint.recordPeriod)
                     }
                 }
                 .disabled(working)

@@ -17,6 +17,7 @@ struct SelectionBar: View {
 
     var body: some View {
         let targets = store.bulkTargets.count
+        let passedOver = String(localized: "Deleted rows and transfers among the selected are left as they are")
         HStack(spacing: 8) {
             Text(String(localized: "\(store.selection.count) rows selected"))
                 .font(Face.ui(11.5, .medium))
@@ -27,19 +28,23 @@ struct SelectionBar: View {
             }
             .buttonStyle(RowButtonStyle())
             .disabled(targets == 0)
+            .explained(passedOver)
             Button(String(localized: "Set Category\u{2026}")) { showsCategory = true }
                 .buttonStyle(RowButtonStyle())
                 .disabled(targets == 0)
+                .explained(passedOver)
                 .popover(isPresented: $showsCategory, arrowEdge: .top) {
                     BulkCategoryPopover(store: store, isPresented: $showsCategory)
                 }
             Button(String(localized: "Set Flow\u{2026}")) { showsEnvelope = true }
                 .buttonStyle(RowButtonStyle())
                 .disabled(targets == 0)
+                .explained(passedOver)
                 .popover(isPresented: $showsEnvelope, arrowEdge: .top) {
                     BulkEnvelopePopover(store: store, isPresented: $showsEnvelope)
                 }
             ChangeKindMenu(selectionOf: store, asButton: true)
+                .explained(String(localized: "Turns the rows into expenses, incomes or refunds; transfers, deleted rows and opening balances are left as they are"))
             Spacer()
             KeyHint(key: "\u{232B}", label: String(localized: "delete"))
             KeyHint(key: "esc", label: String(localized: "clear"))

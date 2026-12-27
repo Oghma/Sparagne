@@ -281,6 +281,7 @@ private struct ColumnResizeHandle: View {
                 store.ledgerColumns[column] = min(current + step, current + room())
                 store.saveLedgerColumns()
             }
+            .help(String(localized: "Drag to resize the \(column.field.label) column; a double click fits it to its contents"))
     }
 
     private func fit() {

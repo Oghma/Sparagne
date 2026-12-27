@@ -40,6 +40,7 @@ struct NewRowView: View, SheetLine {
                     .foregroundStyle(Ink.accent)
                     .accessibilityHidden(true)
             }
+            .help(String(localized: "The next row: fill it in and press \u{21A9}, or move off it, to record it; without an amount nothing is recorded"))
             .onTapGesture { onClick(.note) }
             if isEdited(.date) {
                 GridCell(width: columns[.date]) { CellField(field: .date, key: key(.date), edited: edited) }
@@ -170,10 +171,11 @@ struct NewRowView: View, SheetLine {
         spoken: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        sheetCell(field, width: width, alignment: alignment, content: content)
+        sheetCell(field, width: width, alignment: alignment, hint: LedgerHint.cell(field), content: content)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(field.label)
             .accessibilityValue(spoken)
+            .accessibilityHint(LedgerHint.cell(field))
             .accessibilityAction { edited.editor.edit(key(field)) }
     }
 }

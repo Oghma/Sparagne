@@ -112,6 +112,7 @@ struct EnvelopeSelectCell: View {
                 .foregroundStyle(Ink.text)
                 .accessibilityLabel(RowField.flow.label)
                 .accessibilityValue(query.wrappedValue.isEmpty ? (name ?? placeholder) : query.wrappedValue)
+                .explained(LedgerHint.cell(.flow))
                 .focused(edited.focus, equals: key)
                 // On the field, inside the list's keys below, which SwiftUI
                 // asks first.
@@ -130,6 +131,7 @@ struct EnvelopeSelectCell: View {
                         open()
                     }
                 }
+                .help(String(localized: "Opens and closes the list of the flows"))
                 .accessibilityHidden(true)
         }
         .cellFocusRing(true)
