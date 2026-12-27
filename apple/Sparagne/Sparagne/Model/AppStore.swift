@@ -504,6 +504,15 @@ final class AppStore {
     /// goes at the first keystroke, not with the reload: it named rows of the
     /// list being narrowed.
     var searchText = "" { didSet { if searchText != oldValue { selection.clear() } } }
+    /// How far the search looks. Past the month, what it finds is
+    /// `searchResults`, shown in the grid's place (`AppStore+Search.swift`).
+    var searchScope: SearchScope = .month { didSet { if searchScope != oldValue { filtersChanged() } } }
+    /// Written only by the loader in `AppStore+Search.swift`, hence not
+    /// `private(set)`; `nil` while no search goes past the month.
+    var searchResults: SearchResults?
+    /// Which search may write `searchResults`, as `loadGeneration` does for
+    /// the month.
+    @ObservationIgnored var searchGeneration = 0
     var quickAddText = ""
 
     /// The rows picked for a bulk action, with the gestures and the actions
@@ -610,10 +619,13 @@ final class AppStore {
     var archivedFlows: [FlowView] { snapshot?.flows.filter { $0.archived && !$0.isUnallocated } ?? [] }
 
     /// Loaded rows minus those waiting on the undo toast.
-    var rows: [TransactionRow] {
-        guard let pending = pendingUndo, pending.vaultId == currentVault?.id else { return allRows }
+    var rows: [TransactionRow] { withoutPendingVoid(allRows) }
+
+    /// `rows` minus those waiting on the undo toast.
+    func withoutPendingVoid(_ rows: [TransactionRow]) -> [TransactionRow] {
+        guard let pending = pendingUndo, pending.vaultId == currentVault?.id else { return rows }
         let hidden = Set(pending.ids)
-        return allRows.filter { !hidden.contains($0.id) }
+        return rows.filter { !hidden.contains($0.id) }
     }
 
     func flowName(_ flow: FlowView) -> String {
@@ -734,6 +746,7 @@ final class AppStore {
         clearingStaleFilter = false
         // It names a row of the vault being left.
         revealedRow = nil
+        searchResults = nil
         tabFilter = ""
         // A void still counting down is not undone by leaving: it carries its
         // own vault, so it lands where its rows are, and the vault it left
@@ -779,6 +792,7 @@ final class AppStore {
             loanOverview = []
             linkedInstallments = []
             clearWealth()
+            searchResults = nil
             ledgerEditor.rowsChanged()
             return
         }
@@ -844,6 +858,7 @@ final class AppStore {
                 clearingStaleFilter = false
             }
         }
+        await loadSearchResults()
     }
 
     /// The window on screen, as the core wants it.
@@ -1018,6 +1033,12 @@ final class AppStore {
 
     private var filter: TransactionFilter {
         let bounds = month.bounds()
+        return listFilter(from: bounds.from, to: bounds.to, ascending: true)
+    }
+
+    /// What the Mastro's filters and its search ask for, between two moments;
+    /// `nil` for no limit on that side.
+    func listFilter(from: UtcDateTime?, to: UtcDateTime?, ascending: Bool) -> TransactionFilter {
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Transfers belong to neither direction; the View menu adds them to
         // whichever one is showing rather than replacing it. Under a flow
@@ -1032,15 +1053,15 @@ final class AppStore {
             direction.kinds
         }
         return TransactionFilter(
-            from: bounds.from,
-            to: bounds.to,
+            from: from,
+            to: to,
             kinds: kinds,
             includeVoided: showVoided,
             includeTransfers: showTransfers || flowFilter != nil,
             flowId: flowFilter,
             text: text.isEmpty ? nil : text,
             person: person,
-            ascending: true
+            ascending: ascending
         )
     }
 

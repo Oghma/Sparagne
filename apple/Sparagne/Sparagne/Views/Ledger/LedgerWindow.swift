@@ -73,15 +73,21 @@ struct LedgerWindow: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .exportCSV)) { _ in
             Task {
-                // Every row of the month, not only the pages scrolled to so
-                // far: a month past one page would otherwise be cut short.
-                await store.loadAll()
+                // Every row of the month, or of the search past it, not only
+                // the pages scrolled to so far: a month past one page would
+                // otherwise be cut short.
+                let searching = store.showsSearchResults
+                if searching { await store.loadAllSearchResults() } else { await store.loadAll() }
                 // The export carries the columns the grid is showing, so a
                 // file opened next to the window has the same shape.
-                exportDocument = CSVDocument(text: LedgerCSV.render(store.rows, wallet: store.showWalletColumn))
+                exportDocument = CSVDocument(text: LedgerCSV.render(
+                    searching ? store.searchRows : store.rows,
+                    wallet: store.showWalletColumn
+                ))
                 exportFileName = LedgerCSV.fileName(
                     vault: store.currentVault?.name ?? "",
                     month: store.month,
+                    scope: searching ? store.searchScope : .month,
                     direction: store.direction,
                     flow: store.flowFilterName
                 )
@@ -90,6 +96,11 @@ struct LedgerWindow: View {
         }
         .onAppear { store.attach(undoManager: undoManager) }
         .onChange(of: undoManager) { _, new in store.attach(undoManager: new) }
+        // The grid gives way to the results: its cell is saved as on any way
+        // out of it.
+        .onChange(of: store.showsSearchResults) { _, shows in
+            if shows { store.ledgerEditor.finish() }
+        }
         .task(id: store.searchText) {
             // Debounce: reload only once the field has been quiet for 300 ms,
             // and only if it actually changed since the last reload (the task
@@ -120,7 +131,11 @@ struct LedgerWindow: View {
                 HStack(spacing: 0) {
                     VStack(spacing: 0) {
                         FilterBar(store: store)
-                        LedgerGrid(store: store)
+                        if store.showsSearchResults {
+                            SearchResultsView(store: store)
+                        } else {
+                            LedgerGrid(store: store)
+                        }
                     }
                     SummaryPanel(summary: summary, store: store)
                 }

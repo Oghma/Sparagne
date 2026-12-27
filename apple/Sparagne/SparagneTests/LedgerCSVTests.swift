@@ -77,6 +77,13 @@ struct LedgerCSVTests {
         )
     }
 
+    @Test("A search past the month names the year, or every month, in the file")
+    func fileNameOfASearch() {
+        let month = MonthKey(year: 2026, month: 10)
+        #expect(LedgerCSV.fileName(vault: "Casa", month: month, scope: .year, direction: .expenses) == "casa-2026-expenses.csv")
+        #expect(LedgerCSV.fileName(vault: "Casa", month: month, scope: .all, direction: .income) == "casa-all-income.csv")
+    }
+
     @Test("The export carries the wallet column only while the grid is showing it")
     func walletColumnFollowsTheGrid() {
         #expect(LedgerCSV.render([]) == LedgerCSV.header + "\r\n")

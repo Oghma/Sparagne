@@ -2657,6 +2657,22 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto"
+          }
+        }
+      }
+    },
     "All flows": {
       "localizations": {
         "en": {
@@ -9905,6 +9921,22 @@
         }
       }
     },
+    "Nothing found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun risultato"
+          }
+        }
+      }
+    },
     "Nothing in the next 30 days": {
       "localizations": {
         "en": {
@@ -11785,6 +11817,22 @@
         }
       }
     },
+    "Results": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Results"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati"
+          }
+        }
+      }
+    },
     "Resume it, then record or skip its pending periods": {
       "localizations": {
         "en": {
@@ -12153,6 +12201,38 @@
         }
       }
     },
+    "Search every month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search every month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca in tutti i mesi"
+          }
+        }
+      }
+    },
+    "Search in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca in"
+          }
+        }
+      }
+    },
     "Search recurring entries": {
       "localizations": {
         "en": {
@@ -12181,6 +12261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca nel mese"
+          }
+        }
+      }
+    },
+    "Search the year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the year"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nell’anno"
           }
         }
       }

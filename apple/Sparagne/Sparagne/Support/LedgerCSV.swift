@@ -26,11 +26,23 @@ nonisolated enum LedgerCSV {
 
     /// `<vault>-<yyyy>-<mm>-<direction>.csv`, e.g. `main-2026-08-expenses.csv`,
     /// and `-<flow>` after it while the Mastro is filtered to one flow:
-    /// `casa-2026-10-expenses-vacanze.csv`. Uses `LedgerDirection`'s raw
+    /// `casa-2026-10-expenses-vacanze.csv`. A search over the year or the whole
+    /// vault has `<yyyy>` or `all` in the month's place. Uses `LedgerDirection`'s raw
     /// value rather than its localized label, so the file name stays stable
     /// across locales.
-    static func fileName(vault: String, month: MonthKey, direction: LedgerDirection, flow: String? = nil) -> String {
-        let name = String(format: "%@-%04d-%02d-%@", slug(vault), month.year, month.month, direction.rawValue)
+    static func fileName(
+        vault: String,
+        month: MonthKey,
+        scope: SearchScope = .month,
+        direction: LedgerDirection,
+        flow: String? = nil
+    ) -> String {
+        let period: String = switch scope {
+        case .month: String(format: "%04d-%02d", month.year, month.month)
+        case .year: String(format: "%04d", month.year)
+        case .all: "all"
+        }
+        let name = "\(slug(vault))-\(period)-\(direction.rawValue)"
         guard let flow else { return name + ".csv" }
         return name + "-" + slug(flow) + ".csv"
     }

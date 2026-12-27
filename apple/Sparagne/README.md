@@ -18,7 +18,7 @@ which is the only thing that talks to `CoreHandle`).
 | `Sparagne/Model/LedgerModel.swift` | `MonthKey` and the calendar arithmetic behind it, `LedgerDirection`, `LedgerTab` and `LedgerSummary` |
 | `Sparagne/App/` | The app entry (`SparagneApp`: menus and shortcuts), `ContentView`, `WindowChrome` (the traffic lights inside the top bar, a draggable bar) and `LaunchOptions` (`-SparagneDatabase`, `-SparagneTab`) |
 | `Sparagne/Views/Chrome/` | The window's own chrome: the 44 pt `TopBar` (vault selector, month stepper, search, due pill, Add, `SyncPill`), the `SheetTabBar` along the bottom with each tab's `StatusLine` |
-| `Sparagne/Views/Ledger/` | The Mastro tab: `LedgerWindow` (top bar, sheet, tab bar), `FilterBar`, the `LedgerGrid` ruled sheet, `LedgerRow` (with the pending recurring rows), `SelectionBar`, `SummaryPanel`, the command palette |
+| `Sparagne/Views/Ledger/` | The Mastro tab: `LedgerWindow` (top bar, sheet, tab bar), `FilterBar`, the `LedgerGrid` ruled sheet, `SearchResultsView` (a search past the month), `LedgerRow` (with the pending recurring rows), `SelectionBar`, `SummaryPanel`, the command palette |
 | `Sparagne/Views/QuickAdd/` | The ⌘K panel: the parsed line as chips, and the command palette after `>` |
 | `Sparagne/Views/Summary/` | The Riepilogo tab: the to-do strip, KPI cards, cap bars, the month-by-month table, the people and envelopes cards, two charts, the `CashFlowSankeyCard`, the category list, the heaviest expenses and the months × categories grid |
 | `Sparagne/Views/Recurring/` | The Ricorrenze tab: to confirm, next 30 days, templates table and inspector |
@@ -58,11 +58,17 @@ that reach across the whole window (`SparagneApp.swift`'s menu commands) are:
 | `⌘K` | quick-add panel over the sheet; a leading `>` turns it into the command palette |
 | `⌘D` | duplicate the last row |
 | `⌘F` | go to the Mastro and focus the search field in the top bar |
-| `⌘E` | export the rows on screen as CSV |
+| `⌘E` | export the rows on screen as CSV, a wider search's results included |
 | `⌘⇧M` | management sheet: vault, wallets, envelopes, recurring |
 | `⌘⇧C` | the Setup tab: wallets, envelopes and categories |
 | `⌘⇧V` / `⌘⇧T` | show voided rows / show transfers |
 | `⌥←` / `⌥→` | previous / next month |
+
+Month | Year | All beside the search field says how far it looks. Within the
+month the grid narrows as you type; over the year or the whole vault the rows
+found are listed under their months, newest first, in the grid's columns but
+only to read, and under the same filters (direction, person, flow, chips). A
+click on one opens its month with the row selected.
 
 The Mastro's grid is edited a cell at a time, as a spreadsheet is
 (`LedgerEditor`, `LedgerCursor`). A click selects a cell, a double click
