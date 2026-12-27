@@ -60,14 +60,21 @@ struct YearTable: View {
                 .frame(width: Self.monthWidth, alignment: .leading)
                 .padding(.horizontal, Metrics.cellPad)
             headerTitle(String(localized: "Income"), flexible: flexible)
+                .explained(String(localized: "What came in during the month, transfers left out"))
             headerTitle(String(localized: "Expenses"), flexible: flexible)
+                .explained(String(localized: "What went out during the month, refunds taken off and transfers left out"))
             headerTitle(String(localized: "Savings"), flexible: flexible)
+                .explained(ControlHint.savings)
             Text(String(localized: "Rate"))
                 .tableCell(width: Self.rateWidth, alignment: .trailing)
+                .explained(ControlHint.savingsRate)
             headerTitle(String(localized: "Cash fund"), flexible: flexible)
+                .explained(String(localized: "The money already there when the month began: the total of the line above"))
             headerTitle(String(localized: "Total"), flexible: flexible)
+                .explained(String(localized: "What all the wallets hold at the end of the month; \u{25B2} or \u{25BC} says whether it went up or down"))
             ForEach(Array(people.enumerated()), id: \.offset) { _, person in
                 headerTitle(person, flexible: flexible)
+                    .explained(String(localized: "\(person)'s part of the total"))
             }
         }
     }
@@ -142,6 +149,7 @@ struct YearTable: View {
                     .lineLimit(1)
                 if row.isCurrent {
                     RowTag(text: String(localized: "current"), tint: Ink.accent, opacity: 0.14)
+                        .help(String(localized: "The month on screen: the ones after it are blank"))
                 }
             }
         case .sum:

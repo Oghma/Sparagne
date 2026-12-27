@@ -577,6 +577,22 @@
         }
       }
     },
+    "%@'s part of the total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s part of the total"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La parte di %@ del totale"
+          }
+        }
+      }
+    },
     "%@'s part: homes and loans at the deed's shares · together %@": {
       "localizations": {
         "en": {
@@ -3253,6 +3269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto il debito: %@"
+          }
+        }
+      }
+    },
+    "All that ever comes into the flow stops at the cap: spending from it makes no room": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All that ever comes into the flow stops at the cap: spending from it makes no room"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto quello che entra nel flusso, in totale, si ferma al tetto: spendere non libera spazio"
           }
         }
       }
@@ -7881,6 +7913,22 @@
         }
       }
     },
+    "From left to right: where the income came from, which flow spent it, on what; the pointer on a band shows its figure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From left to right: where the income came from, which flow spent it, on what; the pointer on a band shows its figure"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da sinistra a destra: da dove arrivano le entrate, quale flusso le ha spese, in cosa; il puntatore su una banda ne mostra la cifra"
+          }
+        }
+      }
+    },
     "From the balance": {
       "localizations": {
         "en": {
@@ -8181,6 +8229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "How much their part of the total has changed since the start of the year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much their part of the total has changed since the start of the year"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di quanto è cambiata la loro parte del totale dall'inizio dell'anno"
           }
         }
       }
@@ -9249,6 +9313,22 @@
         }
       }
     },
+    "January to the month on screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "January to the month on screen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da gennaio al mese mostrato"
+          }
+        }
+      }
+    },
     "Keep": {
       "localizations": {
         "en": {
@@ -10285,6 +10365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mese per mese"
+          }
+        }
+      }
+    },
+    "Month by month; a dashed stretch ends in the month still going. The pointer on the chart shows a month's figures": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month by month; a dashed stretch ends in the month still going. The pointer on the chart shows a month's figures"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mese per mese; un tratto tratteggiato finisce nel mese in corso. Il puntatore sul grafico mostra le cifre di un mese"
           }
         }
       }
@@ -16689,6 +16785,22 @@
         }
       }
     },
+    "The flow has reached its cap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow has reached its cap"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso ha raggiunto il suo tetto"
+          }
+        }
+      }
+    },
     "The flow holds less than this and cannot go below zero. Move money into it first, or allow it to go below zero in Setup.": {
       "localizations": {
         "en": {
@@ -16701,6 +16813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il flusso contiene meno di così e non può andare sotto zero. Prima spostaci dei soldi, oppure consentigli di andare sotto zero nella Configurazione."
+          }
+        }
+      }
+    },
+    "The flow never holds more than its cap: spending from it makes room again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow never holds more than its cap: spending from it makes room again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso non contiene mai più del suo tetto: spendere libera di nuovo spazio"
           }
         }
       }
@@ -16865,6 +16993,22 @@
         }
       }
     },
+    "The money already there when the month began: the total of the line above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The money already there when the month began: the total of the line above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il denaro che c'era già all'inizio del mese: il totale della riga sopra"
+          }
+        }
+      }
+    },
     "The money changes wallet, not flow: the flows stay as they are.": {
       "localizations": {
         "en": {
@@ -16897,6 +17041,22 @@
         }
       }
     },
+    "The month on screen alone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month on screen alone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo il mese mostrato"
+          }
+        }
+      }
+    },
     "The month on screen in full color, the others faded; a month that spent more than it earned hangs below the line": {
       "localizations": {
         "en": {
@@ -16909,6 +17069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il mese mostrato a colore pieno, gli altri sbiaditi; un mese che ha speso più di quanto è entrato pende sotto la linea"
+          }
+        }
+      }
+    },
+    "The month on screen: the ones after it are blank": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month on screen: the ones after it are blank"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mese mostrato: quelli dopo sono vuoti"
           }
         }
       }
@@ -17037,6 +17213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+          }
+        }
+      }
+    },
+    "The percentage is the category's share of the spending; the bar compares it with the heaviest one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The percentage is the category's share of the spending; the bar compares it with the heaviest one"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La percentuale è la quota della categoria sulla spesa; la barra la confronta con la più pesante"
           }
         }
       }
@@ -17181,6 +17373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le regole della pagina Colonne dicono di saltare le righe come questa."
+          }
+        }
+      }
+    },
+    "The savings as a share of the income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The savings as a share of the income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il risparmio come quota delle entrate"
           }
         }
       }
@@ -19521,6 +19729,22 @@
         }
       }
     },
+    "Waiting for you: a click opens the tab that deals with it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for you: a click opens the tab that deals with it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetta te: un clic apre la scheda che se ne occupa"
+          }
+        }
+      }
+    },
     "Waiting to sync": {
       "localizations": {
         "en": {
@@ -19729,6 +19953,102 @@
         }
       }
     },
+    "What %@ took out of the flow this year, moves to other flows included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What %@ took out of the flow this year, moves to other flows included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto %@ ha tolto dal flusso quest'anno, compresi gli spostamenti verso altri flussi"
+          }
+        }
+      }
+    },
+    "What all the wallets hold at the end of the month; ▲ or ▼ says whether it went up or down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What all the wallets hold at the end of the month; ▲ or ▼ says whether it went up or down"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto c'è in tutti i conti a fine mese; ▲ o ▼ dice se è salito o sceso"
+          }
+        }
+      }
+    },
+    "What all the wallets hold together; a red point is a month that ended lower, the dashed line where the year would end at the pace of the finished months": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What all the wallets hold together; a red point is a month that ended lower, the dashed line where the year would end at the pace of the finished months"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto c'è in tutti i conti insieme; un punto rosso è un mese chiuso più in basso, la linea tratteggiata dove finirebbe l'anno al ritmo dei mesi conclusi"
+          }
+        }
+      }
+    },
+    "What came in during the month, transfers left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What came in during the month, transfers left out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è entrato nel mese, esclusi i trasferimenti"
+          }
+        }
+      }
+    },
+    "What came into the flow this year, moves from other flows included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What came into the flow this year, moves from other flows included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è entrato nel flusso quest'anno, compresi gli spostamenti da altri flussi"
+          }
+        }
+      }
+    },
+    "What each category spent in each month: the stronger the color, the closer to the heaviest figure of the table": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each category spent in each month: the stronger the color, the closer to the heaviest figure of the table"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto ha speso ogni categoria in ogni mese: più il colore è forte, più la cifra è vicina alla più alta della tabella"
+          }
+        }
+      }
+    },
     "What kind of expense or income it is.": {
       "localizations": {
         "en": {
@@ -19741,6 +20061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Che tipo di spesa o di entrata è."
+          }
+        }
+      }
+    },
+    "What the flow held at the end of the month on screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the flow held at the end of the month on screen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto c'era nel flusso alla fine del mese mostrato"
           }
         }
       }
@@ -19821,6 +20157,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nel frattempo qualcosa è cambiato di nuovo, su questo Mac o su un altro. Annullare o ripetere adesso annullerebbe anche quello."
+          }
+        }
+      }
+    },
+    "What went out during the month, refunds taken off and transfers left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What went out during the month, refunds taken off and transfers left out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è uscito nel mese, tolti i rimborsi ed esclusi i trasferimenti"
+          }
+        }
+      }
+    },
+    "What went out of the flow this year, moves to other flows included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What went out of the flow this year, moves to other flows included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è uscito dal flusso quest'anno, compresi gli spostamenti verso altri flussi"
           }
         }
       }

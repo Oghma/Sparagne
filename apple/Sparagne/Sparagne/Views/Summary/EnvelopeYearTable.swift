@@ -54,17 +54,20 @@ struct EnvelopeYearTable: View {
 
     private func header(flexible: Bool) -> some View {
         var titles = [
-            String(localized: "Balance"),
-            String(localized: "Income"),
-            String(localized: "Expenses"),
+            (name: String(localized: "Balance"), help: String(localized: "What the flow held at the end of the month on screen")),
+            (name: String(localized: "Income"), help: String(localized: "What came into the flow this year, moves from other flows included")),
+            (name: String(localized: "Expenses"), help: String(localized: "What went out of the flow this year, moves to other flows included")),
         ]
-        titles.append(contentsOf: people)
+        titles += people.map { person in
+            (name: person, help: String(localized: "What \(person) took out of the flow this year, moves to other flows included"))
+        }
         return SetupHeaderRow {
             Text(String(localized: "Flow"))
                 .fittedCell(Self.nameWidth, flexible: flexible)
             ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
-                Text(title)
+                Text(title.name)
                     .tableCell(width: Self.figureWidth, alignment: .trailing)
+                    .explained(title.help)
             }
         }
     }

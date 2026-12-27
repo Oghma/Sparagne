@@ -18,6 +18,7 @@ struct CategoryHeatCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(text: String(localized: "Months \u{00D7} categories"), tint: Ink.text2)
                     .accessibilityAddTraits(.isHeader)
+                    .explained(String(localized: "What each category spent in each month: the stronger the color, the closer to the heaviest figure of the table"))
                 FittedTable { grid(flexible: $0) }
             }
         }

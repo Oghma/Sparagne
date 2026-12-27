@@ -48,5 +48,6 @@ struct SummaryTodoStrip: View {
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { Task { await store.open(item) } }
+        .explained(String(localized: "Waiting for you: a click opens the tab that deals with it"))
     }
 }

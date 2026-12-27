@@ -56,6 +56,7 @@ struct CashFlowSankeyCard: View {
         HStack(alignment: .center, spacing: 10) {
             SectionLabel(text: String(localized: "Cash flow"), tint: Ink.text2)
                 .accessibilityAddTraits(.isHeader)
+                .help(String(localized: "From left to right: where the income came from, which flow spent it, on what; the pointer on a band shows its figure"))
             Text(String(localized: "Who spent what; transfers between flows do not show"))
                 .font(Face.label)
                 .foregroundStyle(Ink.text3)
@@ -71,7 +72,12 @@ struct CashFlowSankeyCard: View {
                 selection: $period,
                 label: { $0 == .month ? String(localized: "Month") : String(localized: "Year") },
                 name: String(localized: "Period"),
-                fixed: true
+                fixed: true,
+                explain: {
+                    $0 == .month
+                        ? String(localized: "The month on screen alone")
+                        : String(localized: "January to the month on screen")
+                }
             )
         }
     }

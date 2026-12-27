@@ -45,7 +45,7 @@ struct SummaryCards: View {
             tint: year.yearSavings >= 0 ? Ink.positive : Ink.negative,
             caption: projected(\.yearSavings),
             captionTint: (year.projection?.yearSavings ?? 0) >= 0 ? Ink.text2 : Ink.negative,
-            help: projectionHelp
+            help: projectionHelp ?? ControlHint.savings
         )
         KPICard(
             title: String(localized: "Savings rate \u{00B7} \(yearName)"),
@@ -81,12 +81,14 @@ struct SummaryCards: View {
             value: LedgerMoney.bare(kpis.savings),
             tint: kpis.savings >= 0 ? Ink.positive : Ink.negative,
             caption: deltaCaption,
-            captionTint: (kpis.savingsDelta ?? 0) >= 0 ? Ink.positive : Ink.negative
+            captionTint: (kpis.savingsDelta ?? 0) >= 0 ? Ink.positive : Ink.negative,
+            help: ControlHint.savings
         )
         KPICard(
             title: String(localized: "Savings rate \u{00B7} \(name)"),
             value: rate(kpis.savings, of: kpis.income),
-            caption: kpis.previous.map { String(localized: "\(rate($0.savings, of: $0.income)) in \(previousName)") }
+            caption: kpis.previous.map { String(localized: "\(rate($0.savings, of: $0.income)) in \(previousName)") },
+            help: ControlHint.savingsRate
         )
         KPICard(
             title: String(localized: "Fixed costs \u{00B7} monthly"),
@@ -267,6 +269,7 @@ private struct FlowCardView: View {
                         CapTag(kind: gauge.kind)
                         if card.isComplete {
                             SetupTag(text: String(localized: "complete"), fixed: false)
+                                .help(ControlHint.capReached)
                         }
                     }
                 }
@@ -361,6 +364,15 @@ struct CapTag: View {
 
     var body: some View {
         SetupTag(text: Self.text(kind), fixed: false)
+            .explained(Self.meaning(kind))
+    }
+
+    /// What reaching the cap means.
+    private static func meaning(_ kind: FundGauge.Kind) -> String {
+        switch kind {
+        case .balance: ControlHint.balanceCap
+        case .income: ControlHint.incomeCap
+        }
     }
 
     static func text(_ kind: FundGauge.Kind) -> String {

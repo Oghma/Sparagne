@@ -21,6 +21,8 @@ struct PersonYearCard: View {
         let tint: (PersonYear) -> Color
         /// What VoiceOver reads for one person: an amount with its symbol.
         let spoken: (PersonYear) -> String
+        /// What the figure is, when its name does not say it.
+        var help: String?
     }
 
     private var lines: [Line] {
@@ -39,19 +41,22 @@ struct PersonYearCard: View {
             Line(
                 id: "savings", name: String(localized: "Savings"),
                 text: { LedgerMoney.bare($0.savings) }, tint: { $0.savings >= 0 ? Ink.positive : Ink.negative },
-                spoken: { LedgerMoney.amount($0.savings) }
+                spoken: { LedgerMoney.amount($0.savings) },
+                help: ControlHint.savings
             ),
             Line(
                 id: "rate", name: String(localized: "Rate"),
                 text: { LedgerMoney.savingsRate($0.savings, of: $0.income) ?? TransactionRow.placeholder },
                 tint: { $0.income > 0 ? Ink.text2 : Ink.text3 },
-                spoken: { LedgerMoney.savingsRate($0.savings, of: $0.income) ?? TransactionRow.placeholder }
+                spoken: { LedgerMoney.savingsRate($0.savings, of: $0.income) ?? TransactionRow.placeholder },
+                help: ControlHint.savingsRate
             ),
             Line(
                 id: "growth", name: String(localized: "Growth"),
                 text: { SummaryText.signed(LedgerMoney.bare($0.growth), positive: $0.growth >= 0) },
                 tint: { _ in Ink.text },
-                spoken: { SummaryText.signed(LedgerMoney.amount($0.growth), positive: $0.growth >= 0) }
+                spoken: { SummaryText.signed(LedgerMoney.amount($0.growth), positive: $0.growth >= 0) },
+                help: String(localized: "How much their part of the total has changed since the start of the year")
             ),
         ]
     }
@@ -115,5 +120,6 @@ struct PersonYearCard: View {
                 figures: year.personFigures.map { ($0.person, line.spoken($0)) }
             )
         )
+        .explained(ifAny: line.help)
     }
 }

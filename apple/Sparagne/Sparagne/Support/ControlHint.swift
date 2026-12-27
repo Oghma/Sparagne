@@ -26,4 +26,20 @@ enum ControlHint {
     static var monthInProgress: String {
         String(localized: "The month is not over: its figures still change")
     }
+
+    static var savingsRate: String {
+        String(localized: "The savings as a share of the income")
+    }
+
+    static var balanceCap: String {
+        String(localized: "The flow never holds more than its cap: spending from it makes room again")
+    }
+
+    static var incomeCap: String {
+        String(localized: "All that ever comes into the flow stops at the cap: spending from it makes no room")
+    }
+
+    static var capReached: String {
+        String(localized: "The flow has reached its cap")
+    }
 }

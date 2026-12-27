@@ -68,6 +68,7 @@ struct CategoryShareLine: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AccessibilityText.figure(name, amount: LedgerMoney.amount(category.amount)))
         .accessibilityValue(share)
+        .help(String(localized: "The percentage is the category's share of the spending; the bar compares it with the heaviest one"))
     }
 
     private var fraction: Double {

@@ -86,6 +86,7 @@ private struct CashFlowCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     SectionLabel(text: String(localized: "Income and expenses"), tint: Ink.text2)
+                        .help(String(localized: "Month by month; a dashed stretch ends in the month still going. The pointer on the chart shows a month's figures"))
                     Spacer(minLength: 8)
                     ChartLegend(entries: series.map { ($0.name, $0.tint, withoutColor ? $0.symbolName : nil) })
                 }
@@ -315,6 +316,7 @@ private struct CashFundCard: View {
     private var title: some View {
         SectionLabel(text: String(localized: "Cash fund \u{00B7} total at month end"), tint: Ink.text2)
             .lineLimit(1)
+            .help(String(localized: "What all the wallets hold together; a red point is a month that ended lower, the dashed line where the year would end at the pace of the finished months"))
     }
 
     private var growthLine: some View {
