@@ -65,6 +65,41 @@ pub(crate) fn parse_major(input: &str, currency: Currency) -> Result<i64> {
     }
 }
 
+/// [`parse_major`] on an amount as a person types it, which may group its
+/// thousands with dots the way the app writes them (`2.448,53`).
+///
+/// With a comma, the dots before it are thousands separators. Without one,
+/// dots that each start a group of exactly three digits (`1.400`,
+/// `12.500.000`) are thousands too, and any other dot is the decimal point
+/// (`12.50`). The two never meet: an amount has at most two decimals. This is
+/// the rule of the app's `MoneyInput`, so a figure reads the same in the
+/// quick-add line and in every other field.
+pub(crate) fn parse_typed(input: &str, currency: Currency) -> Result<i64> {
+    let trimmed = input.trim();
+    match trimmed.rsplit_once(',') {
+        Some((major, fraction)) => {
+            parse_major(&format!("{},{fraction}", major.replace('.', "")), currency)
+        }
+        None if grouped_in_thousands(trimmed) => parse_major(&trimmed.replace('.', ""), currency),
+        None => parse_major(trimmed, currency),
+    }
+}
+
+/// `1.400`, `12.500.000`, with a sign or not: one to three digits, then one
+/// or more dots each followed by exactly three.
+fn grouped_in_thousands(text: &str) -> bool {
+    let digits = |group: &str| group.bytes().all(|b| b.is_ascii_digit());
+    let unsigned = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let Some((first, rest)) = unsigned.split_once('.') else {
+        return false;
+    };
+    (1..=3).contains(&first.len())
+        && digits(first)
+        && rest
+            .split('.')
+            .all(|group| group.len() == 3 && digits(group))
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -88,6 +123,50 @@ mod tests {
             "12.345", "0.001", ".5", "1.000,50", "1,000.50", "abc", "", "+-5",
         ] {
             assert!(parse_major(s, Currency::Eur).is_err(), "{s}");
+        }
+    }
+
+    #[test]
+    fn typed_amounts_may_group_thousands_with_dots() {
+        for (text, minor) in [
+            ("12.50", 1_250),
+            ("12,50", 1_250),
+            ("12.5", 1_250),
+            ("4250.5", 425_050),
+            ("1.40", 140),
+            ("1.400", 140_000),
+            ("-1.400", -140_000),
+            ("+1.400", 140_000),
+            ("12.500.000", 1_250_000_000),
+            ("2.448,53", 244_853),
+            ("4.250,00", 425_000),
+            ("1.234.567,89", 123_456_789),
+            ("0", 0),
+        ] {
+            assert_eq!(parse_typed(text, Currency::Eur), Ok(minor), "{text}");
+        }
+    }
+
+    #[test]
+    fn typed_amounts_refuse_any_other_grouping() {
+        for text in [
+            "1,234",
+            "10,000",
+            "1,234.56",
+            "1,234,567",
+            "1.234,567",
+            "1234.567",
+            "1.4000",
+            "1.400.5",
+            "1..400",
+            ".400",
+            "1.400.",
+            ".",
+            ",",
+            "1.40a",
+            "",
+        ] {
+            assert!(parse_typed(text, Currency::Eur).is_err(), "{text}");
         }
     }
 }

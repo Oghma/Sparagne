@@ -46,7 +46,7 @@ type NaiveDate = jiff::civil::Date;
 /// error type of the call; when that type is [`DomainError`] the app sees
 /// `invalid_command` instead of an internal error.
 fn lift_failed(kind: &str, value: &str) -> DomainError {
-    DomainError::InvalidCommand(format!("invalid {kind}: '{value}'"))
+    DomainError::invalid_command(format!("invalid {kind}: '{value}'"))
 }
 
 uniffi::custom_type!(Uuid, String, {

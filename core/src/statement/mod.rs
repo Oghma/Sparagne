@@ -575,7 +575,7 @@ pub fn encode_mapping(mapping: &StatementMapping) -> String {
 /// A mapping back from [`encode_mapping`].
 pub fn decode_mapping(json: &str) -> Result<StatementMapping> {
     serde_json::from_str(json)
-        .map_err(|err| DomainError::InvalidCommand(format!("malformed statement mapping: {err}")))
+        .map_err(|err| DomainError::invalid_command(format!("malformed statement mapping: {err}")))
 }
 
 impl Core {

@@ -743,6 +743,24 @@ fn a_long_outbox_goes_up_in_batches_and_converges() {
 }
 
 #[test]
+fn a_push_batch_is_the_start_of_the_outbox() {
+    let Shared {
+        mut alice, vault, ..
+    } = shared();
+    // Another vault's outbox in the same database never leaks into a batch.
+    create_vault(&mut alice, "alice", "Ufficio");
+    exec(&mut alice, vault, "alice", wallet_cmd("Banca", 0));
+    exec(&mut alice, vault, "alice", rename("Casa nuova"));
+
+    let whole = alice.push_request(vault, ALL).unwrap().commands;
+    assert_eq!(whole.len(), 2, "what the server confirmed is out of it");
+    for limit in 0..=3 {
+        let batch = alice.push_request(vault, limit).unwrap().commands;
+        assert_eq!(batch, whole[..limit.min(whole.len())], "{limit}");
+    }
+}
+
+#[test]
 fn a_report_carries_the_servers_last_seq_and_whether_more_is_waiting() {
     let Shared { server, vault, .. } = shared();
     let mut bob = Core::open_in_memory().unwrap();
