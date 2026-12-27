@@ -57,7 +57,8 @@ both use the same database (below).
 
 ### First launch and account
 
-The first launch asks for a vault and its first wallet. On a second Mac, or
+The first launch asks for a vault and its first wallet; amounts are in euro, the
+only currency for now. On a second Mac, or
 when someone shared a vault with you, choose I Already Have an Account…
 instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
@@ -332,8 +333,10 @@ exporting the same header share them, wallet included). For a bank it does
 not know it guesses the date, amount and description columns from their names,
 in Italian or English, and how they are written from their values: check them,
 and change what is wrong (the date formats are shown as they would write a
-date of the file). A file with money out and money in under two columns has no
-single amount to read, and the page says so. The columns only some banks have
+date of the file). Amount in says whether the amount is in one column or, as
+several Italian banks write it, in two (Dare and Avere, Uscite and Entrate,
+Debit and Credit): money out goes out whatever its sign, and a row with an
+amount in both or in neither is marked invalid. The columns only some banks have
 (type, status, currency, account…) are under Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the

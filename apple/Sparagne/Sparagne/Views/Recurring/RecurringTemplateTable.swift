@@ -8,7 +8,7 @@ enum RecurringSelection: Hashable {
     case new
 }
 
-/// Column widths of "Modelli": beside the inspector the narrowest window leaves about 800 points, these 794.
+/// Column widths of the "Ricorrenze" card: beside the inspector the narrowest window leaves about 800 points, these 794.
 private enum TemplateColumn {
     /// Wide enough for "Enabled", which is longer than the canvas's
     /// "Attiva".
@@ -34,7 +34,7 @@ private enum TemplateColumn {
     static var categoryMinimum: CGFloat { Metrics.scaled(74) }
 }
 
-/// "Modelli": every template as a row the inspector edits; the last row starts a new one.
+/// "Ricorrenze": every template as a row the inspector edits; the last row starts a new one.
 struct RecurringTemplateTable: View {
     let store: AppStore
     let today: NaiveDate

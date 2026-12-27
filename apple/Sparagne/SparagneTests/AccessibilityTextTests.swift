@@ -169,7 +169,7 @@ struct SummaryTextTests {
         }
         #expect(chip(.dueRecurring(count: 1)) == "1 ricorrenza da confermare")
         #expect(chip(.dueRecurring(count: 2)) == "2 ricorrenze da confermare")
-        #expect(chip(.uncategorized(count: 1)) == "1 riga senza categoria")
+        #expect(chip(.uncategorized(count: 1)) == "1 movimento senza categoria")
         #expect(
             chip(.pendingAllocation(period: "2026-09-27", missed: 1))
                 == "Riparto in attesa \u{00B7} \(day) \u{00B7} 1 precedente"
@@ -196,7 +196,7 @@ private enum SummaryCatalog {
             language: "it",
             plurals: [
                 "%lld recurring to confirm": ("%lld ricorrenza da confermare", "%lld ricorrenze da confermare"),
-                "%lld rows without a category": ("%lld riga senza categoria", "%lld righe senza categoria"),
+                "%lld rows without a category": ("%lld movimento senza categoria", "%lld movimenti senza categoria"),
                 "%lld earlier": ("%lld precedente", "%lld precedenti"),
             ],
             strings: ["Allocation due \u{00B7} %@": "Riparto in attesa \u{00B7} %@"],

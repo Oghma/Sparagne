@@ -70,6 +70,11 @@ struct StatementColumnGuessTests {
         #expect(bank.split == .init(moneyOut: "Uscite", moneyIn: "Entrate"))
         #expect(bank.description == "Descrizione operazione")
 
+        // Whatever sign money out has, and with zeros in the other column.
+        let signed = Self.guess("Date;Debit;Credit", "2026-09-16;-3.20;0.00", "2026-09-17;0.00;1500.00")
+        #expect(signed.split == .init(moneyOut: "Debit", moneyIn: "Credit"))
+        #expect(signed.amount == nil)
+
         let ledger = Self.guess("Data;Dare;Avere;Causale", "16/09/2026;3,20;;BAR", "17/09/2026;;1.500,00;STIPENDIO")
         #expect(ledger.split == .init(moneyOut: "Dare", moneyIn: "Avere"))
 
@@ -176,7 +181,7 @@ struct StatementColumnGuessTests {
         #expect(model.mapping.dateColumn == "Data")
         #expect(model.mapping.amountColumn == "Importo")
         #expect(model.mapping.descriptionColumns == ["Descrizione"])
-        #expect(model.splitAmounts == nil)
+        #expect(!model.mapping.splitsAmount)
         #expect(model.optionalColumnsUsed == 0)
 
         // The vault's one wallet is chosen already.
@@ -194,19 +199,79 @@ struct StatementColumnGuessTests {
         #expect(model.optionalColumnsUsed > 0)
     }
 
-    @Test("Two amount columns leave the amount to the user, and the page says so until another column is picked")
+    @Test("A bank with money out and money in apart opens on the two columns, imports them, and remembers them")
     func splitAmountsInTheSheet() async throws {
+        let store = try await StatementFixture.vault()
+        let mappings = try StatementFixture.mappings()
+        let model = StatementImportModel(store: store, mappings: mappings)
+        // Money out signed, a decimal point the `;` does not suggest.
+        let file = "Data;Dare;Avere;Causale\n16/09/2026;-3.20;;BAR\n17/09/2026;;1500.00;STIPENDIO\n18/09/2026;1.00;2.00;ERRORE\n"
+        await model.load(data: Data(file.utf8), fileName: "banca.csv")
+
+        #expect(model.source == .blank)
+        #expect(model.mapping.splitsAmount)
+        #expect(model.mapping.amountColumn == "")
+        #expect(model.mapping.amountColumns == ["Dare", "Avere"])
+        #expect(model.mappingIsComplete)
+        await model.refreshPreview()
+        #expect(model.previewProblem == nil)
+        #expect(!model.mapping.decimalComma)
+        let out = try StatementFixture.row(model, line: 2)
+        #expect(out.status == .new)
+        #expect(out.kind == .expense)
+        #expect(out.amount == 320)
+        let into = try StatementFixture.row(model, line: 3)
+        #expect(into.kind == .income)
+        #expect(into.amount == 150_000)
+
+        // A row with both says which columns to check, and why.
+        let both = try StatementFixture.row(model, line: 4)
+        guard case .invalid(let code, let message) = both.status else {
+            Issue.record("a row with both amounts should be invalid, got \(both.status)")
+            return
+        }
+        #expect(code == "invalid_amount")
+        let why = StatementText.why(both, in: model)
+        #expect(why.count == 2)
+        #expect(why.last == message)
+
+        // Remembered for the next file with this header, in any case.
+        let vaultId = try #require(store.currentVault?.id)
+        mappings.remember(model.mapping, vaultId: vaultId, headers: ["Data", "Dare", "Avere", "Causale"])
+        let next = StatementImportModel(store: store, mappings: mappings)
+        await next.load(data: Data(file.replacing("Dare", with: "DARE").utf8), fileName: "banca.csv")
+        #expect(next.source == .remembered)
+        #expect(next.mapping.amountColumns == ["DARE", "Avere"])
+        #expect(next.mappingIsComplete)
+    }
+
+    @Test("The amount moves between one column and two, never naming both, and waits for the columns not guessed")
+    func splitAmountsPicked() async throws {
         let store = try await StatementFixture.vault()
         let model = StatementImportModel(store: store, mappings: try StatementFixture.mappings())
         let file = "Data;Dare;Avere;Netto;Causale\n16/09/2026;3,20;;-3,20;BAR\n"
         await model.load(data: Data(file.utf8), fileName: "banca.csv")
+        #expect(model.mapping.amountColumns == ["Dare", "Avere"])
 
-        #expect(model.mapping.amountColumn == "")
+        model.setSplitsAmount(false)
+        #expect(!model.mapping.splitsAmount)
+        #expect(model.mapping.amountColumns.isEmpty)
         #expect(!model.mappingIsComplete)
-        #expect(model.splitAmounts == .init(moneyOut: "Dare", moneyIn: "Avere"))
-        model.mapping.amountColumn = "Dare"
-        #expect(model.splitAmounts != nil)
         model.mapping.amountColumn = "Netto"
-        #expect(model.splitAmounts == nil)
+        #expect(model.mappingIsComplete)
+        await model.refreshPreview()
+        let single = try StatementFixture.row(model, line: 2)
+
+        model.setSplitsAmount(true)
+        #expect(model.mapping.amountColumn == "")
+        #expect(model.mapping.amountColumns == ["Dare", "Avere"])
+        // Half of the pair is not enough.
+        model.mapping.moneyInColumn = ""
+        #expect(!model.mappingIsComplete)
+        #expect(model.previewInput == nil)
+        model.mapping.moneyInColumn = "Avere"
+        await model.refreshPreview()
+        // The same movement, read either way.
+        #expect(try StatementFixture.row(model, line: 2).commandId == single.commandId)
     }
 }

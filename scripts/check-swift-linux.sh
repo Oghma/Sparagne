@@ -142,7 +142,15 @@ else
     run_swift() {
         # As the caller, so the build folder is theirs. The path is the same
         # inside, because the build and `#filePath` hold absolute ones.
+        # With a passwd entry for that user: the image has none for a CI
+        # runner's id, and `NSUserName()`, which signs the rows, would be
+        # empty.
+        printf 'root:x:0:0:root:/root:/bin/sh\n' > "${work_dir}/passwd"
+        if [ "$(id -u)" -ne 0 ]; then
+            printf 'runner:x:%s:%s:runner:/tmp:/bin/sh\n' "$(id -u)" "$(id -g)" >> "${work_dir}/passwd"
+        fi
         docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --volume "${work_dir}/passwd:/etc/passwd:ro" \
             --volume "${root_dir}:${root_dir}" --workdir "${package_dir}" \
             "${image}" swift "$@"
     }

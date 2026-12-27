@@ -77,6 +77,8 @@ fn bank_mapping() -> StatementMapping {
         description_rules: Vec::new(),
         account_column: None,
         transfer_column: None,
+        debit_column: None,
+        credit_column: None,
     }
 }
 
@@ -822,7 +824,8 @@ fn guess(
         .chain(rows.iter().copied())
         .collect::<Vec<_>>()
         .join("\n");
-    statement::guess_formats(&text, delimiter, date, amount)
+    let amounts: Vec<&str> = amount.into_iter().collect();
+    statement::guess_formats(&text, delimiter, date, &amounts)
 }
 
 /// The guessed date format of a one-column file holding `dates`.
@@ -862,7 +865,7 @@ fn a_current_account_export_reads_as_date_times_with_a_decimal_point() {
         CURRENT_HEADER.replace(',', ";"),
         CURRENT_ROW.replace(',', ";")
     );
-    let found = statement::guess_formats(&text, ";", Some("Data di inizio"), Some("Importo"));
+    let found = statement::guess_formats(&text, ";", Some("Data di inizio"), &["Importo"]);
     let mapping = StatementMapping {
         date_column: "Data di inizio".to_string(),
         date_format: found.date_format.unwrap(),
@@ -979,7 +982,7 @@ fn a_column_empty_missing_or_not_named_guesses_nothing() {
         nothing
     );
     assert_eq!(
-        statement::guess_formats("", ";", Some("Data"), Some("Importo")),
+        statement::guess_formats("", ";", Some("Data"), &["Importo"]),
         nothing
     );
     assert_eq!(
@@ -4485,4 +4488,265 @@ fn a_mapping_round_trips_through_json() {
         statement::decode_mapping("{\"delimiter\":"),
         Err(DomainError::InvalidCommand(_))
     ));
+}
+
+// Money out and money in under two columns.
+
+/// A bank printing money out without a sign.
+const DARE_AVERE: &str = include_str!("fixtures/statement/dare_avere.csv");
+/// The same rows from a bank printing money out as negative, with a zero in
+/// the column the row does not use.
+const USCITE_ENTRATE: &str = include_str!("fixtures/statement/uscite_entrate.csv");
+
+/// The mapping of a [`bank_mapping`] file whose amount is split in two.
+fn split_mapping(debit: &str, credit: &str) -> StatementMapping {
+    StatementMapping {
+        amount_column: String::new(),
+        debit_column: Some(debit.to_string()),
+        credit_column: Some(credit.to_string()),
+        ..bank_mapping()
+    }
+}
+
+fn split_csv(rows: &[&str]) -> String {
+    format!(
+        "Data operazione;Descrizione;Dare;Avere;Divisa\n{}\n",
+        rows.join("\n")
+    )
+}
+
+#[test]
+fn money_out_and_money_in_columns_read_whatever_sign_money_out_has() {
+    let fx = setup();
+    for (text, mapping) in [
+        (DARE_AVERE, split_mapping("Dare", "Avere")),
+        (USCITE_ENTRATE, split_mapping("uscite", " Entrate ")),
+    ] {
+        // The sign setting is about a single amount column.
+        for amount_sign in [AmountSign::OutflowNegative, AmountSign::OutflowPositive] {
+            let mapping = StatementMapping {
+                amount_sign,
+                ..mapping.clone()
+            };
+            let preview = preview_as_is(&fx, text, &mapping, &options(fx.wallet));
+            let read: Vec<_> = preview
+                .rows
+                .iter()
+                .map(|row| (row.status.clone(), row.kind, row.amount, row.outflow))
+                .collect();
+            let new =
+                |kind, amount, outflow| (StatementRowStatus::New, Some(kind), amount, outflow);
+            assert_eq!(
+                read[..3],
+                [
+                    new(TransactionKind::Expense, 350, true),
+                    new(TransactionKind::Income, 185_000, false),
+                    new(TransactionKind::Expense, 12_000, true),
+                ]
+            );
+            assert_eq!(skip_code(row(&preview, 5)), "zero_amount");
+        }
+    }
+}
+
+#[test]
+fn a_split_row_has_the_id_of_the_same_row_with_a_signed_amount() {
+    // Pinned: a changed id would import every row again.
+    let (core, vault, wallets) = pinned(&["Bank"]);
+    let ids = |text: &str, mapping: &StatementMapping| -> Vec<Uuid> {
+        core.preview_statement(vault, text, mapping, &options(wallets[0]), &[])
+            .unwrap()
+            .rows
+            .iter()
+            .map(|row| row.command_id)
+            .collect()
+    };
+    let signed = ids(BANK, &bank_mapping());
+    let key = |rest: &str| {
+        let key = format!("v1|{vault}|{}|{rest}", wallets[0]);
+        Uuid::new_v5(&STATEMENT_NAMESPACE, key.as_bytes())
+    };
+    assert_eq!(
+        signed[..2],
+        [
+            key("2026-09-16|expense|-350|pagamento pos; bar centrale milano|0"),
+            key("2026-09-15|income|185000|accredito stipendio settembre|0"),
+        ]
+    );
+    assert_eq!(ids(DARE_AVERE, &split_mapping("Dare", "Avere")), signed);
+    assert_eq!(
+        ids(USCITE_ENTRATE, &split_mapping("Uscite", "Entrate")),
+        signed
+    );
+}
+
+#[test]
+fn a_split_statement_imported_again_adds_nothing() {
+    let mut fx = setup();
+    let options = options(fx.wallet);
+    let mapping = split_mapping("Dare", "Avere");
+    let report = import_as_is(&mut fx, DARE_AVERE, &mapping, &options);
+    assert_eq!((report.executed, report.deduplicated), (3, 0));
+    let commands = command_count(&fx.core, fx.vault);
+    let report = import_as_is(&mut fx, DARE_AVERE, &mapping, &options);
+    assert_eq!((report.executed, report.deduplicated), (0, 3));
+    // Nor does the bank changing how it prints money out.
+    let mapping = split_mapping("Uscite", "Entrate");
+    let report = import_as_is(&mut fx, USCITE_ENTRATE, &mapping, &options);
+    assert_eq!((report.executed, report.deduplicated), (0, 3));
+    assert_eq!(command_count(&fx.core, fx.vault), commands);
+}
+
+#[test]
+fn the_same_amount_out_and_in_on_one_day_are_two_rows_whatever_the_type_says() {
+    let mut fx = setup();
+    let text = "Data;Tipo;Dare;Avere\n16/09/2026;Bonifico;12,00;\n16/09/2026;Bonifico;;12,00\n";
+    let mapping = StatementMapping {
+        date_column: "Data".to_string(),
+        description_columns: Vec::new(),
+        type_column: Some("Tipo".to_string()),
+        currency_column: None,
+        ..split_mapping("Dare", "Avere")
+    };
+    let ids = |fx: &Fx, text: &str| {
+        let preview = preview_as_is(fx, text, &mapping, &options(fx.wallet));
+        [2, 3].map(|line| row(&preview, line).command_id)
+    };
+    let [out, into] = ids(&fx, text);
+    // The other way round in another export: each keeps its own id.
+    let swapped = "Data;Tipo;Dare;Avere\n16/09/2026;Bonifico;;12,00\n16/09/2026;Bonifico;12,00;\n";
+    assert_eq!(ids(&fx, swapped), [into, out]);
+    let wallet = options(fx.wallet);
+    assert_eq!(import_as_is(&mut fx, text, &mapping, &wallet).executed, 2);
+}
+
+#[test]
+fn a_split_row_with_both_amounts_or_none_is_invalid_and_says_why() {
+    let fx = setup();
+    let text = split_csv(&[
+        "16/09/2026;BOTH;12,00;3,00;EUR",
+        "16/09/2026;NONE;;;EUR",
+        "16/09/2026;NEGATIVE IN;;-3,00;EUR",
+        "16/09/2026;TEXT;12,00;n/d;EUR",
+        "16/09/2026;FINE;12,00;0,00;EUR",
+    ]);
+    let preview = preview_as_is(
+        &fx,
+        &text,
+        &split_mapping("Dare", "Avere"),
+        &options(fx.wallet),
+    );
+    for (line, wanted) in [
+        (
+            2,
+            "money out '12,00' and money in '3,00' are both filled in",
+        ),
+        (3, "money out and money in are both empty"),
+        (4, "money in '-3,00' is negative"),
+        (5, "'n/d' is not an amount"),
+    ] {
+        let StatementRowStatus::Invalid { code, message } = &row(&preview, line).status else {
+            panic!("line {line} is {:?}", row(&preview, line).status);
+        };
+        assert_eq!(
+            (code.as_str(), message.as_str()),
+            ("invalid_amount", wanted)
+        );
+    }
+    assert_eq!((preview.invalid, preview.new_rows), (4, 1));
+}
+
+#[test]
+fn a_mapping_names_one_amount_column_or_both_halves() {
+    let fx = setup();
+    let refused = |mapping: StatementMapping| {
+        fx.core
+            .preview_statement(fx.vault, DARE_AVERE, &mapping, &options(fx.wallet), &[])
+            .unwrap_err()
+            .code()
+            .to_string()
+    };
+    let split = split_mapping("Dare", "Avere");
+    for mapping in [
+        StatementMapping {
+            amount_column: "Dare".to_string(),
+            ..split.clone()
+        },
+        StatementMapping {
+            credit_column: None,
+            ..split.clone()
+        },
+        StatementMapping {
+            debit_column: Some(" ".to_string()),
+            ..split.clone()
+        },
+        split_mapping("Dare", "dare"),
+        split_mapping("Dare", "Entrate"),
+        split_mapping("", ""),
+    ] {
+        assert_eq!(refused(mapping), "invalid_command");
+    }
+}
+
+#[test]
+fn a_split_mapping_round_trips_and_an_older_version_still_reads_it() {
+    let split = split_mapping("Dare", "Avere");
+    let json = statement::encode_mapping(&split);
+    assert_eq!(statement::decode_mapping(&json).unwrap(), split);
+    // What an older version requires is all there, the amount left blank for
+    // it to ask, and the two new names are fields it does not know, which it
+    // ignores.
+    assert!(json.contains(r#""amount_column":"""#), "{json}");
+    let unknown = json
+        .replace("debit_column", "a")
+        .replace("credit_column", "b");
+    let older = statement::decode_mapping(&unknown).unwrap();
+    assert_eq!(older.amount_column, "");
+    assert!(!statement::encode_mapping(&bank_mapping()).contains("debit_column"));
+}
+
+#[test]
+fn the_decimal_mark_is_read_from_both_amount_columns() {
+    let guess = |rows: &[&str]| {
+        let text = split_csv(rows);
+        statement::guess_formats(&text, ";", None, &["Dare", "Avere"]).decimal_comma
+    };
+    // Whole numbers out: only the money in says.
+    let rows = ["16/09/2026;A;12;;EUR", "16/09/2026;B;;3,50;EUR"];
+    assert_eq!(guess(&rows), Some(true));
+    assert_eq!(guess(&["16/09/2026;A;12.10;;EUR", rows[1]]), None);
+}
+
+#[test]
+fn a_split_file_once_read_by_its_money_out_column_alone_is_flagged_not_doubled() {
+    let mut fx = setup();
+    let text = split_csv(&[
+        "01/09/2026;AFFITTO;700,00;;EUR",
+        "15/09/2026;BAR;3,50;;EUR",
+        "15/09/2026;STIPENDIO;;1850,00;EUR",
+        "30/09/2026;PANE;2,00;;EUR",
+    ]);
+    let alone = StatementMapping {
+        amount_column: "Dare".to_string(),
+        amount_sign: AmountSign::OutflowPositive,
+        ..bank_mapping()
+    };
+    let options = options(fx.wallet);
+    assert_eq!(
+        import_as_is(&mut fx, &text, &alone, &options).executed,
+        3,
+        "the money in is unreadable"
+    );
+    let preview = preview_as_is(&fx, &text, &split_mapping("Dare", "Avere"), &options);
+    let choices: Vec<_> = preview.rows.iter().map(|row| row.match_choice).collect();
+    assert_eq!(
+        choices,
+        [
+            Some(StatementMatchChoice::ImportAnyway),
+            Some(StatementMatchChoice::Skip),
+            None,
+            Some(StatementMatchChoice::ImportAnyway),
+        ]
+    );
+    assert_eq!(row(&preview, 4).status, StatementRowStatus::New);
 }

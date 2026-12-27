@@ -191,7 +191,7 @@ extension CommandPaletteModel {
             PaletteAction(
                 id: "open.setup",
                 title: String(localized: "Wallets, Flows & Categories\u{2026}"),
-                keywords: ["setup", "wallet", "flow", "buste", "categorie"]
+                keywords: ["setup", "wallet", "conto", "flow", "flusso", "buste", "categorie"]
             ) {
                 store.tab = .setup
             },
