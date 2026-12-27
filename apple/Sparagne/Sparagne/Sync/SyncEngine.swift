@@ -496,7 +496,7 @@ final class SyncEngine {
     /// account is involved.
     func testConnection() async throws {
         guard let url = account.baseURL else { throw ServerError.notConfigured }
-        try await ServerAPI(transport: makeTransport(url)).checkHealth()
+        try await api(at: url).checkHealth()
     }
 
     func register(username: String, password: String) async {
@@ -520,26 +520,30 @@ final class SyncEngine {
             authDetail = ErrorMessages.detail(for: ServerError.notConfigured)
             return
         }
-        let api = ServerAPI(transport: makeTransport(url))
         do {
-            let response = try await api.authenticate(username: username, password: password, registering: registering)
-            account.signIn(
-                username: response.username,
-                token: response.token,
-                expiresAt: Date(timeIntervalSince1970: TimeInterval(response.expiresAt))
-            )
-            await store.setAuthor(response.username)
-            try await core.relabelEveryOutbox(author: response.username)
-            await store.refreshAfterSync()
-            status = .idle
-            await syncNow()
-            start()
+            try await adopt(try await api(at: url).authenticate(username: username, password: password, registering: registering))
         } catch {
             let failure = Self.asServerError(error)
             // On the login route a 401 is the credentials, not a session.
             authMessage = failure.isUnauthorized ? ErrorMessages.wrongCredentials : failure.summary
             authDetail = failure.isUnauthorized ? nil : ErrorMessages.detail(for: failure)
         }
+    }
+
+    /// The session a login, a registration or an invite opened: from here on
+    /// the account signs what is written, and its vaults arrive.
+    func adopt(_ response: TokenResponse) async throws {
+        account.signIn(
+            username: response.username,
+            token: response.token,
+            expiresAt: Date(timeIntervalSince1970: TimeInterval(response.expiresAt))
+        )
+        await store.setAuthor(response.username)
+        try await core.relabelEveryOutbox(author: response.username)
+        await store.refreshAfterSync()
+        status = .idle
+        await syncNow()
+        start()
     }
 
     func logOut() async {
@@ -605,9 +609,7 @@ final class SyncEngine {
     /// round in flight and none starting until it is done: a round that
     /// pushed or pulled a vault being forgotten would bring it back.
     private func forget(_ vaultId: Uuid, after work: () async throws -> Void) async throws {
-        while isSyncing {
-            try? await Task.sleep(for: .milliseconds(50))
-        }
+        await waitForRound()
         isSyncing = true
         do {
             defer { isSyncing = false }
@@ -618,6 +620,13 @@ final class SyncEngine {
         await publishAccess()
         await store.refreshAfterSync()
         await refreshLocalState()
+    }
+
+    /// Returns once no round is in flight.
+    func waitForRound() async {
+        while isSyncing {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     // MARK: - Sharing
@@ -658,16 +667,21 @@ final class SyncEngine {
 
     // MARK: - Plumbing
 
+    /// The API of the server at `url`, whichever the account names.
+    func api(at url: URL) -> ServerAPI {
+        ServerAPI(transport: makeTransport(url))
+    }
+
     /// The API and the token of the session.
-    private struct Session {
+    struct Session {
         let api: ServerAPI
         let token: String
     }
 
-    private func authorized() throws -> Session {
+    func authorized() throws -> Session {
         guard let url = account.baseURL else { throw ServerError.notConfigured }
         guard let token = account.token else { throw ServerError.notLoggedIn }
-        return Session(api: ServerAPI(transport: makeTransport(url)), token: token)
+        return Session(api: api(at: url), token: token)
     }
 
     /// Anything that is not already a `ServerError` (a `DomainError` from the

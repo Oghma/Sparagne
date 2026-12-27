@@ -26,6 +26,11 @@ nonisolated struct ServerError: Error, Equatable, Sendable {
     /// Sharing with a username that has no account (`SyncEngine.setMember`);
     /// the server itself only says `not_found`.
     static let unknownUser = ServerError(status: 404, code: "unknown_user", message: "")
+    /// A server from before invites: it does not know the route, and answers
+    /// `not_found` where a newer one always says what is wrong with an invite.
+    static let invitesUnsupported = ServerError(status: 404, code: "invites_unsupported", message: "")
+    /// Accepting an invite to a vault the account is already in.
+    static let alreadyMemberCode = "already_member"
 
     var isOffline: Bool { code == "offline" }
     var isUnauthorized: Bool { status == 401 }
@@ -96,6 +101,53 @@ nonisolated struct MemberEntry: Codable, Sendable, Equatable, Identifiable {
     let role: MemberRole
 
     var id: String { username }
+}
+
+/// One row of `GET /vaults/{id}/invites`, which only the owner reads.
+nonisolated struct InviteEntry: Codable, Sendable, Equatable, Identifiable {
+    enum State: String, Codable, Sendable {
+        case pending
+        case used
+        case expired
+    }
+
+    let id: Uuid
+    let role: MemberRole
+    let state: State
+    /// Unix seconds.
+    let expiresAt: Int64
+    let usedBy: String?
+}
+
+/// A fresh invite, the only time its token is known.
+nonisolated struct CreatedInvite: Codable, Sendable, Equatable {
+    let id: Uuid
+    let token: String
+    let expiresAt: Int64
+}
+
+/// `POST /invites/preview`: what the holder of an invite is about to join.
+nonisolated struct InvitePreview: Codable, Sendable, Equatable {
+    let vaultName: String
+    let invitedBy: String
+    let role: MemberRole
+    let expiresAt: Int64
+    /// Whether the invite may make an account on this server.
+    let mayRegister: Bool
+}
+
+private struct CreateInviteRequest: Codable, Sendable {
+    let role: MemberRole
+}
+
+private struct InviteToken: Codable, Sendable {
+    let token: String
+}
+
+private struct InviteRegistration: Codable, Sendable {
+    let token: String
+    let username: String
+    let password: String
 }
 
 private struct SetMemberRequest: Codable, Sendable {
@@ -242,6 +294,80 @@ nonisolated struct ServerAPI: Sendable {
                 bearer: token
             )
         )
+    }
+
+    // MARK: - Invites
+
+    func invites(token: String, vaultId: Uuid) async throws -> [InviteEntry] {
+        try await decode(
+            callInvites(SyncRequest(path: "/vaults/\(escape(vaultId))/invites", bearer: token))
+        )
+    }
+
+    func createInvite(token: String, vaultId: Uuid, role: MemberRole) async throws -> CreatedInvite {
+        try await decode(
+            callInvites(
+                SyncRequest(
+                    method: "POST",
+                    path: "/vaults/\(escape(vaultId))/invites",
+                    bearer: token,
+                    body: try encode(CreateInviteRequest(role: role))
+                )
+            )
+        )
+    }
+
+    func revokeInvite(token: String, vaultId: Uuid, inviteId: Uuid) async throws {
+        _ = try await callInvites(
+            SyncRequest(
+                method: "DELETE",
+                path: "/vaults/\(escape(vaultId))/invites/\(escape(inviteId))",
+                bearer: token
+            )
+        )
+    }
+
+    /// Needs no account, and does not spend the invite.
+    func previewInvite(_ invite: String) async throws -> InvitePreview {
+        try await decode(
+            callInvites(
+                SyncRequest(method: "POST", path: "/invites/preview", body: try encode(InviteToken(token: invite)))
+            )
+        )
+    }
+
+    /// The account of `token` joins the vault.
+    func acceptInvite(token: String, invite: String) async throws {
+        _ = try await callInvites(
+            SyncRequest(
+                method: "POST",
+                path: "/invites/accept",
+                bearer: token,
+                body: try encode(InviteToken(token: invite))
+            )
+        )
+    }
+
+    /// Makes an account that is already in the vault, registration open or
+    /// not.
+    func register(invite: String, username: String, password: String) async throws -> TokenResponse {
+        try await decode(
+            callInvites(
+                SyncRequest(
+                    method: "POST",
+                    path: "/invites/register",
+                    body: try encode(InviteRegistration(token: invite, username: username, password: password))
+                )
+            )
+        )
+    }
+
+    private func callInvites(_ request: SyncRequest) async throws -> Data {
+        do {
+            return try await call(request)
+        } catch let error as ServerError where error.isNotFound && error.code == "not_found" {
+            throw ServerError.invitesUnsupported
+        }
     }
 
     // MARK: - Plumbing

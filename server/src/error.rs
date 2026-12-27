@@ -80,6 +80,40 @@ impl ApiError {
         Self::new(StatusCode::NOT_FOUND, "not_found", "not found")
     }
 
+    /// No such invite: never issued, revoked, or to a vault deleted since.
+    /// Its own code, so an app tells it from a server without invites.
+    #[must_use]
+    pub fn invite_invalid() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "invite_invalid",
+            "this invite is not valid",
+        )
+    }
+
+    #[must_use]
+    pub fn invite_expired() -> Self {
+        Self::new(StatusCode::GONE, "invite_expired", "this invite expired")
+    }
+
+    #[must_use]
+    pub fn invite_used() -> Self {
+        Self::new(
+            StatusCode::GONE,
+            "invite_used",
+            "this invite was already used",
+        )
+    }
+
+    #[must_use]
+    pub fn already_member() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "already_member",
+            "already a member of this vault",
+        )
+    }
+
     #[must_use]
     pub fn already_exists(message: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, "already_exists", message)

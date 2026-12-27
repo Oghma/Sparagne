@@ -21,6 +21,12 @@ pub enum ConfigError {
 pub struct Config {
     /// `false` makes `POST /auth/register` answer `403 registration_disabled`.
     pub allow_registration: bool,
+    /// Whether a valid invite to a vault may make an account while
+    /// [`Config::allow_registration`] is `false`.
+    pub invite_registration: bool,
+    /// How many days an invite waits to be used; `0` or less issues already
+    /// expired ones (useful in tests).
+    pub invite_ttl_days: i64,
     /// Lifetime of a token in days; `0` or less issues already expired tokens
     /// (useful in tests).
     pub token_ttl_days: i64,
@@ -41,6 +47,8 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             allow_registration: true,
+            invite_registration: true,
+            invite_ttl_days: 3,
             token_ttl_days: 30,
             trusted_proxies: TrustedProxies::None,
             login_max_failures: 5,
@@ -51,7 +59,8 @@ impl Default for Config {
 }
 
 impl Config {
-    /// Reads `SPARAGNE_ALLOW_REGISTRATION`, `SPARAGNE_TOKEN_TTL_DAYS`,
+    /// Reads `SPARAGNE_ALLOW_REGISTRATION`, `SPARAGNE_INVITE_REGISTRATION`,
+    /// `SPARAGNE_INVITE_TTL_DAYS`, `SPARAGNE_TOKEN_TTL_DAYS`,
     /// `SPARAGNE_TRUST_PROXY`, `SPARAGNE_TRUSTED_PROXIES`,
     /// `SPARAGNE_LOGIN_MAX_FAILURES`, `SPARAGNE_LOGIN_WINDOW_SECS` and
     /// `SPARAGNE_IP_MAX_FAILURES`, falling back to the defaults when unset or
@@ -72,6 +81,11 @@ impl Config {
         }
         Ok(Self {
             allow_registration: env_bool("SPARAGNE_ALLOW_REGISTRATION", default.allow_registration),
+            invite_registration: env_bool(
+                "SPARAGNE_INVITE_REGISTRATION",
+                default.invite_registration,
+            ),
+            invite_ttl_days: env_parse("SPARAGNE_INVITE_TTL_DAYS", default.invite_ttl_days),
             token_ttl_days: env_parse("SPARAGNE_TOKEN_TTL_DAYS", default.token_ttl_days),
             trusted_proxies,
             login_max_failures: env_parse(
@@ -87,6 +101,12 @@ impl Config {
     #[must_use]
     pub const fn token_ttl_seconds(&self) -> i64 {
         self.token_ttl_days.saturating_mul(86_400)
+    }
+
+    /// Seconds a fresh invite can be used for.
+    #[must_use]
+    pub const fn invite_ttl_seconds(&self) -> i64 {
+        self.invite_ttl_days.saturating_mul(86_400)
     }
 }
 

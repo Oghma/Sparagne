@@ -79,8 +79,8 @@ extension AppStore {
             String(localized: "Kind Change"),
             rows: [old.id, copy.id],
             in: vault.id,
-            undo: [.archiveRecurring(recurringId: copy.id), .restoreRecurring(recurringId: old.id)],
-            redo: [.archiveRecurring(recurringId: old.id), .restoreRecurring(recurringId: copy.id)]
+            undo: [UndoableWrite(.archiveRecurring(recurringId: copy.id)), UndoableWrite(.restoreRecurring(recurringId: old.id))],
+            redo: [UndoableWrite(.archiveRecurring(recurringId: old.id)), UndoableWrite(.restoreRecurring(recurringId: copy.id))]
         ) { [weak self] in
             await self?.recurringKindState(of: [old.id, copy.id], in: vault.id)
         }

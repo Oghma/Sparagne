@@ -1,5 +1,6 @@
-//! `sparagne-server user …`: accounts from the command line, for a server
-//! whose registration is closed (`docs/DEPLOY.md` §3.1). It opens only
+//! `sparagne-server user …` and `invite …`: accounts and the invites to
+//! vaults from the command line, for a server whose registration is closed
+//! (`docs/DEPLOY.md` §3.1). It opens only
 //! `server.sqlite`, which WAL and the busy timeout make safe while the server
 //! runs; a revoked token stops working on the server's next request. A
 //! password is the first line of stdin, never an argument, so it stays out of
@@ -28,6 +29,8 @@ usage:
   sparagne-server user passwd <name>   set a new password (stdin) and log the account out everywhere
   sparagne-server user list            print every account and when it was created
   sparagne-server user revoke <name>   log the account out everywhere
+  sparagne-server invite list          print every invite to a vault: id, vault, role, who made it, state
+  sparagne-server invite revoke <id>   cancel an invite nobody used yet
 
 options:
   --data-dir <dir>   the server's data directory (default: $SPARAGNE_DATA_DIR, else ./data)";
@@ -72,6 +75,8 @@ pub fn run(
         ["user", "passwd", name] => passwd(&open(data_dir)?, name, input, output),
         ["user", "list"] => list(&open(data_dir)?, output),
         ["user", "revoke", name] => revoke(&open(data_dir)?, name, output),
+        ["invite", "list"] => list_invites(&open(data_dir)?, output),
+        ["invite", "revoke", id] => revoke_invite(&open(data_dir)?, id, output),
         _ => Err(AdminError::Usage(format!(
             "unknown command: {}",
             words.join(" ")
@@ -157,12 +162,47 @@ fn passwd(
 
 fn list(db: &ServerDb, output: &mut impl Write) -> Result<(), AdminError> {
     for (username, created_at) in db.users()? {
-        let created = jiff::Timestamp::from_second(created_at).map_or_else(
-            |_| created_at.to_string(),
-            |at| at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
-        );
-        writeln!(output, "{username}\t{created}")?;
+        writeln!(output, "{username}\t{}", utc(created_at))?;
     }
+    Ok(())
+}
+
+fn utc(seconds: i64) -> String {
+    jiff::Timestamp::from_second(seconds).map_or_else(
+        |_| seconds.to_string(),
+        |at| at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
+    )
+}
+
+fn list_invites(db: &ServerDb, output: &mut impl Write) -> Result<(), AdminError> {
+    let now = now();
+    for invite in db.invites()? {
+        let state = match (invite.used_at, invite.used_by) {
+            (Some(at), Some(by)) => format!("used by {by} {}", utc(at)),
+            (Some(at), None) => format!("used {}", utc(at)),
+            (None, _) if invite.expires_at <= now => format!("expired {}", utc(invite.expires_at)),
+            (None, _) => format!("pending until {}", utc(invite.expires_at)),
+        };
+        writeln!(
+            output,
+            "{}\t{}\t{}\t{}\t{state}",
+            invite.id,
+            invite.vault_id,
+            invite.role.as_str(),
+            invite.created_by
+        )?;
+    }
+    Ok(())
+}
+
+fn revoke_invite(db: &ServerDb, id: &str, output: &mut impl Write) -> Result<(), AdminError> {
+    let invite = match id.parse() {
+        Ok(id) => db.invite(id)?,
+        Err(_) => None,
+    }
+    .ok_or_else(|| AdminError::Failed(format!("no invite {id}")))?;
+    db.delete_invite(invite.id)?;
+    writeln!(output, "revoked invite {}", invite.id)?;
     Ok(())
 }
 

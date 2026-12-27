@@ -82,9 +82,10 @@ nonisolated extension Command {
         case .executeAllocation, .reopenAllocation:
             [.plan, .ledger]
         case .createLoan, .updateLoan, .setLoanRecurring, .archiveLoan, .restoreLoan,
-             .addLoanEvent, .removeLoanEvent, .setLoanPayers, .setLoanOwners, .setLoanAsset:
+             .addLoanEvent, .removeLoanEvent, .setLoanPayers, .setLoanOwners, .setLoanAsset,
+             .deleteLoan, .clearLoanOwners:
             .loans
-        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset:
+        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset, .deleteAsset:
             .assets
         }
     }

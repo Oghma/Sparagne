@@ -130,8 +130,9 @@ DROP INDEX ux_loans_recurring;
 ALTER TABLE loans DROP COLUMN recurring_id;
 ";
 /// No table changes. The version tells apart the cores that read
-/// `restore_transaction`: an older one could not replay a log holding it, so
-/// it must refuse the file rather than fail at its next sync.
+/// `restore_transaction`, `delete_loan`, `clear_loan_owners` and
+/// `delete_asset`: an older one could not replay a log holding them, so it
+/// must refuse the file rather than fail at its next sync.
 const MIGRATION_V8: &str = "";
 /// Every step, keyed by the version it leads to: a database at version `v`
 /// runs, in order, each step whose key is above `v`.

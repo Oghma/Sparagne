@@ -6,7 +6,7 @@ import SparagneCore
 ///
 /// Refused before the core on a vault only read. Like a loan's, an edit, an
 /// archiving and a restoring are each a step of Edit ▸ Undo
-/// (`applyUndoable`); a new home is not, since the core deletes none.
+/// (`applyUndoable`), and so is a new home, which undo deletes.
 extension AppStore {
     /// «Nuova casa»: `CreateAsset`, then `SetLoanAsset` when the draft names
     /// a loan. Says whether it went through; a draft that does not read
@@ -30,7 +30,7 @@ extension AppStore {
         if let loanId = draft.loanId {
             envelopes.append(await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loanId, assetId: asset.id)))
         }
-        return await applyUndoable(envelopes, named: nil, in: vault.id)
+        return await applyUndoable(envelopes, named: String(localized: "Add Home"), in: vault.id)
     }
 
     /// «Modifica casa»: `UpdateAsset` with what changed, and the mortgage
@@ -74,9 +74,9 @@ extension AppStore {
         return await applyUndoable([await core.envelope(vaultId: vault.id, command)], named: name, in: vault.id)
     }
 
-    /// «Intestato a» of a loan on no home. The first owners a loan gets, or
-    /// their confirmation («Conferma» saves the ones it shows, its author at
-    /// 100%), leave no undo step: the core cannot unset them.
+    /// «Intestato a» of a loan on no home: the first owners it gets, their
+    /// confirmation («Conferma» saves the ones it shows, its author at 100%)
+    /// or a change of them.
     @discardableResult
     func setLoanOwners(_ loan: LoanView, owners: [OwnerShare]) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }

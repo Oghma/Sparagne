@@ -11,7 +11,7 @@ use crate::{
     asset::{AssetKind, AssetPatch, AssetView, OwnerShare, normalize_owners},
     loan::check,
     refuse_if,
-    store::{json_column, parse_column, query_all, query_one},
+    store::{exists, json_column, parse_column, query_all, query_one},
     when,
 };
 
@@ -80,6 +80,21 @@ pub(super) fn update_asset(cx: Cx<'_>, asset_id: Uuid, patch: &AssetPatch) -> Re
             asset_id,
         ],
     )?;
+    Ok(())
+}
+
+/// Refused with a loan on it, which the tables would take off in silence.
+pub(super) fn delete_asset(cx: Cx<'_>, asset_id: Uuid) -> Result<()> {
+    let asset = load_asset(cx.tx, cx.env.vault_id, asset_id)?;
+    refuse_if(asset.archived, "asset is archived")?;
+    let mortgaged = exists(
+        cx.tx,
+        "SELECT 1 FROM loans WHERE asset_id = ?1",
+        params![asset_id],
+    )?;
+    refuse_if(mortgaged, "a loan is on the asset")?;
+    cx.tx
+        .execute("DELETE FROM assets WHERE id = ?1", params![asset_id])?;
     Ok(())
 }
 
