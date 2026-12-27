@@ -13,6 +13,8 @@ struct QuickAddLineTests {
             "12", "12 pizza", "r12 scarpe", "R 12", "+ 1.800,50 stipendio", "- 3 caffè",
             "-12,50 pizza e birra #cibo @contanti >spesa !elisa ieri", "tw>100 @a @b", "TF> 50 >a >b nota 5/9",
             "-30 pizza! #1 @x !!! -3d", "5 # @ > !",
+            "rimborso 20 scarpe #abiti", "Refund 1.400 @bank ieri", "entrata 1200 stipendio", "INCOME + 5 gift",
+            "spesa 12,50 pizza !elisa", "uscita -12 rimborso", "expense 3",
         ]
     }
 
@@ -76,6 +78,28 @@ struct QuickAddLineTests {
         #expect(QuickAddLine("  Tf> 3").kind == .transferFlow)
     }
 
+    @Test("Every word selects the kind the core reads, in both languages and any case, as soon as it is written")
+    func kindWords() throws {
+        for language in QuickAddLine.WordLanguage.allCases {
+            for kind in QuickAddLine.Kind.allCases {
+                for word in kind.words(in: language).flatMap({ [$0, $0.uppercased(), $0.capitalized] }) {
+                    for text in [word, "\(word) ", "\(word) 1", "\(word) 12 pizza"] {
+                        #expect(QuickAddLine(text).kind == kind, "\(text)")
+                        #expect(QuickAddLine(text).wordLanguage == language, "\(text)")
+                    }
+                    #expect(!QuickAddLine("\(word) ").hasAmount)
+                    #expect(QuickAddLine("\(word) 12 pizza").amount == "12")
+                    #expect(try Self.kind(Self.parse("\(word) 12 pizza")) == kind)
+                }
+            }
+        }
+        // No kind without an amount after it, nor after the amount.
+        for text in ["entrata pizza", "rimborso #cibo 12", "refund - pizza", "rimborsi 12", "12 entrata", "12 rimborso 5"] {
+            #expect(QuickAddLine(text).kind == .expense, "\(text)")
+            #expect(QuickAddLine(text).wordLanguage == nil, "\(text)")
+        }
+    }
+
     @Test("A field waits for the amount, which the line wants first")
     func amountFirst() {
         for text in ["", "-", "r ", "tw> ", "pizza", "#food"] { #expect(!QuickAddLine(text).hasAmount, "\(text)") }
@@ -110,6 +134,35 @@ struct QuickAddLineTests {
         #expect(QuickAddLine("tw> ").setting(.income) == "+")
         // Already one: not a character moves.
         #expect(QuickAddLine("12  pizza").setting(.expense) == "12  pizza")
+    }
+
+    @Test("A kind written as a word is replaced by the word of the one picked, in the same language")
+    func wordForWord() throws {
+        #expect(QuickAddLine("rimborso 12 pizza ").setting(.income) == "entrata 12 pizza ")
+        #expect(QuickAddLine("Entrata 12 pizza").setting(.expense) == "uscita 12 pizza")
+        #expect(QuickAddLine("spesa 12 pizza").setting(.refund) == "rimborso 12 pizza")
+        #expect(QuickAddLine("income 12").setting(.refund) == "refund 12")
+        #expect(QuickAddLine("rimborso").setting(.income) == "entrata ")
+        // Already one: not a character moves.
+        #expect(QuickAddLine("spesa  12").setting(.expense) == "spesa  12")
+        // No word for a transfer, and none to go back to.
+        #expect(QuickAddLine("rimborso 12 @bank").setting(.transferWallet) == "tw> 12 @bank")
+        #expect(QuickAddLine("tw> 12 @bank").setting(.refund) == "r 12 @bank")
+        // A sign that the new word would contradict goes with the old one.
+        for text in ["entrata +12", "entrata + 12", "entrata -12"] {
+            #expect(QuickAddLine(text).setting(.refund) == "rimborso 12", "\(text)")
+        }
+        #expect(QuickAddLine("rimborso 12 pizza").setting(.category, to: "cibo") == "rimborso 12 pizza #cibo ")
+    }
+
+    @Test("A sign against the word is refused, and says which of the two to change")
+    func signAgainstWord() throws {
+        for text in ["entrata -12", "rimborso +12", "refund - 12 pizza", "spesa +12"] {
+            let error = try #require(throws: QuickAddError.self) { try Self.parse(text) }
+            #expect(error.code == "marker_not_allowed", "\(text)")
+            #expect(ErrorMessages.recovery(for: error) != ErrorMessages.recovery(for: QuickAddError.MarkerNotAllowed(message: "")))
+            #expect(QuickAddExpectation.next(in: QuickAddLine(text), reading: .failure(error)) == nil)
+        }
     }
 
     @Test("A transfer keeps what it can take and drops what the core would refuse in it")
@@ -246,7 +299,7 @@ struct QuickAddLineTests {
             }
             return QuickAddExpectation.next(in: QuickAddLine(text), reading: reading, needsWallet: needsWallet)
         }
-        for text in ["", "-", "+", "r", "tw>", "tf> "] { #expect(next(text) == .amount, "\(text)") }
+        for text in ["", "-", "+", "r", "tw>", "tf> ", "rimborso", "Entrata ", "spesa"] { #expect(next(text) == .amount, "\(text)") }
         #expect(next("12 pizza #") == .field(.category, .expense))
         #expect(next("r 12 @") == .field(.wallet, .refund))
         #expect(next("12 >") == .field(.flow, .expense))
@@ -257,6 +310,8 @@ struct QuickAddLineTests {
         #expect(next("12 #food pizza #") == nil)
         #expect(next("12 pizza") == nil)
         #expect(next("pizza") == nil)
+        #expect(next("rimborso pizza") == nil)
+        #expect(next("rimborso 12 #") == .field(.category, .refund))
         #expect(next("12 #a #b") == nil)
         #expect(next("12 pizza", needsWallet: true) == .field(.wallet, .expense))
         #expect(next("12 pizza @cash", needsWallet: true) == nil)

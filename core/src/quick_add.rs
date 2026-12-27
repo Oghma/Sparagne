@@ -10,6 +10,9 @@
 //! tf> importo >da >a [nota] [data]        transfer between flows
 //! ```
 //!
+//! A word may stand in the sign's place, in Italian or in English and in any
+//! case: `rimborso 12 pizza` is `r12 pizza` (see `KIND_WORDS`).
+//!
 //! The amount takes a decimal comma or point, and dots between thousands as
 //! the app writes them (`2.448,53`, `1.400`).
 
@@ -114,6 +117,15 @@ impl QuickAddError {
     pub fn marker_not_allowed(marker: char) -> Self {
         Self::MarkerNotAllowed {
             message: format!("marker '{marker}' is not allowed here"),
+        }
+    }
+
+    /// A sign after a word of `KIND_WORDS` that says another kind, e.g.
+    /// `entrata -12`.
+    #[must_use]
+    pub fn sign_against_word(word: &str, sign: char) -> Self {
+        Self::MarkerNotAllowed {
+            message: format!("'{word}' already says the kind: '{sign}' is not allowed after it"),
         }
     }
 
@@ -269,8 +281,12 @@ pub fn parse(input: &str, currency: Currency) -> Result<QuickAdd, QuickAddError>
 
     let tokens: Vec<&str> = trimmed.split_whitespace().collect();
     let first = tokens[0];
+    // The words come before the `r…` prefix, or `rimborso` would be a refund
+    // of «imborso».
     let (kind, amount_token, note_start): (TransactionKind, Option<&str>, usize) =
-        if first.eq_ignore_ascii_case("r") {
+        if let Some((kind, amount, note_start)) = kind_word(&tokens, currency)? {
+            (kind, Some(amount), note_start)
+        } else if first.eq_ignore_ascii_case("r") {
             (TransactionKind::Refund, tokens.get(1).copied(), 2)
         } else if first == "+" {
             (TransactionKind::Income, tokens.get(1).copied(), 2)
@@ -337,6 +353,54 @@ pub fn parse(input: &str, currency: Currency) -> Result<QuickAdd, QuickAddError>
         date,
         person,
     })
+}
+
+/// The words that say the kind as a sign does. Transfers have none: a word
+/// would not say whether it is between wallets or flows.
+const KIND_WORDS: [(&str, TransactionKind); 7] = [
+    ("uscita", TransactionKind::Expense),
+    ("spesa", TransactionKind::Expense),
+    ("expense", TransactionKind::Expense),
+    ("entrata", TransactionKind::Income),
+    ("income", TransactionKind::Income),
+    ("rimborso", TransactionKind::Refund),
+    ("refund", TransactionKind::Refund),
+];
+
+/// The kind, the amount's token and the index of the token after it, when the
+/// line starts with one of [`KIND_WORDS`] and an amount follows. Otherwise
+/// `None`, and the line reads as if the words did not exist.
+///
+/// A sign may still come before the amount, glued or not, if it says the same
+/// kind (`entrata +12`); one that says another is an error, not a guess.
+fn kind_word<'a>(
+    tokens: &[&'a str],
+    currency: Currency,
+) -> Result<Option<(TransactionKind, &'a str, usize)>, QuickAddError> {
+    let [word, next, rest @ ..] = tokens else {
+        return Ok(None);
+    };
+    let Some(&(_, kind)) = KIND_WORDS
+        .iter()
+        .find(|(known, _)| word.eq_ignore_ascii_case(known))
+    else {
+        return Ok(None);
+    };
+    let sign = next.chars().next().filter(|c| matches!(c, '+' | '-'));
+    let (amount, note_start) = match (sign, rest) {
+        (Some(_), [amount, ..]) if next.len() == 1 => (*amount, 3),
+        (Some(_), _) => (&next[1..], 2),
+        (None, _) => (*next, 2),
+    };
+    if parse_typed(amount, currency).is_err() {
+        return Ok(None);
+    }
+    match (sign, kind) {
+        (None, _)
+        | (Some('+'), TransactionKind::Income)
+        | (Some('-'), TransactionKind::Expense) => Ok(Some((kind, amount, note_start))),
+        (Some(sign), _) => Err(QuickAddError::sign_against_word(word, sign)),
+    }
 }
 
 /// Marks the person a row is for: `!elisa`.

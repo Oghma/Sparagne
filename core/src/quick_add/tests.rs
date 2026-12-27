@@ -387,3 +387,131 @@ fn invalid_amounts_are_errors() {
         );
     }
 }
+
+/// Every accepted word with the prefix it stands for.
+const WORDS: [(&str, &str); 7] = [
+    ("uscita", "-"),
+    ("spesa", "-"),
+    ("expense", "-"),
+    ("entrata", "+"),
+    ("income", "+"),
+    ("rimborso", "r"),
+    ("refund", "r"),
+];
+
+#[test]
+fn a_kind_word_reads_as_its_prefix_whatever_the_case() {
+    assert_eq!(WORDS.len(), KIND_WORDS.len());
+    for (word, prefix) in WORDS {
+        let capitalized = format!("{}{}", word[..1].to_uppercase(), &word[1..]);
+        for written in [word.to_string(), word.to_uppercase(), capitalized] {
+            for rest in [
+                "12",
+                "12,50 pizza",
+                "1.400 affitto",
+                "12 pizza #cibo @contanti >casa !elisa ieri",
+                "12 rimborso spesa entrata",
+            ] {
+                assert_eq!(
+                    parse_ok(&format!("{written} {rest}")),
+                    parse_ok(&format!("{prefix}{rest}")),
+                    "{written} {rest}"
+                );
+            }
+        }
+        assert_eq!(
+            parse_ok(&format!("  {word}   12\tpizza ")),
+            parse_ok(&format!("{prefix}12 pizza")),
+            "{word}"
+        );
+    }
+}
+
+#[test]
+fn a_kind_word_is_one_only_before_an_amount() {
+    // After the amount it is the description, as any other word.
+    for (word, _) in WORDS {
+        for (line, note) in [
+            (format!("12 {word}"), word.to_string()),
+            (format!("12 {word} 5"), format!("{word} 5")),
+            (format!("+12 {word} pizza"), format!("{word} pizza")),
+        ] {
+            match parse_ok(&line) {
+                QuickAdd::Entry { note: read, .. } => assert_eq!(read, Some(note), "{line}"),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        // With no amount after it, or glued to it, the line is the invalid
+        // amount it has always been.
+        let old = word.strip_prefix('r').unwrap_or(word);
+        let error = QuickAddError::invalid_amount(parse_typed(old, eur()).unwrap_err());
+        for rest in [
+            "",
+            " pizza",
+            " pizza 12",
+            " #cibo 12",
+            " -",
+            " + ",
+            " -3d",
+            " 5/9",
+            " r12",
+            " 12.3456",
+        ] {
+            assert_eq!(parse_err(&format!("{word}{rest}")), error, "{word}{rest}");
+        }
+        assert!(
+            matches!(
+                parse_err(&format!("{word}12")),
+                QuickAddError::InvalidAmount { .. }
+            ),
+            "{word}12"
+        );
+    }
+    // An amount that is one, but not above zero.
+    assert_eq!(parse_err("rimborso 0"), parse_err("r0"));
+}
+
+#[test]
+fn a_sign_after_a_kind_word_must_agree_with_it() {
+    for (word, prefix) in WORDS {
+        for sign in ['+', '-'] {
+            for line in [
+                format!("{word} {sign}12 pizza"),
+                format!("{word} {sign} 12 pizza"),
+            ] {
+                if prefix == sign.to_string() {
+                    assert_eq!(
+                        parse_ok(&line),
+                        parse_ok(&format!("{prefix}12 pizza")),
+                        "{line}"
+                    );
+                } else {
+                    let error = parse_err(&line);
+                    assert_eq!(error.code(), "marker_not_allowed", "{line}");
+                    assert_eq!(
+                        error,
+                        QuickAddError::sign_against_word(word, sign),
+                        "{line}"
+                    );
+                }
+            }
+        }
+    }
+    assert_eq!(
+        parse_err("Entrata -12").to_string(),
+        "'Entrata' already says the kind: '-' is not allowed after it"
+    );
+}
+
+#[test]
+fn transfers_have_no_word() {
+    for word in ["trasferimento", "giroconto", "transfer"] {
+        assert!(
+            matches!(
+                parse_err(&format!("{word} 12 @a @b")),
+                QuickAddError::InvalidAmount { .. }
+            ),
+            "{word}"
+        );
+    }
+}

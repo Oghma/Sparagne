@@ -306,7 +306,7 @@ struct QuickAddOverlay: View {
             if let expected {
                 ExpectationLine(expected: expected)
                 if trimmed.isEmpty {
-                    Text(String(localized: "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol."))
+                    Text(String(localized: "For example: 12.50 pizza #food @cash, or refund 20 shoes. The ? lists every word and symbol."))
                         .font(Face.row)
                         .foregroundStyle(Ink.text3)
                         .fixedSize(horizontal: false, vertical: true)

@@ -7185,6 +7185,22 @@
         }
       }
     },
+    "Expense, income and refund can be a word instead of the sign, in English (expense, income, refund) or in Italian (uscita or spesa, entrata, rimborso): the word, a space, the amount.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expense, income and refund can be a word instead of the sign, in English (expense, income, refund) or in Italian (uscita or spesa, entrata, rimborso): the word, a space, the amount."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uscita, entrata e rimborso si possono scrivere a parole invece che col segno, in italiano (uscita o spesa, entrata, rimborso) o in inglese (expense, income, refund): la parola, uno spazio, l'importo."
+          }
+        }
+      }
+    },
     "Expenses": {
       "localizations": {
         "en": {
@@ -7785,18 +7801,18 @@
         }
       }
     },
-    "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol.": {
+    "For example: 12.50 pizza #food @cash, or refund 20 shoes. The ? lists every word and symbol.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol."
+            "value": "For example: 12.50 pizza #food @cash, or refund 20 shoes. The ? lists every word and symbol."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Per esempio: -12,50 pizza #cibo @contanti >spesa. Il ? elenca tutti i simboli."
+            "value": "Per esempio: 12,50 pizza #cibo @contanti, oppure rimborso 20 scarpe. Il ? elenca tutte le parole e i simboli."
           }
         }
       }
@@ -10417,18 +10433,18 @@
         }
       }
     },
-    "Money back from an expense. Or type r before the amount": {
+    "Money back from an expense. Or type “refund” or r before the amount": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Money back from an expense. Or type r before the amount"
+            "value": "Money back from an expense. Or type “refund” or r before the amount"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soldi che tornano da una spesa. Oppure scrivi r prima dell'importo"
+            "value": "Soldi che tornano da una spesa. Oppure scrivi «rimborso» o r prima dell'importo"
           }
         }
       }
@@ -10513,34 +10529,34 @@
         }
       }
     },
-    "Money received. Or type + before the amount": {
+    "Money received. Or type “income” or + before the amount": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Money received. Or type + before the amount"
+            "value": "Money received. Or type “income” or + before the amount"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soldi ricevuti. Oppure scrivi + prima dell'importo"
+            "value": "Soldi ricevuti. Oppure scrivi «entrata» o + prima dell'importo"
           }
         }
       }
     },
-    "Money spent. Or type the amount alone, or with - before it": {
+    "Money spent. Or type the amount alone, or with “expense” or - before it": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Money spent. Or type the amount alone, or with - before it"
+            "value": "Money spent. Or type the amount alone, or with “expense” or - before it"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soldi spesi. Oppure scrivi l'importo da solo, o con - davanti"
+            "value": "Soldi spesi. Oppure scrivi l'importo da solo, o con «uscita», «spesa» o - davanti"
           }
         }
       }
@@ -17041,18 +17057,18 @@
         }
       }
     },
-    "The amount comes first, after its sign if there is one: -12.50 pizza": {
+    "The amount comes first, after its sign or its word if there is one: -12.50 pizza, refund 20 shoes": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The amount comes first, after its sign if there is one: -12.50 pizza"
+            "value": "The amount comes first, after its sign or its word if there is one: -12.50 pizza, refund 20 shoes"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'importo va per primo, dopo il segno se c'è: -12,50 pizza"
+            "value": "L'importo va per primo, dopo il segno o la parola se ci sono: -12,50 pizza, rimborso 20 scarpe"
           }
         }
       }
@@ -18453,6 +18469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il conto; senza, l'ultimo usato"
+          }
+        }
+      }
+    },
+    "The word before the amount already says the kind: leave the sign out, or write the word for the kind you mean.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The word before the amount already says the kind: leave the sign out, or write the word for the kind you mean."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La parola davanti all'importo dice già il tipo: togli il segno, oppure scrivi la parola del tipo che vuoi."
           }
         }
       }
@@ -23385,22 +23417,6 @@
         }
       }
     },
-    "r 20 shoes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r 20 shoes"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "r 20 scarpe"
-          }
-        }
-      }
-    },
     "recent": {
       "localizations": {
         "en": {
@@ -23493,6 +23509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "rimborso %@"
+          }
+        }
+      }
+    },
+    "refund 20 shoes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "refund 20 shoes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimborso 20 scarpe"
           }
         }
       }

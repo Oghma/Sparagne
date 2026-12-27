@@ -212,9 +212,9 @@ extension QuickAddLine.Kind {
     /// What it is, and how it is typed.
     var help: String {
         switch self {
-        case .expense: String(localized: "Money spent. Or type the amount alone, or with - before it")
-        case .income: String(localized: "Money received. Or type + before the amount")
-        case .refund: String(localized: "Money back from an expense. Or type r before the amount")
+        case .expense: String(localized: "Money spent. Or type the amount alone, or with “expense” or - before it")
+        case .income: String(localized: "Money received. Or type “income” or + before the amount")
+        case .refund: String(localized: "Money back from an expense. Or type “refund” or r before the amount")
         case .transferWallet: String(localized: "Money moved from one of your wallets to another. Or type tw> before the amount")
         case .transferFlow: String(localized: "Money moved from one flow to another. Or type tf> before the amount")
         }
