@@ -7201,6 +7201,22 @@
         }
       }
     },
+    "Imported now, they will be there twice, and importing the file again will not fix it. Ticked under Duplicates also in, their entries are matched with the rows first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported now, they will be there twice, and importing the file again will not fix it. Ticked under Duplicates also in, their entries are matched with the rows first."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importate ora, ci saranno due volte, e importare di nuovo il file non rimedia. Spuntando i wallet in Doppioni anche in, le loro voci vengono prima abbinate alle righe."
+          }
+        }
+      }
+    },
     "In an export holding several accounts, the column saying whose each row is.": {
       "localizations": {
         "en": {
@@ -13313,6 +13329,22 @@
         }
       }
     },
+    "Some rows may already be in another wallet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some rows may already be in another wallet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune righe potrebbero essere già in un altro wallet"
+          }
+        }
+      }
+    },
     "Someone decided it already, on another Mac or before this window caught up. The tab now shows what was done.": {
       "localizations": {
         "en": {
@@ -15173,6 +15205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spunta %@"
+          }
+        }
+      }
+    },
+    "Tick and check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick and check again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spunta e ricontrolla"
           }
         }
       }

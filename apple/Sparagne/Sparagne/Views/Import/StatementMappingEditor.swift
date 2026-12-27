@@ -673,12 +673,8 @@ struct LookalikeNotes: View {
                             .font(.system(size: metrics.fontSize - 2))
                             .foregroundStyle(Ink.text3)
                             .accessibilityHidden(true)
-                        // The wallet's name sits after "in" in both
-                        // languages, so the sentence is built around it
-                        // rather than carry a plural with two arguments.
-                        Text(verbatim: String(localized: "\(lookalike.rows) rows also look like entries in")
-                            + " \(lookalike.wallet.name): "
-                            + String(localized: "tick it under Duplicates also in"))
+                        Text(verbatim: StatementText.lookalike(rows: lookalike.rows, wallet: lookalike.wallet.name)
+                            + ": " + String(localized: "tick it under Duplicates also in"))
                             .font(Face.ui(metrics.fontSize - 1))
                             .foregroundStyle(Ink.text2)
                             .fixedSize(horizontal: false, vertical: true)

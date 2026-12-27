@@ -157,6 +157,13 @@ enum StatementText {
         return parts.joined(separator: " \u{00B7} ")
     }
 
+    /// `12 rows also look like entries in Cash`. The wallet's name sits
+    /// after "in" in both languages, so the sentence is built around it
+    /// rather than carry a plural with two arguments.
+    static func lookalike(rows: Int, wallet: String) -> String {
+        String(localized: "\(rows) rows also look like entries in") + " " + wallet
+    }
+
     static func action(_ choice: StatementActionChoice) -> String {
         switch choice {
         case .expense: String(localized: "As expense")

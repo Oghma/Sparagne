@@ -82,6 +82,22 @@ struct StatementDecisionTests {
         #expect(!model.needsDecision(row))
     }
 
+    // MARK: - Wallets advised
+
+    @Test("Ticking the wallets advised, as the question before the import offers, matches their entries and leaves nothing to ask")
+    func tickLookalikes() async throws {
+        let (store, card, bank) = try await Self.vault()
+        await store.submit(quickAdd: "-14.75 green grocer #Spesa @bank 2026-09-11")
+        let model = try await StatementFixture.cardModel(store, wallet: card)
+        #expect(!model.lookalikes.isEmpty)
+
+        model.tickLookalikes()
+        #expect(model.isAlsoChecked(bank))
+        #expect(model.lookalikes.isEmpty)
+        await model.refreshPreview()
+        #expect(model.reviewRows.map(\.line) == [4, 5])
+    }
+
     // MARK: - Why
 
     @Test("A matched row says what it matched, how far apart and what becomes of it; a new one where nothing was found")

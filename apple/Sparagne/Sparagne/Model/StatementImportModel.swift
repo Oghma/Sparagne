@@ -821,6 +821,11 @@ final class StatementImportModel {
         }
     }
 
+    /// Ticks every wallet advised, so the next preview matches their entries.
+    func tickLookalikes() {
+        for lookalike in lookalikes { setAlsoChecked(true, wallet: lookalike.wallet.id) }
+    }
+
     /// The wallets statements of this vault go to, as the imports
     /// remembered say, and the one on screen.
     var statementWallets: Set<Uuid> {
