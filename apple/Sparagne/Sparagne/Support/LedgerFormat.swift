@@ -50,20 +50,59 @@ enum LedgerMoney {
     }
 
     /// A money cell as the Setup tables and the first-run sheet read it:
-    /// `nil` when blank, what the core's parser makes of the trimmed text
-    /// otherwise.
+    /// `nil` when blank, what `MoneyInput` makes of the text otherwise.
     nonisolated static func cell(_ text: String, currency: Currency) throws -> Int64? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        return try parseMoney(text: trimmed, currency: currency)
+        return try MoneyInput.parse(trimmed, currency: currency)
     }
 
-    /// `"12.50"`: the plain text `parseMoney` accepts, for a grid cell being
+    /// `"12.50"`: plain text `MoneyInput` reads back, for a grid cell being
     /// edited, and the figure of an exported CSV. No sign, no symbol, no
     /// grouping, never through `Double`.
     nonisolated static func editable(_ minorUnits: Int64) -> String {
         let absolute = minorUnits.magnitude
         return String(format: "%llu.%02llu", absolute / 100, absolute % 100)
+    }
+
+    /// `"12,50"`: `editable` with the decimal comma the window writes amounts
+    /// in, for a form's amount field.
+    nonisolated static func editableWithComma(_ minorUnits: Int64) -> String {
+        editable(minorUnits).replacingOccurrences(of: ".", with: ",")
+    }
+}
+
+/// Money as typed, in every cell and field that takes an amount.
+nonisolated enum MoneyInput {
+    /// The window writes `4.250,00`, with a dot between thousands that the
+    /// core's `parseMoney` does not read, so the dots before a decimal comma
+    /// are dropped first. Without a comma, dots that each start a group of
+    /// exactly three digits (`1.400`, `12.500.000`) are thousands too; any
+    /// other dot is the decimal point (`12.50`, `4250.5`). The two never
+    /// meet: an amount has at most two decimals.
+    static func parse(_ text: String, currency: Currency) throws -> Int64 {
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let comma = trimmed.lastIndex(of: ","), trimmed[..<comma].contains(".") {
+            trimmed = trimmed[..<comma].replacingOccurrences(of: ".", with: "") + trimmed[comma...]
+        } else if !trimmed.contains(","), groupedInThousands(trimmed) {
+            trimmed = trimmed.replacingOccurrences(of: ".", with: "")
+        }
+        return try parseMoney(text: trimmed, currency: currency)
+    }
+
+    /// `1.400`, `12.500.000`, with a sign or not: one to three digits, then
+    /// one or more dots each followed by exactly three.
+    private static func groupedInThousands(_ text: String) -> Bool {
+        let unsigned = text.first == "-" || text.first == "+" ? text.dropFirst() : Substring(text)
+        let groups = unsigned.split(separator: ".", omittingEmptySubsequences: false)
+        guard groups.count >= 2, let first = groups.first, (1...3).contains(first.count) else { return false }
+        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
+        return digits(first) && groups.dropFirst().allSatisfy { $0.count == 3 && digits($0) }
+    }
+
+    /// The amount, or `nil` while the text is not one.
+    static func amount(_ text: String, currency: Currency) -> Int64? {
+        try? parse(text, currency: currency)
     }
 }
 

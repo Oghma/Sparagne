@@ -40,7 +40,7 @@ struct AssetDraft: Equatable, Sendable {
     /// The fields of a saved home, as they are.
     init(asset: AssetView) {
         name = asset.name
-        value = LedgerMoney.editable(asset.value).replacingOccurrences(of: ".", with: ",")
+        value = LedgerMoney.editableWithComma(asset.value)
         acquiredOn = CoreDate.localDay(asset.acquiredOn) ?? Date()
         note = asset.note ?? ""
         owners = OwnersDraft(owners: asset.owners)
@@ -49,7 +49,7 @@ struct AssetDraft: Equatable, Sendable {
     /// The deed price in minor units, or why not: it must read as an amount
     /// above zero (`200.000,00` with its thousands dots reads).
     func valueAmount(currency: Currency = .eur) -> Result<Int64, AssetDraftError> {
-        guard let amount = AllocationMoney.amount(value, currency: currency), amount > 0 else {
+        guard let amount = MoneyInput.amount(value, currency: currency), amount > 0 else {
             return .failure(.value)
         }
         return .success(amount)

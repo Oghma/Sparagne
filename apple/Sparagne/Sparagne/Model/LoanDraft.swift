@@ -443,7 +443,7 @@ nonisolated enum LoanRate {
     }
 }
 
-/// Money as the loan forms take it: `AllocationMoney.parse`, so
+/// Money as the loan forms take it: `MoneyInput.parse`, so
 /// `200.000,00` reads with its thousands dots.
 private enum LoanMoney {
     enum Rule {
@@ -464,7 +464,7 @@ private enum LoanMoney {
             if let blank { throw LoanDraftError(field: field, message: blank) }
             return 0
         }
-        guard let value = AllocationMoney.amount(text, currency: currency) else {
+        guard let value = MoneyInput.amount(text, currency: currency) else {
             throw LoanDraftError(field: field, message: LoanText.amountUnreadable)
         }
         switch rule {

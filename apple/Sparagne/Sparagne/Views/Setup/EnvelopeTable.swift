@@ -494,9 +494,9 @@ struct EnvelopeDraft: Equatable {
         return kind.mode(cap: parsed)
     }
 
-    /// Money as the core parses it; `nil` for an empty cell. Failures are
-    /// tagged with the cell they came from so the table can send the focus
-    /// back there.
+    /// Money as `LedgerMoney.cell` reads it; `nil` for an empty cell.
+    /// Failures are tagged with the cell they came from so the table can send
+    /// the focus back there.
     private func amount(_ text: String, in field: EnvelopeField, currency: Currency) throws -> Int64? {
         do {
             return try LedgerMoney.cell(text, currency: currency)

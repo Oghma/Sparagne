@@ -60,6 +60,19 @@ struct WalletTableTests {
         #expect(throws: (any Error).self) { try line.wallet(currency: .eur) }
     }
 
+    @Test("SALDO reads an amount as the window writes it, below zero too")
+    func openingAsShown() throws {
+        let amounts: [(String, Int64)] = [
+            ("2.448,53", 244_853), ("1.400", 140_000), ("-4.250,00", -425_000), ("12,50", 1_250), ("12.50", 1_250),
+        ]
+        for (text, amount) in amounts {
+            var line = WalletDraft()
+            line.name = "Cash"
+            line.opening = text
+            #expect(try line.wallet(currency: .eur)?.opening == amount, "\(text)")
+        }
+    }
+
     @Test("The empty line creates the wallet and its opening goes to Unallocated")
     func newLineCreates() async throws {
         let store = try await TestStore.make()

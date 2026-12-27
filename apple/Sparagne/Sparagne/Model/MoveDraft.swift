@@ -303,7 +303,7 @@ struct MoveCheck: Equatable {
         currency: Currency
     ) -> Row {
         let typed = line.amount.trimmingCharacters(in: .whitespacesAndNewlines)
-        let parsed = typed.isEmpty ? nil : AllocationMoney.amount(typed, currency: currency)
+        let parsed = typed.isEmpty ? nil : MoneyInput.amount(typed, currency: currency)
         let amount = parsed.flatMap { $0 > 0 ? $0 : nil }
         guard let target else {
             return Row(targetId: line.targetId, target: nil, balance: nil, room: nil, amount: amount, issue: .gone)

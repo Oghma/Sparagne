@@ -130,7 +130,7 @@ struct AllocationTab: View {
     /// otherwise, what would be shared out if the period were today.
     private var total: Int64? {
         guard due != nil else { return store.allocationBase.total }
-        guard let typed = AllocationMoney.amount(totalText, currency: store.currency), typed >= 0 else { return nil }
+        guard let typed = MoneyInput.amount(totalText, currency: store.currency), typed >= 0 else { return nil }
         return typed
     }
 

@@ -122,7 +122,7 @@ struct RowDraft {
         let resolvedWallet = try cell(.wallet) { try store.resolveWallet(named: wallet) }
         let resolvedPerson = try cell(.person) { try store.resolvePerson(named: person) }
         let signed = KindChange.sign(of: amount)
-        let parsedAmount = try cell(.amount) { try parseMoney(text: signed.number, currency: store.currency) }
+        let parsedAmount = try cell(.amount) { try MoneyInput.parse(signed.number, currency: store.currency) }
         let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
         return (
             day: day,
@@ -172,7 +172,7 @@ struct RowDraft {
             // which the editor makes before it asks for a patch.
             guard !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
             let number = KindChange.sign(of: amount).number
-            let parsed = try cell(.amount) { try parseMoney(text: number, currency: store.currency) }
+            let parsed = try cell(.amount) { try MoneyInput.parse(number, currency: store.currency) }
             if parsed != row.absoluteAmount, parsed > 0 { patch.amount = parsed }
 
         case .category:

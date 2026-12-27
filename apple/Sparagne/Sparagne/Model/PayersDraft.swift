@@ -83,7 +83,7 @@ struct PayersDraft: Equatable, Sendable {
                 shares += bp
                 part = .share(bp: bp)
             case .fixed:
-                guard let amount = AllocationMoney.amount(row.text, currency: currency), amount > 0 else {
+                guard let amount = MoneyInput.amount(row.text, currency: currency), amount > 0 else {
                     return .failure(.part)
                 }
                 part = .fixed(amount: amount)
