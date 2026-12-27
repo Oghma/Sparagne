@@ -42,8 +42,6 @@ struct OwnersDraft: Equatable, Sendable {
 
     /// The core takes at most eight owners.
     static let maxOwners = 8
-    /// 100%, in basis points.
-    static let full: UInt32 = 10_000
 
     /// One person at 100%.
     init(person: String = "") {
@@ -53,7 +51,7 @@ struct OwnersDraft: Equatable, Sendable {
     /// The saved owners, as they are, in percent: `5_000` is `"50"`,
     /// `3_334` is `"33,34"`.
     init(owners: [OwnerShare]) {
-        rows = owners.map { Row(person: $0.person, percent: Self.percentText($0.shareBp)) }
+        rows = owners.map { Row(person: $0.person, percent: AllocationPercent.text($0.shareBp)) }
     }
 
     /// The list the core takes, or why not: 1 to 8 rows, each with its own
@@ -68,19 +66,13 @@ struct OwnersDraft: Equatable, Sendable {
             guard let bp = Self.basisPoints(row.percent), bp > 0 else { return .failure(.percent) }
             shares.append(OwnerShare(person: person, shareBp: bp))
         }
-        guard shares.reduce(0, { $0 + $1.shareBp }) == Self.full else { return .failure(.sum) }
+        guard shares.reduce(0, { $0 + $1.shareBp }) == AllocationPercent.full else { return .failure(.sum) }
         return .success(shares)
     }
 
     /// `"50"`, `"33,33"` or `"12.5 %"` in basis points; `nil` past two
     /// decimals or above 100%.
     static func basisPoints(_ text: String) -> UInt32? {
-        FixedPoint.parse(text, decimals: 2, maxWholeDigits: 3).flatMap { $0 <= full ? $0 : nil }
-    }
-
-    /// `5_000` → `"50"`, `3_334` → `"33,34"`, `2_180` → `"21,8"`: a share
-    /// as it is typed, the decimal comma, no trailing zero.
-    static func percentText(_ bp: UInt32) -> String {
-        FixedPoint.text(bp, decimals: 2)
+        FixedPoint.parse(text, decimals: 2, maxWholeDigits: 3).flatMap { $0 <= AllocationPercent.full ? $0 : nil }
     }
 }

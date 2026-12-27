@@ -362,7 +362,7 @@ struct AppStoreTests {
         let cash = try TestStore.wallet("Cash", in: store)
         #expect(store.savedAt == nil)
 
-        await store.archiveWallet(cash.id)
+        await store.perform(.archiveWallet(walletId: cash.id))
         #expect(store.presentedError?.code == "invalid_command")
         #expect(store.wallets.contains { $0.id == cash.id })
         #expect(store.savedAt == nil)
@@ -373,7 +373,7 @@ struct AppStoreTests {
         #expect(store.savedAt != nil)
 
         let afterWallet = store.savedAt
-        await store.createCategory(name: "Spesa")
+        await store.perform(.createCategory(name: "Spesa"))
         #expect(store.presentedError == nil)
         #expect(store.savedAt != afterWallet)
 
@@ -414,7 +414,7 @@ struct AppStoreTests {
         #expect(store.presentedError == nil)
         let food = try #require(store.windowCategories.first { $0.name == "Food" })
 
-        await store.renameCategory(food.id, name: "Groceries")
+        await store.perform(.renameCategory(categoryId: food.id, name: "Groceries"))
 
         #expect(store.presentedError == nil)
         #expect(store.categories.contains { $0.name == "Groceries" })
@@ -429,18 +429,18 @@ struct AppStoreTests {
         let food = try #require(store.windowCategories.first { $0.name == "Food" })
 
         // Merging a category into itself is refused.
-        await store.mergeCategory(sourceId: food.id, targetId: food.id)
+        await store.perform(.mergeCategory(sourceId: food.id, targetId: food.id))
         #expect(store.presentedError != nil)
         store.presentedError = nil
 
         // A fresh, unrelated target: the merge repoints the existing
         // transaction.
-        await store.createCategory(name: "Groceries")
+        await store.perform(.createCategory(name: "Groceries"))
         let groceries = try #require(store.windowCategories.first { $0.name == "Groceries" })
 
         #expect(await store.previewCategoryMerge(sourceId: food.id, targetId: groceries.id)?.ok == true)
 
-        await store.mergeCategory(sourceId: food.id, targetId: groceries.id)
+        await store.perform(.mergeCategory(sourceId: food.id, targetId: groceries.id))
 
         #expect(store.presentedError == nil)
         let pizza = try #require(store.transactions.first { $0.note == "Pizza" })

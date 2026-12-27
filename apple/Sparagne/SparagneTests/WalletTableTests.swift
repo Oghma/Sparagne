@@ -112,7 +112,7 @@ struct WalletTableTests {
         draft.name = "Conto BPER"
 
         let name = try #require(draft.rename(against: wallet))
-        await store.renameWallet(wallet.id, name: name)
+        await store.perform(.renameWallet(walletId: wallet.id, name: name))
         #expect(store.presentedError == nil)
         #expect(store.wallets.first { $0.id == wallet.id }?.name == "Conto BPER")
     }

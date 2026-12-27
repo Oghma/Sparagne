@@ -22,11 +22,6 @@ struct MoveUndoToast: View {
                 working = false
             }
         }
-        .task(id: undo.id) {
-            // What is left of the window, as `AllocationUndoToast` counts it.
-            let left = max(undo.deadline.timeIntervalSinceNow, 0)
-            guard (try? await Task.sleep(for: .seconds(left))) != nil else { return }
-            store.dismissMoveUndo(undo.id)
-        }
+        .dismissed(after: undo) { store.dismissMoveUndo(undo.id) }
     }
 }

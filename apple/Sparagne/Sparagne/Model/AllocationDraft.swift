@@ -28,12 +28,7 @@ enum AllocationField: Hashable {
     case value
 }
 
-struct AllocationDraftError: CellDraftError {
-    typealias Field = AllocationField
-
-    let field: AllocationField
-    let underlying: Error
-}
+typealias AllocationDraftError = CellDraftError<AllocationField>
 
 /// The cells of the plan's line being edited, or of the empty line.
 struct AllocationLineDraft: Equatable {
@@ -96,22 +91,12 @@ struct AllocationLineDraft: Equatable {
                 throw AllocationDraftError(field: .value, underlying: error)
             }
             guard money > 0 else {
-                throw AllocationDraftError(
-                    field: .value,
-                    underlying: DomainError.InvalidCommand(
-                        message: String(localized: "A fixed line needs an amount above zero")
-                    )
-                )
+                throw AllocationDraftError(.value, String(localized: "A fixed line needs an amount above zero"))
             }
             return .fixed(amount: money)
         case .percent:
             guard let basisPoints = AllocationPercent.parse(percent) else {
-                throw AllocationDraftError(
-                    field: .value,
-                    underlying: DomainError.InvalidCommand(
-                        message: String(localized: "A percentage goes from 0,01 to 100")
-                    )
-                )
+                throw AllocationDraftError(.value, String(localized: "A percentage goes from 0,01 to 100"))
             }
             return .percent(basisPoints: basisPoints)
         case .fillToCap:
@@ -123,10 +108,7 @@ struct AllocationLineDraft: Equatable {
     /// value the rule cannot take.
     func line(currency: Currency) throws -> AllocationLine {
         guard let flowId else {
-            throw AllocationDraftError(
-                field: .envelope,
-                underlying: DomainError.InvalidCommand(message: String(localized: "Pick a flow for the line"))
-            )
+            throw AllocationDraftError(.envelope, String(localized: "Pick a flow for the line"))
         }
         return AllocationLine(flowId: flowId, rule: try rule(currency: currency))
     }
@@ -156,12 +138,7 @@ struct AllocationLineDraft: Equatable {
     func committing(into lines: [AllocationLine], replacing: Uuid?, currency: Currency) throws -> [AllocationLine] {
         let line = try line(currency: currency)
         if lines.contains(where: { $0.flowId == line.flowId && $0.flowId != replacing }) {
-            throw AllocationDraftError(
-                field: .envelope,
-                underlying: DomainError.InvalidCommand(
-                    message: String(localized: "That flow already has a line in the plan")
-                )
-            )
+            throw AllocationDraftError(.envelope, String(localized: "That flow already has a line in the plan"))
         }
         guard let replacing, let index = lines.firstIndex(where: { $0.flowId == replacing }) else {
             return lines + [line]

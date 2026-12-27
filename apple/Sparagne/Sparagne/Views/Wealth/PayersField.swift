@@ -15,9 +15,6 @@ struct PayersField: View {
     /// new one.
     var loan: LoanView?
 
-    /// The core takes at most eight payers.
-    static let maxPayers = 8
-
     private var templates: [RecurringView] { store.linkableRecurring(for: loan) }
 
     var body: some View {
@@ -33,7 +30,7 @@ struct PayersField: View {
                 payerRow(index: index, row: row, part: parts.indices.contains(index) ? parts[index] : nil)
             }
             HStack(spacing: 10) {
-                if draft.rows.count < Self.maxPayers, !free(except: nil).isEmpty {
+                if draft.rows.count < PayersDraft.maxPayers, !free(except: nil).isEmpty {
                     Button {
                         add()
                     } label: {
@@ -106,13 +103,7 @@ struct PayersField: View {
                 .foregroundStyle(part == nil ? Ink.text3 : Ink.text)
                 .frame(width: Metrics.scaled(80), alignment: .trailing)
                 .help(String(localized: "Their part of the next installment"))
-            SetupIconButton(
-                symbol: "xmark",
-                help: String(localized: "Remove payer"),
-                label: String(localized: "Remove payer \(index + 1)"),
-                symbolSize: 9,
-                symbolWeight: .semibold
-            ) {
+            RemoveIconButton(label: String(localized: "Remove payer \(index + 1)"), help: String(localized: "Remove payer")) {
                 if draft.rows.indices.contains(index) { draft.rows.remove(at: index) }
             }
         }

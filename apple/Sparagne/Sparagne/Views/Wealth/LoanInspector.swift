@@ -248,7 +248,7 @@ struct LoanInspector: View {
                     Spacer(minLength: 4)
                     if editable, !loan.ownersSet {
                         Button(String(localized: "Confirm")) {
-                            $working.run { await store.confirmLoanOwners(loan) }
+                            $working.run { await store.setLoanOwners(loan, owners: loan.owners) }
                         }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .disabled(working)
@@ -292,8 +292,8 @@ struct LoanInspector: View {
                 // What the schedule says of itself; what the ledger recorded
                 // is information, under Pagamento, not a warning, and so are
                 // fixed parts above a shorter last installment.
-                ForEach(LoanFacts.issues(figures), id: \.self) { issue in
-                    FormNote(WealthText.issue(issue), tone: issue.isInformation ? .plain : .warning, indented: false)
+                ForEach(figures.warnings, id: \.self) { warning in
+                    FormNote(WealthText.warning(warning), tone: warning.isInformation ? .plain : .warning, indented: false)
                 }
             }
         }
@@ -363,13 +363,7 @@ struct LoanInspector: View {
             .help(WealthText.event(view.event, previousRate: previousRate))
             Spacer(minLength: 4)
             if editable {
-                SetupIconButton(
-                    symbol: "xmark",
-                    help: String(localized: "Remove \(kind.lowercased())"),
-                    label: String(localized: "Remove \(kind.lowercased())"),
-                    symbolSize: 9,
-                    symbolWeight: .semibold
-                ) {
+                RemoveIconButton(label: String(localized: "Remove \(kind.lowercased())")) {
                     $working.run { await store.removeLoanEvent(view.id, from: loan) }
                 }
                 .disabled(working)

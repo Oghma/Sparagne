@@ -89,7 +89,7 @@ struct EnvelopeSelectTests {
     func envelopesFromTheStore() async throws {
         let (store, _) = try await Self.household()
         let viaggi = try TestStore.flow("Viaggi", in: store)
-        await store.archiveEnvelope(viaggi.id)
+        await store.perform(.archiveFlow(flowId: viaggi.id))
 
         let names = EnvelopeChoiceModel.envelopes(in: store).map(\.name)
         #expect(names.first == NameBook.unallocatedLabel)
@@ -122,7 +122,7 @@ struct EnvelopeSelectTests {
         let viaggi = try TestStore.flow("Viaggi", in: store)
         await store.addRow(day: Date(), flowId: viaggi.id, category: "Regali", note: "busta", amount: 2_000, kind: .income)
         await store.addRow(day: Date(), flowId: viaggi.id, category: "Regali", note: "regalo", amount: 2_000)
-        await store.archiveEnvelope(viaggi.id)
+        await store.perform(.archiveFlow(flowId: viaggi.id))
         #expect(store.presentedError == nil)
         #expect(!store.flows.contains { $0.id == viaggi.id })
         let archived = try #require(store.rows.first { $0.note == "Regalo" })

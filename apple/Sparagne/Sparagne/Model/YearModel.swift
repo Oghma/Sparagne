@@ -173,21 +173,21 @@ nonisolated struct YearTableRow: Hashable, Sendable {
 
     let kind: Kind
     /// After the month on screen: dashes.
-    let isFuture: Bool
+    var isFuture = false
     /// The month on screen, in the year on screen.
-    let isCurrent: Bool
+    var isCurrent = false
     /// TOTALE did not go down on the line before (January is compared with
     /// the opening fund). Meaningless on a blank row.
-    let trendUp: Bool
-    let income: Int64?
-    let expense: Int64?
-    let savings: Int64?
+    var trendUp = false
+    var income: Int64?
+    var expense: Int64?
+    var savings: Int64?
     /// TASSO: `nil` without income, and on the opening row.
-    let rate: Double?
-    let carried: Int64?
-    let total: Int64?
+    var rate: Double?
+    var carried: Int64?
+    var total: Int64?
     /// In `YearSummary.people` order; empty on a blank row.
-    let totalByPerson: [Int64]
+    var totalByPerson: [Int64] = []
 }
 
 /// The month's cards and their sub-lines, from the table's own months so a card and its row agree.
@@ -381,27 +381,17 @@ nonisolated struct YearSummary: Equatable, Sendable {
     /// made here so it can be tested.
     var tableRows: [YearTableRow] {
         var rows = [
-            YearTableRow(
-                kind: .opening, isFuture: false, isCurrent: false, trendUp: true,
-                income: nil, expense: nil, savings: nil, rate: nil, carried: nil,
-                total: initial, totalByPerson: initialByPerson
-            )
+            YearTableRow(kind: .opening, trendUp: true, total: initial, totalByPerson: initialByPerson)
         ]
         var previous = initial
         for month in months {
             if month.isFuture {
-                rows.append(
-                    YearTableRow(
-                        kind: .month(month.month), isFuture: true, isCurrent: false, trendUp: false,
-                        income: nil, expense: nil, savings: nil, rate: nil, carried: nil,
-                        total: nil, totalByPerson: []
-                    )
-                )
+                rows.append(YearTableRow(kind: .month(month.month), isFuture: true))
                 continue
             }
             rows.append(
                 YearTableRow(
-                    kind: .month(month.month), isFuture: false, isCurrent: month.month == upTo,
+                    kind: .month(month.month), isCurrent: month.month == upTo,
                     trendUp: month.total >= previous,
                     income: month.income, expense: month.expense, savings: month.savings,
                     rate: month.rate, carried: month.carried,
@@ -415,9 +405,9 @@ nonisolated struct YearSummary: Equatable, Sendable {
         // where the year ended up.
         rows.append(
             YearTableRow(
-                kind: .sum, isFuture: false, isCurrent: false, trendUp: closingTotal >= initial,
+                kind: .sum, trendUp: closingTotal >= initial,
                 income: yearIncome, expense: yearExpense, savings: yearSavings,
-                rate: yearRate, carried: nil,
+                rate: yearRate,
                 total: closingTotal,
                 totalByPerson: closingByPerson
             )

@@ -288,11 +288,7 @@ final class SyncEngine {
         var pushFailure: ServerError?
         if role(forVault: vaultId) == .viewer {
             if state.outbox > 0 {
-                outcome.absorb(
-                    try await core.integrate(vaultId: vaultId) { [message = Self.readOnlyMessage] in
-                        try $0.rejectOutbox(vaultId: vaultId, code: "forbidden", message: message)
-                    }
-                )
+                outcome.absorb(try await refuseOutbox(of: vaultId, code: "forbidden", message: Self.readOnlyMessage))
             }
         } else {
             do {
@@ -302,11 +298,7 @@ final class SyncEngine {
             } catch let error as ServerError where error.isForbidden {
                 // The role changed since `GET /vaults`, or the listing could
                 // not be read.
-                outcome.absorb(
-                    try await core.integrate(vaultId: vaultId) { [message = Self.readOnlyMessage] in
-                        try $0.rejectOutbox(vaultId: vaultId, code: "forbidden", message: message)
-                    }
-                )
+                outcome.absorb(try await refuseOutbox(of: vaultId, code: "forbidden", message: Self.readOnlyMessage))
             } catch let error as ServerError where error.isNotFound && mayBeLost {
                 // The pull below tells a lost vault from anything else.
                 pushFailure = error
@@ -349,13 +341,17 @@ final class SyncEngine {
         serverVaults.removeAll { $0.id == vaultId }
         var outcome = Outcome()
         if try await core.read({ try $0.syncState(vaultId: vaultId) }).outbox > 0 {
-            outcome.absorb(
-                try await core.integrate(vaultId: vaultId) { [message = Self.noLongerSharedMessage] in
-                    try $0.rejectOutbox(vaultId: vaultId, code: "not_found", message: message)
-                }
-            )
+            outcome.absorb(try await refuseOutbox(of: vaultId, code: "not_found", message: Self.noLongerSharedMessage))
         }
         return outcome
+    }
+
+    /// Folds in a refusal of everything waiting to go up, as the server
+    /// would have given it.
+    private func refuseOutbox(of vaultId: Uuid, code: String, message: String) async throws -> SyncReport {
+        try await core.integrate(vaultId: vaultId) {
+            try $0.rejectOutbox(vaultId: vaultId, code: code, message: message)
+        }
     }
 
     /// `GET /vaults`, remembered: the roles outlive the session.
@@ -582,7 +578,7 @@ final class SyncEngine {
     func leaveVault(_ vaultId: Uuid) async throws {
         let session = try authorized()
         guard let username = account.username else { throw ServerError.notLoggedIn }
-        try await exclusively {
+        try await forget(vaultId) {
             if role(forVault: vaultId)?.canWrite ?? true, try await core.read({ try $0.syncState(vaultId: vaultId) }).outbox > 0 {
                 do {
                     _ = try await pushLoop(vaultId, session: session)
@@ -593,36 +589,32 @@ final class SyncEngine {
                 }
             }
             try await session.api.removeMember(token: session.token, vaultId: vaultId, username: username)
-            try await core.forget(vaultId: vaultId)
-            drop(vaultId)
         }
-        await publishAccess()
-        await store.refreshAfterSync()
-        await refreshLocalState()
     }
 
     /// Removes a vault no longer shared with me from this Mac. Nothing is
     /// sent: the server already let it go.
     func removeFromThisMac(_ vaultId: Uuid) async throws {
-        try await exclusively {
+        try await forget(vaultId) {}
+    }
+
+    /// Forgets the vault on this device once `work` went through, with no
+    /// round in flight and none starting until it is done: a round that
+    /// pushed or pulled a vault being forgotten would bring it back.
+    private func forget(_ vaultId: Uuid, after work: () async throws -> Void) async throws {
+        while isSyncing {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        isSyncing = true
+        do {
+            defer { isSyncing = false }
+            try await work()
             try await core.forget(vaultId: vaultId)
             drop(vaultId)
         }
         await publishAccess()
         await store.refreshAfterSync()
         await refreshLocalState()
-    }
-
-    /// Runs `work` with no round in flight and none starting until it is
-    /// done: a round that pushed or pulled a vault being forgotten would
-    /// bring it back.
-    private func exclusively<T>(_ work: () async throws -> T) async rethrows -> T {
-        while isSyncing {
-            try? await Task.sleep(for: .milliseconds(50))
-        }
-        isSyncing = true
-        defer { isSyncing = false }
-        return try await work()
     }
 
     // MARK: - Sharing

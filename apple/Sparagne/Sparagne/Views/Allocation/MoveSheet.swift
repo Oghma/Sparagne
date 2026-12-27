@@ -233,13 +233,7 @@ struct MoveSheet: View {
                         .buttonStyle(.chrome(.ghost, small: true))
                         .explained(String(localized: "Puts in the amount that fills the flow to its cap"))
                 }
-                SetupIconButton(
-                    symbol: "xmark",
-                    help: String(localized: "Remove \(title)"),
-                    label: String(localized: "Remove \(title)"),
-                    symbolSize: 9,
-                    symbolWeight: .semibold
-                ) {
+                RemoveIconButton(label: String(localized: "Remove \(title)")) {
                     draft.remove(row.targetId)
                 }
             }

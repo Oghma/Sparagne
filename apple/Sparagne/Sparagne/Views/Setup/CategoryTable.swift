@@ -90,7 +90,7 @@ struct CategoryTable: View {
         } else if category.archived {
             line.contextMenu {
                 Button(String(localized: "Restore")) {
-                    Task { await store.restoreCategory(category.id) }
+                    Task { await store.perform(.restoreCategory(categoryId: category.id)) }
                 }
             }
         } else {
@@ -102,7 +102,7 @@ struct CategoryTable: View {
                 Divider()
                 Button(String(localized: "Archive"), role: .destructive) {
                     dropIfOpen(category.id)
-                    Task { await store.archiveCategory(category.id) }
+                    Task { await store.perform(.archiveCategory(categoryId: category.id)) }
                 }
             }
         }
@@ -123,9 +123,9 @@ struct CategoryTable: View {
             onCancel: { rows.cancel($focus) },
             onArchive: {
                 dropIfOpen(category.id)
-                Task { await store.archiveCategory(category.id) }
+                Task { await store.perform(.archiveCategory(categoryId: category.id)) }
             },
-            onRestore: { Task { await store.restoreCategory(category.id) } }
+            onRestore: { Task { await store.perform(.restoreCategory(categoryId: category.id)) } }
         )
         .hoverId($hovered, category.id)
     }
@@ -209,18 +209,18 @@ struct CategoryTable: View {
             return true
         }
         if let name = rows.draft.rename(from: category.name) {
-            guard await store.renameCategory(categoryId, name: name) else {
+            guard await store.perform(.renameCategory(categoryId: categoryId, name: name)) != nil else {
                 return keepOpen(categoryId, at: .name)
             }
         }
         let changes = rows.draft.aliasChanges(from: aliases(of: categoryId))
         for alias in changes.removed {
-            guard await store.removeAlias(categoryId: categoryId, alias: alias) else {
+            guard await store.perform(.removeAlias(categoryId: categoryId, alias: alias)) != nil else {
                 return keepOpen(categoryId, at: .aliases)
             }
         }
         for alias in changes.added {
-            guard await store.addAlias(categoryId: categoryId, alias: alias) else {
+            guard await store.perform(.addAlias(categoryId: categoryId, alias: alias)) != nil else {
                 return keepOpen(categoryId, at: .aliases)
             }
         }
@@ -232,7 +232,7 @@ struct CategoryTable: View {
     /// name the core refuses stays in the cell so it can be fixed.
     private func commitNewLine() async {
         guard let name = CategoryDraft.creation(from: rows.newLine.name) else { return }
-        guard await store.createCategory(name: name) else { return }
+        guard await store.perform(.createCategory(name: name)) != nil else { return }
         rows.clearNewLine()
         focus = CategoryCellFocus(row: nil, field: .name)
     }
@@ -324,7 +324,7 @@ private struct CategoryRowView: View {
             }
         } else {
             HStack(spacing: 3) {
-                ForEach(aliases, id: \.self) { AliasChip(text: $0) }
+                ForEach(aliases, id: \.self) { SetupTag(text: $0, font: Face.footnote, tint: Ink.text2) }
             }
             .clipped()
         }

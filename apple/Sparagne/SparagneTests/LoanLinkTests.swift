@@ -282,23 +282,24 @@ struct LoanLinkTests {
         schedule.rows[0].residual = 66_000
         schedule.rows[1].residual = 33_950
         schedule.rows[2].residual = 0
-        let none: [LoanEventView] = []
-        #expect(LoanLink.residual(on: "2026-01-05", schedule: schedule, terms: Self.terms, events: none) == 66_000)
-        #expect(LoanLink.residual(on: "2026-02-04", schedule: schedule, terms: Self.terms, events: none) == 66_000)
-        #expect(LoanLink.residual(on: "2026-02-05", schedule: schedule, terms: Self.terms, events: none) == 33_950)
-        #expect(LoanLink.residual(on: "2026-09-01", schedule: schedule, terms: Self.terms, events: none) == 0)
-        #expect(LoanLink.residual(on: "2025-12-01", schedule: schedule, terms: Self.terms, events: none) == 100_000)
+        let none = Self.loan("loan", linking: nil)
+        #expect(LoanFacts.residual(on: "2026-01-05", of: none, schedule: schedule) == 66_000)
+        #expect(LoanFacts.residual(on: "2026-02-04", of: none, schedule: schedule) == 66_000)
+        #expect(LoanFacts.residual(on: "2026-02-05", of: none, schedule: schedule) == 33_950)
+        #expect(LoanFacts.residual(on: "2026-09-01", of: none, schedule: schedule) == 0)
+        #expect(LoanFacts.residual(on: "2025-12-01", of: none, schedule: schedule) == 100_000)
         // Two repayments before the first installment, the second cut to
         // what the first left; a rate change listed there counts nothing.
-        let early = [
+        var early = none
+        early.events = [
             LoanEventView(id: "a", event: .prepayment(date: "2025-11-01", amount: 30_000, mode: .lower, fee: 0)),
             LoanEventView(id: "b", event: .prepayment(date: "2025-11-15", amount: 90_000, mode: .lower, fee: 0)),
             LoanEventView(id: "c", event: .rateChange(date: "2025-11-20", annualRatePpm: 1, installment: .computed)),
         ]
         schedule.eventIdsBeforeFirst = ["a"]
-        #expect(LoanLink.residual(on: "2025-12-01", schedule: schedule, terms: Self.terms, events: early) == 70_000)
+        #expect(LoanFacts.residual(on: "2025-12-01", of: early, schedule: schedule) == 70_000)
         schedule.eventIdsBeforeFirst = ["a", "b", "c"]
-        #expect(LoanLink.residual(on: "2025-12-01", schedule: schedule, terms: Self.terms, events: early) == 0)
+        #expect(LoanFacts.residual(on: "2025-12-01", of: early, schedule: schedule) == 0)
     }
 
     // MARK: - Events and installments by period

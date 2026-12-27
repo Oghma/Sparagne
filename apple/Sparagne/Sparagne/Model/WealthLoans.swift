@@ -1,21 +1,12 @@
 import Foundation
 import SparagneCore
 
-/// Something about a loan worth a look: the table's warning icon, and the
-/// notes of its inspector. What the payers recorded is not one: history
-/// older than the vault, skipped months and edited rows are normal, and the
-/// inspector says it as information.
-enum LoanIssue: Equatable, Hashable, Sendable {
-    /// What the schedule says of itself: an installment that never covers
-    /// the interest, a balloon, a repayment cut to the debt, an event after
-    /// the end, fixed parts above an installment.
-    case schedule(LoanWarning)
-
+extension LoanWarning {
     /// Information rather than a problem: fixed parts above a shorter last
     /// installment are what a loan ending early gives. The table leaves it
-    /// out of its icon; the inspector says it quietly.
+    /// out of its warning icon; the inspector says it quietly.
     var isInformation: Bool {
-        if case .schedule(.fixedPartsAboveInstallment) = self { true } else { false }
+        if case .fixedPartsAboveInstallment = self { true } else { false }
     }
 }
 
@@ -54,11 +45,6 @@ enum LoanFacts {
         return previous
     }
 
-    /// The schedule's warnings, as the overview gives them.
-    static func issues(_ overview: LoanOverview) -> [LoanIssue] {
-        overview.warnings.map(LoanIssue.schedule)
-    }
-
     /// The overview of a loan the core's leaves out (an archived one), from
     /// its schedule, as of `today`: the installments due on or before it are
     /// paid. No template is compared and no warning repeated: an archived
@@ -66,7 +52,7 @@ enum LoanFacts {
     static func overview(of loan: LoanView, schedule: LoanSchedule, today: NaiveDate) -> LoanOverview {
         let paid = schedule.rows.filter { $0.dueDate <= today }
         let left = schedule.rows.dropFirst(paid.count)
-        let residual = paid.last?.residual ?? opening(loan, schedule: schedule)
+        let residual = residual(on: today, of: loan, schedule: schedule)
         let next = left.first
         return LoanOverview(
             loanId: loan.id,
@@ -87,6 +73,13 @@ enum LoanFacts {
             dueAmount: paid.reduce(0) { $0 + $1.payment + $1.fee },
             warnings: []
         )
+    }
+
+    /// The debt left on `date`, before any event added on that day: the
+    /// residual after the last installment due by then and the events of its
+    /// stretch, which a new event follows, its id being the latest.
+    static func residual(on date: NaiveDate, of loan: LoanView, schedule: LoanSchedule) -> Int64 {
+        schedule.rows.last { $0.dueDate <= date }?.residual ?? opening(loan, schedule: schedule)
     }
 
     /// The debt before the first installment: the principal, less the
@@ -122,8 +115,10 @@ struct LoanRow: Identifiable, Equatable, Sendable {
     /// The last installment's due date.
     let end: NaiveDate?
     /// What the warning icon says; empty for an archived loan, and without
-    /// the information-only ones (`LoanIssue.isInformation`).
-    let issues: [LoanIssue]
+    /// the information-only ones (`LoanWarning.isInformation`). What the payers
+    /// recorded is no warning: history older than the vault, skipped months and
+    /// edited rows are normal, and the inspector says it as information.
+    let warnings: [LoanWarning]
 
     /// How much of the schedule is behind: the meter under `paid/total`.
     var progress: Double? {
@@ -164,9 +159,7 @@ struct LoanRow: Identifiable, Equatable, Sendable {
                 total: figures?.totalCount,
                 residual: figures?.residual,
                 end: figures?.endDate,
-                issues: loan.archived
-                    ? []
-                    : (figures.map(LoanFacts.issues) ?? []).filter { !$0.isInformation }
+                warnings: loan.archived ? [] : (figures?.warnings ?? []).filter { !$0.isInformation }
             )
         }
     }

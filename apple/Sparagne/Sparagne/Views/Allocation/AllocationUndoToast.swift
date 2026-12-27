@@ -16,12 +16,6 @@ struct AllocationUndoToast: View {
         ) {
             Task { await store.undoAllocation() }
         }
-        .task(id: undo.id) {
-            // What is left of the window: a toast drawn again, after a trip
-            // to another vault, does not start it over.
-            let left = max(undo.deadline.timeIntervalSinceNow, 0)
-            guard (try? await Task.sleep(for: .seconds(left))) != nil else { return }
-            store.dismissAllocationUndo(undo.id)
-        }
+        .dismissed(after: undo) { store.dismissAllocationUndo(undo.id) }
     }
 }

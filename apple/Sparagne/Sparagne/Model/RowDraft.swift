@@ -7,13 +7,7 @@ struct NoteSuggestion: Equatable, Sendable {
     let category: String
 }
 
-/// A cell that refused what was typed: the grid reports `underlying` and focuses `field`.
-struct RowDraftError: CellDraftError {
-    typealias Field = RowField
-
-    let field: RowField
-    let underlying: Error
-}
+typealias RowDraftError = CellDraftError<RowField>
 
 /// A new row's fields as the new line resolved them, ready for `AppStore.addRow`.
 typealias RowEntry = (

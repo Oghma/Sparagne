@@ -908,10 +908,7 @@ final class StatementImportModel {
         previewGeneration += 1
         let generation = previewGeneration
         guard previewInput != nil else {
-            preview = nil
-            previewProblem = nil
-            isPreviewing = false
-            return
+            return clearPreview()
         }
         isPreviewing = true
         if syncBeforePreview {
@@ -927,10 +924,7 @@ final class StatementImportModel {
         // started a newer preview, which plans instead.
         guard generation == previewGeneration else { return }
         guard let input = previewInput, let text, let vaultId else {
-            preview = nil
-            previewProblem = nil
-            isPreviewing = false
-            return
+            return clearPreview()
         }
         do {
             let result = try await store.core.previewStatement(
@@ -952,6 +946,12 @@ final class StatementImportModel {
             previewProblem = StatementImportProblem(error)
         }
         if generation == previewGeneration { isPreviewing = false }
+    }
+
+    private func clearPreview() {
+        preview = nil
+        previewProblem = nil
+        isPreviewing = false
     }
 
     /// Runs one sync round, or joins the one already asked for, and notes

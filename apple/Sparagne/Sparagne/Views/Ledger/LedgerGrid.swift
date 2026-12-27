@@ -192,7 +192,7 @@ struct LedgerGrid: View {
         // back into sight, and its field with it.
         if editor.isEditing, focus == nil { cursorWanted += 1 }
         if GridKey.isDelete(key) {
-            if press.modifiers.contains(.command) { return commandDelete() }
+            if press.modifiers.contains(.command) { return deleteRows(or: editor.cursor?.row) }
             guard press.modifiers.isDisjoint(with: [.option, .control, .shift]) else { return .ignored }
             if editor.isEditing {
                 // A ⌫ typed before the field took the caret.
@@ -203,7 +203,7 @@ struct LedgerGrid: View {
                 typeOnCursor("")
                 return .handled
             }
-            return deleteRows()
+            return deleteRows(or: hovered)
         }
         if key == .escape {
             let handled = editor.cursor != nil || !store.selection.isEmpty
@@ -323,31 +323,17 @@ struct LedgerGrid: View {
 
     private var caretAtEnd: TextSelection { TextSelection(insertionPoint: editor.text.endIndex) }
 
-    /// What ⌫ deletes with no cursor. The hovered row is looked up among the
-    /// rows on screen: one just deleted is gone from them while the pointer
-    /// has not moved yet, and a second ⌫ must find nothing there.
-    private func deleteRows() -> KeyPress.Result {
+    /// Deletes the rows picked, or with none `row`: for ⌫ with no cursor the
+    /// hovered one, for ⌘⌫ the cursor's. It is looked up among the rows on
+    /// screen: one just deleted is gone from them while the pointer has not
+    /// moved yet, and a second ⌫ must find nothing there.
+    private func deleteRows(or row: Uuid?) -> KeyPress.Result {
         let target = DeleteTarget.resolve(
             selection: store.selectedRows.map(\.id),
-            hovered: hovered.flatMap { id in store.rows.first { $0.id == id } },
+            row: row.flatMap { id in store.rows.first { $0.id == id } },
             editing: editor.isEditing,
             canWrite: store.canWrite
         )
-        return run(target)
-    }
-
-    /// ⌘⌫: the rows picked, or with none the row the cursor is on.
-    private func commandDelete() -> KeyPress.Result {
-        let target = DeleteTarget.resolveCommandDelete(
-            selection: store.selectedRows.map(\.id),
-            cursorRow: editor.cursor?.row.flatMap { id in store.rows.first { $0.id == id } },
-            editing: editor.isEditing,
-            canWrite: store.canWrite
-        )
-        return run(target)
-    }
-
-    private func run(_ target: DeleteTarget) -> KeyPress.Result {
         switch target {
         case .selection:
             Task { await store.voidSelection() }

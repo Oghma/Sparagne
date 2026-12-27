@@ -60,3 +60,20 @@ struct CountdownToast: View {
         .shadow(radius: 8, y: 2)
     }
 }
+
+extension View {
+    /// Dismisses the toast once what is left of its window has gone: one
+    /// drawn again, after another toast stepped aside or a trip to another
+    /// vault, does not start it over.
+    func dismissed<Window: UndoCountdown & Identifiable>(
+        after window: Window,
+        _ dismiss: @escaping @MainActor () -> Void
+    ) -> some View {
+        let deadline = window.deadline
+        return task(id: window.id) {
+            let left = max(deadline.timeIntervalSinceNow, 0)
+            guard (try? await Task.sleep(for: .seconds(left))) != nil else { return }
+            dismiss()
+        }
+    }
+}

@@ -98,7 +98,7 @@ struct WealthLoansTests {
         #expect(row.end == "2026-10-01")
         // No next installment: the last one stands in.
         #expect(row.installment == 9_500)
-        #expect(row.issues.isEmpty)
+        #expect(row.warnings.isEmpty)
 
         let unknown = rows[1]
         #expect(unknown.paid == nil)
@@ -134,12 +134,8 @@ struct WealthLoansTests {
         #expect(early.paidCount == 0)
     }
 
-    @Test("The schedule's warnings are issues, what the payers recorded is not, and an archived loan has none")
-    func issues() throws {
-        let overview = F.overview(registered: 21, warnings: [.balloon(amount: 120_000)])
-        #expect(LoanFacts.issues(overview) == [.schedule(.balloon(amount: 120_000))])
-        #expect(LoanFacts.issues(F.overview(registered: 0)).isEmpty)
-
+    @Test("What the payers recorded is no warning, and an archived loan has none")
+    func warnings() throws {
         let template = RecurringFixture.template(amount: 77_188, schedule: RecurringFixture.schedule(from: "2024-03-01"))
         let rows = LoanRow.rows(
             loans: [F.loan(id: "a", recurringId: template.id), F.loan(id: "b", archived: true)],
@@ -150,20 +146,19 @@ struct WealthLoansTests {
             schedules: [:],
             today: F.today
         )
-        #expect(rows[0].issues.isEmpty)
-        #expect(rows[1].issues.isEmpty)
+        #expect(rows[0].warnings.isEmpty)
+        #expect(rows[1].warnings.isEmpty)
     }
 
     @Test("Fixed parts above a shorter last installment are information: the table's icon leaves them out")
     func fixedPartsAreInformation() {
-        let warning = LoanIssue.schedule(.fixedPartsAboveInstallment(number: 299))
+        let warning = LoanWarning.fixedPartsAboveInstallment(number: 299)
         #expect(warning.isInformation)
-        #expect(!LoanIssue.schedule(.balloon(amount: 1)).isInformation)
+        #expect(!LoanWarning.balloon(amount: 1).isInformation)
         let overview = F.overview(warnings: [.fixedPartsAboveInstallment(number: 299), .balloon(amount: 5)])
-        #expect(LoanFacts.issues(overview).count == 2)
         let row = LoanRow.rows(loans: [F.loan()], overview: [overview], schedules: [:], today: F.today)[0]
-        #expect(row.issues == [.schedule(.balloon(amount: 5))])
-        #expect(WealthText.issue(warning).contains("299"))
+        #expect(row.warnings == [.balloon(amount: 5)])
+        #expect(WealthText.warning(warning).contains("299"))
     }
 
     @Test("A loan sheet stands while its loan is there, and goes with it")

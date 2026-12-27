@@ -125,31 +125,22 @@ struct RecurringTemplateTable: View {
             }
             .disabled(!store.canWrite || template.archived)
             .tableCell(width: TemplateColumn.enabled)
-            Group {
-                if ownerLeft {
-                    // The note beside the title where both fit; at the
-                    // narrowest widths the owner's red name says it alone.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            Text(RecurringTitle.of(template)).foregroundStyle(ink)
+            // The note beside the title where both fit; at the narrowest widths
+            // the owner's red name says it alone. A refund reads as one at a
+            // glance, as a transfer does by its route: its plus alone could be
+            // an income.
+            ViewThatFits(in: .horizontal) {
+                if ownerLeft || template.kind == .refund {
+                    HStack(spacing: 6) {
+                        Text(RecurringTitle.of(template)).foregroundStyle(ink)
+                        if ownerLeft {
                             RowTag(text: AppStore.noLongerAMember, tint: Ink.negative)
+                        } else {
+                            RowTag(text: String(localized: "refund"), tint: Ink.positive).help(ControlHint.refund)
                         }
-                        Text(RecurringTitle.of(template)).foregroundStyle(ink)
                     }
-                } else if template.kind == .refund {
-                    // A refund reads as one at a glance, as a transfer does by
-                    // its route: its plus alone could be an income.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            Text(RecurringTitle.of(template)).foregroundStyle(ink)
-                            RowTag(text: String(localized: "refund"), tint: Ink.positive)
-                                .help(ControlHint.refund)
-                        }
-                        Text(RecurringTitle.of(template)).foregroundStyle(ink)
-                    }
-                } else {
-                    Text(RecurringTitle.of(template)).foregroundStyle(ink)
                 }
+                Text(RecurringTitle.of(template)).foregroundStyle(ink)
             }
             .tableCell(minWidth: TemplateColumn.descriptionMinimum)
             Text(RecurringAmount.text(template, idle: idle))
@@ -201,11 +192,11 @@ struct RecurringTemplateTable: View {
             if store.canWrite {
                 if template.archived {
                     Button(String(localized: "Restore")) {
-                        Task { await store.restoreRecurring(template.id) }
+                        Task { await store.perform(.restoreRecurring(recurringId: template.id)) }
                     }
                 } else {
                     Button(String(localized: "Archive"), role: .destructive) {
-                        Task { await store.archiveRecurring(template.id) }
+                        Task { await store.perform(.archiveRecurring(recurringId: template.id)) }
                     }
                 }
             }
@@ -232,7 +223,7 @@ struct RecurringTemplateTable: View {
         case .archived:
             if store.canWrite {
                 Button(String(localized: "Restore")) {
-                    Task { await store.restoreRecurring(template.id) }
+                    Task { await store.perform(.restoreRecurring(recurringId: template.id)) }
                 }
                 .buttonStyle(.chrome(.ghost, small: true))
                 .explained(ControlHint.recurringRestore)
