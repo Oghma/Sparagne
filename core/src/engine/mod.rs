@@ -158,11 +158,10 @@ fn execute_one(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<
 /// one the log does not hold.
 pub(crate) fn existing_receipt(conn: &Connection, command_id: Uuid) -> Result<Option<Receipt>> {
     let row = conn
-        .query_row(
-            "SELECT seq, result_id FROM commands WHERE id = ?1",
-            params![command_id],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<Uuid>>(1)?)),
-        )
+        .prepare_cached("SELECT seq, result_id FROM commands WHERE id = ?1")?
+        .query_row(params![command_id], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, Option<Uuid>>(1)?))
+        })
         .optional()?;
     Ok(row.map(|(seq, result_id)| Receipt {
         command_id,
@@ -207,11 +206,9 @@ fn invalid(message: &str) -> DomainError {
 /// Next free local position in a vault's log. Rejected rows count: seq is a
 /// key, not a measure of how much was applied.
 pub(crate) fn next_seq(tx: &Transaction<'_>, vault_id: Uuid) -> Result<i64> {
-    Ok(tx.query_row(
-        "SELECT COALESCE(MAX(seq), 0) + 1 FROM commands WHERE vault_id = ?1",
-        params![vault_id],
-        |r| r.get(0),
-    )?)
+    Ok(tx
+        .prepare_cached("SELECT COALESCE(MAX(seq), 0) + 1 FROM commands WHERE vault_id = ?1")?
+        .query_row(params![vault_id], |r| r.get(0))?)
 }
 
 /// Applies one envelope inside an open transaction at an explicit position and
@@ -263,26 +260,26 @@ pub(crate) fn log_row(
         LogRow::Applied(result_id) => ("applied", result_id, None),
         LogRow::Rejected(reason) => ("rejected", None, Some(reason)),
     };
-    tx.execute(
+    tx.prepare_cached(
         "INSERT INTO commands
             (id, vault_id, seq, author, kind, payload, occurred_at, created_at,
              status, rejection, result_id, server_seq)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-        params![
-            env.id,
-            env.vault_id,
-            seq,
-            env.author,
-            env.command.kind_name(),
-            serde_json::to_string(&env.command)?,
-            env.command.occurred_at().map(|d| d.unix_seconds()),
-            created_at,
-            status,
-            rejection,
-            result_id,
-            server_seq,
-        ],
-    )?;
+    )?
+    .execute(params![
+        env.id,
+        env.vault_id,
+        seq,
+        env.author,
+        env.command.kind_name(),
+        serde_json::to_string(&env.command)?,
+        env.command.occurred_at().map(|d| d.unix_seconds()),
+        created_at,
+        status,
+        rejection,
+        result_id,
+        server_seq,
+    ])?;
     Ok(())
 }
 
