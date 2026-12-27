@@ -1,0 +1,84 @@
+import Foundation
+import SparagneCore
+import Testing
+
+@testable import Sparagne
+
+/// Which rows the review opens on, the counts of the others, and the words
+/// that say why a row is what it is. Over an in-memory core and synthetic
+/// statements.
+struct StatementDecisionTests {
+    /// Vault `Main` with `Card`, where the quick-add lines `typed` go, and
+    /// `Bank`.
+    private static func vault(typed: [String] = []) async throws -> (store: AppStore, card: Uuid, bank: Uuid) {
+        let store = try await StatementFixture.vault(typed: typed, wallets: ["Bank": 100_000])
+        return (store, try StatementFixture.wallet("Card", in: store), try StatementFixture.wallet("Bank", in: store))
+    }
+
+    @Test("The review opens on the rows that need a decision, counts the others and shows them all on demand")
+    func opensOnDecisions() async throws {
+        let (store, card, _) = try await Self.vault()
+        let model = try await StatementFixture.cardModel(store, wallet: card)
+
+        // The top-up waits for its wallet; three spends are new, none with
+        // a category; the pending one is skipped.
+        #expect(!model.showsEveryRow)
+        #expect(model.reviewRows.map(\.line) == [4])
+        #expect(model.reviewSplit == .init(toDecide: 1, ready: 3, uncategorized: 3, leftOut: 1))
+
+        model.setCategory("Trasporti", for: 3)
+        model.setIncluded(false, line: 5)
+        #expect(model.reviewSplit == .init(toDecide: 1, ready: 2, uncategorized: 1, leftOut: 2))
+
+        model.showsEveryRow = true
+        #expect(model.reviewRows.map(\.line) == [2, 3, 4, 5, 6])
+
+        // Another file starts folded again.
+        await model.load(data: Data(StatementFixture.card.utf8), fileName: "card.csv")
+        #expect(!model.showsEveryRow)
+    }
+
+    @Test("A row settled in the review stays listed, whatever its new kind makes of it, and so does one a rule was made from")
+    func settledRowsStay() async throws {
+        let (store, card, bank) = try await Self.vault()
+        let model = try await StatementFixture.cardModel(store, wallet: card)
+
+        model.setAction(.transferIn(fromWalletId: bank), for: try StatementFixture.row(model, line: 4))
+        await model.refreshPreview()
+        #expect(try StatementFixture.row(model, line: 4).status == .new)
+        #expect(model.reviewRows.map(\.line) == [4])
+
+        model.makeRule(from: try StatementFixture.row(model, line: 4))
+        await model.refreshPreview()
+        #expect(model.editedActions.isEmpty)
+        #expect(model.reviewRows.map(\.line) == [4])
+    }
+
+    @Test("A matched row and an unreadable one need a decision; one already imported or half of a paired move does not")
+    func whichRowsNeedOne() async throws {
+        let (store, card, _) = try await Self.vault(typed: ["-14.75 green grocer #Spesa 2026-09-11"])
+        let model = try await StatementFixture.cardModel(store, wallet: card)
+        let grocer = try StatementFixture.row(model, line: 5)
+        #expect(grocer.status == .possibleDuplicate)
+        #expect(model.needsDecision(grocer))
+
+        var row = try StatementFixture.row(model, line: 2)
+        #expect(!model.needsDecision(row))
+        // Imported beside its match by default: still the user's to check.
+        var beside = row
+        beside.existing = grocer.existing
+        #expect(model.needsDecision(beside))
+        row.status = .invalid(code: "invalid_amount", message: "")
+        #expect(model.needsDecision(row))
+        row.status = .alreadyImported
+        #expect(!model.needsDecision(row))
+        row.status = .skipped(code: "skipped_status", reason: "")
+        #expect(!model.needsDecision(row))
+
+        row.status = .new
+        row.transferLeg = true
+        #expect(model.needsDecision(row))
+        row.pairedLine = 3
+        #expect(!model.needsDecision(row))
+    }
+}

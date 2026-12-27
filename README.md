@@ -271,14 +271,17 @@ columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come
 before the types: the first one whose text the bank's description holds, case
-aside, decides the row's kind, category and a cleaner note, so `PAGAMENTO POS;
-BAR CENTRALE MILANO` can become an expense under Bar noted `Bar Centrale`. A
-start day leaves the older rows out; an entry typed into a wallet also
-searched up to 3 days before it can still stand for one of the file's first
-rows, while that wallet's older entries and its transfers from before the
-start day never do.
+aside, decides the row's kind, category and a cleaner note, so
+`PAGAMENTO POS; BAR CENTRALE MILANO` can become an expense under Bar noted
+`Bar Centrale`. A start day leaves the older rows out; an entry typed into a
+wallet also searched up to 3 days before it can still stand for one of the
+file's first rows, while that wallet's older entries and its transfers from
+before the start day never do.
 
-The preview shows what happens to every row. Each row can be given another
+The preview opens on the rows that need a decision: the ones that matched
+something already in the vault, the transfers waiting for their other wallet
+and the ones that cannot be read. The others are counted above them, ready or
+left out, and one click shows every row. Each row can be given another
 kind (a transfer names the other wallet), note, category (prefilled from the
 vault's history) and flow, or be left out; its context menu makes a
 description rule from it. A row with the same amount going the same way as a

@@ -206,6 +206,11 @@ final class StatementImportModel {
     private(set) var excludedLines: Set<UInt32> = [] {
         didSet { if excludedLines != oldValue { noteEdit() } }
     }
+    /// Lines a description rule was made from in the review.
+    private(set) var ruledLines: Set<UInt32> = []
+    /// The review shows every row, not only the ones to decide
+    /// (`needsDecision`). Off for every file.
+    var showsEveryRow = false
     /// Note -> the category past notes like it were filed under.
     private(set) var suggestions: [String: String] = [:]
 
@@ -352,6 +357,8 @@ final class StatementImportModel {
             editedFlows = [:]
             matchDecisions = [:]
             excludedLines = []
+            ruledLines = []
+            showsEveryRow = false
             changedLines = []
             replaced = 0
             syncBeforePreview = true
@@ -779,6 +786,7 @@ final class StatementImportModel {
         editedActions[row.line] = nil
         editedNotes[row.line] = nil
         editedCategories[row.line] = nil
+        ruledLines.insert(row.line)
         return index
     }
 
