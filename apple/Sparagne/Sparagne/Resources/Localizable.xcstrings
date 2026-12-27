@@ -14169,34 +14169,34 @@
         }
       }
     },
-    "The template is archived and a new one starts on %@. This cannot be undone.": {
+    "The template is archived and a new one starts on %@. You can undo this until one of its periods is recorded or skipped.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The template is archived and a new one starts on %@. This cannot be undone."
+            "value": "The template is archived and a new one starts on %@. You can undo this until one of its periods is recorded or skipped."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Non si può annullare."
+            "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }
     },
-    "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone.": {
+    "The template is archived and a transfer starts on %@. It has no flow, category or owner. You can undo this until one of its periods is recorded or skipped.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone."
+            "value": "The template is archived and a transfer starts on %@. It has no flow, category or owner. You can undo this until one of its periods is recorded or skipped."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. L'operazione non si può annullare."
+            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }

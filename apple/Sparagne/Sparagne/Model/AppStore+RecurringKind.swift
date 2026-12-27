@@ -22,8 +22,12 @@ extension AppStore {
     ///
     /// The copy is minted first: `CreateRecurring` has no `enabled`, and the
     /// pause that follows it in the batch names the id the core gives the
-    /// template, the command's own. Recurring templates have no undo, so
-    /// neither has this.
+    /// template, the command's own.
+    ///
+    /// One step of Edit ▸ Undo, though recurring templates have no other:
+    /// undo archives the copy and restores the original, redo the reverse.
+    /// Only while both are as the change left them, their periods too: one
+    /// recorded or skipped on the copy would come due again on the original.
     @discardableResult
     func changeRecurringKind(
         _ templateId: Uuid,
@@ -66,7 +70,34 @@ extension AppStore {
                 .updateRecurring(recurringId: copy.id, patch: RecurringPatch(enabled: false))
             ))
         }
-        return await apply(envelopes: envelopes, in: vault.id) ? copy.id : nil
+        guard await apply(envelopes: envelopes, in: vault.id) else { return nil }
+        // The steps about the original would find it archived.
+        history.forget(rows: [old.id])
+        await recordGuarded(
+            String(localized: "Kind Change"),
+            rows: [old.id, copy.id],
+            in: vault.id,
+            undo: [.archiveRecurring(recurringId: copy.id), .restoreRecurring(recurringId: old.id)],
+            redo: [.archiveRecurring(recurringId: old.id), .restoreRecurring(recurringId: copy.id)]
+        ) { [weak self] in
+            await self?.recurringKindState(of: [old.id, copy.id], in: vault.id)
+        }
+        return copy.id
+    }
+
+    /// The templates of a kind change as the core holds them now.
+    private func recurringKindState(of ids: [Uuid], in vaultId: Uuid) async -> RecurringKindState? {
+        await quietly("the kind change to undo") {
+            try await core.read { core in
+                let templates = try core.listRecurring(vaultId: vaultId, includeArchived: true)
+                let payers = Set(try core.loans(vaultId: vaultId).flatMap(\.payers).map(\.recurringId))
+                return RecurringKindState(
+                    templates: ids.compactMap { id in templates.first { $0.id == id } },
+                    runs: try ids.map { try core.recurringRuns(vaultId: vaultId, recurringId: $0) },
+                    paysLoan: !payers.isDisjoint(with: ids)
+                )
+            }
+        }
     }
 
     /// What a kind change of the template with `templateId` would write from:
@@ -131,4 +162,11 @@ extension AppStore {
 private struct RecurringKindPlan {
     let template: RecurringView
     let start: NaiveDate
+}
+
+/// What the undo of a kind change needs to find as the change left it: both templates, the periods decided on each, and no loan paid by either.
+private nonisolated struct RecurringKindState: Equatable, Sendable {
+    let templates: [RecurringView]
+    let runs: [[RecurringRunView]]
+    let paysLoan: Bool
 }

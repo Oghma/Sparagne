@@ -149,8 +149,11 @@ The inspector's "…" menu has Change to… with the other kinds (Expense, Incom
 Refund, Transfer). A transfer takes the money from the template's own wallet
 and asks for the destination in a popover; a template with no wallet cannot
 become one. It asks for
-confirmation and has no undo: the template is archived, and a copy of the other
-kind starts from the first period after the last one recorded or skipped.
+confirmation: the template is archived, and a copy of the other
+kind starts from the first period after the last one recorded or skipped. ⌘Z
+archives the copy and restores the original, until a period of either is
+recorded or skipped or one of the two is edited; then it changes nothing and
+says so.
 It is refused while periods are waiting, when the owner has left (not for a
 transfer, which names no owner), with unsaved edits, for an archived template,
 for one that pays a loan, in a read-only vault, and when no periods are
