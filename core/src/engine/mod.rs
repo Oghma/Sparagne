@@ -572,11 +572,15 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         Command::RemoveLoanEvent { loan_id, event_id } => {
             loan::remove_loan_event(cx, *loan_id, *event_id).map(|()| None)
         }
+        Command::DeleteLoan { loan_id } => loan::delete_loan(cx, *loan_id).map(|()| None),
         Command::SetLoanPayers { loan_id, payers } => {
             loan::set_loan_payers(cx, *loan_id, payers).map(|()| None)
         }
         Command::SetLoanOwners { loan_id, owners } => {
             loan::set_loan_owners(cx, *loan_id, owners).map(|()| None)
+        }
+        Command::ClearLoanOwners { loan_id } => {
+            loan::clear_loan_owners(cx, *loan_id).map(|()| None)
         }
         Command::SetLoanAsset { loan_id, asset_id } => {
             loan::set_loan_asset(cx, *loan_id, *asset_id).map(|()| None)
@@ -603,6 +607,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         Command::UpdateAsset { asset_id, patch } => {
             asset::update_asset(cx, *asset_id, patch).map(|()| None)
         }
+        Command::DeleteAsset { asset_id } => asset::delete_asset(cx, *asset_id).map(|()| None),
         Command::ArchiveAsset { asset_id } => {
             asset::set_asset_archived(cx, *asset_id, true).map(|()| None)
         }

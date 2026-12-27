@@ -357,14 +357,13 @@ struct HouseStoreTests {
         #expect(try Self.loan(store, "Mutuo").assetId == nil)
     }
 
-    @Test("Archiving and restoring a home are undone by each other; a new home leaves no step")
+    @Test("Archiving and restoring a home are undone by each other")
     func undoHomeArchive() async throws {
         let store = try await TestStore.make()
         let manager = try LedgerHistoryTests.attachManager(to: store)
         var home = AssetDraft(today: Date(), owner: "matteo")
         home.value = "100.000,00"
         #expect(await store.createAsset(home))
-        #expect(!manager.canUndo)
 
         #expect(await store.setAssetArchived(try #require(store.assets.first), true))
         #expect(manager.undoActionName == String(localized: "Home Archiving"))
@@ -418,16 +417,86 @@ struct HouseStoreTests {
         #expect(try Self.amount(store, elisa.id) == 5_188)
     }
 
-    @Test("What the core cannot put back leaves no step: owners set for the first time, a loan taken off its home with owners of its own")
-    func ownersWithoutUndo() async throws {
+    @Test("⌘Z on a new home deletes it and puts its loan back where it was; redo makes it again, and the steps after it follow")
+    func undoNewHome() async throws {
+        let store = try await TestStore.make()
+        #expect(await store.saveLoan(try Self.draft(name: "Mutuo"), editing: nil, initial: try Self.draft(name: "Mutuo")))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let loan = try Self.loan(store, "Mutuo")
+        var home = AssetDraft(today: Date(), owner: "matteo")
+        home.value = "100.000,00"
+        home.owners = Self.halves()
+        home.loanId = loan.id
+        #expect(await store.createAsset(home))
+        #expect(manager.undoActionName == String(localized: "Add Home"))
+        let made = try #require(store.assets.first)
+        var edit = AssetDraft(asset: made)
+        edit.loanId = loan.id
+        edit.name = "Casa al mare"
+        #expect(await store.updateAsset(made, draft: edit))
+
+        manager.undo()
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(store.assets.isEmpty)
+        #expect(try Self.loan(store, "Mutuo") == loan)
+
+        manager.redo()
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        let again = try #require(store.assets.first)
+        #expect(again.id != made.id)
+        #expect(again.name == "Casa al mare")
+        #expect(again.owners == made.owners)
+        #expect(try Self.loan(store, "Mutuo").assetId == again.id)
+
+        manager.undo()
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(store.assets.isEmpty)
+    }
+
+    @Test("A new home another loan was put on since stays: the core refuses, nothing changes and the step goes")
+    func undoNewHomeInUse() async throws {
+        let store = try await TestStore.make()
+        #expect(await store.saveLoan(try Self.draft(name: "Mutuo"), editing: nil, initial: try Self.draft(name: "Mutuo")))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        var home = AssetDraft(today: Date(), owner: "matteo")
+        home.value = "100.000,00"
+        #expect(await store.createAsset(home))
+        let made = try #require(store.assets.first)
+        let vault = try #require(store.currentVault)
+        // As another Mac's change comes in: with no step here.
+        #expect(await store.apply([.setLoanAsset(loanId: try Self.loan(store, "Mutuo").id, assetId: made.id)], in: vault.id))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError != nil)
+        #expect(store.assets == [made])
+        #expect(!manager.canUndo)
+        #expect(!manager.canRedo)
+    }
+
+    @Test("Owners set for the first time are taken back; a loan taken off its home with owners of its own leaves no step")
+    func undoOwners() async throws {
         let store = try await TestStore.make()
         let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none))
         let manager = try LedgerHistoryTests.attachManager(to: store)
 
         #expect(!(try Self.loan(store, "Cucina").ownersSet))
-        #expect(await store.setLoanOwners(try Self.loan(store, "Cucina"), owners: try Self.loan(store, "Cucina").owners))
-        #expect(!manager.canUndo)
+        let unset = try Self.loan(store, "Cucina")
+        #expect(await store.setLoanOwners(unset, owners: unset.owners))
+        #expect(try Self.loan(store, "Cucina").ownersSet)
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina") == unset)
+        manager.redo()
+        await store.settle()
 
         // Set once, a change of theirs can be put back.
         let confirmed = try Self.loan(store, "Cucina")

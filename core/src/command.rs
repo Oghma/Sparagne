@@ -377,6 +377,13 @@ pub enum Command {
         loan_id: Uuid,
         event: LoanEvent,
     },
+    /// Takes back a `CreateLoan`: drops the loan's own row, with its owners
+    /// and its place on a home. Refused while the loan is archived, has
+    /// payers or has events: those are taken off first, each by its command,
+    /// so nothing another member added goes with it unseen.
+    DeleteLoan {
+        loan_id: Uuid,
+    },
     RemoveLoanEvent {
         loan_id: Uuid,
         event_id: Uuid,
@@ -395,6 +402,11 @@ pub enum Command {
     SetLoanOwners {
         loan_id: Uuid,
         owners: Vec<OwnerShare>,
+    },
+    /// Takes back the first `SetLoanOwners`: the loan is its author's at 100%
+    /// again, as one never given owners. A loan with none is left as it is.
+    ClearLoanOwners {
+        loan_id: Uuid,
     },
     /// Puts the active loan on an active home of the vault, or takes it off
     /// with `None`. Many loans may be on one home.
@@ -424,6 +436,11 @@ pub enum Command {
         patch: AssetPatch,
     },
     /// An archived asset counts nothing; its loans stay linked.
+    /// Takes back a `CreateAsset`: drops the asset's row. Refused while it is
+    /// archived or any loan, archived ones included, is on it.
+    DeleteAsset {
+        asset_id: Uuid,
+    },
     ArchiveAsset {
         asset_id: Uuid,
     },
@@ -622,6 +639,9 @@ macro_rules! person_slot {
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
             | Self::RemoveLoanEvent { .. }
+            | Self::DeleteLoan { .. }
+            | Self::ClearLoanOwners { .. }
+            | Self::DeleteAsset { .. }
             | Self::SetLoanPayers { .. }
             | Self::SetLoanAsset { .. }
             | Self::ArchiveAsset { .. }
@@ -680,6 +700,9 @@ impl Command {
             Self::RestoreLoan { .. } => "restore_loan",
             Self::AddLoanEvent { .. } => "add_loan_event",
             Self::RemoveLoanEvent { .. } => "remove_loan_event",
+            Self::DeleteLoan { .. } => "delete_loan",
+            Self::ClearLoanOwners { .. } => "clear_loan_owners",
+            Self::DeleteAsset { .. } => "delete_asset",
             Self::SetLoanPayers { .. } => "set_loan_payers",
             Self::SetLoanOwners { .. } => "set_loan_owners",
             Self::SetLoanAsset { .. } => "set_loan_asset",
@@ -736,6 +759,9 @@ impl Command {
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
             | Self::RemoveLoanEvent { .. }
+            | Self::DeleteLoan { .. }
+            | Self::ClearLoanOwners { .. }
+            | Self::DeleteAsset { .. }
             | Self::SetLoanPayers { .. }
             | Self::SetLoanOwners { .. }
             | Self::SetLoanAsset { .. }
@@ -829,6 +855,9 @@ impl Command {
             | Self::RestoreLoan { .. }
             | Self::AddLoanEvent { .. }
             | Self::RemoveLoanEvent { .. }
+            | Self::DeleteLoan { .. }
+            | Self::ClearLoanOwners { .. }
+            | Self::DeleteAsset { .. }
             | Self::SetLoanPayers { .. }
             | Self::SetLoanOwners { .. }
             | Self::SetLoanAsset { .. }

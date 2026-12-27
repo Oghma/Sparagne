@@ -341,11 +341,15 @@ Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
 before the homes, the owners and the payers (§8.5).
 
-⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
-home, owners), an archiving and a restoring, each as a whole; if any of it was
-changed again since, here or on another Mac, it says so and changes nothing. It
-does not take back a new loan or home (the core deletes none: archive it), a
-loan's event (remove it from the inspector) or a loan's first owners.
+⌘Z takes back whatever is done to a loan or a home, each as a whole: a new one,
+an edit (terms, payers and their templates, home, owners), an event added or
+removed (with the expense recorded for an early repayment), an archiving and a
+restoring. If any of it was changed again since, here or on another Mac, it says
+so and changes nothing; so it does for a new loan or an event once an installment
+was recorded or skipped after it. A template made with a loan is archived rather
+than deleted. Not taken back: letting go of an archived payer or an archived
+home, which cannot be linked again, and the owners given to a loan as it leaves
+its home. Every Mac must run the new version first (`docs/DEPLOY.md` §8.7).
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to
