@@ -43,7 +43,7 @@ enum QuickAddGuide {
             ),
             QuickAddRule(
                 marker: "@",
-                meaning: String(localized: "The wallet; without it, the last one used"),
+                meaning: String(localized: "The wallet; without it, the default one"),
                 example: String(localized: "-30 @cash")
             ),
             QuickAddRule(

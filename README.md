@@ -164,7 +164,8 @@ Settings (⌘,, or the gear in the top bar) has five panes, each choice with a
 line on what it does; they belong to this Mac and are kept between launches.
 
 - **General**: the tab the app opens on; whether quick add shows its list of
-  symbols; and for the Mastro how far a search looks to start with (month,
+  symbols; the wallet a new entry of the open vault lands on when it names
+  none, the last one used or always the same; and for the Mastro how far a search looks to start with (month,
   year, all) and whether deleted entries, transfers and the wallet column
   show (the same three as in the menus).
 - **Appearance**: the text size (Small, Default, Large, Larger), which scales

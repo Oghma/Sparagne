@@ -3,8 +3,9 @@ import Observation
 
 /// The choices of Settings that only the app's own views read, kept between
 /// launches in `UserDefaults`. What has a home of its own stays there: the
-/// text size (`DisplaySettings`), the reminders, the backups, and what the
-/// Mastro shows (`AppStore`, which the menus flip too).
+/// text size (`DisplaySettings`), the reminders, the backups, what the
+/// Mastro shows (`AppStore`, which the menus flip too) and each vault's default
+/// wallet (`AppStore.chosenWalletId`).
 @Observable
 final class AppPreferences {
     static let shared = AppPreferences()

@@ -4611,6 +4611,16 @@
         }
       }
     },
+    "Default wallet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conto predefinito"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "it": {
@@ -8555,6 +8565,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova fine"
+          }
+        }
+      }
+    },
+    "New entries": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovi movimenti"
           }
         }
       }
@@ -13111,6 +13131,16 @@
         }
       }
     },
+    "The last one used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultimo usato"
+          }
+        }
+      }
+    },
     "The last share follows, to make 100%": {
       "localizations": {
         "it": {
@@ -14073,6 +14103,16 @@
         }
       }
     },
+    "The wallet of a new entry that names none, in the open vault. It is a choice of this Mac: it does not sync.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il conto di un nuovo movimento che non ne indica uno, nel vault aperto. È una scelta di questo Mac: non si sincronizza."
+          }
+        }
+      }
+    },
     "The wallet the money goes to. Or type a second @ and its name": {
       "localizations": {
         "it": {
@@ -14103,12 +14143,12 @@
         }
       }
     },
-    "The wallet; without it, the last one used": {
+    "The wallet; without it, the default one": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il conto; senza, l'ultimo usato"
+            "value": "Il conto; senza, quello predefinito"
           }
         }
       }

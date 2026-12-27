@@ -507,6 +507,58 @@ struct LedgerStoreTests {
         #expect(written.walletDisplay == "Contanti")
     }
 
+    @Test("A wallet picked as the default takes every new entry, whatever wallet was used last, and is each vault's own")
+    func pickedDefaultWallet() async throws {
+        let defaults = try TestStore.defaults()
+        let store = try await TestStore.make(defaults: defaults)
+        await store.createWallet(name: "Contanti", openingBalance: 0)
+        await store.createWallet(name: "Carta", openingBalance: 0)
+        let cash = try TestStore.wallet("Contanti", in: store)
+        let card = try TestStore.wallet("Carta", in: store)
+        store.showWalletColumn = true
+
+        #expect(store.chosenWalletId == nil)
+        store.chosenWalletId = cash.id
+        #expect(store.defaultWalletId == cash.id)
+        // The line already open follows, and so does the quick-add panel.
+        #expect(store.ledgerEditor.newLine.wallet == "Contanti")
+        #expect(QuickAddVault(store).wallet == "Contanti")
+
+        // The last one used does not take its place.
+        await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "carta", amount: 1_000, walletId: card.id)
+        #expect(store.lastWalletId == card.id)
+        #expect(RowDraft.blank(in: store).wallet == "Contanti")
+        #expect(await store.submit(quickAdd: "5 caffe"))
+        #expect(store.rows.first { $0.note == "Caffe" }?.walletDisplay == "Contanti")
+
+        // Kept between launches, for this vault alone.
+        let casa = try #require(store.currentVault)
+        await store.createVault(name: "Barca", walletName: "Cassa", openingBalance: 0)
+        #expect(store.chosenWalletId == nil)
+        let relaunched = try TestStore.fresh(on: store.core, defaults: defaults)
+        await relaunched.bootstrap()
+        await relaunched.select(casa)
+        #expect(relaunched.chosenWalletId == cash.id)
+    }
+
+    @Test("Archived, the default wallet gives way to the last one used; restored, it is the default again")
+    func archivedDefaultWallet() async throws {
+        let store = try await TestStore.make()
+        await store.createWallet(name: "Contanti", openingBalance: 0)
+        let account = try TestStore.wallet("Conto", in: store)
+        let cash = try TestStore.wallet("Contanti", in: store)
+        await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "conto", amount: 1_000, walletId: account.id)
+        store.chosenWalletId = cash.id
+        await store.perform(.archiveWallet(walletId: cash.id))
+        #expect(store.chosenWalletId == nil)
+        #expect(store.defaultWalletId == account.id)
+        await store.perform(.restoreWallet(walletId: cash.id))
+        #expect(store.defaultWalletId == cash.id)
+
+        store.chosenWalletId = nil
+        #expect(store.defaultWalletId == account.id)
+    }
+
     @Test("The WALLET cell is editable: the diff carries the new wallet and the core moves the row")
     func walletCellEdits() async throws {
         let (store, _) = try await Self.household()
