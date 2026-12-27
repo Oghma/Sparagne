@@ -11,7 +11,7 @@ struct SyncPillStateTests {
         isLoggedIn: Bool = true,
         sessionExpired: Bool = false,
         status: SyncEngine.Status = .idle,
-        pendingCount: Int = 0
+        pendingCount: Int? = 0
     ) -> SyncPillState {
         SyncPillState.resolve(
             rejected: rejected,
@@ -38,6 +38,15 @@ struct SyncPillStateTests {
     @Test("Changes the server has not confirmed are pending, with their count")
     func pending() {
         #expect(Self.state(pendingCount: 3) == .pending(3))
+    }
+
+    @Test("A count the core could not read is an error, never synced")
+    func unreadable() {
+        let state = Self.state(pendingCount: nil)
+        #expect(state.tone == .negative)
+        #expect(state.detail?.isEmpty == false)
+        // Nobody logged in has nothing to send, whatever the count.
+        #expect(Self.state(isLoggedIn: false, pendingCount: nil) == .loggedOut)
     }
 
     @Test("An unreachable server is offline")

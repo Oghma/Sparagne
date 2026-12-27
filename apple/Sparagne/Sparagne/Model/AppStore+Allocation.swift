@@ -28,7 +28,9 @@ extension AppStore {
             return
         }
         let limit = Self.allocationRunsLimit
-        guard let runs = try? await core.read({ try $0.allocationRuns(vaultId: vault.id, limit: limit) }),
+        guard let runs = await quietly("allocationRuns", {
+                  try await core.read { try $0.allocationRuns(vaultId: vault.id, limit: limit) }
+              }),
               currentVault?.id == vault.id
         else { return }
         allocationRuns = runs
@@ -39,7 +41,9 @@ extension AppStore {
     /// what they would get.
     func previewAllocation(lines: [AllocationLine], total: Int64) async -> AllocationPreview? {
         guard let vault = currentVault else { return nil }
-        return try? await core.read { try $0.previewAllocation(vaultId: vault.id, lines: lines, total: total) }
+        return await quietly("previewAllocation") {
+            try await core.read { try $0.previewAllocation(vaultId: vault.id, lines: lines, total: total) }
+        }
     }
 
     // MARK: - The plan

@@ -278,10 +278,10 @@ struct AccountSettingsView: View {
 
             FormGroup(String(localized: "Status")) {
                 FormValueRow(String(localized: "Sync"), value: statusText)
-                if engine.pendingCount > 0 {
+                if let pending = engine.pendingCount, pending > 0 {
                     FormValueRow(
                         String(localized: "Waiting to sync"),
-                        value: engine.pendingCount.formatted(.number)
+                        value: pending.formatted(.number)
                     )
                 }
                 if let message = engine.authMessage {

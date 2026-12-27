@@ -107,7 +107,7 @@ private struct SyncPopover: View {
                 String(localized: "Last sync"),
                 engine.lastSyncAt.map { DateFormatting.relativeDayAndTime($0) } ?? "\u{2014}"
             )
-            row(String(localized: "Pending"), engine.pendingCount.formatted(.number))
+            row(String(localized: "Pending"), engine.pendingCount.map { $0.formatted(.number) } ?? "\u{2014}")
         }
         .font(Face.ui(12.5))
         .padding(.vertical, 10)

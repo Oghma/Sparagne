@@ -1249,8 +1249,12 @@ final class AppStore {
         completionIsStale = false
         let since = Calendar.current.date(byAdding: .day, value: -90, to: Date()) ?? Date()
         let from = CoreDate.utcString(since)
-        guard let usage = try? await core.read({ try $0.recentUsage(vaultId: vault.id, since: from, limit: 50) }),
-              let aliases = try? await core.read({ try $0.aliases(vaultId: vault.id) }),
+        guard let usage = await quietly("recentUsage", {
+                  try await core.read { try $0.recentUsage(vaultId: vault.id, since: from, limit: 50) }
+              }),
+              let aliases = await quietly("aliases", {
+                  try await core.read { try $0.aliases(vaultId: vault.id) }
+              }),
               currentVault?.id == vault.id
         else {
             completionIsStale = true
@@ -1267,11 +1271,13 @@ final class AppStore {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let vault = currentVault, !trimmed.isEmpty else { return nil }
         let since = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
-        let suggestions = try? await core.suggestCategories(
-            vaultId: vault.id,
-            notes: [trimmed],
-            since: CoreDate.utcString(since)
-        )
+        let suggestions = await quietly("suggestCategories") {
+            try await core.suggestCategories(
+                vaultId: vault.id,
+                notes: [trimmed],
+                since: CoreDate.utcString(since)
+            )
+        }
         return suggestions?.first.flatMap { $0?.name }
     }
 
@@ -1280,13 +1286,18 @@ final class AppStore {
     /// (suggest, don't block).
     func similarCategories(name: String) async -> [CategoryView] {
         guard let vault = currentVault, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        return (try? await core.read { try $0.similarCategories(vaultId: vault.id, name: name) }) ?? []
+        let similar = await quietly("similarCategories") {
+            try await core.read { try $0.similarCategories(vaultId: vault.id, name: name) }
+        }
+        return similar ?? []
     }
 
     /// What `mergeCategory` would refuse, without changing anything.
     func previewCategoryMerge(sourceId: Uuid, targetId: Uuid) async -> MergePreview? {
         guard let vault = currentVault else { return nil }
-        return try? await core.read { try $0.previewMerge(vaultId: vault.id, sourceId: sourceId, targetId: targetId) }
+        return await quietly("previewMerge") {
+            try await core.read { try $0.previewMerge(vaultId: vault.id, sourceId: sourceId, targetId: targetId) }
+        }
     }
 
     @discardableResult
@@ -1336,7 +1347,10 @@ final class AppStore {
         guard let vault = currentVault, await self.command(command) != nil else { return false }
         // A failed refetch leaves the lists as they were until the tab
         // loads them again: the write itself went through.
-        if let management = try? await core.categoryManagement(vaultId: vault.id) {
+        let refetched = await quietly("categoryManagement") {
+            try await core.categoryManagement(vaultId: vault.id)
+        }
+        if let management = refetched {
             windowCategories = management.categories
             categoryAliases = management.aliases
         }
@@ -1925,6 +1939,17 @@ final class AppStore {
             try await work()
         } catch {
             report(error)
+        }
+    }
+
+    /// Runs a read whose failure shows no alert: `nil` stands for it on
+    /// screen, and the error goes to the log under `read` (`CoreLog`).
+    func quietly<T: Sendable>(_ read: String, _ work: () async throws -> T) async -> T? {
+        do {
+            return try await work()
+        } catch {
+            CoreLog.failed(read, error)
+            return nil
         }
     }
 

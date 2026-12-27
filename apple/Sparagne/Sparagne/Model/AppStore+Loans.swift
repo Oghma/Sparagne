@@ -278,13 +278,17 @@ extension AppStore {
     /// One saved loan's whole schedule, `nil` when the core refuses.
     func loanSchedule(_ loanId: Uuid) async -> LoanSchedule? {
         guard let vault = currentVault else { return nil }
-        return try? await core.read { try $0.loanSchedule(vaultId: vault.id, loanId: loanId) }
+        return await quietly("loanSchedule") {
+            try await core.read { try $0.loanSchedule(vaultId: vault.id, loanId: loanId) }
+        }
     }
 
     /// The schedule of a form not saved yet, `nil` when the terms are refused.
     func previewLoan(terms: LoanTerms, events: [LoanEventView]) async -> LoanSchedule? {
         let events = LoanLink.ordered(events)
-        return try? await core.read { try $0.previewLoan(terms: terms, events: events) }
+        return await quietly("previewLoan") {
+            try await core.read { try $0.previewLoan(terms: terms, events: events) }
+        }
     }
 
     /// The active monthly expense templates a loan may link: none paying

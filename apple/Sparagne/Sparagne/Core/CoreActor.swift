@@ -336,7 +336,9 @@ actor CoreActor {
                 // The Patrimonio falls back to the loans' own figures
                 // without it: a summary the core cannot work out must not
                 // blank the whole window.
-                wealthSummary: try? handle.wealthSummary(vaultId: vaultId, today: request.today),
+                wealthSummary: CoreLog.attempt("wealthSummary") {
+                    try handle.wealthSummary(vaultId: vaultId, today: request.today)
+                },
                 flowPerson: try handle.flowPersonTotals(
                     vaultId: vaultId,
                     from: request.monthFrom,
@@ -449,28 +451,33 @@ actor CoreActor {
     /// The outbox count over every vault and everything still held as
     /// rejected: what the top bar's sync pill and the rejections sheet show.
     ///
-    /// Best effort, like the status line it feeds: a vault whose state cannot
-    /// be read contributes nothing rather than blanking the whole count.
+    /// The rejections are best effort: a vault whose own cannot be read
+    /// leaves the others' in the list. The count is not: with anything left
+    /// unread it is `nil`, or the pill would call the vaults synced.
     func localState() async -> LocalSyncState {
         await visit { handle in
             var pending = 0
             var rejected: [RejectedEntry] = []
+            let vaults = CoreLog.attempt("vaults") { try handle.vaults() }
+            let deleted = CoreLog.attempt("deletedVaults") { try handle.deletedVaults() }
+            var unread = vaults == nil || deleted == nil
             // A deleted vault has no name left to show, but its outbox still
             // counts and its rejections are still the user's to read: a row
             // refused because the vault went away is exactly the case.
-            var named = ((try? handle.vaults()) ?? []).map { ($0.id, $0.name) }
-            named += ((try? handle.deletedVaults()) ?? []).map { ($0, Self.deletedVaultName) }
+            var named = (vaults ?? []).map { ($0.id, $0.name) }
+            named += (deleted ?? []).map { ($0, Self.deletedVaultName) }
             for (vaultId, name) in named {
-                if let state = try? handle.syncState(vaultId: vaultId) {
-                    pending += Int(state.outbox)
-                }
-                for command in (try? handle.rejectedCommands(vaultId: vaultId)) ?? [] {
+                let state = CoreLog.attempt("syncState") { try handle.syncState(vaultId: vaultId) }
+                let refused = CoreLog.attempt("rejectedCommands") { try handle.rejectedCommands(vaultId: vaultId) }
+                if state == nil || refused == nil { unread = true }
+                pending += Int(state?.outbox ?? 0)
+                for command in refused ?? [] {
                     rejected.append(
                         RejectedEntry(vaultId: vaultId, vaultName: name, command: command)
                     )
                 }
             }
-            return LocalSyncState(pending: pending, rejected: rejected)
+            return LocalSyncState(pending: unread ? nil : pending, rejected: rejected)
         }
     }
 
@@ -608,6 +615,8 @@ extension RejectedEntry: Identifiable {
 
 /// What the core says about the sync of every local vault.
 struct LocalSyncState: Sendable {
-    let pending: Int
+    /// Commands not confirmed yet; `nil` when the state of a vault could not
+    /// be read.
+    let pending: Int?
     let rejected: [RejectedEntry]
 }

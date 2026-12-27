@@ -13465,6 +13465,22 @@
         }
       }
     },
+    "The changes waiting on this Mac could not be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes waiting on this Mac could not be read."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile leggere le modifiche in attesa su questo Mac."
+          }
+        }
+      }
+    },
     "The column marking the two halves of a move between two of your accounts.": {
       "localizations": {
         "en": {

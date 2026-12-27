@@ -24,13 +24,14 @@ enum SyncPillState: Equatable, Sendable {
     case demo
 
     /// The order the states win in: refused, session expired, logged out,
-    /// error, offline, syncing, pending, synced.
+    /// error, offline, syncing, pending, synced. A `pendingCount` the core
+    /// could not read is an error: nothing says the changes are all up.
     static func resolve(
         rejected: Int,
         isLoggedIn: Bool,
         sessionExpired: Bool,
         status: SyncEngine.Status,
-        pendingCount: Int
+        pendingCount: Int?
     ) -> SyncPillState {
         if rejected > 0 { return .refused(rejected) }
         if sessionExpired { return .sessionExpired }
@@ -40,6 +41,9 @@ enum SyncPillState: Equatable, Sendable {
         case .offline: return .offline
         case .syncing: return .syncing
         case .idle: break
+        }
+        guard let pendingCount else {
+            return .error(String(localized: "The changes waiting on this Mac could not be read."))
         }
         return pendingCount > 0 ? .pending(pendingCount) : .synced
     }

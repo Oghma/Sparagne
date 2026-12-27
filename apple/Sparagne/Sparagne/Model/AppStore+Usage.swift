@@ -30,7 +30,9 @@ extension AppStore {
         }
         let window = CategoryUsage.window(endingAt: now)
         let from = CoreDate.utcString(window.start), to = CoreDate.utcString(window.end)
-        guard let totals = try? await core.read({ try $0.categoryTotals(vaultId: vault.id, from: from, to: to, person: nil) }),
+        guard let totals = await quietly("categoryTotals", {
+                  try await core.read { try $0.categoryTotals(vaultId: vault.id, from: from, to: to, person: nil) }
+              }),
               currentVault?.id == vault.id
         else { return }
         categoryUsage = CategoryUsage.counts(from: totals)

@@ -52,8 +52,9 @@ final class SyncEngine {
 
     private(set) var status: Status = .idle
     private(set) var lastSyncAt: Date?
-    /// Commands applied locally and not yet confirmed, over every vault.
-    private(set) var pendingCount = 0
+    /// Commands applied locally and not yet confirmed, over every vault;
+    /// `nil` when the core could not say.
+    private(set) var pendingCount: Int? = 0
     /// Everything the core is still holding as rejected, newest sync first.
     private(set) var rejected: [RejectedEntry] = []
     /// The vault list from the last `GET /vaults` of this session. The roles
