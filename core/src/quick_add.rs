@@ -629,19 +629,8 @@ impl Core {
                     occurred_at: resolve_occurred_at(date, now)?,
                     person,
                 };
-                let command = match kind {
-                    TransactionKind::Income => Command::Income(entry),
-                    TransactionKind::Expense => Command::Expense(entry),
-                    TransactionKind::Refund => Command::Refund(entry),
-                    TransactionKind::TransferWallet | TransactionKind::TransferFlow => {
-                        return Err(DomainError::invalid_command(
-                            "a quick-add entry cannot be a transfer",
-                        )
-                        .into());
-                    }
-                };
                 Ok(ResolvedQuickAdd {
-                    command,
+                    command: entry_command(*kind, entry)?,
                     wallet_id,
                     flow_id,
                     from_id: None,
@@ -654,53 +643,72 @@ impl Core {
                 to,
                 note,
                 date,
+            } => {
+                let (from_id, to_id) = resolve_endpoints(&wallets, from, to, "wallet")?;
+                let command = Command::TransferWallet {
+                    amount: *amount,
+                    from_wallet_id: from_id,
+                    to_wallet_id: to_id,
+                    note: note.clone(),
+                    occurred_at: resolve_occurred_at(date, now)?,
+                };
+                Ok(resolved_transfer(command, from_id, to_id))
             }
-            | QuickAdd::TransferFlow {
+            QuickAdd::TransferFlow {
                 amount,
                 from,
                 to,
                 note,
                 date,
             } => {
-                let between_wallets = matches!(parsed, QuickAdd::TransferWallet { .. });
-                let (targets, kind) = if between_wallets {
-                    (&wallets, "wallet")
-                } else {
-                    (&flows, "flow")
+                let (from_id, to_id) = resolve_endpoints(&flows, from, to, "flow")?;
+                let command = Command::TransferFlow {
+                    amount: *amount,
+                    from_flow_id: from_id,
+                    to_flow_id: to_id,
+                    note: note.clone(),
+                    occurred_at: resolve_occurred_at(date, now)?,
                 };
-                let from_id = resolve_name(targets, from, kind)?;
-                let to_id = resolve_name(targets, to, kind)?;
-                if from_id == to_id {
-                    return Err(QuickAddError::same_target());
-                }
-                let (amount, note) = (*amount, note.clone());
-                let occurred_at = resolve_occurred_at(date, now)?;
-                let command = if between_wallets {
-                    Command::TransferWallet {
-                        amount,
-                        from_wallet_id: from_id,
-                        to_wallet_id: to_id,
-                        note,
-                        occurred_at,
-                    }
-                } else {
-                    Command::TransferFlow {
-                        amount,
-                        from_flow_id: from_id,
-                        to_flow_id: to_id,
-                        note,
-                        occurred_at,
-                    }
-                };
-                Ok(ResolvedQuickAdd {
-                    command,
-                    wallet_id: None,
-                    flow_id: None,
-                    from_id: Some(from_id),
-                    to_id: Some(to_id),
-                })
+                Ok(resolved_transfer(command, from_id, to_id))
             }
         }
+    }
+}
+
+/// The command that records `entry` as a `kind`.
+fn entry_command(kind: TransactionKind, entry: Entry) -> Result<Command, DomainError> {
+    match kind {
+        TransactionKind::Income => Ok(Command::Income(entry)),
+        TransactionKind::Expense => Ok(Command::Expense(entry)),
+        TransactionKind::Refund => Ok(Command::Refund(entry)),
+        TransactionKind::TransferWallet | TransactionKind::TransferFlow => Err(
+            DomainError::invalid_command("a quick-add entry cannot be a transfer"),
+        ),
+    }
+}
+
+/// The source and the destination of a transfer, which must differ.
+fn resolve_endpoints(
+    targets: &[(Uuid, &str)],
+    from: &str,
+    to: &str,
+    kind: &'static str,
+) -> Result<(Uuid, Uuid), QuickAddError> {
+    let from_id = resolve_name(targets, from, kind)?;
+    let to_id = resolve_name(targets, to, kind)?;
+    if from_id == to_id {
+        return Err(QuickAddError::same_target());
+    }
+    Ok((from_id, to_id))
+}
+
+fn resolved_transfer(command: Command, from_id: Uuid, to_id: Uuid) -> ResolvedQuickAdd {
+    ResolvedQuickAdd {
+        command,
+        wallet_id: None,
+        flow_id: None,
+        from_id: Some(from_id),
+        to_id: Some(to_id),
     }
 }
 

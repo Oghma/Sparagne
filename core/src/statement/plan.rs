@@ -24,7 +24,7 @@ use super::{
 use crate::when;
 use crate::{
     Command, Core, Currency, DomainError, Entry, Result, TransactionKind, TransactionPatch,
-    normalize_category_key,
+    normalize_category_key, query::FlowView,
 };
 
 /// Version of the key format, first in every key: changing the format means
@@ -523,6 +523,73 @@ impl Columns {
     }
 }
 
+/// The wallets and the flow the options name must be in the vault.
+fn check_options(
+    options: &StatementOptions,
+    wallets: &HashMap<Uuid, bool>,
+    flows: &[FlowView],
+) -> Result<()> {
+    if !wallets.contains_key(&options.wallet_id) {
+        return Err(DomainError::not_found(format!(
+            "wallet {}",
+            options.wallet_id
+        )));
+    }
+    if let Some(flow) = options.flow_id
+        && !flows.iter().any(|f| f.id == flow)
+    {
+        return Err(DomainError::not_found(format!("flow {flow}")));
+    }
+    // An archived one is fine: an entry can be moved out of it.
+    if let Some(other) = options
+        .also_check_wallets
+        .iter()
+        .chain(
+            options
+                .account_wallets
+                .iter()
+                .filter_map(|a| a.wallet_id.as_ref()),
+        )
+        .find(|id| !wallets.contains_key(id))
+    {
+        return Err(DomainError::not_found(format!("wallet {other}")));
+    }
+    Ok(())
+}
+
+/// The categories the rules give must be valid names, and the wallets the
+/// mapping transfers to must be in the vault and not `wallet_id`, the one
+/// imported.
+fn check_rules(
+    mapping: &StatementMapping,
+    rules: &[Rule<'_>],
+    wallets: &HashMap<Uuid, bool>,
+    wallet_id: Uuid,
+) -> Result<()> {
+    for rule in rules {
+        if let Some(category) = &rule.category {
+            normalize_category_key(category)?;
+        }
+    }
+    let actions = mapping
+        .type_rules
+        .iter()
+        .map(|rule| &rule.action)
+        .chain(rules.iter().filter_map(|rule| rule.action))
+        .chain([&mapping.default_action]);
+    for other in actions.filter_map(counter_wallet) {
+        if !wallets.contains_key(&other) {
+            return Err(DomainError::not_found(format!("wallet {other}")));
+        }
+        if other == wallet_id {
+            return Err(DomainError::invalid_command(
+                "a transfer rule moves money between the imported wallet and itself",
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// What every row needs and nothing in the row changes.
 struct Context<'a> {
     mapping: &'a StatementMapping,
@@ -563,31 +630,7 @@ impl<'a> Context<'a> {
             .iter()
             .map(|w| (w.id, w.archived))
             .collect();
-        if !wallets.contains_key(&options.wallet_id) {
-            return Err(DomainError::not_found(format!(
-                "wallet {}",
-                options.wallet_id
-            )));
-        }
-        if let Some(flow) = options.flow_id
-            && !snapshot.flows.iter().any(|f| f.id == flow)
-        {
-            return Err(DomainError::not_found(format!("flow {flow}")));
-        }
-        // An archived one is fine: an entry can be moved out of it.
-        if let Some(other) = options
-            .also_check_wallets
-            .iter()
-            .chain(
-                options
-                    .account_wallets
-                    .iter()
-                    .filter_map(|a| a.wallet_id.as_ref()),
-            )
-            .find(|id| !wallets.contains_key(id))
-        {
-            return Err(DomainError::not_found(format!("wallet {other}")));
-        }
+        check_options(options, &wallets, &snapshot.flows)?;
         // The last of an account listed twice wins, as an override's does.
         let accounts = options
             .account_wallets
@@ -595,27 +638,7 @@ impl<'a> Context<'a> {
             .map(|account| (account_key(&account.account), account.wallet_id))
             .collect();
         let rules = Rule::all(&mapping.description_rules);
-        for rule in &rules {
-            if let Some(category) = &rule.category {
-                normalize_category_key(category)?;
-            }
-        }
-        let actions = mapping
-            .type_rules
-            .iter()
-            .map(|rule| &rule.action)
-            .chain(rules.iter().filter_map(|rule| rule.action))
-            .chain([&mapping.default_action]);
-        for other in actions.filter_map(counter_wallet) {
-            if !wallets.contains_key(&other) {
-                return Err(DomainError::not_found(format!("wallet {other}")));
-            }
-            if other == options.wallet_id {
-                return Err(DomainError::invalid_command(
-                    "a transfer rule moves money between the imported wallet and itself",
-                ));
-            }
-        }
+        check_rules(mapping, &rules, &wallets, options.wallet_id)?;
         let tz = time_zone(&options.timezone).ok_or_else(|| {
             DomainError::InvalidName(format!("unknown timezone '{}'", options.timezone))
         })?;
@@ -667,35 +690,18 @@ impl<'a> Context<'a> {
             action: self.mapping.default_action.clone(),
             ..StatementRow::default()
         };
-        let broken = |row, message: String| Draft {
-            row,
-            key: None,
-            broken: Some(message),
-            base: &self.mapping.default_action,
-            rule: None,
-            type_value: None,
-            outflow: None,
-            skipped_status: None,
-            problem: None,
-        };
-        if record.unclosed_quote {
-            return broken(
+        if let Some(message) = self.broken(record) {
+            return Draft {
                 row,
-                "a quoted field is never closed, so the rest of the file is in this row"
-                    .to_string(),
-            );
-        }
-        // Empty cells past the header are the trailing delimiter some banks
-        // end every row with, not a ragged row.
-        if !csv::agrees(record, self.columns.count) {
-            return broken(
-                row,
-                format!(
-                    "the row has {} columns, the header {}",
-                    record.fields.len(),
-                    self.columns.count
-                ),
-            );
+                key: None,
+                broken: Some(message),
+                base: &self.mapping.default_action,
+                rule: None,
+                type_value: None,
+                outflow: None,
+                skipped_status: None,
+                problem: None,
+            };
         }
         let field = |index: usize| record.fields.get(index).map_or("", String::as_str);
         let optional = |index: Option<usize>| index.map(field).filter(|v| !v.is_empty());
@@ -711,21 +717,7 @@ impl<'a> Context<'a> {
             .and_then(|bank| self.match_category(bank));
         row.note.clone_from(&row.payee);
         row.category.clone_from(&row.matched_category);
-        // The first rule the description holds decides on its own.
-        let payee = row.payee.to_lowercase();
-        let rule = self
-            .rules
-            .iter()
-            .position(|rule| payee.contains(&rule.needle));
-        if let Some(found) = rule.map(|at| &self.rules[at]) {
-            row.description_rule = Some(found.index);
-            if let Some(note) = &found.note {
-                row.note.clone_from(note);
-            }
-            if let Some(category) = &found.category {
-                row.category = Some(category.clone());
-            }
-        }
+        let rule = self.apply_rule(&mut row);
 
         let type_value = optional(self.columns.kind);
         let status = optional(self.columns.status);
@@ -787,6 +779,47 @@ impl<'a> Context<'a> {
             skipped_status,
             problem: self.problem(currency, date, amount),
         }
+    }
+
+    /// Why `record` is no row at all, if it is not one.
+    fn broken(&self, record: &Record) -> Option<String> {
+        if record.unclosed_quote {
+            return Some(
+                "a quoted field is never closed, so the rest of the file is in this row"
+                    .to_string(),
+            );
+        }
+        // Empty cells past the header are the trailing delimiter some banks
+        // end every row with, not a ragged row.
+        (!csv::agrees(record, self.columns.count)).then(|| {
+            format!(
+                "the row has {} columns, the header {}",
+                record.fields.len(),
+                self.columns.count
+            )
+        })
+    }
+
+    /// Gives `row` the note and the category of the description rule that
+    /// matches its payee, and returns the rule's position in
+    /// [`Context::rules`].
+    fn apply_rule(&self, row: &mut StatementRow) -> Option<usize> {
+        // The first rule the description holds decides on its own.
+        let payee = row.payee.to_lowercase();
+        let rule = self
+            .rules
+            .iter()
+            .position(|rule| payee.contains(&rule.needle));
+        if let Some(found) = rule.map(|at| &self.rules[at]) {
+            row.description_rule = Some(found.index);
+            if let Some(note) = &found.note {
+                row.note.clone_from(note);
+            }
+            if let Some(category) = &found.category {
+                row.category = Some(category.clone());
+            }
+        }
+        rule
     }
 
     fn outflow(&self, amount: &Amount) -> bool {

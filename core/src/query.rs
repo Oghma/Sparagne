@@ -409,56 +409,7 @@ impl Core {
         );
         let mut args: Vec<Value> = vec![blob(vault_id)];
 
-        for (kind, target) in [("wallet", filter.wallet_id), ("flow", filter.flow_id)] {
-            if let Some(id) = target {
-                sql.push_str(
-                    " AND EXISTS (SELECT 1 FROM legs l WHERE l.transaction_id = t.id AND l.target_kind = ? AND l.target_id = ?)",
-                );
-                args.push(Value::Text(kind.to_string()));
-                args.push(blob(id));
-            }
-        }
-        if let Some(from) = filter.from {
-            sql.push_str(" AND t.occurred_at >= ?");
-            args.push(Value::Integer(when::unix_seconds(from)));
-        }
-        if let Some(to) = filter.to {
-            sql.push_str(" AND t.occurred_at < ?");
-            args.push(Value::Integer(when::unix_seconds(to)));
-        }
-        match &filter.kinds {
-            Some(kinds) => {
-                let marks = vec!["?"; kinds.len()].join(", ");
-                sql.push_str(&format!(" AND t.kind IN ({marks})"));
-                args.extend(kinds.iter().map(|k| Value::Text(k.as_str().to_string())));
-            }
-            None if !filter.include_transfers => {
-                sql.push_str(" AND t.kind NOT IN ('transfer_wallet', 'transfer_flow')");
-            }
-            None => {}
-        }
-        if !filter.include_voided {
-            sql.push_str(" AND t.voided_at IS NULL");
-        }
-        if let Some(text) = filter.text.as_deref() {
-            let trimmed = text.trim();
-            if !trimmed.is_empty() {
-                let escaped = trimmed
-                    .replace('\\', "\\\\")
-                    .replace('%', "\\%")
-                    .replace('_', "\\_");
-                sql.push_str(
-                    " AND (t.note LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.name LIKE ? ESCAPE '\\' COLLATE NOCASE)",
-                );
-                let pattern = format!("%{escaped}%");
-                args.push(Value::Text(pattern.clone()));
-                args.push(Value::Text(pattern));
-            }
-        }
-        if let Some(person) = filter.person.as_deref() {
-            sql.push_str(" AND t.person = ?");
-            args.push(Value::Text(person.to_string()));
-        }
+        push_filter(&mut sql, &mut args, filter);
         if let Some(cursor) = cursor {
             let (at, id) = parse_cursor(cursor)?;
             let cmp = if filter.ascending { '>' } else { '<' };
@@ -518,6 +469,62 @@ impl Core {
                 i64::try_from(limit).unwrap_or(i64::MAX)
             ],
         )
+    }
+}
+
+/// Appends to `sql`, which ends in a `WHERE` clause on `transactions t` and
+/// `categories c`, one condition for each field of `filter` that is set, and
+/// their values to `args`.
+fn push_filter(sql: &mut String, args: &mut Vec<Value>, filter: &TransactionFilter) {
+    for (kind, target) in [("wallet", filter.wallet_id), ("flow", filter.flow_id)] {
+        if let Some(id) = target {
+            sql.push_str(
+                " AND EXISTS (SELECT 1 FROM legs l WHERE l.transaction_id = t.id AND l.target_kind = ? AND l.target_id = ?)",
+            );
+            args.push(Value::Text(kind.to_string()));
+            args.push(blob(id));
+        }
+    }
+    if let Some(from) = filter.from {
+        sql.push_str(" AND t.occurred_at >= ?");
+        args.push(Value::Integer(when::unix_seconds(from)));
+    }
+    if let Some(to) = filter.to {
+        sql.push_str(" AND t.occurred_at < ?");
+        args.push(Value::Integer(when::unix_seconds(to)));
+    }
+    match &filter.kinds {
+        Some(kinds) => {
+            let marks = vec!["?"; kinds.len()].join(", ");
+            sql.push_str(&format!(" AND t.kind IN ({marks})"));
+            args.extend(kinds.iter().map(|k| Value::Text(k.as_str().to_string())));
+        }
+        None if !filter.include_transfers => {
+            sql.push_str(" AND t.kind NOT IN ('transfer_wallet', 'transfer_flow')");
+        }
+        None => {}
+    }
+    if !filter.include_voided {
+        sql.push_str(" AND t.voided_at IS NULL");
+    }
+    if let Some(text) = filter.text.as_deref() {
+        let trimmed = text.trim();
+        if !trimmed.is_empty() {
+            let escaped = trimmed
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            sql.push_str(
+                " AND (t.note LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.name LIKE ? ESCAPE '\\' COLLATE NOCASE)",
+            );
+            let pattern = format!("%{escaped}%");
+            args.push(Value::Text(pattern.clone()));
+            args.push(Value::Text(pattern));
+        }
+    }
+    if let Some(person) = filter.person.as_deref() {
+        sql.push_str(" AND t.person = ?");
+        args.push(Value::Text(person.to_string()));
     }
 }
 

@@ -124,27 +124,7 @@ impl Core {
             .filter(|home| !home.archived)
             .map(|home| (home.id, home))
             .collect();
-        let mut houses: Vec<HouseOverview> = Vec::new();
-        for home in homes.iter().filter(|home| home.counts_on(today)) {
-            houses.push(HouseOverview {
-                asset_id: home.id,
-                value: home.value,
-                debt: 0,
-                equity: 0,
-                loan_ids: Vec::new(),
-            });
-            for (owner, part) in home.owners.iter().zip(split(home.value, &home.owners)) {
-                let acc = people.entry(owner.person.clone()).or_default();
-                acc.assets_value += part;
-                acc.houses.push(PersonPart {
-                    asset_id: home.id,
-                    share_bp: owner.share_bp,
-                    value_part: part,
-                    debt_part: 0,
-                    equity_part: 0,
-                });
-            }
-        }
+        let mut houses = count_homes(&homes, today, &mut people);
 
         let loans: HashMap<Uuid, _> = self
             .loans(vault_id)?
@@ -197,31 +177,10 @@ impl Core {
             house.equity = house.value - house.debt;
         }
 
-        // Each person's homes were pushed in the homes' order.
-        let mut people: Vec<PersonWealth> = people
-            .into_iter()
-            .map(|(person, mut acc)| {
-                for part in &mut acc.houses {
-                    part.equity_part = part.value_part - part.debt_part;
-                }
-                PersonWealth {
-                    person,
-                    totals: totals(acc.liquidity, acc.assets_value, acc.debt, acc.house_debt),
-                    houses: acc.houses,
-                    loans: acc.loans,
-                }
-            })
-            .collect();
-        people.sort_by(|a, b| {
-            a.person
-                .to_lowercase()
-                .cmp(&b.person.to_lowercase())
-                .then_with(|| a.person.cmp(&b.person))
-        });
         let assets_value = houses.iter().map(|house| house.value).sum();
         Ok(WealthSummary {
             household: totals(liquidity, assets_value, debt, house_debt),
-            people,
+            people: people_by_name(people),
             houses,
         })
     }
@@ -236,6 +195,64 @@ struct Acc {
     house_debt: i64,
     houses: Vec<PersonPart>,
     loans: Vec<PersonLoanPart>,
+}
+
+/// The homes that count on `today`, their debt still to add, each split
+/// among its owners in `people`.
+fn count_homes(
+    homes: &[Home],
+    today: Date,
+    people: &mut BTreeMap<String, Acc>,
+) -> Vec<HouseOverview> {
+    let mut houses: Vec<HouseOverview> = Vec::new();
+    for home in homes.iter().filter(|home| home.counts_on(today)) {
+        houses.push(HouseOverview {
+            asset_id: home.id,
+            value: home.value,
+            debt: 0,
+            equity: 0,
+            loan_ids: Vec::new(),
+        });
+        for (owner, part) in home.owners.iter().zip(split(home.value, &home.owners)) {
+            let acc = people.entry(owner.person.clone()).or_default();
+            acc.assets_value += part;
+            acc.houses.push(PersonPart {
+                asset_id: home.id,
+                share_bp: owner.share_bp,
+                value_part: part,
+                debt_part: 0,
+                equity_part: 0,
+            });
+        }
+    }
+    houses
+}
+
+/// Each person's figures once every home and loan is in, by name (case
+/// aside), then as written.
+fn people_by_name(people: BTreeMap<String, Acc>) -> Vec<PersonWealth> {
+    // Each person's homes were pushed in the homes' order.
+    let mut people: Vec<PersonWealth> = people
+        .into_iter()
+        .map(|(person, mut acc)| {
+            for part in &mut acc.houses {
+                part.equity_part = part.value_part - part.debt_part;
+            }
+            PersonWealth {
+                person,
+                totals: totals(acc.liquidity, acc.assets_value, acc.debt, acc.house_debt),
+                houses: acc.houses,
+                loans: acc.loans,
+            }
+        })
+        .collect();
+    people.sort_by(|a, b| {
+        a.person
+            .to_lowercase()
+            .cmp(&b.person.to_lowercase())
+            .then_with(|| a.person.cmp(&b.person))
+    });
+    people
 }
 
 fn totals(liquidity: i64, assets_value: i64, debt: i64, house_debt: i64) -> WealthTotals {
