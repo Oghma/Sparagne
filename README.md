@@ -315,7 +315,13 @@ itself dropped on the window, reads a bank or card CSV (UTF-8, falling back
 to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
-exporting the same header share them, wallet included). Pick the
+exporting the same header share them, wallet included). For a bank it does
+not know it guesses the date, amount and description columns from their names,
+in Italian or English, and how they are written from their values: check them,
+and change what is wrong (the date formats are shown as they would write a
+date of the file). A file with money out and money in under two columns has no
+single amount to read, and the page says so. The columns only some banks have
+(type, status, currency, account…) are under Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come
@@ -327,36 +333,41 @@ wallet also searched up to 3 days before it can still stand for one of the
 file's first rows, while that wallet's older entries and its transfers from
 before the start day never do.
 
-The preview shows what happens to every row. Each row can be given another
-kind (a transfer names the other wallet), note, category (prefilled from the
-vault's history) and flow, or be left out; its context menu makes a
-description rule from it. A row with the same amount going the same way as a
-transaction already in the vault (an expense for money out, an income or a
-refund for money in), at most 3 days apart, in the statement's wallet or in
-one ticked under "Duplicates also in" (chosen anew for every file), is a
-possible duplicate and is not imported: the transaction found stands for it.
-One found in another wallet, such as a spend typed by hand into Cash, is moved
-into the statement's wallet or the row imported anyway; one in the statement's
-wallet is kept or the row imported anyway. A wallet forgotten under
-"Duplicates also in" cannot be made up for by importing the file again: its
-rows are in by then. The review and the mapping page name the wallets whose
-entries look like new rows of the file, never one a statement goes to, with a
-button that ticks them. The other side of a transfer between two of your
-wallets, already recorded from the other bank's statement or by hand, is
-recognised at most 4 days apart and not imported twice; recorded as an income
-or expense instead, it can be deleted and replaced by the transfer. That is
-the default when the entry is at most a day apart, or up to four days when
-another bank's export put it into a wallet statements go to (the app knows
-them from the imports it remembers, so a bonifico that spans a weekend is
-replaced by default once the receiving bank's export is in), never for an
-entry in a wallet searched under "Duplicates also in" or dated before the
-start day. Any matched row can be left out with its box, which writes and
-records nothing. Near a file's first or last days, a match that another
-export's row already stands for is more likely that row's neighbour: the row
-is imported by default, and the review says so. A synced vault is synced
-before the preview and again before the import; if the plan changed
-meanwhile, or the preview had not caught up with the last change, nothing is
-written and the review says so. Importing the same file again adds nothing.
+The preview opens on the rows that need a decision: the ones that matched
+something already in the vault, the transfers waiting for their other wallet
+and the ones that cannot be read. The others are counted above them, ready or
+left out, and one click shows every row. The "?" beside a row's status says
+why it is marked so: what it matched, how many days apart and where. Each row
+can be given another kind (a transfer names the other wallet), note, category
+(prefilled from the vault's history) and flow, or be left out; its context
+menu makes a description rule from it. A row with the same amount going the
+same way as a transaction already in the vault (an expense for money out, an
+income or a refund for money in), at most 3 days apart, in the statement's
+wallet or in one ticked under "Duplicates also in" (chosen anew for every
+file), is a possible duplicate and is not imported: the transaction found
+stands for it. One found in another wallet, such as a spend typed by hand into
+Cash, is moved into the statement's wallet or the row imported anyway; one in
+the statement's wallet is kept or the row imported anyway. A wallet forgotten
+under "Duplicates also in" cannot be made up for by importing the file again:
+its rows are in by then. The review and the mapping page name the wallets
+whose entries look like new rows of the file, never one a statement goes to,
+with a button that ticks them, and the import asks before it writes while one
+is left unticked. The other side of a transfer between two of your wallets,
+already recorded from the other bank's statement or by hand, is recognised at
+most 4 days apart and not imported twice; recorded as an income or expense
+instead, it can be deleted and replaced by the transfer. That is the default
+when the entry is at most a day apart, or up to four days when another bank's
+export put it into a wallet statements go to (the app knows them from the
+imports it remembers, so a bonifico that spans a weekend is replaced by
+default once the receiving bank's export is in), never for an entry in a
+wallet searched under "Duplicates also in" or dated before the start day. Any
+matched row can be left out with its box, which writes and records nothing.
+Near a file's first or last days, a match that another export's row already
+stands for is more likely that row's neighbour: the row is imported by
+default, and the review says so. A synced vault is synced before the preview
+and again before the import; if the plan changed meanwhile, or the preview had
+not caught up with the last change, nothing is written and the review says so.
+Importing the same file again adds nothing.
 
 An export holding every account of yours, as the BudgetBakers Wallet app
 writes it (`;`, one row per movement with its `account`, its `type` saying

@@ -17,6 +17,38 @@
         }
       }
     },
+    "%@ (day first)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (day first)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (prima il giorno)"
+          }
+        }
+      }
+    },
+    "%@ (month first)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (month first)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (prima il mese)"
+          }
+        }
+      }
+    },
     "%@ (no longer a member)": {
       "localizations": {
         "en": {
@@ -873,6 +905,34 @@
         }
       }
     },
+    "%lld in use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld in use"
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in uso"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in uso"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld incomes reached Unallocated": {
       "localizations": {
         "en": {
@@ -946,6 +1006,34 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld rate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld left out"
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld esclusa"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld escluse"
                 }
               }
             }
@@ -1489,6 +1577,46 @@
         }
       }
     },
+    "%lld rows ready": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld row ready"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rows ready"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld riga pronta"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld righe pronte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld rows selected": {
       "localizations": {
         "en": {
@@ -1522,6 +1650,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld righe selezionate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rows to decide": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld row to decide"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rows to decide"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld riga da decidere"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld righe da decidere"
                 }
               }
             }
@@ -2897,6 +3065,22 @@
         }
       }
     },
+    "Advanced columns": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced columns"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colonne avanzate"
+          }
+        }
+      }
+    },
     "Aliases": {
       "localizations": {
         "en": {
@@ -3197,6 +3381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "È richiesto un importo"
+          }
+        }
+      }
+    },
+    "An earlier import already wrote this row, or found the transaction that stands for it. It is never imported twice.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An earlier import already wrote this row, or found the transaction that stands for it. It is never imported twice."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un’importazione precedente ha già scritto questa riga, o ha trovato la transazione che vale per lei. Non viene mai importata due volte."
           }
         }
       }
@@ -4521,6 +4721,22 @@
         }
       }
     },
+    "Choose the one written as the dates in the file are.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the one written as the dates in the file are."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli quello scritto come le date del file."
+          }
+        }
+      }
+    },
     "Choose the wallet the statement belongs to": {
       "localizations": {
         "en": {
@@ -4565,6 +4781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiudi"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compresso"
           }
         }
       }
@@ -5137,18 +5369,18 @@
         }
       }
     },
-    "Custom pattern": {
+    "Custom…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Custom pattern"
+            "value": "Custom…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formato personalizzato"
+            "value": "Personalizzato…"
           }
         }
       }
@@ -6089,6 +6321,22 @@
         }
       }
     },
+    "Entries are matched up to 3 days apart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entries are matched up to 3 days apart."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le voci si abbinano fino a 3 giorni di distanza."
+          }
+        }
+      }
+    },
     "Equity in the home": {
       "localizations": {
         "en": {
@@ -6469,6 +6717,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto sincronizzato"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espanso"
           }
         }
       }
@@ -7689,6 +7953,22 @@
         }
       }
     },
+    "Imported now, they will be there twice, and importing the file again will not fix it. Ticked under Duplicates also in, their entries are matched with the rows first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported now, they will be there twice, and importing the file again will not fix it. Ticked under Duplicates also in, their entries are matched with the rows first."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importate ora, ci saranno due volte, e importare di nuovo il file non rimedia. Spuntando i wallet in Doppioni anche in, le loro voci vengono prima abbinate alle righe."
+          }
+        }
+      }
+    },
     "Import…": {
       "localizations": {
         "en": {
@@ -8073,6 +8353,54 @@
         }
       }
     },
+    "It does not have the same columns as the file’s header.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It does not have the same columns as the file’s header."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ha le stesse colonne dell’intestazione del file."
+          }
+        }
+      }
+    },
+    "It is a move between two accounts that go to the same wallet, where it changes nothing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is a move between two accounts that go to the same wallet, where it changes nothing."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È un movimento tra due conti che vanno nello stesso wallet, dove non cambia nulla."
+          }
+        }
+      }
+    },
+    "It is a transfer whose other wallet is not chosen, or cannot be used. Pick it in the Category column, or change the row’s kind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is a transfer whose other wallet is not chosen, or cannot be used. Pick it in the Category column, or change the row’s kind."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È un trasferimento il cui altro wallet non è stato scelto, o non si può usare. Sceglilo nella colonna Categoria, o cambia il tipo della riga."
+          }
+        }
+      }
+    },
     "It is already there, perhaps in the archive or added from another Mac. If it is a name, choose another one.": {
       "localizations": {
         "en": {
@@ -8085,6 +8413,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "C'è già, magari in archivio o aggiunto da un altro Mac. Se è un nome, scegline un altro."
+          }
+        }
+      }
+    },
+    "It is dated before the start day, but close enough to be one of the file’s first rows.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is dated before the start day, but close enough to be one of the file’s first rows."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sua data precede la data di inizio, ma è abbastanza vicina da poter essere una delle prime righe del file."
+          }
+        }
+      }
+    },
+    "It is in a currency other than the vault’s.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is in a currency other than the vault’s."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in una valuta diversa da quella del vault."
+          }
+        }
+      }
+    },
+    "It is not certain that it is the other side. If it is, choose Replace, or the money is counted twice.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is not certain that it is the other side. If it is, choose Replace, or the money is counted twice."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è certo che sia l’altro lato. Se lo è, scegli «Sostituiscila», altrimenti il denaro viene contato due volte."
           }
         }
       }
@@ -8169,6 +8545,38 @@
         }
       }
     },
+    "It was found in %@, ticked under Duplicates also in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was found in %@, ticked under Duplicates also in."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È stata trovata in %@, spuntato in Doppioni anche in."
+          }
+        }
+      }
+    },
+    "Its account is left out on the Columns page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its account is left out on the Columns page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo conto è escluso nella pagina Colonne."
+          }
+        }
+      }
+    },
     "Its amount and end follow the schedule from now on, what was typed in it included.": {
       "localizations": {
         "en": {
@@ -8181,6 +8589,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "D'ora in poi importo e fine seguono il piano, anche se scritti a mano."
+          }
+        }
+      }
+    },
+    "Its amount does not read: check the amount column and the decimal comma on the Columns page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its amount does not read: check the amount column and the decimal comma on the Columns page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo importo non si legge: controlla la colonna dell’importo e la virgola decimale nella pagina Colonne."
+          }
+        }
+      }
+    },
+    "Its amount is zero, so it moves no money.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its amount is zero, so it moves no money."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo importo è zero, quindi non sposta denaro."
+          }
+        }
+      }
+    },
+    "Its date does not read in the format chosen on the Columns page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its date does not read in the format chosen on the Columns page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sua data non si legge nel formato scelto nella pagina Colonne."
           }
         }
       }
@@ -8213,6 +8669,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo stato in cui si trova non lo permette, forse perché qualcosa è cambiato nel frattempo. Ricontrollalo, poi riprova."
+          }
+        }
+      }
+    },
+    "Its status is one of those to skip on the Columns page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its status is one of those to skip on the Columns page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo stato è tra quelli da saltare nella pagina Colonne."
           }
         }
       }
@@ -10001,6 +10473,22 @@
         }
       }
     },
+    "New: check the columns guessed below": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New: check the columns guessed below"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova: controlla le colonne proposte qui sotto"
+          }
+        }
+      }
+    },
     "New: choose the columns below": {
       "localizations": {
         "en": {
@@ -10433,6 +10921,22 @@
         }
       }
     },
+    "No row needs a decision.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No row needs a decision."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna riga richiede una decisione."
+          }
+        }
+      }
+    },
     "No server connected": {
       "localizations": {
         "en": {
@@ -10753,6 +11257,38 @@
         }
       }
     },
+    "Nothing in %@ may stand for this row: same amount, same way, at most 3 days apart, and not already taken by another row.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in %@ may stand for this row: same amount, same way, at most 3 days apart, and not already taken by another row."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ non c’è nulla che possa valere per questa riga: stesso importo, stessa direzione, al massimo 3 giorni di distanza e non già abbinato a un’altra riga."
+          }
+        }
+      }
+    },
+    "Nothing in %@ may stand for this transfer: same amount, same way, at most 4 days apart, and not already taken by another row.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in %@ may stand for this transfer: same amount, same way, at most 4 days apart, and not already taken by another row."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ non c’è nulla che possa valere per questo trasferimento: stesso importo, stessa direzione, al massimo 4 giorni di distanza e non già abbinato a un’altra riga."
+          }
+        }
+      }
+    },
     "Nothing in the next 30 days": {
       "localizations": {
         "en": {
@@ -10813,6 +11349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niente da confermare"
+          }
+        }
+      }
+    },
+    "Nothing to decide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to decide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niente da decidere"
           }
         }
       }
@@ -12857,6 +13409,22 @@
         }
       }
     },
+    "Rows dated before the start day are left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows dated before the start day are left out."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le righe con data precedente alla data di inizio sono escluse."
+          }
+        }
+      }
+    },
     "Rows dated before this day are not imported.": {
       "localizations": {
         "en": {
@@ -13625,6 +14193,22 @@
         }
       }
     },
+    "Show every row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show every row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra tutte le righe"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "en": {
@@ -13685,6 +14269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra nel Mastro"
+          }
+        }
+      }
+    },
+    "Show only the rows to decide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show only the rows to decide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra solo le righe da decidere"
           }
         }
       }
@@ -13909,6 +14509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alcune modifiche sono state rifiutate"
+          }
+        }
+      }
+    },
+    "Some rows may already be in another wallet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some rows may already be in another wallet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune righe potrebbero essere già in un altro wallet"
           }
         }
       }
@@ -14889,6 +15505,22 @@
         }
       }
     },
+    "The description rule “%@” decides this row.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The description rule “%@” decides this row."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa riga è decisa dalla regola sulla descrizione “%@”."
+          }
+        }
+      }
+    },
     "The early repayment was not recorded": {
       "localizations": {
         "en": {
@@ -14917,6 +15549,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "La cifra è fuori dai limiti o non è scritta come un numero: usa le cifre e al massimo due decimali."
+          }
+        }
+      }
+    },
+    "The file holds both halves of this move between your accounts, the other on line %lld: they become one transfer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file holds both halves of this move between your accounts, the other on line %lld: they become one transfer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file contiene entrambe le metà di questo movimento tra tuoi conti, l’altra alla riga %lld: diventano un solo trasferimento."
+          }
+        }
+      }
+    },
+    "The file holds both halves of this move between your accounts. The other half’s line writes the transfer for both.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file holds both halves of this move between your accounts. The other half’s line writes the transfer for both."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file contiene entrambe le metà di questo movimento tra tuoi conti. Il trasferimento lo scrive la riga dell’altra metà."
+          }
+        }
+      }
+    },
+    "The file marks it as half of a transfer between your accounts, but the other half is not in it: it is imported as what its type says.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file marks it as half of a transfer between your accounts, but the other half is not in it: it is imported as what its type says."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file la segna come metà di un trasferimento tra tuoi conti, ma non contiene l’altra metà: viene importata come dice il suo tipo."
           }
         }
       }
@@ -15305,6 +15985,38 @@
         }
       }
     },
+    "The row is near the file’s first or last day and the match already stands for a row of another statement: it is more likely that row’s neighbour.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row is near the file’s first or last day and the match already stands for a row of another statement: it is more likely that row’s neighbour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga è vicina al primo o all’ultimo giorno del file e la corrispondenza vale già per una riga di un altro estratto: più probabilmente è solo una sua vicina."
+          }
+        }
+      }
+    },
+    "The rules of the Columns page say to skip rows like this one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rules of the Columns page say to skip rows like this one."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le regole della pagina Colonne dicono di saltare le righe come questa."
+          }
+        }
+      }
+    },
     "The schedule could not be worked out.": {
       "localizations": {
         "en": {
@@ -15593,6 +16305,62 @@
         }
       }
     },
+    "The two are dated %lld days apart.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The two are dated %lld day apart."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The two are dated %lld days apart."
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Le due date distano %lld giorno."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Le due date distano %lld giorni."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The two are dated the same day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The two are dated the same day."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanno la stessa data."
+          }
+        }
+      }
+    },
     "The two new passwords do not match.": {
       "localizations": {
         "en": {
@@ -15621,6 +16389,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le due password non coincidono."
+          }
+        }
+      }
+    },
+    "The vault already holds a transaction of the same amount, moving the money the same way as this row:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault already holds a transaction of the same amount, moving the money the same way as this row:"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel vault c’è già una transazione dello stesso importo, nella stessa direzione di questa riga:"
+          }
+        }
+      }
+    },
+    "The vault already holds a transfer of the same amount between your wallets, going the same way as this row:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault already holds a transfer of the same amount between your wallets, going the same way as this row:"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel vault c’è già un trasferimento dello stesso importo tra i tuoi wallet, nella stessa direzione di questa riga:"
           }
         }
       }
@@ -15833,6 +16633,22 @@
         }
       }
     },
+    "This row is a transfer, and the vault holds an entry of the same amount that may be its other side:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This row is a transfer, and the vault holds an entry of the same amount that may be its other side:"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa riga è un trasferimento, e nel vault c’è una voce dello stesso importo che può esserne l’altro lato:"
+          }
+        }
+      }
+    },
     "This row is imported as the transfer it is, and the income or expense that stood for it is deleted.": {
       "localizations": {
         "en": {
@@ -15957,6 +16773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spunta %@"
+          }
+        }
+      }
+    },
+    "Tick and check again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tick and check again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spunta e ricontrolla"
           }
         }
       }
@@ -16525,6 +17357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trasferimenti già presenti"
+          }
+        }
+      }
+    },
+    "Transfers are matched up to 4 days apart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers are matched up to 4 days apart."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I trasferimenti si abbinano fino a 4 giorni di distanza."
           }
         }
       }
@@ -17761,6 +18609,38 @@
         }
       }
     },
+    "Why “%@”?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why “%@”?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perché “%@”?"
+          }
+        }
+      }
+    },
+    "Why?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perché?"
+          }
+        }
+      }
+    },
     "With more than one wallet, recording it needs a wallet": {
       "localizations": {
         "en": {
@@ -17949,6 +18829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puoi leggere questo vault ma non modificarlo."
+          }
+        }
+      }
+    },
+    "You left it out: nothing is written for it, and the next import of the file shows it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You left it out: nothing is written for it, and the next import of the file shows it again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’hai esclusa: non viene scritto nulla, e la prossima importazione del file la mostra di nuovo."
           }
         }
       }
@@ -21077,6 +21973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» è archiviata: le sue rate non arrivano più"
+          }
+        }
+      }
+    },
+    "“%@” and “%@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” and “%2$@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” e “%2$@” tengono separate uscite ed entrate, mentre l’importazione legge una sola colonna dell’importo: esporta l’estratto con un unico importo con segno, se la banca lo offre."
           }
         }
       }

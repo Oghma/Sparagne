@@ -1,8 +1,11 @@
 import SwiftUI
 import SparagneCore
 
-/// The review page: every row of the file with what the core would do with
-/// it, and what the user can change about it before anything is written.
+/// The review page: the rows of the file with what the core would do with
+/// them, and what the user can change about them before anything is written.
+/// It opens on the rows that need a decision
+/// (`StatementImportModel.needsDecision`), the others counted above them and
+/// a click away.
 /// A new row can be ticked off (it goes to the core as `skip`), given
 /// another note, category (with the list the ledger's CATEGORY cell offers)
 /// or envelope; any row the rules decided can be made another kind,
@@ -27,12 +30,15 @@ struct StatementReview: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            let rows = model.reviewRows
+            ReviewFilterBar(model: model)
             header
             ScrollView {
                 LazyVStack(spacing: 0) {
                     let names = model.store.names
-                    let rows = model.preview?.rows ?? []
-                    let routes = StatementImportModel.pairedRoutes(rows, names: names)
+                    // Over every row: a half listed may have its other half
+                    // among the ones that are not.
+                    let routes = StatementImportModel.pairedRoutes(model.preview?.rows ?? [], names: names)
                     ForEach(rows, id: \.line) { row in
                         StatementReviewRow(
                             model: model,
@@ -47,10 +53,24 @@ struct StatementReview: View {
                 .disabled(model.isLocked)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .overlay {
+                if rows.isEmpty, model.preview != nil { nothingToDecide }
+            }
         }
         // Hung as the grid hangs it, three points in from the cell's edge.
         .hangingCategoryList(completion, inset: 3 - GridColumn.padding)
         .padding(.horizontal, -Metrics.cellPad)
+    }
+
+    /// In place of the rows when none needs a decision.
+    private var nothingToDecide: some View {
+        VStack(spacing: 10) {
+            Text(String(localized: "No row needs a decision."))
+                .font(Face.ui(13))
+                .foregroundStyle(Ink.text2)
+            Button(String(localized: "Show every row")) { model.showsEveryRow = true }
+                .buttonStyle(.chrome(.bordered))
+        }
     }
 
     private var header: some View {
@@ -80,11 +100,68 @@ struct StatementReview: View {
     }
 }
 
+/// Above the review's rows: how many need a decision, and how many do not,
+/// ready to import or left out. The second count opens and folds them.
+private struct ReviewFilterBar: View {
+    let model: StatementImportModel
+
+    var body: some View {
+        let split = model.reviewSplit
+        HStack(spacing: 8) {
+            Text(
+                split.toDecide == 0
+                    ? String(localized: "Nothing to decide")
+                    : String(localized: "\(split.toDecide) rows to decide")
+            )
+            .fontWeight(.medium)
+            .foregroundStyle(split.toDecide == 0 ? Ink.text3 : Ink.text)
+            Spacer(minLength: 8)
+            if split.ready + split.leftOut > 0 {
+                let others = Self.others(split)
+                Button {
+                    model.showsEveryRow.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: model.showsEveryRow ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Ink.text3)
+                        Text(verbatim: others).foregroundStyle(Ink.text2)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(
+                    model.showsEveryRow
+                        ? String(localized: "Show only the rows to decide")
+                        : String(localized: "Show every row")
+                )
+                .accessibilityLabel(others)
+                .accessibilityValue(model.showsEveryRow ? String(localized: "Expanded") : String(localized: "Collapsed"))
+            }
+        }
+        .font(Face.ui(12))
+        .padding(.horizontal, Metrics.cellPad)
+        .padding(.bottom, 8)
+    }
+
+    /// `42 rows ready · 12 rows without a category · 8 left out`.
+    private static func others(_ split: StatementImportModel.ReviewSplit) -> String {
+        [
+            split.ready > 0 ? String(localized: "\(split.ready) rows ready") : nil,
+            split.uncategorized > 0 ? String(localized: "\(split.uncategorized) rows without a category") : nil,
+            split.leftOut > 0 ? String(localized: "\(split.leftOut) left out") : nil,
+        ]
+        .compactMap(\.self)
+        .joined(separator: " \u{00B7} ")
+    }
+}
+
 /// Column widths of the review, as a cell's content gets them (`GridCell`
-/// pads each side); the description takes what is left, about 285 points
-/// of the sheet, 170 beside an account column. Date fits a whole
+/// pads each side); the description takes what is left, about 270 points
+/// of the sheet, 155 beside an account column. Date fits a whole
 /// `2026-09-16`, kind its menu's longest word ("trasferimento verso") and
-/// status the tag's ("Needs the other wallet" in its 10 pt); a longer tag
+/// status the tag's ("Needs the other wallet" in its 10 pt) with the "?" that
+/// explains it (`StatementWhyButton`); a longer tag
 /// or account is cut, its whole text on hover.
 private enum ReviewColumn {
     static let check: CGFloat = 14
@@ -95,7 +172,7 @@ private enum ReviewColumn {
     static var account: CGFloat { Metrics.scaled(100) }
     static var amount: CGFloat { Metrics.scaled(76) }
     static var kind: CGFloat { Metrics.scaled(118) }
-    static var status: CGFloat { Metrics.scaled(140) }
+    static var status: CGFloat { Metrics.scaled(156) }
     static var category: CGFloat { Metrics.scaled(136) }
     static var envelope: CGFloat { Metrics.scaled(102) }
 
@@ -145,11 +222,7 @@ private struct StatementReviewRow: View {
     private var match: TransactionView? { StatementImportModel.isFlagged(row) ? row.existing : nil }
     /// The file has an account column: the review shows each row's account.
     private var hasAccounts: Bool { model.mapping.accountColumn != nil }
-    /// Half of a move between two accounts whose other half the file does
-    /// not hold, imported as what its type says.
-    private var unpaired: Bool {
-        row.transferLeg && row.pairedLine == nil && (isNew || StatementImportModel.isFlagged(row))
-    }
+    private var unpaired: Bool { StatementImportModel.isUnpairedHalf(row) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -205,8 +278,11 @@ private struct StatementReviewRow: View {
         }
         GridCell(width: ReviewColumn.kind) { kind }
         GridCell(width: ReviewColumn.status) {
-            OutcomeTag(text: statusText, tone: tone)
-                .help(StatementText.detail(row.status) ?? statusText)
+            HStack(spacing: 4) {
+                OutcomeTag(text: statusText, tone: tone)
+                    .help(StatementText.detail(row.status) ?? statusText)
+                StatementWhyButton(model: model, row: row, status: statusText)
+            }
         }
         GridCell(width: ReviewColumn.category) { category }
         GridCell(width: ReviewColumn.envelope) { envelope }

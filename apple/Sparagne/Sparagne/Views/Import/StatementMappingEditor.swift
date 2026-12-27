@@ -15,6 +15,10 @@ struct StatementMappingEditor: View {
     let completion: CategoryCompletionModel
 
     @Environment(\.formMetrics) private var metrics
+    /// The optional columns are out under Advanced.
+    @State private var showsAdvanced = false
+    /// "Custom…" was picked: the pattern's field stays out whatever it says.
+    @State private var typesPattern = false
 
     /// A column of the sample: wide enough to tell a date from an amount,
     /// narrow enough for most headers to fit without scrolling.
@@ -62,7 +66,10 @@ struct StatementMappingEditor: View {
         switch model.source {
         case .remembered: String(localized: "Remembered from the last import")
         case .preset(let name): String(localized: "Preset: \(name)")
-        case .blank: String(localized: "New: choose the columns below")
+        case .blank:
+            model.columnGuess?.isUseful == true
+                ? String(localized: "New: check the columns guessed below")
+                : String(localized: "New: choose the columns below")
         }
     }
 
@@ -266,6 +273,8 @@ struct StatementMappingEditor: View {
 
     // MARK: - Columns and format
 
+    /// The columns every statement has; the others, which most banks leave
+    /// out or nobody needs, fold under Advanced.
     private var columns: some View {
         FormGroup(String(localized: "Columns")) {
             FormRow(Self.required(String(localized: "Date"))) {
@@ -274,7 +283,48 @@ struct StatementMappingEditor: View {
             FormRow(Self.required(String(localized: "Amount"))) {
                 requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
             }
+            if let split = model.splitAmounts {
+                FormNote(
+                    String(localized: "“\(split.moneyOut)” and “\(split.moneyIn)” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."),
+                    tone: .warning
+                )
+            }
             FormRow(String(localized: "Description")) { descriptionColumns }
+            advancedToggle
+            if showsAdvanced { advancedColumns }
+        }
+    }
+
+    /// Folds the optional columns away, saying how many the mapping uses so
+    /// that a preset's or a remembered one's are never hidden silently.
+    private var advancedToggle: some View {
+        let used = model.optionalColumnsUsed
+        return Button {
+            showsAdvanced.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: showsAdvanced ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Ink.text3)
+                    .frame(width: 10)
+                Text(String(localized: "Advanced columns"))
+                    .foregroundStyle(Ink.text2)
+                if used > 0 {
+                    Text(String(localized: "\(used) in use"))
+                        .foregroundStyle(Ink.text3)
+                }
+                Spacer(minLength: 0)
+            }
+            .font(Face.ui(metrics.fontSize))
+            .frame(minHeight: metrics.controlHeight + 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsAdvanced ? String(localized: "Expanded") : String(localized: "Collapsed"))
+    }
+
+    private var advancedColumns: some View {
+        Group {
             FormRow(String(localized: "Type")) {
                 optionalColumn(String(localized: "Type"), $model.mapping.typeColumn)
             }
@@ -347,25 +397,37 @@ struct StatementMappingEditor: View {
     }
 
     private var format: some View {
-        FormGroup(String(localized: "Format")) {
+        let example = StatementDateExample.among(model.sampleValues(of: model.mapping.dateColumn))
+        let pattern = StatementDateChoice.pattern(of: model.mapping.dateFormat)
+        // A pattern being typed stays in its field even while it spells one
+        // of the menu's own.
+        let choice: StatementDateChoice = typesPattern && pattern != nil ? .custom : StatementDateChoice(model.mapping.dateFormat)
+        return FormGroup(String(localized: "Format")) {
             FormRow(String(localized: "Date format")) {
                 FormPicker(
                     label: String(localized: "Date format"),
                     selection: Binding(
-                        get: { StatementDateChoice(model.mapping.dateFormat) },
-                        set: { model.chooseDateFormat($0.format(keeping: model.mapping.dateFormat)) }
+                        get: { choice },
+                        set: { picked in
+                            typesPattern = picked == .custom
+                            model.chooseDateFormat(picked.format(keeping: model.mapping.dateFormat, example: example))
+                        }
                     ),
                     options: StatementDateChoice.allCases,
-                    title: { $0.label }
+                    title: { $0.label(for: example) }
                 )
+                .help(String(localized: "Choose the one written as the dates in the file are."))
             }
-            if StatementDateChoice(model.mapping.dateFormat) == .custom {
+            if choice == .custom {
                 FormRow(String(localized: "Pattern")) {
                     FormTextField(
                         label: String(localized: "Pattern"),
                         text: Binding(
-                            get: { StatementDateChoice.pattern(of: model.mapping.dateFormat) ?? "" },
-                            set: { model.chooseDateFormat(.custom(pattern: $0)) }
+                            get: { pattern ?? "" },
+                            set: { typed in
+                                typesPattern = true
+                                model.chooseDateFormat(.custom(pattern: typed))
+                            }
                         )
                     )
                     .help(String(localized: "A strftime pattern, for example:") + " %d.%m.%Y %H:%M")
@@ -611,12 +673,8 @@ struct LookalikeNotes: View {
                             .font(.system(size: (metrics.fontSize - 2) * Metrics.textScale))
                             .foregroundStyle(Ink.text3)
                             .accessibilityHidden(true)
-                        // The wallet's name sits after "in" in both
-                        // languages, so the sentence is built around it
-                        // rather than carry a plural with two arguments.
-                        Text(verbatim: String(localized: "\(lookalike.rows) rows also look like entries in")
-                            + " \(lookalike.wallet.name): "
-                            + String(localized: "tick it under Duplicates also in"))
+                        Text(verbatim: StatementText.lookalike(rows: lookalike.rows, wallet: lookalike.wallet.name)
+                            + ": " + String(localized: "tick it under Duplicates also in"))
                             .font(Face.ui(metrics.fontSize - 1))
                             .foregroundStyle(Ink.text2)
                             .fixedSize(horizontal: false, vertical: true)
