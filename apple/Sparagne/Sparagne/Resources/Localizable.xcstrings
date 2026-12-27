@@ -3055,6 +3055,16 @@
         }
       }
     },
+    "An invite works once. If you just made your account with it, log in with that; otherwise ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un invito vale una volta sola. Se con questo hai appena creato il tuo account, accedi con quello; altrimenti chiedine uno nuovo a chi te l'ha mandato."
+          }
+        }
+      }
+    },
     "An opening balance cannot change kind": {
       "localizations": {
         "it": {
@@ -3305,12 +3315,32 @@
         }
       }
     },
+    "Ask the server what the invite is to; nothing is joined yet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede al server a cosa ti invita; non entri ancora da nessuna parte"
+          }
+        }
+      }
+    },
     "Ask the server whether it is there, without logging in": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Chiede al server se risponde, senza accedere"
+          }
+        }
+      }
+    },
+    "Ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedine uno nuovo a chi te l'ha mandato."
           }
         }
       }
@@ -3541,6 +3571,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annulla"
+          }
+        }
+      }
+    },
+    "Cancel Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla invito"
           }
         }
       }
@@ -3877,6 +3917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Controlla che l'indirizzo in Account e server sia quello di un server Sparagne, e che il server e questa app siano aggiornati."
+          }
+        }
+      }
+    },
+    "Check that the whole link was copied. It may also have been cancelled: ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla di aver copiato il link per intero. Può anche essere stato annullato: chiedine uno nuovo a chi te l'ha mandato."
           }
         }
       }
@@ -4301,6 +4351,46 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato"
+          }
+        }
+      }
+    },
+    "Copy Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia link"
+          }
+        }
+      }
+    },
+    "Copy it now: it is not shown again. It works until %@.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copialo adesso: non verrà più mostrato. Vale fino al %@."
+          }
+        }
+      }
+    },
+    "Copy the link, to send it in a message": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia il link, da mandare in un messaggio"
+          }
+        }
+      }
+    },
     "Correct When and Start on the right, then press ↩ on the line again.": {
       "localizations": {
         "it": {
@@ -4347,6 +4437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea"
+          }
+        }
+      }
+    },
+    "Create Invite Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea link di invito"
           }
         }
       }
@@ -5651,6 +5751,16 @@
         }
       }
     },
+    "Expired": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaduto"
+          }
+        }
+      }
+    },
     "Export All Transactions…": {
       "localizations": {
         "it": {
@@ -6511,6 +6621,26 @@
         }
       }
     },
+    "I Have an Account": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho un account"
+          }
+        }
+      }
+    },
+    "I Have an Invite…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho un invito…"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "it": {
@@ -6927,6 +7057,46 @@
         }
       }
     },
+    "Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invito"
+          }
+        }
+      }
+    },
+    "Invite link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link di invito"
+          }
+        }
+      }
+    },
+    "Invited by": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti invita"
+          }
+        }
+      }
+    },
+    "Invites": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviti"
+          }
+        }
+      }
+    },
     "It already is of that kind": {
       "localizations": {
         "it": {
@@ -7237,6 +7407,26 @@
         }
       }
     },
+    "Join Vault": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra nel vault"
+          }
+        }
+      }
+    },
+    "Join a vault with a link someone sent you": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra in un vault con il link che ti hanno mandato"
+          }
+        }
+      }
+    },
     "Keep": {
       "localizations": {
         "it": {
@@ -7483,6 +7673,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Righe"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
           }
         }
       }
@@ -7735,6 +7935,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea una regola da questa riga…"
+          }
+        }
+      }
+    },
+    "Make a link that lets one person into this vault": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un link che fa entrare una persona in questo vault"
           }
         }
       }
@@ -9689,6 +9899,16 @@
         }
       }
     },
+    "Or send a link: it needs no username, works once, and whoever pastes it in Sparagne can make their account with it. Anyone who has the link can use it.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppure manda un link: non serve il nome utente, vale una volta sola e chi lo incolla in Sparagne può crearsi l'account. Può usarlo chiunque lo abbia."
+          }
+        }
+      }
+    },
     "Original amount": {
       "localizations": {
         "it": {
@@ -9845,6 +10065,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Password"
+          }
+        }
+      }
+    },
+    "Paste it here": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incollalo qui"
           }
         }
       }
@@ -11869,6 +12099,16 @@
         }
       }
     },
+    "Someone sent you a link to their vault. Paste it here.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualcuno ti ha mandato un link al suo vault. Incollalo qui."
+          }
+        }
+      }
+    },
     "Something changed after syncing: check the rows marked and import again.": {
       "localizations": {
         "it": {
@@ -13181,6 +13421,16 @@
         }
       }
     },
+    "The link stops working": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il link smette di funzionare"
+          }
+        }
+      }
+    },
     "The list changed while it was loading. Go to another month and back to read it again.": {
       "localizations": {
         "it": {
@@ -14023,6 +14273,16 @@
         }
       }
     },
+    "The vault appears among yours": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il vault compare tra i tuoi"
+          }
+        }
+      }
+    },
     "The vault lives on this Mac only. Connect a server to have it on other devices or to share it.": {
       "localizations": {
         "it": {
@@ -14163,12 +14423,42 @@
         }
       }
     },
+    "There is no invite in this: it is a link like https://sparagne.example.com/invite#…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui non c'è nessun invito: è un link come https://sparagne.example.com/invite#…"
+          }
+        }
+      }
+    },
     "These settings do not make a schedule": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Queste impostazioni non formano una cadenza"
+          }
+        }
+      }
+    },
+    "This Mac is logged in to another server, %@. Log out in Account & Server first, then use the invite.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo Mac è collegato a un altro server, %@. Prima esci in Account e server, poi usa l'invito."
+          }
+        }
+      }
+    },
+    "This Mac synced with %@ until now. Its shared vaults stop syncing here once you join on another server.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finora questo Mac si è sincronizzato con %@. I vault che stanno lì smettono di sincronizzarsi qui se entri in un altro server."
           }
         }
       }
@@ -14223,6 +14513,36 @@
         }
       }
     },
+    "This invite has expired": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito è scaduto"
+          }
+        }
+      }
+    },
+    "This invite is not valid": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito non è valido"
+          }
+        }
+      }
+    },
+    "This invite was already used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito è già stato usato"
+          }
+        }
+      }
+    },
     "This period is no longer the latest decision": {
       "localizations": {
         "it": {
@@ -14269,6 +14589,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anche questa riga viene importata, accanto al movimento già nel vault."
+          }
+        }
+      }
+    },
+    "This server does not make accounts from an invite: ask whoever runs it for one, then log in with it here.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo server non crea account da un invito: chiedine uno a chi lo gestisce, poi accedi qui con quello."
+          }
+        }
+      }
+    },
+    "This server does not support invites yet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo server non supporta ancora gli inviti"
           }
         }
       }
@@ -15303,6 +15643,36 @@
         }
       }
     },
+    "Use an Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa un invito"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usato"
+          }
+        }
+      }
+    },
+    "Used by %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usato da %@"
+          }
+        }
+      }
+    },
     "Used by Sparagne itself: it cannot be renamed, archived or merged": {
       "localizations": {
         "it": {
@@ -15419,6 +15789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In attesa di sincronizzazione"
+          }
+        }
+      }
+    },
+    "Waiting, until %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa, fino al %@"
           }
         }
       }
@@ -16253,6 +16633,16 @@
         }
       }
     },
+    "Whoever runs it has to update it. Until then, share the vault with a username.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi lo gestisce deve aggiornarlo. Fino ad allora il vault si condivide con il nome utente."
+          }
+        }
+      }
+    },
     "Whoever you add needs an account on the same server as you. An editor adds and changes everything as you do; a viewer only reads. Only you can share the vault or remove someone.": {
       "localizations": {
         "it": {
@@ -16491,6 +16881,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ieri"
+          }
+        }
+      }
+    },
+    "You are in: “%@” is among your vaults.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sei: «%@» è tra i tuoi vault."
           }
         }
       }

@@ -141,6 +141,8 @@ struct ShareVaultSheet: View {
             if let message {
                 FormNote(message, tone: .negative, indented: false)
             }
+
+            InviteLinksSection(engine: engine, vault: vault) { await load() }
         } footer: {
             FormPrimaryButton(title: String(localized: "Done"), role: .cancel) { dismiss() }
         }
@@ -202,6 +204,7 @@ struct AccountSettingsView: View {
 
     @State private var busy = false
     @State private var changingPassword = false
+    @State private var usingInvite = false
 
     var body: some View {
         @Bindable var account = engine.account
@@ -258,6 +261,14 @@ struct AccountSettingsView: View {
                 AccountLoginForm(engine: engine)
             }
 
+            FormGroup(String(localized: "Invite")) {
+                FormRow("") {
+                    Button(String(localized: "I Have an Invite\u{2026}")) { usingInvite = true }
+                        .buttonStyle(.chrome(.bordered))
+                        .explained(String(localized: "Join a vault with a link someone sent you"))
+                }
+            }
+
             FormGroup(String(localized: "Status")) {
                 FormValueRow(String(localized: "Sync"), value: statusText)
                 if let pending = engine.pendingCount, pending > 0 {
@@ -271,6 +282,7 @@ struct AccountSettingsView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(engine: engine) }
+        .sheet(isPresented: $usingInvite) { UseInviteSheet(engine: engine) }
     }
 
     /// The top bar's pill says the same, in the same words.

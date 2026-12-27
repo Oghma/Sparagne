@@ -36,7 +36,8 @@ Accounts can also be managed from the command line, which is the way to add
 them once registration is closed: `sparagne-server user add <name>` and
 `user passwd <name>` read the password from the first line of stdin
 (`passwd` also logs the account out everywhere), `user list` prints every
-account, `user revoke <name>` revokes its tokens. They work on the data
+account, `user revoke <name>` revokes its tokens; `invite list` and `invite
+revoke <id>` do the same for the invites to vaults. They work on the data
 directory of a running server, e.g.
 `printf '%s\n' "$PW" | docker compose exec -T sparagne sparagne-server user add alice`.
 
@@ -73,6 +74,18 @@ A vault is shared by its owner (Share… in the vault's menu) with a username
 that already has an account on the same server. For one that has none the
 sheet says so: that person makes an account first, or, with registration
 closed, whoever runs the server adds it with `sparagne-server user add <name>`.
+
+Or with a link, which needs no username and no account beforehand: Create Invite
+Link, in the same sheet, makes one for an editor or a viewer, to send by any
+channel. The other person pastes it (the whole message will do) in I Have an
+Invite…, on the first launch or in Settings › Account & Server, sees which vault
+it is, who invites and on which server, then makes an account or logs in, and the
+vault arrives. The server's address is in the link. An invite works once, for
+three days, for anyone who has the link; the sheet lists the ones waiting, which
+can be cancelled, and who used the others. It makes accounts even with
+registration closed, unless the server says otherwise
+(`SPARAGNE_INVITE_REGISTRATION`, `docs/DEPLOY.md` §2.2). The link is made to be
+pasted: opened in a browser, it shows a page that says so.
 
 ## Layout
 
