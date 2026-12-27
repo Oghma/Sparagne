@@ -147,9 +147,12 @@ stays open or closed as it was left. File › Command Palette… (⇧⌘P), or a
 at the start of the line, lists the app's commands; a vault that is only read
 has the palette and no quick add.
 
-Help › Shortcuts and Syntax (⌘?) has the grammar and every shortcut. Show
-Deleted is ⌥⌘V, Export CSV ⌥⌘E and Show Wallet Column ⌥⌘C, so that ⇧⌘V, ⌘E
-and ⇧⌘W keep what they mean to text fields and windows.
+The `?` in the top bar, or Help › Shortcuts and Syntax (⌘?), opens the Help
+page: what each tab is for and the first thing to do there, starting from the
+tab on screen, then the quick-add grammar and every shortcut. The gear beside
+it opens Settings (⌘,). Show Deleted is ⌥⌘V, Export CSV ⌥⌘E and Show Wallet
+Column ⌥⌘C, so that ⇧⌘V, ⌘E and ⇧⌘W keep what they mean to text fields and
+windows.
 
 ### Settings
 

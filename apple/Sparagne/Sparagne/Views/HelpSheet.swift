@@ -1,18 +1,28 @@
 import SwiftUI
 
-/// Help ▸ Shortcuts and Syntax (⌘?): the quick-add grammar, the menus'
-/// shortcuts and the keys of the ledger.
+/// Help ▸ Shortcuts and Syntax (⌘?), and the `?` of the top bar: what to do on
+/// each tab, opened on the one on screen, then the quick-add grammar, the
+/// menus' shortcuts and the keys of the ledger.
 ///
-/// The first two are read from what the app runs on (`QuickAddGuide`,
-/// `AppShortcut`, `LedgerTab`). The keys of the grid are not menu items and
+/// The first three are read from what the app runs on (`TabGuide`,
+/// `QuickAddGuide`, `AppShortcut`, `LedgerTab`). The keys of the grid are not menu items and
 /// are listed here by hand: they are `LedgerGrid.gridKey`'s.
 struct HelpSheet: View {
+    @State private var tab: LedgerTab
+
     @Environment(\.dismiss) private var dismiss
 
+    init(tab: LedgerTab) {
+        _tab = State(initialValue: tab)
+    }
+
     var body: some View {
-        FormSheet(AppShortcut.help.title, width: 620) {
+        FormSheet(String(localized: "Help"), width: 620) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    FormGroup(String(localized: "What to do here")) {
+                        TabHelp(tab: $tab)
+                    }
                     FormGroup(String(localized: "Quick Add")) {
                         QuickAddGuideList()
                     }
@@ -35,6 +45,34 @@ struct HelpSheet: View {
     }
 }
 
+/// The tabs, and what the one picked is for.
+private struct TabHelp: View {
+    @Binding var tab: LedgerTab
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SegmentedStrip(
+                options: LedgerTab.allCases,
+                selection: $tab,
+                label: { $0.label },
+                name: String(localized: "Tabs"),
+                tip: { $0.purpose }
+            )
+            Text(tab.purpose)
+                .font(Face.ui(13, .medium))
+                .foregroundStyle(Ink.text)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(tab.steps, id: \.self) { step in
+                Text(step)
+                    .font(Face.row)
+                    .foregroundStyle(Ink.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// A key, or a few that go together, and what it does.
 struct HelpKey: Identifiable {
     let keys: String
@@ -45,9 +83,8 @@ struct HelpKey: Identifiable {
     /// Every shortcut of the menus, then the tabs' digits.
     static var menus: [HelpKey] {
         var list = AppShortcut.allCases.map { HelpKey(keys: $0.symbols, meaning: $0.title) }
-        list.append(HelpKey(keys: "\u{2318},", meaning: String(localized: "Account & Server\u{2026}")))
         for tab in LedgerTab.allCases {
-            list.append(HelpKey(keys: "\u{2318}\(tab.shortcut)", meaning: String(localized: "Go to \(tab.label)")))
+            list.append(HelpKey(keys: tab.symbols, meaning: String(localized: "Go to \(tab.label)")))
         }
         return list
     }

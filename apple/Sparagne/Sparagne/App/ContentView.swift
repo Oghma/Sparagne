@@ -115,7 +115,8 @@ struct MainWindow: View {
         case loan(LoanSheetRequest)
         /// «Nuova casa» with `nil`, «Modifica casa» with the home's id.
         case asset(Uuid?)
-        /// The quick-add grammar and the shortcuts, from the Help menu.
+        /// What each tab is for, the quick-add grammar and the shortcuts, from
+        /// the Help menu and the top bar.
         case help
 
         var id: String {
@@ -367,7 +368,7 @@ struct MainWindow: View {
         case .loan(let request):
             loanSheet(request)
         case .help:
-            HelpSheet()
+            HelpSheet(tab: store.tab)
         case .asset(nil):
             AssetSheet(store: store, asset: nil)
         case .asset(let id?):

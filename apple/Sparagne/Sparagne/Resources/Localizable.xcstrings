@@ -7881,6 +7881,22 @@
         }
       }
     },
+    "Help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aiuto"
+          }
+        }
+      }
+    },
     "Hide Deleted": {
       "localizations": {
         "en": {
@@ -8301,6 +8317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importa…"
+          }
+        }
+      }
+    },
+    "Import… at the top reads the statement your bank or card exports, or drop the file on the window.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import… at the top reads the statement your bank or card exports, or drop the file on the window."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa… in alto legge l'estratto esportato dalla banca o dalla carta; puoi anche trascinare il file sulla finestra."
           }
         }
       }
@@ -14513,6 +14545,22 @@
         }
       }
     },
+    "Select a loan to see its installments, what is left to pay and its schedule, and to add a rate change or an early repayment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a loan to see its installments, what is left to pay and its schedule, and to add a rate change or an early repayment."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione anticipata."
+          }
+        }
+      }
+    },
     "Select every row": {
       "localizations": {
         "en": {
@@ -14705,6 +14753,38 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostazioni"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostazioni…"
+          }
+        }
+      }
+    },
     "Setup": {
       "localizations": {
         "en": {
@@ -14829,6 +14909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quote del valore: %@"
+          }
+        }
+      }
+    },
+    "Shares the money that came in among the flows, once per period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares the money that came in among the flows, once per period"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distribuisce le entrate tra i flussi, una volta per periodo"
           }
         }
       }
@@ -15521,6 +15617,22 @@
         }
       }
     },
+    "Start by recording an expense with %@: the figures fill in by themselves, up to the month chosen at the top.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start by recording an expense with %@: the figures fill in by themselves, up to the month chosen at the top."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia registrando un'uscita con %@: le cifre si riempiono da sole, fino al mese scelto in alto."
+          }
+        }
+      }
+    },
     "Start day": {
       "localizations": {
         "en": {
@@ -15537,6 +15649,22 @@
         }
       }
     },
+    "Start from the empty line of the grid, or press %@ to write an entry on one line from any tab.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start from the empty line of the grid, or press %@ to write an entry on one line from any tab."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia dalla riga vuota della griglia, oppure premi %@ per scrivere un movimento su una riga da qualsiasi scheda."
+          }
+        }
+      }
+    },
     "Start of year": {
       "localizations": {
         "en": {
@@ -15549,6 +15677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inizio anno"
+          }
+        }
+      }
+    },
+    "Start with New at the top, to add a loan or a home: the wallets' balances are already counted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with New at the top, to add a loan or a home: the wallets' balances are already counted."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia da Nuovo in alto, per aggiungere un prestito o una casa: i saldi dei conti sono già contati."
+          }
+        }
+      }
+    },
+    "Start with New recurring entry at the top: how much, on which wallet and flow, and how often.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with New recurring entry at the top: how much, on which wallet and flow, and how often."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia da Nuova ricorrenza in alto: quanto, su quale conto e flusso, e ogni quanto."
+          }
+        }
+      }
+    },
+    "Start with a plan: one line per flow, with a fixed amount, a percentage or whatever fills it up to its cap. The first lines are served first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with a plan: one line per flow, with a fixed amount, a percentage or whatever fills it up to its cap. The first lines are served first."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia da un piano: una riga per flusso, con un importo fisso, una percentuale o quanto basta a riempirlo fino al tetto. Le prime righe vengono servite per prime."
+          }
+        }
+      }
+    },
+    "Start with the wallets, one for each place you keep money: an account, a card, cash.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with the wallets, one for each place you keep money: an account, a card, cash."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia dai conti, uno per ogni posto in cui tieni i soldi: un conto in banca, una carta, i contanti."
           }
         }
       }
@@ -15825,6 +16017,22 @@
         }
       }
     },
+    "Tabs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schede"
+          }
+        }
+      }
+    },
     "Take It off the Line": {
       "localizations": {
         "en": {
@@ -16093,6 +16301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da questo TAEG non si ricava il TAN"
+          }
+        }
+      }
+    },
+    "The Vault card exports every entry and backs the database up.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Vault card exports every entry and backs the database up."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il riquadro Vault esporta tutti i movimenti e fa il backup del database."
           }
         }
       }
@@ -16413,6 +16637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'estinzione parziale non è stata registrata"
+          }
+        }
+      }
+    },
+    "The entries of the month, one per row, to write and correct": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The entries of the month, one per row, to write and correct"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I movimenti del mese, uno per riga, da scrivere e correggere"
           }
         }
       }
@@ -17417,6 +17657,22 @@
         }
       }
     },
+    "The vault's wallets, flows and categories, to create, rename and archive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault's wallets, flows and categories, to create, rename and archive"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I conti, i flussi e le categorie del vault, da creare, rinominare e archiviare"
+          }
+        }
+      }
+    },
     "The wallet the money goes to. Or type a second @ and its name": {
       "localizations": {
         "en": {
@@ -17481,6 +17737,22 @@
         }
       }
     },
+    "The year at a glance: what came in, what went out and what is left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The year at a glance: what came in, what went out and what is left"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'anno a colpo d'occhio: quanto è entrato, quanto è uscito e quanto resta"
+          }
+        }
+      }
+    },
     "Their part of the next installment": {
       "localizations": {
         "en": {
@@ -17493,6 +17765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sua parte della prossima rata"
+          }
+        }
+      }
+    },
+    "Then the flows, what the money is meant for: groceries, holidays, emergencies. Type a name in the empty line of a table to add one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then the flows, what the money is meant for: groceries, holidays, emergencies. Type a name in the empty line of a table to add one."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poi i flussi, a cosa servono i soldi: spesa, vacanze, emergenze. Per aggiungerne uno scrivi il nome nella riga vuota della tabella."
           }
         }
       }
@@ -17881,6 +18169,22 @@
         }
       }
     },
+    "To correct an entry, select a cell and type; %@ takes it back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To correct an entry, select a cell and type; %@ takes it back."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per correggere un movimento, seleziona una cella e scrivi; %@ annulla."
+          }
+        }
+      }
+    },
     "To do": {
       "localizations": {
         "en": {
@@ -17957,6 +18261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da spostare"
+          }
+        }
+      }
+    },
+    "To move money just once, use Move… at the top.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To move money just once, use Move… at the top."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per spostare soldi una volta sola, usa Sposta… in alto."
           }
         }
       }
@@ -19409,6 +19729,22 @@
         }
       }
     },
+    "What repeats, such as rent, salary and subscriptions, to confirm when it falls due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What repeats, such as rent, salary and subscriptions, to confirm when it falls due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quello che si ripete, come affitto, stipendio e abbonamenti, da confermare alla scadenza"
+          }
+        }
+      }
+    },
     "What the money is meant for: groceries, holidays, emergencies.": {
       "localizations": {
         "en": {
@@ -19473,6 +19809,38 @@
         }
       }
     },
+    "What to do here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to do here"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa si fa qui"
+          }
+        }
+      }
+    },
+    "What you have and what you owe as of today: wallets, homes, loans and mortgages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you have and what you owe as of today: wallets, homes, loans and mortgages"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quello che hai e quello che devi a oggi: conti, case, prestiti e mutui"
+          }
+        }
+      }
+    },
     "Whatever on the line is not another field": {
       "localizations": {
         "en": {
@@ -19505,6 +19873,22 @@
         }
       }
     },
+    "When a period is due, look at what each line would get and share it out, or skip it. Nothing moves by itself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a period is due, look at what each line would get and share it out, or skip it. Nothing moves by itself."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando un periodo scade, guarda quanto riceverebbe ogni riga e distribuisci, oppure salta. Niente si sposta da solo."
+          }
+        }
+      }
+    },
     "When it happened. Or type the day: yesterday, 5/9 or -3d": {
       "localizations": {
         "en": {
@@ -19517,6 +19901,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quando è successo. Oppure scrivi il giorno: ieri, 5/9 o -3d"
+          }
+        }
+      }
+    },
+    "When one falls due it waits here: record it, with another amount if it changed, or skip it. Nothing reaches the Ledger by itself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When one falls due it waits here: record it, with another amount if it changed, or skip it. Nothing reaches the Ledger by itself."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando una scade aspetta qui: registrala, con un altro importo se è cambiato, oppure saltala. Niente arriva nel Mastro da solo."
+          }
+        }
+      }
+    },
+    "When something waits for you, a strip at the top says so, and a click opens the tab that deals with it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When something waits for you, a strip at the top says so, and a click opens the tab that deals with it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando qualcosa ti aspetta, una striscia in alto lo dice, e un clic apre la scheda che se ne occupa."
           }
         }
       }

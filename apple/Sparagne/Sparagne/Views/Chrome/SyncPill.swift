@@ -161,7 +161,7 @@ private struct SyncPopover: View {
             } label: {
                 HStack(spacing: 5) {
                     Text(String(localized: "Account & Server\u{2026}"))
-                    KeyCap(text: "\u{2318},")
+                    KeyCap(text: AppShortcut.settings.symbols)
                         .accessibilityHidden(true)
                 }
             }
