@@ -281,7 +281,8 @@ before the start day never do.
 The preview opens on the rows that need a decision: the ones that matched
 something already in the vault, the transfers waiting for their other wallet
 and the ones that cannot be read. The others are counted above them, ready or
-left out, and one click shows every row. Each row can be given another
+left out, and one click shows every row. The "?" beside a row's status says why
+it is marked so: what it matched, how many days apart and where. Each row can be given another
 kind (a transfer names the other wallet), note, category (prefilled from the
 vault's history) and flow, or be left out; its context menu makes a
 description rule from it. A row with the same amount going the same way as a

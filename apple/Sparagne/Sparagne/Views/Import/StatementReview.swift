@@ -157,10 +157,11 @@ private struct ReviewFilterBar: View {
 }
 
 /// Column widths of the review, as a cell's content gets them (`GridCell`
-/// pads each side); the description takes what is left, about 285 points
-/// of the sheet, 170 beside an account column. Date fits a whole
+/// pads each side); the description takes what is left, about 270 points
+/// of the sheet, 155 beside an account column. Date fits a whole
 /// `2026-09-16`, kind its menu's longest word ("trasferimento verso") and
-/// status the tag's ("Needs the other wallet" in its 10 pt); a longer tag
+/// status the tag's ("Needs the other wallet" in its 10 pt) with the "?" that
+/// explains it (`StatementWhyButton`); a longer tag
 /// or account is cut, its whole text on hover.
 private enum ReviewColumn {
     static let check: CGFloat = 14
@@ -171,7 +172,7 @@ private enum ReviewColumn {
     static let account: CGFloat = 100
     static let amount: CGFloat = 76
     static let kind: CGFloat = 118
-    static let status: CGFloat = 140
+    static let status: CGFloat = 156
     static let category: CGFloat = 136
     static let envelope: CGFloat = 102
 
@@ -277,8 +278,11 @@ private struct StatementReviewRow: View {
         }
         GridCell(width: ReviewColumn.kind) { kind }
         GridCell(width: ReviewColumn.status) {
-            OutcomeTag(text: statusText, tone: tone)
-                .help(StatementText.detail(row.status) ?? statusText)
+            HStack(spacing: 4) {
+                OutcomeTag(text: statusText, tone: tone)
+                    .help(StatementText.detail(row.status) ?? statusText)
+                StatementWhyButton(model: model, row: row, status: statusText)
+            }
         }
         GridCell(width: ReviewColumn.category) { category }
         GridCell(width: ReviewColumn.envelope) { envelope }
