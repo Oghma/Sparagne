@@ -1,0 +1,1 @@
+../../../../Sparagne/Sparagne/Views/Summary/ChartScale.swift
