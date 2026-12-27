@@ -119,35 +119,19 @@ struct LoanDraft: Equatable, Sendable {
     /// installment and no rate, `solveLoanRate`'s, the installment kept as
     /// the contract says (it wins over the formula).
     func terms(currency: Currency = .eur) -> Result<LoanTerms, LoanDraftError> {
-        LoanDraftError.catching { try readTerms(currency: currency) }
+        Result { () throws(LoanDraftError) in try readTerms(currency: currency) }
     }
 
-    private func readTerms(currency: Currency) throws -> LoanTerms {
-        let principal = try LoanMoney.read(
-            self.principal,
-            field: .principal,
-            currency: currency,
-            blank: LoanText.principalMissing,
-            rule: .positive
-        )
+    private func readTerms(currency: Currency) throws(LoanDraftError) -> LoanTerms {
+        let principal = try LoanMoney.amount(principal, field: .principal, currency: currency, missing: LoanText.principalMissing)
         // A rate typed is read now, in the form's order; a blank one waits
         // for the installment, which may give it.
         let typedRate: UInt32? = try rate.isBlank ? nil : readRate()
         let months = try readMonths()
         let firstDue = CoreDate.day(self.firstDue)
-        let installment: LoanInstallment
-        switch installmentMode {
-        case .computed:
-            installment = .computed
-        case .contract:
-            installment = .contract(amount: try LoanMoney.read(
-                self.installment,
-                field: .installment,
-                currency: currency,
-                blank: LoanText.installmentMissing,
-                rule: .positive
-            ))
-        }
+        let installment = try LoanMoney.installment(
+            installmentMode, installment, currency: currency, missing: LoanText.installmentMissing
+        )
         let annualRate: UInt32
         if let typedRate {
             annualRate = typedRate
@@ -156,8 +140,8 @@ struct LoanDraft: Equatable, Sendable {
         } else {
             throw LoanDraftError(field: .rate, message: LoanText.rateMissing)
         }
-        let upfront = try LoanMoney.read(upfrontFees, field: .upfrontFees, currency: currency, blank: nil, rule: .notNegative)
-        let fee = try LoanMoney.read(installmentFee, field: .installmentFee, currency: currency, blank: nil, rule: .notNegative)
+        let upfront = try LoanMoney.fee(upfrontFees, field: .upfrontFees, currency: currency)
+        let fee = try LoanMoney.fee(installmentFee, field: .installmentFee, currency: currency)
         return LoanTerms(
             principal: principal,
             annualRatePpm: annualRate,
@@ -170,7 +154,7 @@ struct LoanDraft: Equatable, Sendable {
     }
 
     /// The TAN the rate field says: as typed, or from the TAEG typed.
-    private func readRate() throws -> UInt32 {
+    private func readRate() throws(LoanDraftError) -> UInt32 {
         guard let typed = LoanRate.ppm(rate) else {
             throw LoanDraftError(field: .rate, message: LoanText.rateUnreadable)
         }
@@ -189,7 +173,7 @@ struct LoanDraft: Equatable, Sendable {
         return tan
     }
 
-    private func readMonths() throws -> UInt32 {
+    private func readMonths() throws(LoanDraftError) -> UInt32 {
         let trimmed = duration.trimmed
         guard !trimmed.isEmpty else { throw LoanDraftError(field: .duration, message: LoanText.durationMissing) }
         guard trimmed.allSatisfy({ ("0"..."9").contains($0) }), trimmed.count <= 4, let count = UInt32(trimmed) else {
@@ -206,7 +190,7 @@ struct LoanDraft: Equatable, Sendable {
     /// `months`; refused on the installment, the figure that does not add up:
     /// too low when all of them repay less than the amount, too high when
     /// they would mean a rate the core does not take.
-    private static func solvedRate(principal: Int64, installment: Int64, months: UInt32) throws -> UInt32 {
+    private static func solvedRate(principal: Int64, installment: Int64, months: UInt32) throws(LoanDraftError) -> UInt32 {
         let solved: UInt32
         do {
             solved = try solveLoanRate(principal: principal, installment: installment, months: months)
@@ -255,25 +239,21 @@ struct LoanDraft: Equatable, Sendable {
         ownersSet: Bool = true,
         currency: Currency = .eur
     ) -> Result<LoanLinks, LoanLinksError> {
-        var links = LoanLinks()
-        if isNew {
-            if let assetId { links.assetId = .some(assetId) }
-        } else if assetId != initial.assetId {
-            links.assetId = .some(assetId)
-        }
-        if assetId == nil, isNew || !ownersSet || owners != initial.owners || initial.assetId != nil {
-            switch owners.shares() {
-            case .success(let shares): links.owners = shares
-            case .failure(let error): return .failure(.owners(error))
+        Result { () throws(LoanLinksError) in
+            var links = LoanLinks()
+            if isNew {
+                if let assetId { links.assetId = .some(assetId) }
+            } else if assetId != initial.assetId {
+                links.assetId = .some(assetId)
             }
-        }
-        if !isNew, payers != initial.payers {
-            switch payers.payers(currency: currency) {
-            case .success(let list): links.payers = list
-            case .failure(let error): return .failure(.payers(error))
+            if assetId == nil, isNew || !ownersSet || owners != initial.owners || initial.assetId != nil {
+                links.owners = try owners.shares().mapError(LoanLinksError.owners).get()
             }
+            if !isNew, payers != initial.payers {
+                links.payers = try payers.payers(currency: currency).mapError(LoanLinksError.payers).get()
+            }
+            return links
         }
-        return .success(links)
     }
 }
 
@@ -355,10 +335,12 @@ struct LoanEventDraft: Equatable, Sendable {
         terms: LoanTerms? = nil,
         residual: Int64? = nil
     ) -> Result<LoanEvent, LoanDraftError> {
-        LoanDraftError.catching { try readEvent(currency: currency, terms: terms, residual: residual) }
+        Result { () throws(LoanDraftError) in
+            try readEvent(currency: currency, terms: terms, residual: residual)
+        }
     }
 
-    private func readEvent(currency: Currency, terms: LoanTerms?, residual: Int64?) throws -> LoanEvent {
+    private func readEvent(currency: Currency, terms: LoanTerms?, residual: Int64?) throws(LoanDraftError) -> LoanEvent {
         let day = CoreDate.day(date)
         if let terms, let last = LoanSchedules.lastNominalDue(terms) {
             switch kind {
@@ -375,32 +357,16 @@ struct LoanEventDraft: Equatable, Sendable {
             guard !rate.isBlank else { throw LoanDraftError(field: .rate, message: LoanText.newRateMissing) }
             guard let ppm = LoanRate.ppm(rate) else { throw LoanDraftError(field: .rate, message: LoanText.rateUnreadable) }
             guard ppm <= LoanRate.maxPpm else { throw LoanDraftError(field: .rate, message: LoanText.rateRange) }
-            let installment: LoanInstallment
-            switch installmentMode {
-            case .computed:
-                installment = .computed
-            case .contract:
-                installment = .contract(amount: try LoanMoney.read(
-                    self.installment,
-                    field: .installment,
-                    currency: currency,
-                    blank: LoanText.letterInstallmentMissing,
-                    rule: .positive
-                ))
-            }
+            let installment = try LoanMoney.installment(
+                installmentMode, installment, currency: currency, missing: LoanText.letterInstallmentMissing
+            )
             return .rateChange(date: day, annualRatePpm: ppm, installment: installment)
         case .prepayment:
-            let repaid = try LoanMoney.read(
-                amount,
-                field: .amount,
-                currency: currency,
-                blank: LoanText.prepaymentMissing,
-                rule: .positive
-            )
+            let repaid = try LoanMoney.amount(amount, field: .amount, currency: currency, missing: LoanText.prepaymentMissing)
             if let residual, repaid > residual {
                 throw LoanDraftError(field: .amount, message: LoanText.aboveResidual(residual))
             }
-            let penalty = try LoanMoney.read(fee, field: .fee, currency: currency, blank: nil, rule: .notNegative)
+            let penalty = try LoanMoney.fee(fee, field: .fee, currency: currency)
             return .prepayment(date: day, amount: repaid, mode: mode, fee: penalty)
         }
     }
@@ -416,20 +382,6 @@ extension LoanEventDraft: TypedDraft {
         case .amount: amount
         case .fee: fee
         case .name, .principal, .duration, .firstDue, .upfrontFees, .installmentFee, .payment, .date: nil
-        }
-    }
-}
-
-extension LoanDraftError {
-    /// `body`'s value, or the field error it threw.
-    fileprivate static func catching<T>(_ body: () throws -> T) -> Result<T, LoanDraftError> {
-        do {
-            return .success(try body())
-        } catch let error as LoanDraftError {
-            return .failure(error)
-        } catch {
-            // Every throw above is a `LoanDraftError`; kept for the compiler.
-            return .failure(LoanDraftError(field: .principal, message: error.localizedDescription))
         }
     }
 }
@@ -464,35 +416,40 @@ nonisolated enum LoanRate {
 /// Money as the loan forms take it: `MoneyInput.parse`, so
 /// `200.000,00` reads with its thousands dots.
 private enum LoanMoney {
-    enum Rule {
-        case positive
-        case notNegative
+    /// The amount in `text`, above zero; `missing` is the error for an empty
+    /// field.
+    static func amount(_ text: String, field: LoanDraftError.Field, currency: Currency, missing: String) throws(LoanDraftError) -> Int64 {
+        guard !text.isBlank else { throw LoanDraftError(field: field, message: missing) }
+        let value = try read(text, field: field, currency: currency)
+        guard value > 0 else { throw LoanDraftError(field: field, message: LoanText.amountNotPositive) }
+        return value
     }
 
-    /// The amount in `text`; `blank` is the error for an empty field, or
-    /// with `nil` an empty field is zero.
-    static func read(
+    /// A fee, zero when left empty.
+    static func fee(_ text: String, field: LoanDraftError.Field, currency: Currency) throws(LoanDraftError) -> Int64 {
+        let value = try text.isBlank ? 0 : read(text, field: field, currency: currency)
+        guard value >= 0 else { throw LoanDraftError(field: field, message: LoanText.amountNegative) }
+        return value
+    }
+
+    /// The installment `mode` asks for, the contract's read from `text`.
+    static func installment(
+        _ mode: LoanDraft.InstallmentMode,
         _ text: String,
-        field: LoanDraftError.Field,
         currency: Currency,
-        blank: String?,
-        rule: Rule
-    ) throws -> Int64 {
-        if text.isBlank {
-            if let blank { throw LoanDraftError(field: field, message: blank) }
-            return 0
+        missing: String
+    ) throws(LoanDraftError) -> LoanInstallment {
+        switch mode {
+        case .computed: .computed
+        case .contract: .contract(amount: try amount(text, field: .installment, currency: currency, missing: missing))
         }
+    }
+
+    private static func read(_ text: String, field: LoanDraftError.Field, currency: Currency) throws(LoanDraftError) -> Int64 {
         guard let value = MoneyInput.amount(text, currency: currency) else {
             throw LoanDraftError(field: field, message: LoanText.amountUnreadable)
         }
-        switch rule {
-        case .positive where value <= 0:
-            throw LoanDraftError(field: field, message: LoanText.amountNotPositive)
-        case .notNegative where value < 0:
-            throw LoanDraftError(field: field, message: LoanText.amountNegative)
-        default:
-            return value
-        }
+        return value
     }
 }
 

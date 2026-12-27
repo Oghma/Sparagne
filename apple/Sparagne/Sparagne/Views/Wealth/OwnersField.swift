@@ -23,7 +23,7 @@ struct OwnersField: View {
                     shareRow(index: index, row: row)
                 }
                 HStack(spacing: 10) {
-                    if rows.count < Self.maxOwners, !freePeople(except: nil).isEmpty {
+                    if rows.count < OwnersDraft.maxOwners, !freePeople(except: nil).isEmpty {
                         Button {
                             addPerson()
                         } label: {
@@ -160,8 +160,8 @@ struct OwnersField: View {
             guard let bp = OwnersDraft.basisPoints(row.percent) else { return }
             others += bp
         }
-        guard others <= Self.full else { return }
-        draft.rows[target].percent = OwnersDraft.percentText(Self.full - others)
+        guard others <= AllocationPercent.full else { return }
+        draft.rows[target].percent = AllocationPercent.text(AllocationPercent.full - others)
     }
 
     /// «Somma 100%», or what the rows make while they do not.
@@ -173,10 +173,4 @@ struct OwnersField: View {
         }
         return String(localized: "Sum \(OwnersText.percent(sum))")
     }
-
-    // MARK: - Percentages
-
-    static let full: UInt32 = 10_000
-    /// The core takes at most eight owners.
-    static let maxOwners = 8
 }
