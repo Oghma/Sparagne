@@ -298,13 +298,105 @@ fn date_forms() {
 }
 
 #[test]
-fn a_two_digit_year_is_in_this_century_and_a_four_digit_one_is_as_written() {
-    for (token, year) in [("12/03/24", 2024), ("12/03/2024", 2024), ("12/03/0024", 24)] {
+fn a_year_below_100_is_in_this_century_however_it_is_written() {
+    for (token, year) in [
+        ("12/03/24", 2024),
+        ("12/03/2024", 2024),
+        ("12/03/0024", 2024),
+        ("0024-03-12", 2024),
+        ("12/03/0100", 100),
+    ] {
         assert_eq!(
             try_parse_date_token(token),
             Some(Ok(DateSpec::Date(Date::constant(year, 3, 12)))),
             "{token:?}"
         );
+    }
+}
+
+/// Read in a field on its own, with March 2026 on screen on 23 September.
+fn read_on(text: &str, month: Option<Date>) -> Option<String> {
+    read_day(text, month, Date::constant(2026, 9, 23)).map(|day| day.to_string())
+}
+
+#[test]
+fn a_day_on_its_own_is_the_one_a_line_means() {
+    for text in [
+        "oggi",
+        "Ieri",
+        "yesterday",
+        "-3d",
+        "5/9",
+        "30/10",
+        "5/9/26",
+        "5/9/2025",
+        "2026-09-05",
+        "29/02/2024",
+        "-0d",
+        "31/02/2024",
+        "pizza",
+        "29",
+        "5.9",
+        "5-9",
+        "",
+    ] {
+        let on_a_line = match parse(&format!("1 {text}"), eur()) {
+            Ok(QuickAdd::Entry { date, .. }) => date
+                .and_then(|spec| spec.resolve(Date::constant(2026, 9, 23)).ok())
+                .map(|day| day.to_string()),
+            _ => None,
+        };
+        assert_eq!(read_on(text, None), on_a_line, "{text:?}");
+    }
+}
+
+#[test]
+fn a_month_on_screen_places_a_day_without_one() {
+    let march = Some(Date::constant(2026, 3, 1));
+    for (text, day) in [
+        // The words of a line.
+        ("ieri", "2026-09-22"),
+        (" Oggi ", "2026-09-23"),
+        ("yesterday", "2026-09-22"),
+        ("-3d", "2026-09-20"),
+        ("2025-08-29", "2025-08-29"),
+        // The month and the year on screen.
+        ("29", "2026-03-29"),
+        ("07", "2026-03-07"),
+        ("29/8", "2026-08-29"),
+        ("31/12", "2026-12-31"),
+        ("29/8/2025", "2025-08-29"),
+        ("29/8/25", "2025-08-29"),
+        ("29/8/0025", "2025-08-29"),
+        // Numbers apart by something else, or with something around them.
+        ("29.8", "2026-08-29"),
+        ("29-8", "2026-08-29"),
+        ("29 8", "2026-08-29"),
+        ("29 / 8 / 2025", "2025-08-29"),
+        ("29.8.2025", "2025-08-29"),
+        ("29-8-2025", "2025-08-29"),
+        ("29/", "2026-03-29"),
+        ("-3", "2026-03-03"),
+    ] {
+        assert_eq!(read_on(text, march).as_deref(), Some(day), "{text:?}");
+    }
+    for text in [
+        "",
+        "x",
+        "0",
+        "32",
+        "31/4",
+        "29/13",
+        "29/2",
+        "-0d",
+        "29 ago",
+        "29/8/202",
+        "29/8/2025/1",
+        "2026/8/29",
+        "ieri 3",
+        "99999999999999999999",
+    ] {
+        assert_eq!(read_on(text, march), None, "{text:?}");
     }
 }
 

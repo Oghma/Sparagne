@@ -141,7 +141,9 @@ Italian whatever the app's language: `expense`, `income`, `refund`, `spesa` or
 shoes`). A sign that says another kind (`income -12`) is refused, and picking
 another kind changes a word for a word. `!name` says who it is for, a day
 (`5/9`, `yesterday`, `-3d`) dates it, and `tw>` and `tf>` move money between
-two wallets or two flows; the tooltip of each control names its symbol. A name
+two wallets or two flows; the tooltip of each control names its symbol. The
+Mastro's date cell reads the same days, and there a number alone (`29`) is a
+day of the month on screen, `29/8` one of its year. A name
 with spaces is written with a word only it has (a category's with dashes); one
 that shares all of its words with another is greyed out.
 

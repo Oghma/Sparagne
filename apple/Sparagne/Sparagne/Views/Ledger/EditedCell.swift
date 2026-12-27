@@ -44,7 +44,7 @@ extension View {
 
 /// The cell being typed into, for the columns that are plain text:
 /// DESCRIZIONE, WALLET, PERSONA, IMPORTO, and DATA, typed into from the
-/// bare day number and saved as `29`, `29/8` or `29/8/2026`; a day alone
+/// bare day number and read as the day of a quick-add line; a day alone
 /// stays inside the month on screen, and text that means no date leaves the
 /// day alone (`LedgerDate.parseDay`). Not typed into, DATA is `DayLabel`,
 /// which a text field cannot draw.

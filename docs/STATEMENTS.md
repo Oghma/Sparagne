@@ -49,6 +49,11 @@ cells with an amount, both empty, either unreadable, or money in with a minus
 (which could mean either way) make the row `Invalid` (`invalid_amount`), the
 message saying which; zero alone is a zero amount.
 
+A numeric date (`DayMonthYear`, `MonthDayYear`) has a year of two digits or
+four, and one below 100 is in this century either way (`16/09/26`,
+`16/09/0026`), as in quick add and in the ledger's date cell. The ISO formats
+and a custom pattern read a four-digit year as written.
+
 Amounts are read exactly from the text, with the decimal mark the mapping
 says (`decimal_comma`). The digits before it may have their thousands apart,
 by the other of `,` and `.` (`1.850,00`, `1,850.00`), an apostrophe or a

@@ -542,6 +542,16 @@ pub fn resolve_date_spec(
     spec.resolve(today)
 }
 
+/// The day a text typed on its own means, read as a quick-add line reads its
+/// dates; `None` when it means none. With `month`, any day of the month a grid
+/// has on screen, a number alone is a day of it (`29`), a day and month are of
+/// its year (`29/8`), and the numbers may be apart by anything (`29.8`).
+#[must_use]
+#[uniffi::export]
+pub fn read_day(text: String, month: Option<NaiveDate>, today: NaiveDate) -> Option<NaiveDate> {
+    quick_add::read_day(&text, month, today)
+}
+
 /// The built-in statement presets.
 #[must_use]
 #[uniffi::export]

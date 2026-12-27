@@ -20,7 +20,7 @@ use jiff::civil::Date;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::when::scan::split_numeric;
+use crate::when::scan::{split_numeric, written_year};
 use crate::when::{OffsetDateTime, add_days, days_between, ymd};
 use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_typed};
 
@@ -516,17 +516,47 @@ fn try_parse_date_token(token: &str) -> Option<Result<DateSpec, QuickAddError>> 
     }
 }
 
-/// A full date from its all-digit parts. The year has two digits (`24` is
-/// 2024) or four, taken as written (`0024` is the year 24); any other length
-/// is no date.
+/// A full date from its all-digit parts, the year read by [`written_year`].
 fn full_date(year: &str, month: &str, day: &str) -> Option<DateSpec> {
-    let century = match year.len() {
-        2 => 2000,
-        4 => 0,
-        _ => return None,
-    };
-    let year = century + year.parse::<i64>().ok()?;
+    let year = written_year(year)?;
     ymd(year, month.parse().ok()?, day.parse().ok()?).map(DateSpec::Date)
+}
+
+/// The day a text on its own means, for a field that takes nothing else;
+/// `None` when it means none. It reads every date a line does, the same way.
+///
+/// `month` is any day of the month a grid has on screen, and with one:
+///
+/// - a number alone is a day of that month (`29`);
+/// - a day and month are of its year (`29/8`), where a line, which has no
+///   month to go by, leans on the past ([`DateSpec::resolve`]);
+/// - the numbers may be apart by anything (`29.8`, `29-8-2026`, `29 8`),
+///   which on a line may be a note.
+pub(crate) fn read_day(text: &str, month: Option<Date>, today: Date) -> Option<Date> {
+    let text = text.trim();
+    let token = try_parse_date_token(text);
+    let Some(shown) = month else {
+        return token?.ok()?.resolve(today).ok();
+    };
+    let year = i64::from(shown.year());
+    let spec = if let Some(spec) = token {
+        spec.ok()?
+    } else {
+        let parts: Vec<&str> = text
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|part| !part.is_empty())
+            .collect();
+        if let [day] = parts.as_slice()
+            && let Ok(day) = day.parse()
+        {
+            return ymd(year, shown.month().into(), day);
+        }
+        try_parse_date_token(&parts.join("/"))?.ok()?
+    };
+    match spec {
+        DateSpec::DayMonth { day, month } => ymd(year, month.into(), day.into()),
+        spec => spec.resolve(today).ok(),
+    }
 }
 
 /// Sticky/last-used entities used when a quick-add line names no wallet or

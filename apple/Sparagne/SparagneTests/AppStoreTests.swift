@@ -778,19 +778,16 @@ struct MonthKeyTests {
 
     @Test func aBareDayStaysInsideTheMonthOnScreen() throws {
         let month = MonthKey(year: 2026, month: 8)
-        let parsed = try #require(LedgerDate.parseDay("29", in: month, calendar: Self.calendar))
-        let parts = Self.calendar.dateComponents([.year, .month, .day], from: parsed)
-        #expect(parts.year == 2026)
-        #expect(parts.month == 8)
-        #expect(parts.day == 29)
+        let parsed = try #require(LedgerDate.parseDay("29", in: month))
+        #expect(CoreDate.day(parsed) == "2026-08-29")
 
         // A day the month does not have snaps back rather than rolling over.
-        #expect(LedgerDate.parseDay("31", in: MonthKey(year: 2026, month: 2), calendar: Self.calendar) == nil)
-        #expect(LedgerDate.parseDay("", in: month, calendar: Self.calendar) == nil)
+        #expect(LedgerDate.parseDay("31", in: MonthKey(year: 2026, month: 2)) == nil)
+        #expect(LedgerDate.parseDay("", in: month) == nil)
 
         // `29/9` moves to another month of the same year.
-        let other = try #require(LedgerDate.parseDay("29/9", in: month, calendar: Self.calendar))
-        #expect(Self.calendar.component(.month, from: other) == 9)
+        let other = try #require(LedgerDate.parseDay("29/9", in: month))
+        #expect(CoreDate.day(other) == "2026-09-29")
     }
 }
 

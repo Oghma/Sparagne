@@ -279,7 +279,7 @@ struct QuickAddLineTests {
         #expect(QuickAddLine.dateWord(for: "2025-09-05", today: today) == "5/9/2025")
         #expect(QuickAddLine.dateWord(for: "2027-03-01", today: today) == "1/3/2027")
         for day in [today, "2026-10-06", "2026-09-05", "2025-09-05", "2027-03-01", "2026-10-30", "2024-02-29"] {
-            #expect(QuickAddVault.date(QuickAddLine.dateWord(for: day, today: today), today: today) == day)
+            #expect(readDay(text: QuickAddLine.dateWord(for: day, today: today), month: nil, today: today) == day)
         }
     }
 

@@ -155,6 +155,22 @@ struct LedgerEditorTests {
         #expect(calendar.dateComponents(time, from: moved.occurredAt) == calendar.dateComponents(time, from: coop.occurredAt))
     }
 
+    @Test("DATA takes the days of the quick-add line: -3d is three days ago, not the third")
+    func dateCellWords() async throws {
+        let (store, editor) = try await Self.household()
+        let coop = try Self.row("Coop", in: store)
+        let wanted = try #require(Calendar.current.date(byAdding: .day, value: -3, to: Date()))
+
+        editor.select(Self.cell(coop, .date))
+        editor.type("-3d")
+        #expect(editor.finish())
+        await store.settle()
+        store.month = MonthKey(wanted)
+        await store.settle()
+        let moved = try #require(store.rows.first { $0.id == coop.id })
+        #expect(CoreDate.day(moved.occurredAt) == CoreDate.day(wanted))
+    }
+
     @Test("ENVELOPE's text only narrows its list: the pick is what is saved")
     func envelopeCell() async throws {
         let (store, editor) = try await Self.household()

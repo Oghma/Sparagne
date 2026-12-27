@@ -14833,12 +14833,12 @@
         }
       }
     },
-    "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere.": {
+    "Type a day: 29 is in the month on screen, 29/8 in its year; also 29/8/2026, yesterday or -3d.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi un giorno: 29 resta nel mese mostrato, 29/8 e 29/8/2026 vanno dove vuoi."
+            "value": "Scrivi un giorno: 29 è nel mese mostrato, 29/8 nel suo anno; anche 29/8/2026, ieri o -3d."
           }
         }
       }

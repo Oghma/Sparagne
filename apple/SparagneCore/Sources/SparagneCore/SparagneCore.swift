@@ -14890,6 +14890,22 @@ public func parseQuickAdd(input: String, currency: Currency)throws  -> QuickAdd 
 })
 }
 /**
+ * The day a text typed on its own means, read as a quick-add line reads its
+ * dates; `None` when it means none. With `month`, any day of the month a grid
+ * has on screen, a number alone is a day of it (`29`), a day and month are of
+ * its year (`29/8`), and the numbers may be apart by anything (`29.8`).
+ */
+public func readDay(text: String, month: NaiveDate?, today: NaiveDate) -> NaiveDate?  {
+    return try!  FfiConverterOptionTypeNaiveDate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_read_day(
+        FfiConverterString.lower(text),
+        FfiConverterOptionTypeNaiveDate.lower(month),
+        FfiConverterTypeNaiveDate_lower(today),uniffiCallStatus
+    )
+})
+}
+/**
  * Resolves a relative date token from a quick-add line against `today`.
  */
 public func resolveDateSpec(spec: DateSpec, today: NaiveDate)throws  -> NaiveDate  {
@@ -15011,6 +15027,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_parse_quick_add() != 22503) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_func_read_day() != 60395) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_resolve_date_spec() != 28711) {

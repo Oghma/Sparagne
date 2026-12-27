@@ -254,7 +254,7 @@ struct QuickAddOverlay: View {
             String(localized: "Day"),
             selection: Binding(
                 get: {
-                    let day = line.value(of: .date).flatMap { QuickAddVault.date($0, today: today) }
+                    let day = line.value(of: .date).flatMap { readDay(text: $0, month: nil, today: today) }
                     return CoreDate.localDay(day ?? today) ?? Date()
                 },
                 set: { new in

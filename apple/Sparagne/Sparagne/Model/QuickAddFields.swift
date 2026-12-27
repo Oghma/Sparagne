@@ -165,17 +165,8 @@ struct QuickAddVault {
         }
     }
 
-    /// The day `word` means, through the core so that it is the one written;
-    /// `nil` for one that does not exist.
-    static func date(_ word: String, today: NaiveDate) -> NaiveDate? {
-        guard case .entry(_, _, _, _, _, _, let spec?, _)? = try? parseQuickAdd(input: "1 \(word)", currency: .eur) else {
-            return nil
-        }
-        return try? resolveDateSpec(spec: spec, today: today)
-    }
-
     private static func day(_ word: String, today: NaiveDate) -> String? {
-        guard let day = date(word, today: today) else { return nil }
+        guard let day = readDay(text: word, month: nil, today: today) else { return nil }
         let short = QuickAddLine.dateWord(for: day, today: today)
         return short.contains("/") ? RecurringDayText.short(day, today: today) : short
     }
