@@ -1,6 +1,7 @@
 //! Applying commands to the projection and appending them to the log. Every
-//! command runs inside one SQLite transaction: validation, state changes and
-//! the log row commit together or not at all.
+//! command runs inside one SQLite transaction, its own or a savepoint of one
+//! it shares: validation, state changes and the log row go in together or not
+//! at all.
 
 mod allocation;
 mod asset;
@@ -47,26 +48,93 @@ impl Core {
     /// row, so the outbox pushes them one by one and the server (or a later
     /// rebase) accepts or refuses each on its own.
     pub fn execute_batch(&mut self, envelopes: Vec<CommandEnvelope>) -> Result<Vec<Receipt>> {
-        let Some(first) = envelopes.first() else {
-            return Ok(Vec::new());
-        };
-        let vault_id = first.vault_id;
-        if let Some(stray) = envelopes.iter().find(|env| env.vault_id != vault_id) {
-            return Err(DomainError::invalid_command(format!(
-                "batch: command {} belongs to vault {}, not {vault_id}",
-                stray.id, stray.vault_id
-            )));
-        }
-
         let tx = self.conn.transaction()?;
-        let now = when::unix_seconds(jiff::Timestamp::now());
-        let receipts = envelopes
-            .iter()
-            .map(|env| execute_one(&tx, env, now))
-            .collect::<Result<_>>()?;
+        let receipts = execute_all(&tx, &envelopes)?;
         tx.commit()?;
         Ok(receipts)
     }
+
+    /// Runs `work` with a [`Writer`], for a caller with many commands that
+    /// stand or fall each on its own: they share one SQLite transaction, so
+    /// they cost one commit between them, and a refused one still undoes only
+    /// itself.
+    ///
+    /// What went in before `work` fails stays in, as if every command had
+    /// been committed by itself; `work`'s own error is the one returned.
+    pub fn write_many<T>(&mut self, work: impl FnOnce(&Writer<'_>) -> Result<T>) -> Result<T> {
+        let tx = self.conn.transaction()?;
+        let done = work(&Writer { tx: &tx });
+        let committed = tx.commit();
+        let done = done?;
+        committed?;
+        Ok(done)
+    }
+}
+
+/// Executes commands inside the transaction of [`Core::write_many`], each
+/// call under a savepoint of its own.
+pub struct Writer<'a> {
+    tx: &'a Transaction<'a>,
+}
+
+impl std::fmt::Debug for Writer<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Writer").finish_non_exhaustive()
+    }
+}
+
+impl Writer<'_> {
+    /// [`Core::execute`].
+    pub fn execute(&self, env: &CommandEnvelope) -> Result<Receipt> {
+        let now = when::unix_seconds(jiff::Timestamp::now());
+        in_savepoint(self.tx, || execute_one(self.tx, env, now))?
+    }
+
+    /// [`Core::execute_batch`]: all of `envelopes` or none.
+    pub fn execute_batch(&self, envelopes: &[CommandEnvelope]) -> Result<Vec<Receipt>> {
+        in_savepoint(self.tx, || execute_all(self.tx, envelopes))?
+    }
+
+    /// The receipt [`Self::execute`] answers for a command already in the log,
+    /// `None` for one the log does not hold. A server that refuses commands
+    /// for reasons the log does not record (who is a member) asks first, so
+    /// that pushing the same command twice keeps answering the same seq.
+    pub fn receipt(&self, command_id: Uuid) -> Result<Option<Receipt>> {
+        existing_receipt(self.tx, command_id)
+    }
+}
+
+/// `envelopes` in order inside the caller's transaction, which the caller
+/// gives up on an error.
+fn execute_all(tx: &Transaction<'_>, envelopes: &[CommandEnvelope]) -> Result<Vec<Receipt>> {
+    let Some(first) = envelopes.first() else {
+        return Ok(Vec::new());
+    };
+    let vault_id = first.vault_id;
+    if let Some(stray) = envelopes.iter().find(|env| env.vault_id != vault_id) {
+        return Err(DomainError::InvalidCommand(format!(
+            "batch: command {} belongs to vault {}, not {vault_id}",
+            stray.id, stray.vault_id
+        )));
+    }
+    let now = when::unix_seconds(jiff::Timestamp::now());
+    envelopes
+        .iter()
+        .map(|env| execute_one(tx, env, now))
+        .collect()
+}
+
+/// Runs `work` under a savepoint and undoes it, and only it, when it fails.
+/// The outer error is SQLite refusing the savepoint itself: the surrounding
+/// transaction is then not to be relied on.
+fn in_savepoint<T>(tx: &Transaction<'_>, work: impl FnOnce() -> Result<T>) -> Result<Result<T>> {
+    tx.execute_batch("SAVEPOINT sparagne_apply")?;
+    let done = work();
+    tx.execute_batch(match done {
+        Ok(_) => "RELEASE sparagne_apply",
+        Err(_) => "ROLLBACK TO sparagne_apply; RELEASE sparagne_apply",
+    })?;
+    Ok(done)
 }
 
 /// One envelope inside the caller's transaction: the original receipt when
@@ -90,11 +158,10 @@ fn execute_one(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<
 /// one the log does not hold.
 pub(crate) fn existing_receipt(conn: &Connection, command_id: Uuid) -> Result<Option<Receipt>> {
     let row = conn
-        .query_row(
-            "SELECT seq, result_id FROM commands WHERE id = ?1",
-            params![command_id],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<Uuid>>(1)?)),
-        )
+        .prepare_cached("SELECT seq, result_id FROM commands WHERE id = ?1")?
+        .query_row(params![command_id], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, Option<Uuid>>(1)?))
+        })
         .optional()?;
     Ok(row.map(|(seq, result_id)| Receipt {
         command_id,
@@ -135,11 +202,9 @@ fn parse_date(value: &str) -> Result<Date> {
 /// Next free local position in a vault's log. Rejected rows count: seq is a
 /// key, not a measure of how much was applied.
 pub(crate) fn next_seq(tx: &Transaction<'_>, vault_id: Uuid) -> Result<i64> {
-    Ok(tx.query_row(
-        "SELECT COALESCE(MAX(seq), 0) + 1 FROM commands WHERE vault_id = ?1",
-        params![vault_id],
-        |r| r.get(0),
-    )?)
+    Ok(tx
+        .prepare_cached("SELECT COALESCE(MAX(seq), 0) + 1 FROM commands WHERE vault_id = ?1")?
+        .query_row(params![vault_id], |r| r.get(0))?)
 }
 
 /// Applies one envelope inside an open transaction at an explicit position and
@@ -168,17 +233,8 @@ pub(crate) fn try_apply_envelope(
     server_seq: Option<i64>,
     now: i64,
 ) -> Result<Option<DomainError>> {
-    tx.execute_batch("SAVEPOINT sparagne_apply")?;
-    match apply_envelope(tx, env, seq, server_seq, now) {
-        Ok(_) => {
-            tx.execute_batch("RELEASE sparagne_apply")?;
-            Ok(None)
-        }
-        Err(err) => {
-            tx.execute_batch("ROLLBACK TO sparagne_apply; RELEASE sparagne_apply")?;
-            Ok(Some(err))
-        }
-    }
+    let applied = in_savepoint(tx, || apply_envelope(tx, env, seq, server_seq, now))?;
+    Ok(applied.err())
 }
 
 /// A command that went through, or one the server or a rebase refused, kept for the UI.
@@ -200,26 +256,26 @@ pub(crate) fn log_row(
         LogRow::Applied(result_id) => ("applied", result_id, None),
         LogRow::Rejected(reason) => ("rejected", None, Some(reason)),
     };
-    tx.execute(
+    tx.prepare_cached(
         "INSERT INTO commands
             (id, vault_id, seq, author, kind, payload, occurred_at, created_at,
              status, rejection, result_id, server_seq)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-        params![
-            env.id,
-            env.vault_id,
-            seq,
-            env.author,
-            env.command.kind_name(),
-            serde_json::to_string(&env.command)?,
-            env.command.occurred_at().map(|d| d.unix_seconds()),
-            created_at,
-            status,
-            rejection,
-            result_id,
-            server_seq,
-        ],
-    )?;
+    )?
+    .execute(params![
+        env.id,
+        env.vault_id,
+        seq,
+        env.author,
+        env.command.kind_name(),
+        serde_json::to_string(&env.command)?,
+        env.command.occurred_at().map(|d| d.unix_seconds()),
+        created_at,
+        status,
+        rejection,
+        result_id,
+        server_seq,
+    ])?;
     Ok(())
 }
 
