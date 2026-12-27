@@ -13,7 +13,9 @@ extension AppStore {
         to target: TransactionKind? = nil,
         toWalletId: Uuid? = nil
     ) async -> Result<NaiveDate, RecurringKindChange.Refusal>? {
-        try? await recurringKindPlan(templateId, to: target, toWalletId: toWalletId).map(\.start)
+        await quietly("recurringKindPlan") {
+            try await recurringKindPlan(templateId, to: target, toWalletId: toWalletId).map(\.start)
+        }
     }
 
     /// Archives the template and creates its copy of the other kind, paused

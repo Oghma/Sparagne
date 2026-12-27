@@ -134,7 +134,8 @@ nonisolated enum DueNotification {
     /// is asked for too, or the system could take the Dock's away.
     static func authorize() async -> Bool {
         await withCheckedContinuation { continuation in
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { granted, _ in
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { granted, error in
+                if let error { CoreLog.failed("allow notifications", error, in: .notifications) }
                 continuation.resume(returning: granted)
             }
         }
@@ -152,10 +153,9 @@ nonisolated enum DueNotification {
             content.title = String(localized: "Waiting for a decision")
             content.body = body(of: notice)
             let trigger = UNCalendarNotificationTrigger(dateMatching: arrival, repeats: false)
-            center.add(
-                UNNotificationRequest(identifier: notice.id, content: content, trigger: trigger),
-                withCompletionHandler: nil
-            )
+            center.add(UNNotificationRequest(identifier: notice.id, content: content, trigger: trigger)) { @Sendable error in
+                if let error { CoreLog.failed("schedule a reminder", error, in: .notifications) }
+            }
         }
     }
 

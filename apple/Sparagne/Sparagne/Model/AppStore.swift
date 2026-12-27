@@ -1638,13 +1638,19 @@ final class AppStore {
         }
     }
 
-    /// Runs a read whose failure shows no alert: `nil` stands for it on
-    /// screen, and the error goes to the log under `read` (`CoreLog`).
-    func quietly<T: Sendable>(_ read: String, _ work: () async throws -> T) async -> T? {
+    /// Runs what shows no alert when it fails, mostly a read: `nil` stands
+    /// for it on screen, and the error goes to the log under `read`
+    /// (`CoreLog`).
+    @discardableResult
+    func quietly<T: Sendable>(
+        _ read: String,
+        in category: CoreLog.Category = .core,
+        _ work: () async throws -> T
+    ) async -> T? {
         do {
             return try await work()
         } catch {
-            CoreLog.failed(read, error)
+            CoreLog.failed(read, error, in: category)
             return nil
         }
     }

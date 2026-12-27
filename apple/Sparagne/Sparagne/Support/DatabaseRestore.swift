@@ -181,8 +181,12 @@ nonisolated struct DatabaseRestore: Sendable {
             }
             try manager.moveItem(at: pending, to: database)
         } catch {
-            for (from, to) in moved.reversed() { try? manager.moveItem(at: to, to: from) }
-            try? manager.removeItem(at: pending)
+            for (from, to) in moved.reversed() {
+                CoreLog.attempt("put the database back", in: .files) { try manager.moveItem(at: to, to: from) }
+            }
+            CoreLog.attempt("drop the backup that could not be restored", in: .files) {
+                if Self.exists(pending) { try manager.removeItem(at: pending) }
+            }
             throw error
         }
         guard Self.exists(kept) else { return Applied(kept: nil) }
@@ -208,7 +212,7 @@ nonisolated struct DatabaseRestore: Sendable {
     /// again. One that does not open keeps them beside it.
     private static func fold(_ database: URL) {
         guard sideFiles.contains(where: { exists(side(database, $0)) }) else { return }
-        _ = CoreLog.attempt("fold the replaced database") {
+        CoreLog.attempt("fold the replaced database") {
             _ = try CoreHandle.open(path: database.path(percentEncoded: false)).vaults()
         }
     }
@@ -249,10 +253,12 @@ nonisolated enum DatabaseHeader {
     /// Whether the file at `url` is an SQLite database some Sparagne wrote
     /// (`user_version` is its schema's, never 0) with no page missing.
     static func isWhole(at url: URL) -> Bool {
-        guard let file = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? file.close() }
-        guard let header = try? file.read(upToCount: length), let size = try? file.seekToEnd() else { return false }
-        return isWhole(header: header, size: size)
+        CoreLog.attempt("read a backup's header", in: .files) {
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            guard let header = try file.read(upToCount: length) else { return false }
+            return isWhole(header: header, size: try file.seekToEnd())
+        } ?? false
     }
 
     static func isWhole(header: Data, size: UInt64) -> Bool {

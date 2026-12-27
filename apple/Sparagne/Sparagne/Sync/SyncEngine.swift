@@ -464,9 +464,10 @@ final class SyncEngine {
         // Asked again after the answer: a round may have dropped the vault
         // (left, deleted, no longer shared) while the request was out, and
         // its members must not come back with no vault to belong to.
-        if let members = try? await session.api.members(token: session.token, vaultId: vaultId),
-           account.isLoggedIn, role(forVault: vaultId) != nil
-        {
+        let members = await store.quietly("members", in: .sync) {
+            try await session.api.members(token: session.token, vaultId: vaultId)
+        }
+        if let members, account.isLoggedIn, role(forVault: vaultId) != nil {
             account.adoptMembers(members.map(\.username), ofVault: vaultId)
         }
         publishMembers()
@@ -547,7 +548,7 @@ final class SyncEngine {
         // Signed out here whatever the server says: a token it failed to
         // revoke expires on its own.
         if let session = try? authorized() {
-            _ = try? await session.api.logout(token: session.token)
+            await store.quietly("logout", in: .sync) { try await session.api.logout(token: session.token) }
         }
         stop()
         account.signOut()

@@ -62,7 +62,7 @@ struct RestoreFromBackup: ViewModifier {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         // Where the automatic ones are, until the user goes elsewhere.
-        if let backups = try? DatabaseRestore.ofTheApp().backups,
+        if let backups = CoreLog.attempt("find the backups folder", in: .files, { try DatabaseRestore.ofTheApp().backups }),
            FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)) {
             panel.directoryURL = backups
         }
@@ -117,7 +117,8 @@ enum Relaunch {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         await withCheckedContinuation { continuation in
-            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { @Sendable _, _ in
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { @Sendable _, error in
+                if let error { CoreLog.failed("open Sparagne again", error, in: .app) }
                 continuation.resume()
             }
         }

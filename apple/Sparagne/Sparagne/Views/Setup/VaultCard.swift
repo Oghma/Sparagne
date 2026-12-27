@@ -146,7 +146,7 @@ struct VaultCard: View {
     private func loadMembers() async {
         members = nil
         guard let vault = store.currentVault, let engine, engine.isLoggedIn else { return }
-        let loaded = try? await engine.members(ofVault: vault.id)
+        let loaded = await store.quietly("members", in: .sync) { try await engine.members(ofVault: vault.id) }
         guard store.currentVault?.id == vault.id else { return }
         members = loaded
     }

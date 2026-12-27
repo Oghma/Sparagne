@@ -987,11 +987,10 @@ final class StatementImportModel {
         guard !notes.isEmpty else { return }
         askedNotes.formUnion(notes)
         let yearAgo = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
-        guard let answers = try? await store.core.suggestCategories(
-            vaultId: vaultId,
-            notes: notes,
-            since: CoreDate.utcString(yearAgo)
-        ) else { return }
+        let answers = await store.quietly("suggestCategories") {
+            try await store.core.suggestCategories(vaultId: vaultId, notes: notes, since: CoreDate.utcString(yearAgo))
+        }
+        guard let answers else { return }
         for (note, answer) in zip(notes, answers) {
             if let answer { suggestions[note] = answer.name }
         }

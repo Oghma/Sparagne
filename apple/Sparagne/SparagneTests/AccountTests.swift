@@ -80,6 +80,24 @@ struct AccountTests {
         #expect(account.tokenSaveFailure == nil)
     }
 
+    @Test("A session the Keychain does not give back asks to log in again, and is there if it does later")
+    func lostToken() throws {
+        let defaults = try TestStore.defaults()
+        let tokens = MemoryTokenStore()
+        AccountStore(defaults: defaults, tokens: tokens)
+            .signIn(username: "alice", token: "t-1", expiresAt: Date().addingTimeInterval(3_600))
+
+        let lost = AccountStore(defaults: defaults, tokens: MemoryTokenStore())
+        #expect(!lost.isLoggedIn)
+        #expect(lost.sessionExpired)
+        #expect(lost.lastUsername == "alice")
+
+        let found = AccountStore(defaults: defaults, tokens: tokens)
+        #expect(found.isLoggedIn)
+        #expect(!found.sessionExpired)
+        #expect(!AccountStore(defaults: try TestStore.defaults(), tokens: MemoryTokenStore()).sessionExpired)
+    }
+
     @Test("The token never lands in the preferences")
     func tokenStaysOutOfDefaults() throws {
         let defaults = try TestStore.defaults()
