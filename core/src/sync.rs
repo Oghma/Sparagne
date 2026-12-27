@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -14,7 +14,7 @@ use crate::{
     CommandEnvelope, CommandRecord, Core, Currency, DomainError, Receipt, Result,
     engine::{LogRow, apply_envelope, existing_receipt, log_row, next_seq, try_apply_envelope},
     query::log_records,
-    store::{query_all, str_enum},
+    store::{parse_column, query_all, str_enum},
 };
 
 /// Body of `POST /vaults/{vault_id}/push`.
@@ -283,17 +283,37 @@ impl Core {
         )?)
     }
 
-    /// Highest applied seq of every vault at once, for a server listing the
-    /// vaults of one account without a query per vault. Vaults whose log is
-    /// empty are absent.
-    pub fn last_seqs(&self) -> Result<Vec<(Uuid, i64)>> {
-        query_all(
-            &self.conn,
-            "SELECT vault_id, MAX(seq) FROM commands
-             WHERE status = 'applied' GROUP BY vault_id",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
+    /// The rows of `GET /vaults` for one account's `memberships`, in their
+    /// order. A vault this database does not hold (deleted) is left out.
+    ///
+    /// Each membership costs the vault's own row and the last entry of its
+    /// log, both found through an index: neither the other vaults on the
+    /// server nor the length of a log weigh on it.
+    pub fn vault_summaries(&self, memberships: &[(Uuid, MemberRole)]) -> Result<Vec<VaultSummary>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT name, currency, owner_user_id,
+                    COALESCE((SELECT seq FROM commands
+                              WHERE vault_id = vaults.id AND status = 'applied'
+                              ORDER BY seq DESC LIMIT 1), 0)
+             FROM vaults WHERE id = ?1",
+        )?;
+        let mut summaries = Vec::with_capacity(memberships.len());
+        for &(id, role) in memberships {
+            let summary = stmt
+                .query_row(params![id], |r| {
+                    Ok(VaultSummary {
+                        id,
+                        name: r.get(0)?,
+                        currency: parse_column(r, 1, |text| Currency::try_from(text))?,
+                        owner: r.get(2)?,
+                        role,
+                        last_seq: r.get(3)?,
+                    })
+                })
+                .optional()?;
+            summaries.extend(summary);
+        }
+        Ok(summaries)
     }
 
     /// Vaults the log still knows and the projection no longer holds: the ones

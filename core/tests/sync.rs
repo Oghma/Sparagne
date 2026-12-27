@@ -16,9 +16,9 @@ use common::{
     wallet_cmd,
 };
 use sparagne_core::{
-    Command, CommandEnvelope, Core, DomainError, Entry, FlowMode, Frequency, Schedule, SyncReport,
-    TransactionKind, TransactionPatch,
-    sync::{PullResponse, PushOutcome, PushRequest, SyncRecord},
+    Command, CommandEnvelope, Core, Currency, DomainError, Entry, FlowMode, Frequency, Schedule,
+    SyncReport, TransactionKind, TransactionPatch,
+    sync::{MemberRole, PullResponse, PushOutcome, PushRequest, SyncRecord, VaultSummary},
 };
 use uuid::Uuid;
 
@@ -792,7 +792,7 @@ fn pull_pages_are_slices_of_the_whole_pull() {
 }
 
 #[test]
-fn the_server_reads_one_vault_and_every_last_seq_at_once() {
+fn the_server_reads_one_vault_and_the_summaries_of_an_accounts_vaults() {
     let Shared {
         mut server, vault, ..
     } = shared();
@@ -804,9 +804,35 @@ fn the_server_reads_one_vault_and_every_last_seq_at_once() {
 
     // A second vault, with a log of its own.
     let other = create_vault(&mut server, "bob", "Ufficio");
-    let mut seqs = server.last_seqs().unwrap();
-    seqs.sort_by_key(|(_, seq)| *seq);
-    assert_eq!(seqs, vec![(other, 1), (vault, 3)]);
+    let summary = |id, name: &str, owner: &str, role, last_seq| VaultSummary {
+        id,
+        name: name.to_string(),
+        currency: Currency::Eur,
+        owner: owner.to_string(),
+        role,
+        last_seq,
+    };
+    let casa = summary(vault, "Casa", "alice", MemberRole::Viewer, 3);
+    let ufficio = summary(other, "Ufficio", "bob", MemberRole::Owner, 1);
+    // Only the vaults asked for, in the order asked; an unknown one is left
+    // out.
+    assert_eq!(
+        server
+            .vault_summaries(&[
+                (other, MemberRole::Owner),
+                (Uuid::now_v7(), MemberRole::Owner),
+                (vault, MemberRole::Viewer),
+            ])
+            .unwrap(),
+        [ufficio, casa.clone()]
+    );
+    assert_eq!(
+        server
+            .vault_summaries(&[(vault, MemberRole::Viewer)])
+            .unwrap(),
+        [casa]
+    );
+    assert!(server.vault_summaries(&[]).unwrap().is_empty());
 }
 
 #[test]

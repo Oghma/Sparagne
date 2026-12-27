@@ -1,6 +1,6 @@
 //! Vault routes: listing, push (which also creates a vault) and pull.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use axum::extract::State;
 use serde::Deserialize;
@@ -31,24 +31,7 @@ pub async fn list(
     let summaries = state
         .run(move |state| {
             let roles = state.db().memberships_of_user(user.id)?;
-            let core = state.core();
-            // One query for every vault's last seq, then one lookup per
-            // membership: no scan of the whole vault table.
-            let seqs: HashMap<Uuid, i64> = core.last_seqs()?.into_iter().collect();
-            let mut out = Vec::with_capacity(roles.len());
-            for (vault_id, role) in roles {
-                let Some(vault) = core.vault(vault_id)? else {
-                    continue;
-                };
-                out.push(VaultSummary {
-                    id: vault.id,
-                    name: vault.name,
-                    currency: vault.currency,
-                    owner: vault.owner,
-                    role,
-                    last_seq: seqs.get(&vault_id).copied().unwrap_or(0),
-                });
-            }
+            let mut out = state.core().vault_summaries(&roles)?;
             // Names may repeat: the id, a v7 uuid minted with the vault, keeps
             // namesakes in the order they were created.
             out.sort_by_cached_key(|v| (v.name.to_lowercase(), v.id));
