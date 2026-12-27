@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// What the recurring expenses commit a month, and their slice of the income.
-struct FixedCosts: Hashable, Sendable {
+nonisolated struct FixedCosts: Hashable, Sendable {
     /// Minor units a month: the enabled expense templates at their monthly
     /// equivalent, refunds netted off, as the Ricorrenze status line counts
     /// them (`RecurringMonthly`).

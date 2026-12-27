@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// What the running templates cost and bring in a month, daily and weekly ones on average ("≈").
-enum RecurringMonthly {
+nonisolated enum RecurringMonthly {
     struct Totals: Equatable {
         /// Minor units a month, refunds netted off: a refund template is a
         /// negative expense.

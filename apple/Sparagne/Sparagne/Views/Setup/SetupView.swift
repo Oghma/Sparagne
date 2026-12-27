@@ -32,13 +32,9 @@ struct SetupView: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Ink.sheet)
-        .task(id: store.currentVault?.id) {
-            await store.loadCategoryManagement()
-        }
         // The one trigger of the usage column: it follows the list, so the
-        // first load, a vault switch (the list is cleared and then filled), a
-        // merge and a new category each read it once. The empty list a switch
-        // leaves in between has nothing to count, and a rename keeps the ids.
+        // tab opening, a vault switch, a merge and a new category each read it
+        // once. An empty list has nothing to count, and a rename keeps the ids.
         .task(id: store.windowCategories.map(\.id)) {
             guard !store.windowCategories.isEmpty else { return }
             await store.loadCategoryUsage()

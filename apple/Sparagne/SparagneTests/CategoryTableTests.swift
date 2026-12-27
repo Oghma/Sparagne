@@ -11,7 +11,6 @@ struct CategoryTableTests {
     /// A vault with its system categories, loaded as the table loads them.
     private static func vault() async throws -> AppStore {
         let store = try await TestStore.make()
-        await store.loadCategoryManagement()
         #expect(store.presentedError == nil)
         return store
     }

@@ -4,7 +4,7 @@ import SparagneCore
 /// One card of the RIEPILOGO's flows: an active flow at the end of the month
 /// on screen, what came into it and went out of it in that month, and its
 /// cap's bar when it has one.
-struct FlowCard: Identifiable, Hashable, Sendable {
+nonisolated struct FlowCard: Identifiable, Hashable, Sendable {
     let id: Uuid
     let name: String
     /// Where the flow stood at the end of the month on screen.

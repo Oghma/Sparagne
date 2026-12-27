@@ -346,28 +346,11 @@ extension AppStore {
         installmentsByPeriod[LinkedInstallment.key(recurringId, periodDate)]
     }
 
-    /// `items` without the periods whose part of the month's installment is
-    /// zero: there is nothing to record, and the core refuses an amount of
-    /// zero. They stay pending in the core and come back if the part grows.
-    func recordable(_ items: [PendingRecurring]) -> [PendingRecurring] {
-        items.compactMap { item in
-            var item = item
-            item.due.removeAll { installmentAmount(recurringId: item.template.id, periodDate: $0) == 0 }
-            return item.due.isEmpty ? nil : item
-        }
-    }
-
     /// The payer templates whose part of the current installment is zero
     /// (`LinkedInstallment.idle`): their amount, which cannot be zero, is
     /// left out of the monthly totals.
     func idlePayers(today: NaiveDate = CoreDate.day(Date())) -> Set<Uuid> {
         LinkedInstallment.idle(linkedInstallments, today: today)
-    }
-
-    /// The templates the monthly totals count: all of them but the `idle`
-    /// ones (`idlePayers`).
-    static func counted(_ templates: [RecurringView], idle: Set<Uuid>) -> [RecurringView] {
-        idle.isEmpty ? templates : templates.filter { !idle.contains($0.id) }
     }
 
     /// The amount a due period shows, the one Registra records.
@@ -679,7 +662,7 @@ extension LoanPatch {
     var isEmpty: Bool { self == LoanPatch() }
 }
 
-extension LinkedInstallment {
+nonisolated extension LinkedInstallment {
     /// `installments` by template and month (`key`): a loan has one due
     /// date a month, the first when the core lists two.
     static func index(_ installments: [LinkedInstallment]) -> [String: Int64] {
@@ -699,6 +682,24 @@ extension LinkedInstallment {
             let current = sorted.first { $0.dueDate > today } ?? sorted.last
             return current?.amount == 0 ? id : nil
         })
+    }
+
+    /// The templates the monthly totals count: all of them but the `idle`
+    /// ones.
+    static func counted(_ templates: [RecurringView], idle: Set<Uuid>) -> [RecurringView] {
+        idle.isEmpty ? templates : templates.filter { !idle.contains($0.id) }
+    }
+
+    /// `items` without the periods whose part of the month's installment is
+    /// zero in `installments` (`index`): there is nothing to record, and the
+    /// core refuses an amount of zero. They stay pending in the core and come
+    /// back if the part grows.
+    static func recordable(_ items: [PendingRecurring], installments: [String: Int64]) -> [PendingRecurring] {
+        items.compactMap { item in
+            var item = item
+            item.due.removeAll { installments[key(item.template.id, $0)] == 0 }
+            return item.due.isEmpty ? nil : item
+        }
     }
 
     /// `templateId` and the month of `date`, `yyyy-MM`: a monthly

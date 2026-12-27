@@ -310,7 +310,7 @@ struct HouseStoreTests {
         #expect(!store.duePeriods.contains { $0.template.id == elisa.id })
         #expect(store.idlePayers() == [elisa.id])
         let all = RecurringMonthly.totals(store.recurringTemplates).expenses
-        let counted = RecurringMonthly.totals(AppStore.counted(store.recurringTemplates, idle: store.idlePayers())).expenses
+        let counted = RecurringMonthly.totals(LinkedInstallment.counted(store.recurringTemplates, idle: store.idlePayers())).expenses
         #expect(all - counted == 10_000)
 
         await store.executeAllDueRecurring()

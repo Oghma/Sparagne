@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// One line of the year's categories: a category's net expense and share, or the folded rest.
-struct CategoryShare: Identifiable, Hashable, Sendable {
+nonisolated struct CategoryShare: Identifiable, Hashable, Sendable {
     /// The category, `nil` on the "other" line.
     let categoryId: Uuid?
     /// The core's name; a system category is localized by the view, as the
@@ -22,7 +22,7 @@ struct CategoryShare: Identifiable, Hashable, Sendable {
 }
 
 /// The year's expenses by category, January to the month on screen.
-enum SummaryCategories {
+nonisolated enum SummaryCategories {
     /// How many categories get a line of their own before "other".
     static let limit = 8
 

@@ -414,7 +414,6 @@ struct AppStoreTests {
         let store = try await Self.onboarded()
         await store.submit(quickAdd: "-5.00 pizza #Food")
         #expect(store.presentedError == nil)
-        await store.loadCategoryManagement()
         let food = try #require(store.windowCategories.first { $0.name == "Food" })
 
         await store.renameCategory(food.id, name: "Groceries")
@@ -429,7 +428,6 @@ struct AppStoreTests {
         let store = try await Self.onboarded()
         await store.submit(quickAdd: "-5.00 pizza #Food")
         #expect(store.presentedError == nil)
-        await store.loadCategoryManagement()
         let food = try #require(store.windowCategories.first { $0.name == "Food" })
 
         // Merging a category into itself is refused.
@@ -440,7 +438,6 @@ struct AppStoreTests {
         // A fresh, unrelated target: the merge repoints the existing
         // transaction.
         await store.createCategory(name: "Groceries")
-        await store.loadCategoryManagement()
         let groceries = try #require(store.windowCategories.first { $0.name == "Groceries" })
 
         #expect(await store.previewCategoryMerge(sourceId: food.id, targetId: groceries.id)?.ok == true)

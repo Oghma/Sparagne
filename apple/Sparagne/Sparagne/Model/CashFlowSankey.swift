@@ -15,7 +15,7 @@ import SparagneCore
 /// node beside the income, so the savings are the cards' own: income minus
 /// expenses net of every refund. The cards only differ when one person's
 /// refunds in a month exceed their expenses, which they count as nothing.
-struct CashFlowSankey: Equatable, Sendable {
+nonisolated struct CashFlowSankey: Equatable, Sendable {
     /// What a node stands for, which decides its column and its colour.
     enum Role: Hashable, Sendable {
         case income, refunds, fromBalance, total, flow, savings, category
@@ -99,7 +99,7 @@ struct CashFlowSankey: Equatable, Sendable {
     /// (7,90 of interest in a year of salary), which is not nothing, and
     /// `"> 99,9%"` for one that would round to `"100,0%"` without being the
     /// whole income. `nil` when nothing was earned.
-    func shareText(_ value: Int64) -> String? {
+    @MainActor func shareText(_ value: Int64) -> String? {
         guard income > 0 else { return nil }
         // Within 0,05% of either end, that included: the formatter rounds
         // half to even, so 0,05% would print 0,0% too. `d <= income / 2000`

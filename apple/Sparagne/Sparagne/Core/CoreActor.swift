@@ -287,148 +287,24 @@ actor CoreActor {
         }
     }
 
-    // MARK: - Composite loads
+    // MARK: - The window's load
     //
-    // The window needs a dozen queries to draw one month. Asking for them one
-    // await at a time would cost a dozen hops and let a sync land in the
+    // The window needs thirty queries to draw one month. Asking for them one
+    // await at a time would cost as many hops and let a sync land in the
     // middle; one visit answers them all from the same view of the log.
 
-    /// Everything `AppStore.reload()` draws, read in one visit.
-    ///
-    /// The month and the month before come from a single `bucket_totals` call
-    /// with three boundaries, which is the only totals query that takes a
-    /// person, so the whole window honours the PERSONA filter. The envelope x
-    /// person matrices stay unfiltered on purpose: they *are* the per-person
-    /// breakdown, and filtering them would blank every column but one.
-    ///
-    /// The RIEPILOGO's year reads `[yearFrom, yearTo)`, January up to the end
-    /// of the month on screen, for the categories, the top expenses and the
-    /// envelopes; the bucketed queries take the same `yearBounds` as the year
-    /// breakdown, so bucket 0 is everything before January in all of them.
+    /// Everything `AppStore.reload()` draws (`VaultLoad`), read in one visit.
     func load(_ request: VaultLoadRequest) async throws -> VaultLoad {
         try await visit { handle in
-            let vaultId = request.vaultId
-            return VaultLoad(
-                snapshot: try handle.snapshot(vaultId: vaultId),
-                categories: try handle.categories(vaultId: vaultId, includeArchived: false),
-                page: try handle.listTransactions(
-                    vaultId: vaultId,
-                    filter: request.filter,
-                    limit: request.limit,
-                    cursor: nil
-                ),
-                people: try handle.people(vaultId: vaultId),
-                latest: try handle.listTransactions(
-                    vaultId: vaultId,
-                    filter: TransactionFilter(),
-                    limit: Self.latestLimit,
-                    cursor: nil
-                ),
-                pendingRecurring: try handle.pendingRecurring(vaultId: vaultId, today: request.today),
-                allocationPlan: try handle.allocationPlan(vaultId: vaultId),
-                pendingAllocation: try handle.pendingAllocation(vaultId: vaultId, today: request.today),
-                allocationBase: try handle.allocationBase(vaultId: vaultId),
-                loans: try handle.loans(vaultId: vaultId),
-                loanOverview: try handle.loanOverview(vaultId: vaultId, today: request.today),
-                linkedInstallments: try handle.linkedInstallments(vaultId: vaultId),
-                assets: try handle.assets(vaultId: vaultId),
-                // The Patrimonio falls back to the loans' own figures
-                // without it: a summary the core cannot work out must not
-                // blank the whole window.
-                wealthSummary: CoreLog.attempt("wealthSummary") {
-                    try handle.wealthSummary(vaultId: vaultId, today: request.today)
-                },
-                flowPerson: try handle.flowPersonTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo
-                ),
-                flowTransfers: try handle.flowTransferTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo
-                ),
-                categoryTotals: try handle.categoryTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo,
-                    person: request.person
-                ),
-                monthPair: try handle.bucketTotals(
-                    vaultId: vaultId,
-                    bounds: [request.previousStart, request.monthFrom, request.monthTo],
-                    person: request.person
-                ),
-                trailing: try handle.bucketTotals(
-                    vaultId: vaultId,
-                    bounds: request.trailingBounds,
-                    person: request.person
-                ),
-                year: try handle.yearBreakdown(vaultId: vaultId, bounds: request.yearBounds),
-                yearCategories: try handle.categoryTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person
-                ),
-                yearTopExpenses: try handle.topExpenses(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person,
-                    limit: Self.topExpensesLimit
-                ),
-                yearFlowPerson: try handle.flowPersonTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo
-                ),
-                yearFlowTransfers: try handle.flowTransferTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo
-                ),
-                previousYear: try handle.yearBreakdown(vaultId: vaultId, bounds: request.previousYearBounds),
-                recurringTemplates: try handle.listRecurring(vaultId: vaultId, includeArchived: true),
-                categoryBuckets: try handle.categoryBucketTotals(
-                    vaultId: vaultId,
-                    bounds: request.yearBounds,
-                    person: request.person
-                ),
-                flowBalances: try handle.balanceBreakdown(
-                    vaultId: vaultId,
-                    bounds: request.yearBounds,
-                    target: .flow
-                ),
-                monthFlowCategories: try handle.flowCategoryTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo,
-                    person: request.person
-                ),
-                yearFlowCategories: try handle.flowCategoryTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person
-                )
-            )
-        }
-    }
-
-    /// How many of the year's heaviest expenses the RIEPILOGO lists.
-    static let topExpensesLimit: UInt32 = 10
-
-    /// How many entries `VaultLoad.latest` holds: more than a new vault has
-    /// wallets, each with one opening balance at most.
-    private static let latestLimit: UInt32 = 20
-
-    /// The management list (archived included) and the aliases, together.
-    func categoryManagement(vaultId: Uuid) async throws -> CategoryManagement {
-        try await visit { handle in
-            CategoryManagement(
-                categories: try handle.categories(vaultId: vaultId, includeArchived: true),
-                aliases: try handle.aliases(vaultId: vaultId)
+            VaultLoad(
+                request: request,
+                snapshot: try handle.snapshot(vaultId: request.vaultId),
+                categories: try CategoryManagement(handle, request),
+                rows: try VaultLoad.Rows(handle, request),
+                figures: try VaultLoad.Figures(handle, request),
+                recurring: try VaultLoad.Recurring(handle, request),
+                allocation: try VaultLoad.Allocation(handle, request),
+                wealth: try VaultLoad.Wealth(handle, request)
             )
         }
     }
@@ -500,109 +376,6 @@ actor CoreActor {
 }
 
 // MARK: - What a visit returns
-
-/// What `CoreActor.load` needs to know about the window on screen, in one value.
-struct VaultLoadRequest: Sendable {
-    let vaultId: Uuid
-    let filter: TransactionFilter
-    let limit: UInt32
-    /// `[from, to)` of the month on screen.
-    let monthFrom: UtcDateTime
-    let monthTo: UtcDateTime
-    /// The start of the month before, for the "+4,2% vs luglio" line.
-    let previousStart: UtcDateTime
-    /// Thirteen boundaries: the twelve months ending with this one.
-    let trailingBounds: [UtcDateTime]
-    /// Fourteen boundaries: the epoch plus the thirteen month starts, so
-    /// bucket 0 is everything before January.
-    let yearBounds: [UtcDateTime]
-    /// The thirteen month starts of the year before, so bucket 0 is its
-    /// January: the last twelve months of any month reach into it.
-    let previousYearBounds: [UtcDateTime]
-    /// `[January 1st, the end of the month on screen)` of the year on screen:
-    /// the range of the RIEPILOGO's categories, top expenses and envelopes.
-    let yearFrom: UtcDateTime
-    let yearTo: UtcDateTime
-    /// The PERSONA filter; `nil` is everybody.
-    let person: String?
-    /// Today in the system timezone, for the recurring periods that are due.
-    let today: NaiveDate
-}
-
-/// Everything one visit to the core gives `AppStore.reload()`.
-struct VaultLoad: Sendable {
-    let snapshot: VaultSnapshot
-    let categories: [CategoryView]
-    let page: Page
-    /// The persons of the live rows (`people()`), the PERSONA filter's segments.
-    let people: [String]
-    /// The latest live entries of any month and person, transfers left out:
-    /// whether the vault has more than its wallets' opening balances
-    /// (`AppStore.hasActivity`).
-    let latest: Page
-    let pendingRecurring: [PendingRecurring]
-    /// The vault's allocation plan, `nil` until one is made.
-    let allocationPlan: AllocationPlanView?
-    /// The plan's period waiting for a decision today, if any.
-    let pendingAllocation: PendingAllocation?
-    /// The incomes the next allocation would share out.
-    let allocationBase: AllocationBase
-    /// Every loan, archived included, by name: the Patrimonio tab.
-    let loans: [LoanView]
-    /// Every active loan as of `today`: residual, progress, next installment.
-    let loanOverview: [LoanOverview]
-    /// Each payer template's part of each due date: what its period is
-    /// recorded with.
-    let linkedInstallments: [LinkedInstallment]
-    /// Every home, archived included, by name.
-    let assets: [AssetView]
-    /// The Patrimonio's figures as of `today`, the household's and each
-    /// person's; `nil` when the core could not work them out.
-    let wealthSummary: WealthSummary?
-    let flowPerson: [FlowPersonTotals]
-    /// The moves between envelopes of the month on screen, by envelope and
-    /// person: with `flowPerson`, what the RIEPILOGO's flow cards say came in
-    /// and went out.
-    let flowTransfers: [FlowTransferTotals]
-    let categoryTotals: [CategoryTotals]
-    /// `[the month before, the month]`, from the three-bound bucket query.
-    let monthPair: [PeriodTotals]
-    let trailing: [PeriodTotals]
-    let year: [BucketPersonTotals]
-    /// The year so far (`[yearFrom, yearTo)`) by category, heaviest first,
-    /// for the PERSONA filter: the RIEPILOGO's categories and its count of
-    /// rows without one.
-    let yearCategories: [CategoryTotals]
-    /// The year's heaviest expenses, largest first, for the PERSONA filter.
-    let yearTopExpenses: [TopExpense]
-    /// The envelope x person matrix of the year so far, unfiltered.
-    let yearFlowPerson: [FlowPersonTotals]
-    /// The moves between envelopes of the year so far, by envelope and person.
-    let yearFlowTransfers: [FlowTransferTotals]
-    /// `year_breakdown` over `previousYearBounds`: the year before by month
-    /// and person, for the rate and the average of the last twelve months.
-    let previousYear: [BucketPersonTotals]
-    /// Every template, archived included: the fixed costs card reads the
-    /// enabled ones, the Ricorrenze tab the lot.
-    let recurringTemplates: [RecurringView]
-    /// Bucket x category net expense on `yearBounds`, for the PERSONA filter.
-    let categoryBuckets: [BucketCategoryTotals]
-    /// Bucket x envelope signed movement on `yearBounds`: summed up, each
-    /// envelope's balance at the end of every month.
-    let flowBalances: [BucketTargetTotals]
-    /// Envelope x category net expense of the month on screen, for the
-    /// PERSONA filter: the cash-flow Sankey's ribbons from the flows to the
-    /// categories.
-    let monthFlowCategories: [FlowCategoryTotals]
-    /// The same over the year so far (`[yearFrom, yearTo)`).
-    let yearFlowCategories: [FlowCategoryTotals]
-}
-
-/// The two lists the Categories table reads together.
-struct CategoryManagement: Sendable {
-    let categories: [CategoryView]
-    let aliases: [AliasView]
-}
 
 /// One rejected command with the vault it belongs to, so the sheet can dismiss it.
 struct RejectedEntry: Sendable, Equatable {

@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// The display names of a snapshot's wallets and envelopes, which the legs only name by id.
-nonisolated struct NameBook: Sendable {
+nonisolated struct NameBook: Equatable, Sendable {
     private var wallets: [Uuid: String] = [:]
     private var flows: [Uuid: String] = [:]
 

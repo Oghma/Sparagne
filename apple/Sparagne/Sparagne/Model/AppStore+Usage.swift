@@ -25,7 +25,7 @@ extension AppStore {
     /// than an alert over a table the user is only reading.
     func loadCategoryUsage(now: Date = Date()) async {
         guard let vault = currentVault else {
-            categoryUsage = [:]
+            tabLists.categoryUsage = [:]
             return
         }
         let window = CategoryUsage.window(endingAt: now)
@@ -35,6 +35,6 @@ extension AppStore {
               }),
               currentVault?.id == vault.id
         else { return }
-        categoryUsage = CategoryUsage.counts(from: totals)
+        tabLists.categoryUsage = CategoryUsage.counts(from: totals)
     }
 }

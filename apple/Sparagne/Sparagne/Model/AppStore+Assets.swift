@@ -2,8 +2,7 @@ import Foundation
 import SparagneCore
 
 /// Homes and the net-worth figures of the Patrimonio tab: the writes the
-/// home sheet and the loan's owners send, each one batch, and the loader of
-/// `assets` and `wealthSummary`, which every `reload()` refreshes.
+/// home sheet and the loan's owners send, each one batch.
 ///
 /// Refused before the core on a vault only read. Like a loan's, an edit, an
 /// archiving and a restoring are each a step of Edit ▸ Undo
@@ -98,19 +97,5 @@ extension AppStore {
         guard assetId != loan.assetId else { return true }
         let set = await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loan.id, assetId: assetId))
         return await applyUndoable([set], named: Self.loanChangeName, in: vault.id)
-    }
-
-    // MARK: - Loading
-
-    /// The homes and the summary a `reload()` brought.
-    func takeWealth(from loaded: VaultLoad) {
-        assets = loaded.assets
-        wealthSummary = loaded.wealthSummary
-    }
-
-    /// No vault on screen: no homes, no figures.
-    func clearWealth() {
-        assets = []
-        wealthSummary = nil
     }
 }

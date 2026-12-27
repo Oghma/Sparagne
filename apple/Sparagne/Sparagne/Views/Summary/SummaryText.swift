@@ -80,7 +80,7 @@ enum SummaryText {
     /// and the Mastro's panel say them in the user's language, as the grid
     /// does (`TransactionRow`). The line that folds the lighter categories
     /// is "Other".
-    static func categoryName(_ name: String, isSystem: Bool, isOther: Bool = false) -> String {
+    nonisolated static func categoryName(_ name: String, isSystem: Bool, isOther: Bool = false) -> String {
         if isOther { return String(localized: "Other") }
         return TransactionRow.categoryLabel(name, isSystem: isSystem)
     }
