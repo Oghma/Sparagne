@@ -2560,7 +2560,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunge un movimento alla selezione, o lo toglie"
+            "value": "Aggiunge un movimento alla selezione, o lo rimuove"
           }
         }
       }
@@ -3040,7 +3040,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una spesa; il segno si può omettere"
+            "value": "Un'uscita; il segno si può omettere"
           }
         }
       }
@@ -3576,7 +3576,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tetto"
+            "value": "Tipo di tetto"
           }
         }
       }
@@ -5756,7 +5756,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le cifre coincidono con le card sopra, salvo quando in un mese i rimborsi di qualcuno superano le sue spese."
+            "value": "Le cifre coincidono con le card sopra, salvo quando in un mese i rimborsi di qualcuno superano le sue uscite."
           }
         }
       }
@@ -5886,7 +5886,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese fisse · al mese"
+            "value": "Uscite fisse · al mese"
           }
         }
       }
@@ -6456,7 +6456,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanto del denaro ricevuto è stato restituito, estinzioni anticipate comprese"
+            "value": "Quanto del denaro ricevuto è stato restituito, estinzioni parziali comprese"
           }
         }
       }
@@ -6496,7 +6496,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Come il file scrive le spese: quasi tutte le banche con il meno, alcune carte senza"
+            "value": "Come il file scrive le uscite: quasi tutte le banche con il meno, alcune carte senza"
           }
         }
       }
@@ -7482,7 +7482,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limite"
+            "value": "Tetto"
           }
         }
       }
@@ -7594,7 +7594,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elenca le uscite e i rimborsi; una riga nuova è una spesa"
+            "value": "Elenca le uscite e i rimborsi; una riga nuova è un'uscita"
           }
         }
       }
@@ -7784,7 +7784,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea una spesa mensile che propone ogni rata nel suo giorno"
+            "value": "Crea un'uscita mensile che propone ogni rata nel suo giorno"
           }
         }
       }
@@ -7794,7 +7794,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fa registrare le rate a una spesa già presente in Ricorrenze"
+            "value": "Fa registrare le rate a un'uscita già presente in Ricorrenze"
           }
         }
       }
@@ -7924,7 +7924,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soldi che tornano da una spesa. Oppure scrivi «rimborso» o r prima dell'importo"
+            "value": "Soldi che tornano da un'uscita. Oppure scrivi «rimborso» o r prima dell'importo"
           }
         }
       }
@@ -7944,7 +7944,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denaro spostato tra due conti: né entrata né spesa"
+            "value": "Denaro spostato tra due conti: né entrata né uscita"
           }
         }
       }
@@ -7984,7 +7984,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denaro spostato dal primo al secondo: né spesa né entrata"
+            "value": "Denaro spostato dal primo al secondo: né uscita né entrata"
           }
         }
       }
@@ -8924,7 +8924,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun limite a quanto contiene il flusso"
+            "value": "Nessun tetto a quanto contiene il flusso"
           }
         }
       }
@@ -9304,7 +9304,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna spesa questo mese"
+            "value": "Nessuna uscita questo mese"
           }
         }
       }
@@ -9314,7 +9314,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna spesa quest'anno"
+            "value": "Nessuna uscita quest'anno"
           }
         }
       }
@@ -10424,7 +10424,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli %@"
+            "value": "Rimuovi %@"
           }
         }
       }
@@ -10474,7 +10474,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli la riga per spostare il resto."
+            "value": "Rimuovi la riga per spostare il resto."
           }
         }
       }
@@ -10494,7 +10494,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli pagatore"
+            "value": "Rimuovi il pagatore"
           }
         }
       }
@@ -10504,7 +10504,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli il pagatore %lld"
+            "value": "Rimuovi il pagatore %lld"
           }
         }
       }
@@ -10514,7 +10514,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli la riga che non c'è più"
+            "value": "Rimuovi la riga che non c'è più"
           }
         }
       }
@@ -11204,7 +11204,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione anticipata."
+            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione parziale."
           }
         }
       }
@@ -11964,7 +11964,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese negative"
+            "value": "Uscite negative"
           }
         }
       }
@@ -11974,7 +11974,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese positive"
+            "value": "Uscite positive"
           }
         }
       }
@@ -12296,7 +12296,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli dalla riga"
+            "value": "Rimuovi dalla riga"
           }
         }
       }
@@ -12306,7 +12306,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toglie da questo Mac un vault condiviso con te; gli altri lo mantengono"
+            "value": "Rimuove da questo Mac un vault condiviso con te; gli altri lo mantengono"
           }
         }
       }
@@ -12316,7 +12316,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toglie tutti i pagatori dal prestito"
+            "value": "Rimuove tutti i pagatori dal prestito"
           }
         }
       }
@@ -12326,7 +12326,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La toglie da questo elenco; non cambia altro, perché già non è nei saldi"
+            "value": "La rimuove da questo elenco; non cambia altro, perché già non è nei saldi"
           }
         }
       }
@@ -12456,7 +12456,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supererebbe il limite"
+            "value": "Supererebbe il tetto"
           }
         }
       }
@@ -13196,7 +13196,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La riga sotto guarda il mese a schermo e gli undici prima, così una spesa annuale conta una volta sola"
+            "value": "La riga sotto guarda il mese a schermo e gli undici prima, così un'uscita annuale conta una volta sola"
           }
         }
       }
@@ -13356,7 +13356,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le sei categorie più pesanti del mese: ognuna con la sua quota della spesa e una barra rispetto alla prima"
+            "value": "Le sei categorie più pesanti del mese: ognuna con la sua quota delle uscite e una barra rispetto alla prima"
           }
         }
       }
@@ -13486,7 +13486,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+            "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati rimossi dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
           }
         }
       }
@@ -13526,7 +13526,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La percentuale è la quota della categoria sulla spesa; la barra la confronta con la più pesante"
+            "value": "La percentuale è la quota della categoria sulle uscite; la barra la confronta con la più pesante"
           }
         }
       }
@@ -13898,7 +13898,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le somme dei periodi qui sotto; un rimborso abbassa le spese e un trasferimento non conta in nessuna delle due"
+            "value": "Le somme dei periodi qui sotto; un rimborso abbassa le uscite e un trasferimento non conta in nessuna delle due"
           }
         }
       }
@@ -14828,7 +14828,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trasforma le righe in spese, entrate o rimborsi; trasferimenti, righe eliminate e saldi iniziali restano come sono"
+            "value": "Trasforma le righe in uscite, entrate o rimborsi; trasferimenti, righe eliminate e saldi iniziali restano come sono"
           }
         }
       }
@@ -15038,7 +15038,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi l'importo, per esempio 12,50; mettici davanti + per un'entrata, - per una spesa, r per un rimborso (r20)."
+            "value": "Scrivi l'importo, per esempio 12,50; mettici davanti + per un'entrata, - per un'uscita, r per un rimborso (r20)."
           }
         }
       }
@@ -15678,7 +15678,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa diventa ogni riga, secondo il suo valore nella colonna del tipo; «Secondo il segno» vuol dire che è il segno dell'importo a dire se è spesa o entrata"
+            "value": "Cosa diventa ogni riga, secondo il suo valore nella colonna del tipo; «Secondo il segno» vuol dire che è il segno dell'importo a dire se è uscita o entrata"
           }
         }
       }
@@ -15738,7 +15738,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Che tipo di spesa o di entrata è."
+            "value": "Che tipo di uscita o di entrata è."
           }
         }
       }
@@ -15758,7 +15758,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanto chiede la banca per l'estinzione anticipata, oltre all'importo; vuoto se non c'è"
+            "value": "Quanto chiede la banca per l'estinzione parziale, oltre all'importo; vuoto se non c'è"
           }
         }
       }
@@ -16168,7 +16168,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se il flusso può andare sotto zero: con no, una spesa che non può coprire viene rifiutata; un clic lo cambia"
+            "value": "Se il flusso può andare sotto zero: con no, un'uscita che non può coprire viene rifiutata; un clic lo cambia"
           }
         }
       }
