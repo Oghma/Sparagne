@@ -503,10 +503,26 @@ impl Core {
 
     /// Log entries of a vault with `seq > since_seq`, in order.
     pub fn commands_since(&self, vault_id: Uuid, since_seq: i64) -> Result<Vec<CommandRecord>> {
-        log_records(
+        self.commands_page(vault_id, since_seq, usize::MAX)
+    }
+
+    /// The first `limit` entries of [`Self::commands_since`]. The limit is
+    /// SQLite's to apply, so a page costs its own rows and not the whole tail
+    /// of the log.
+    pub(crate) fn commands_page(
+        &self,
+        vault_id: Uuid,
+        since_seq: i64,
+        limit: usize,
+    ) -> Result<Vec<CommandRecord>> {
+        read_log(
             &self.conn,
-            "vault_id = ?1 AND seq > ?2 AND status = 'applied'",
-            params![vault_id, since_seq],
+            "WHERE vault_id = ?1 AND seq > ?2 AND status = 'applied' ORDER BY seq LIMIT ?3",
+            params![
+                vault_id,
+                since_seq,
+                i64::try_from(limit).unwrap_or(i64::MAX)
+            ],
         )
     }
 }
@@ -520,9 +536,18 @@ pub(crate) fn log_records(
     where_clause: &str,
     args: impl rusqlite::Params,
 ) -> Result<Vec<CommandRecord>> {
+    read_log(conn, &format!("WHERE {where_clause} ORDER BY seq"), args)
+}
+
+/// Log rows decoded; `clauses` is everything after the `FROM`.
+fn read_log(
+    conn: &rusqlite::Connection,
+    clauses: &str,
+    args: impl rusqlite::Params,
+) -> Result<Vec<CommandRecord>> {
     let sql = format!(
         "SELECT id, vault_id, seq, author, payload, created_at, result_id, server_seq
-         FROM commands WHERE {where_clause} ORDER BY seq"
+         FROM commands {clauses}"
     );
     query_all(conn, &sql, args, |r| {
         Ok(CommandRecord {

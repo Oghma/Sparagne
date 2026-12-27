@@ -763,6 +763,34 @@ fn a_report_carries_the_servers_last_seq_and_whether_more_is_waiting() {
 }
 
 #[test]
+fn pull_pages_are_slices_of_the_whole_pull() {
+    let Shared {
+        mut server,
+        mut alice,
+        vault,
+        ..
+    } = shared();
+    // Another vault's log in the same database never leaks into a page.
+    create_vault(&mut server, "bob", "Ufficio");
+    exec(&mut alice, vault, "alice", wallet_cmd("Banca", 0));
+    exec(&mut alice, vault, "alice", rename("Casa nuova"));
+    sync(&mut alice, &mut server, vault);
+
+    let whole = pull(&server, vault, 0).commands;
+    assert_eq!(whole.len(), 5);
+    for since in 0..=5_usize {
+        for limit in 0..=6 {
+            let page = server
+                .serve_pull(vault, i64::try_from(since).unwrap(), limit)
+                .unwrap();
+            assert_eq!(page.last_seq, 5);
+            let end = (since + limit).min(whole.len());
+            assert_eq!(page.commands, whole[since..end], "{since} + {limit}");
+        }
+    }
+}
+
+#[test]
 fn the_server_reads_one_vault_and_every_last_seq_at_once() {
     let Shared {
         mut server, vault, ..

@@ -257,8 +257,7 @@ impl Core {
     /// The server side of a pull: applied commands with `seq > since`, at
     /// most `limit`, plus the vault's last seq.
     pub fn serve_pull(&self, vault_id: Uuid, since: i64, limit: usize) -> Result<PullResponse> {
-        let mut records = self.commands_since(vault_id, since)?;
-        records.truncate(limit);
+        let records = self.commands_page(vault_id, since, limit)?;
         Ok(PullResponse {
             commands: records.into_iter().map(SyncRecord::from).collect(),
             last_seq: self.last_seq(vault_id)?,
