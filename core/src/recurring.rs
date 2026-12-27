@@ -169,7 +169,7 @@ fn clamped(year: i64, month: i64, day: u8) -> Option<Date> {
 }
 
 /// `day`, clamped, of the month `months` after `from`'s.
-fn month_day(from: Date, months: i64, day: u8) -> Option<Date> {
+pub(crate) fn month_day(from: Date, months: i64, day: u8) -> Option<Date> {
     let month0 = i64::from(from.year()) * 12 + i64::from(from.month()) - 1;
     let month0 = month0.checked_add(months)?;
     clamped(month0.div_euclid(12), month0.rem_euclid(12) + 1, day)

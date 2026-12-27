@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
 
 use super::amount::{Amount, parse_amount, parse_split};
@@ -24,7 +24,7 @@ use super::{
 use crate::when;
 use crate::{
     Command, Core, Currency, DomainError, Entry, Result, TransactionKind, TransactionPatch,
-    normalize_category_key, query::FlowView, refuse_if,
+    normalize_category_key, query::FlowView, refuse_if, store::query_all,
 };
 
 /// Version of the key format, first in every key: changing the format means
@@ -101,7 +101,13 @@ pub(super) fn plan(
     // match for another row.
     let mut standing = HashSet::new();
     for record in records {
-        let draft = context.read(&record);
+        let draft = match context.read(&record) {
+            Ok(draft) => draft,
+            Err(broken) => {
+                planned.push(Planned::new(*broken, None));
+                continue;
+            }
+        };
         let mut id = Uuid::nil();
         let mut imported = false;
         if let Some(key) = &draft.key {
@@ -378,8 +384,6 @@ struct Draft<'a> {
     /// The key without the occurrence index; `None` when the date or the
     /// amount could not be read, and the row then keeps the nil id.
     key: Option<String>,
-    /// Why the record is no row at all (`invalid_row`).
-    broken: Option<String>,
     /// What the type rules and the default action make of the row.
     base: &'a StatementAction,
     /// The description rule that matched, by position in [`Context::rules`].
@@ -713,25 +717,17 @@ impl<'a> Context<'a> {
     }
 
     /// Everything about one record that holds whatever the user says, but
-    /// its id and whether it is in the log.
-    fn read(&self, record: &Record) -> Draft<'a> {
+    /// its id and whether it is in the log; the invalid row (`invalid_row`)
+    /// when the record is no row at all.
+    fn read(&self, record: &Record) -> std::result::Result<Draft<'a>, Box<StatementRow>> {
         let mut row = StatementRow {
             line: record.line,
             action: self.mapping.default_action.clone(),
             ..StatementRow::default()
         };
         if let Some(message) = self.broken(record) {
-            return Draft {
-                row,
-                key: None,
-                broken: Some(message),
-                base: &self.mapping.default_action,
-                rule: None,
-                type_value: None,
-                outflow: None,
-                skipped_status: None,
-                problem: None,
-            };
+            row.status = invalid("invalid_row", message);
+            return Err(Box::new(row));
         }
         let field = |index: usize| record.fields.get(index).map_or("", String::as_str);
         let optional = |index: Option<usize>| index.map(field).filter(|v| !v.is_empty());
@@ -800,17 +796,16 @@ impl<'a> Context<'a> {
                     .any(|skipped| same_text(skipped, status))
             })
             .map(str::to_string);
-        Draft {
+        Ok(Draft {
             row,
             key,
-            broken: None,
             base,
             rule,
             type_value: type_value.map(str::to_string),
             outflow,
             skipped_status,
             problem: self.problem(currency, date, amount),
-        }
+        })
     }
 
     /// Why `record` is no row at all, if it is not one.
@@ -907,7 +902,6 @@ impl<'a> Context<'a> {
     fn decide(&self, draft: Draft<'a>, user: Option<&StatementRowOverride>) -> Planned {
         let Draft {
             mut row,
-            broken,
             base,
             rule,
             type_value,
@@ -916,10 +910,6 @@ impl<'a> Context<'a> {
             problem,
             ..
         } = draft;
-        if let Some(message) = broken {
-            row.status = invalid("invalid_row", message);
-            return Planned::new(row, None);
-        }
         // The user's action, else the description rule's, else the type
         // rule's or the default action.
         let ruled = rule
@@ -1173,14 +1163,9 @@ fn category_names(core: &Core, vault_id: Uuid) -> Result<HashMap<String, String>
         "SELECT name_norm, name FROM categories
          WHERE vault_id = ?1 AND archived = 0 AND is_system = 0",
     ] {
-        let mut stmt = core.conn.prepare(sql)?;
-        let rows = stmt.query_map(params![vault_id], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-        })?;
-        for row in rows {
-            let (key, name) = row?;
-            names.insert(key, name);
-        }
+        let row = |r: &Row<'_>| Ok((r.get(0)?, r.get(1)?));
+        let rows: Vec<(String, String)> = query_all(&core.conn, sql, params![vault_id], row)?;
+        names.extend(rows);
     }
     Ok(names)
 }

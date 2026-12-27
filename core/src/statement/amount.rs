@@ -29,14 +29,11 @@ pub(super) fn parse_amount(
         return Err("the amount is empty".to_string());
     }
     // U+2212 is the minus sign some spreadsheets write instead of a hyphen.
-    let (negative, rest) = if let Some(rest) = trimmed.strip_prefix(['-', '\u{2212}']) {
-        (true, rest)
-    } else if let Some(rest) = trimmed.strip_prefix('+') {
-        (false, rest)
-    } else {
-        (false, trimmed)
-    };
-    let rest = rest.trim_start();
+    let negative = trimmed.starts_with(['-', '\u{2212}']);
+    let rest = trimmed
+        .strip_prefix(['-', '\u{2212}', '+'])
+        .unwrap_or(trimmed)
+        .trim_start();
     let (separator, other) = if decimal_comma {
         (',', '.')
     } else {
@@ -56,17 +53,9 @@ pub(super) fn parse_amount(
     let too_large = || format!("'{trimmed}' is too large");
     let keep = usize::from(minor_units);
     let (kept, dropped) = fraction.split_at(fraction.len().min(keep));
-    let mut magnitude: i64 = 0;
-    for byte in whole
-        .bytes()
-        .chain(kept.bytes())
-        .chain(std::iter::repeat_n(b'0', keep - kept.len()))
-    {
-        magnitude = magnitude
-            .checked_mul(10)
-            .and_then(|m| m.checked_add(i64::from(byte - b'0')))
-            .ok_or_else(too_large)?;
-    }
+    let mut magnitude: i64 = format!("0{whole}{kept:0<keep$}")
+        .parse()
+        .map_err(|_| too_large())?;
     if dropped.bytes().next().is_some_and(|b| b >= b'5') {
         magnitude = magnitude.checked_add(1).ok_or_else(too_large)?;
     }

@@ -88,15 +88,7 @@ impl Records<'_> {
         let mut fields = Vec::new();
         let mut field = String::new();
         let mut quoted = false;
-        loop {
-            let Some(c) = self.chars.next() else {
-                fields.push(finish(field));
-                return Some(Record {
-                    line,
-                    fields,
-                    unclosed_quote: quoted,
-                });
-            };
+        while let Some(c) = self.chars.next() {
             if quoted {
                 match c {
                     '"' if self.chars.peek() == Some(&'"') => {
@@ -121,17 +113,21 @@ impl Records<'_> {
                 }
                 '\r' | '\n' => {
                     self.end_of_line(c);
-                    fields.push(finish(field));
-                    return Some(Record {
-                        line,
-                        fields,
-                        unclosed_quote: false,
-                    });
+                    break;
                 }
-                c if c == self.delimiter => fields.push(finish(std::mem::take(&mut field))),
+                c if c == self.delimiter => {
+                    fields.push(field.trim().to_string());
+                    field.clear();
+                }
                 _ => field.push(c),
             }
         }
+        fields.push(field.trim().to_string());
+        Some(Record {
+            line,
+            fields,
+            unclosed_quote: quoted,
+        })
     }
 }
 
@@ -139,21 +135,8 @@ impl Iterator for Records<'_> {
     type Item = Record;
 
     fn next(&mut self) -> Option<Record> {
-        loop {
-            let record = self.next_raw()?;
-            if record.unclosed_quote || record.fields.iter().any(|f| !f.is_empty()) {
-                return Some(record);
-            }
-        }
-    }
-}
-
-fn finish(field: String) -> String {
-    let trimmed = field.trim();
-    if trimmed.len() == field.len() {
-        field
-    } else {
-        trimmed.to_string()
+        std::iter::from_fn(|| self.next_raw())
+            .find(|record| record.unclosed_quote || record.fields.iter().any(|f| !f.is_empty()))
     }
 }
 

@@ -22,7 +22,7 @@ use crate::{
         LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, LoanWarning, PayerOverview,
         PayerPart, check, math, payers,
     },
-    recurring::{Frequency, RunOutcome, Schedule},
+    recurring::{RunOutcome, month_day},
     refuse_amount_if, refuse_if,
     store::{exists, json_column, parse_column, query_all, query_one},
 };
@@ -563,16 +563,9 @@ fn check_event_date(terms: &LoanTerms, event: &LoanEvent) -> Result<()> {
 /// day gives it (the month's last day when it is shorter). `None` past the
 /// calendar's end.
 fn last_nominal_due(terms: &LoanTerms) -> Option<Date> {
-    let day = u8::try_from(terms.first_due.day()).ok()?;
-    let steps = usize::try_from(terms.months.checked_sub(1)?).ok()?;
-    Schedule {
-        frequency: Frequency::Monthly { day },
-        interval: 1,
-        start_date: terms.first_due,
-        end_date: None,
-    }
-    .occurrences()
-    .nth(steps)
+    let steps = terms.months.checked_sub(1)?;
+    let day = terms.first_due.day().unsigned_abs();
+    month_day(terms.first_due, steps.into(), day)
 }
 
 /// A month of the calendar, as a schedule row or a run falls in it.

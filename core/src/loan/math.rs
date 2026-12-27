@@ -24,11 +24,7 @@ use super::{
     LoanEvent, LoanEventView, LoanInstallment, LoanSchedule, LoanScheduleRow, LoanTerms,
     LoanWarning, MAX_RATE_PPM, PrepaymentMode, check,
 };
-use crate::{
-    DomainError, Result,
-    recurring::{Frequency, Schedule},
-    refuse_if,
-};
+use crate::{DomainError, Result, recurring::month_day, refuse_if};
 
 /// One in fixed point: discount factors and their powers are multiples of
 /// 10^-18.
@@ -165,18 +161,9 @@ fn annuity(discount: i128, months: u32) -> Result<(i128, i128)> {
 /// same day, the month's last day when it is shorter (as
 /// `recurring::Schedule` with `Monthly { day }`).
 pub(crate) fn due_dates(first_due: Date, months: u32) -> Vec<Date> {
-    let Ok(day) = u8::try_from(first_due.day()) else {
-        return Vec::new();
-    };
-    let monthly = Schedule {
-        frequency: Frequency::Monthly { day },
-        interval: 1,
-        start_date: first_due,
-        end_date: None,
-    };
-    monthly
-        .occurrences()
-        .take(usize::try_from(months).unwrap_or(usize::MAX))
+    let day = first_due.day().unsigned_abs();
+    (0..months)
+        .map_while(|n| month_day(first_due, n.into(), day))
         .collect()
 }
 
