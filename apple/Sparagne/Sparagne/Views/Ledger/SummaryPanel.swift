@@ -12,7 +12,7 @@ struct SummaryPanel: View {
     let summary: LedgerSummary
     let store: AppStore
 
-    static let width: CGFloat = 300
+    static var width: CGFloat { Metrics.scaled(300) }
 
     var body: some View {
         ScrollView {
@@ -151,9 +151,9 @@ struct PersonMatrix: View {
     /// Two people fit the canvas's 72-point columns; more share the room.
     private var columnWidth: CGFloat {
         switch people.count {
-        case ...2: 72
-        case 3: 58
-        default: 48
+        case ...2: Metrics.scaled(72)
+        case 3: Metrics.scaled(58)
+        default: Metrics.scaled(48)
         }
     }
 
@@ -355,7 +355,7 @@ struct SavingsBars: View {
                 .frame(height: 1)
                 .offset(y: baseline)
         }
-        .frame(height: 74, alignment: .top)
+        .frame(height: Metrics.scaled(74), alignment: .top)
     }
 
     /// A positive month grows up from the baseline, a negative one hangs

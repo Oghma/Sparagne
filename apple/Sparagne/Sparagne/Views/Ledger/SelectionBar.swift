@@ -45,7 +45,7 @@ struct SelectionBar: View {
             KeyHint(key: "esc", label: String(localized: "clear"))
         }
         .padding(.horizontal, 12)
-        .frame(height: 30)
+        .frame(height: Metrics.scaled(30))
         .background(Ink.bg)
         .overlay(alignment: .top) { Hairline() }
     }
@@ -145,7 +145,7 @@ struct BulkCategoryPopover: View {
                 .focused($focused)
                 .completing(text: $name, owner: "bulk", isFocused: focused, store: store, completion: completion)
                 .padding(.horizontal, 8)
-                .frame(height: 24)
+                .frame(height: Metrics.scaled(24))
                 .background(Ink.bg, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.line2, lineWidth: 1))
                 .onSubmit(apply)
@@ -194,7 +194,7 @@ struct BulkEnvelopePopover: View {
                 .foregroundStyle(Ink.text)
                 .focused($focused)
                 .padding(.horizontal, 8)
-                .frame(height: 24)
+                .frame(height: Metrics.scaled(24))
                 .background(Ink.bg, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Ink.line2, lineWidth: 1))
                 .onKeyPress(.upArrow) {

@@ -67,41 +67,53 @@ extension Color {
 
 /// Type scale. SF Pro with tabular figures, so columns of numbers line up
 /// without per-column formatting tricks; the one monospaced face left is the
-/// key cap.
-enum Face {
+/// key cap. The sizes are the default text size's: every one is multiplied by
+/// the size picked in Settings (`DisplaySettings`).
+nonisolated enum Face {
     /// SF Pro at `size`, digits monospaced.
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight).monospacedDigit()
+        .system(size: size * Metrics.textScale, weight: weight).monospacedDigit()
     }
 
     /// Table rows and most body text.
-    static let row = ui(12)
+    static var row: Font { ui(12) }
     /// Column headings and section titles: small, sentence case.
-    static let label = ui(11, .medium)
+    static var label: Font { ui(11, .medium) }
     /// The status bar and the keyboard hints.
-    static let footnote = ui(11)
+    static var footnote: Font { ui(11) }
     /// Captions under a figure, chart axes.
-    static let small = ui(10.5)
+    static var small: Font { ui(10.5) }
     /// A KPI card's number.
-    static let display = ui(22, .semibold)
+    static var display: Font { ui(22, .semibold) }
     /// The savings figure in the summary panel.
-    static let headline = ui(24, .semibold)
+    static var headline: Font { ui(24, .semibold) }
     /// Key caps: the only monospaced face.
-    static let key = Font.system(size: 10.5, design: .monospaced)
+    static var key: Font { .system(size: 10.5 * Metrics.textScale, design: .monospaced) }
 }
 
 /// Fixed metrics, so the grid, its header and the footer totals all agree on
-/// column widths without a layout pass.
-enum Metrics {
-    static let rowHeight: CGFloat = 24
+/// column widths without a layout pass. The ones that hold text grow with it
+/// (`scaled`); the paddings and the top bar, which has room to spare, do not.
+nonisolated enum Metrics {
+    /// The text size picked in Settings, 1 at the default one.
+    static var textScale: CGFloat { DisplaySettings.shared.textSize.scale }
+
+    /// A length that has to hold text, `length` at the default text size:
+    /// a row's height, a column's width. Whole points, so hairlines stay
+    /// sharp.
+    static func scaled(_ length: CGFloat) -> CGFloat {
+        (length * textScale).rounded()
+    }
+
+    static var rowHeight: CGFloat { scaled(24) }
     /// A table's column-heading row.
-    static let headerHeight: CGFloat = 26
+    static var headerHeight: CGFloat { scaled(26) }
     static let topBar: CGFloat = 44
-    static let tabBar: CGFloat = 27
+    static var tabBar: CGFloat { scaled(27) }
     /// A text field or segmented control.
-    static let control: CGFloat = 26
+    static var control: CGFloat { scaled(26) }
     /// A pill button.
-    static let pill: CGFloat = 24
+    static var pill: CGFloat { scaled(24) }
     /// Horizontal padding inside a table cell.
     static let cellPad: CGFloat = 8
     static let cardPad: CGFloat = 12

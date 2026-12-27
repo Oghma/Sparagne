@@ -3,8 +3,8 @@ import SparagneCore
 
 /// Column widths, fixed so the header, the rows and the empty line agree without a layout pass.
 private enum CategoryColumn {
-    static let name: CGFloat = 140
-    static let usage: CGFloat = 80
+    static var name: CGFloat { Metrics.scaled(140) }
+    static var usage: CGFloat { Metrics.scaled(80) }
 }
 
 /// The cells a category row is typed into; ⇥ follows the layout, not this order.
@@ -309,7 +309,7 @@ private struct CategoryRowView: View {
                             .font(Face.footnote)
                             .foregroundStyle(Ink.text2)
                             .padding(.horizontal, 4)
-                            .frame(height: 18)
+                            .frame(height: Metrics.scaled(18))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

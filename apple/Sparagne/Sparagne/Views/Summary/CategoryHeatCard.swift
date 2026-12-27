@@ -10,8 +10,8 @@ import SwiftUI
 struct CategoryHeatCard: View {
     let heat: CategoryHeat
 
-    private static let nameWidth: CGFloat = 120
-    private static let cellWidth: CGFloat = 68
+    private static var nameWidth: CGFloat { Metrics.scaled(120) }
+    private static var cellWidth: CGFloat { Metrics.scaled(68) }
 
     var body: some View {
         Panel {

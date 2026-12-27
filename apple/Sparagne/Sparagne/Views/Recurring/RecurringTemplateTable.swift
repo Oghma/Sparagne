@@ -12,26 +12,26 @@ enum RecurringSelection: Hashable {
 private enum TemplateColumn {
     /// Wide enough for "Enabled", which is longer than the canvas's
     /// "Attiva".
-    static let enabled: CGFloat = 60
+    static var enabled: CGFloat { Metrics.scaled(60) }
     /// A short title whole; a long one gives way to the cadence, which says
     /// more than its last letters.
-    static let descriptionMinimum: CGFloat = 100
-    static let amount: CGFloat = 88
+    static var descriptionMinimum: CGFloat { Metrics.scaled(100) }
+    static var amount: CGFloat { Metrics.scaled(88) }
     /// "Every month on day 12", the commonest cadence, whole from 146 and
     /// so whole at the narrowest window, with room for a wider day and for
     /// "Ogni mese il giorno 12". A yearly one or an interval still ends in
     /// "…" there, until the window widens.
-    static let cadenceMinimum: CGFloat = 152
+    static var cadenceMinimum: CGFloat { Metrics.scaled(152) }
     /// "1 ott · dovuta".
-    static let next: CGFloat = 96
+    static var next: CGFloat { Metrics.scaled(96) }
     /// "Contanti".
-    static let wallet: CGFloat = 72
+    static var wallet: CGFloat { Metrics.scaled(72) }
     /// "Non allocato".
-    static let envelope: CGFloat = 88
+    static var envelope: CGFloat { Metrics.scaled(88) }
     /// A first name or a username, as the grid's PERSONA column, and the
     /// heading "Titolare".
-    static let owner: CGFloat = 64
-    static let categoryMinimum: CGFloat = 74
+    static var owner: CGFloat { Metrics.scaled(64) }
+    static var categoryMinimum: CGFloat { Metrics.scaled(74) }
 }
 
 /// "Modelli": every template as a row the inspector edits; the last row starts a new one.
@@ -178,7 +178,7 @@ struct RecurringTemplateTable: View {
         }
         .font(Face.row)
         .padding(.horizontal, 4)
-        .frame(height: 26)
+        .frame(height: Metrics.scaled(26))
         .background(background(key, isSelected: isSelected))
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.rowLine).frame(height: 1) }
         .contentShape(Rectangle())
@@ -256,7 +256,7 @@ struct RecurringTemplateTable: View {
         .font(Face.row)
         .foregroundStyle(selection == key ? Ink.text2 : Ink.text3)
         .padding(.horizontal, 4)
-        .frame(height: 26)
+        .frame(height: Metrics.scaled(26))
         .background(background(key, isSelected: selection == key))
         .contentShape(Rectangle())
         .onTapGesture { select(key) }

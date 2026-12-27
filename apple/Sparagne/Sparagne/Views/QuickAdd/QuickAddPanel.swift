@@ -22,7 +22,7 @@ struct QuickAddOverlay: View {
     /// names no category: shown beside the chips, added only by ⇥.
     @State private var hint: NoteSuggestion?
 
-    static let width: CGFloat = 600
+    static var width: CGFloat { Metrics.scaled(600) }
 
     /// An account that only reads the vault cannot add a row, so for it the
     /// panel is the palette and nothing else: the list shows from the start,
@@ -133,7 +133,7 @@ struct QuickAddOverlay: View {
             .onSubmit(submit)
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(height: Metrics.scaled(52))
     }
 
     /// The grammar by example, or for a vault that is only read, why the
@@ -297,7 +297,7 @@ private struct TokenChip: View {
         .font(Face.row)
         .lineLimit(1)
         .padding(.horizontal, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.raised, in: RoundedRectangle(cornerRadius: 6))
     }
 }
@@ -316,7 +316,7 @@ private struct HintChip: View {
         .lineLimit(1)
         .padding(.leading, 4)
         .padding(.trailing, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Suggested category \(category), tab to add it"))

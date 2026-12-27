@@ -15,8 +15,8 @@ struct EnvelopeYearTable: View {
     /// A name and a fund's tag, `tetto sulle entrate` the longest of them,
     /// and the cell's padding. Scrolling, the column keeps it, so every
     /// row's figures start at the same place whatever its name.
-    private static let nameWidth: CGFloat = 168 + 2 * Metrics.cellPad
-    private static let figureWidth: CGFloat = 84
+    private static var nameWidth: CGFloat { Metrics.scaled(168) + 2 * Metrics.cellPad }
+    private static var figureWidth: CGFloat { Metrics.scaled(84) }
 
     private var people: [String] { showsPeople ? envelopes.people : [] }
 

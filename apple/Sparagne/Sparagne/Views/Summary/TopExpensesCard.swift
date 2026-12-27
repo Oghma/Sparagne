@@ -11,10 +11,10 @@ struct TopExpensesCard: View {
     /// The line under the pointer, lifted as the grid lifts its rows.
     @State private var hovered: Uuid?
 
-    private static let dateWidth: CGFloat = 48
-    private static let categoryWidth: CGFloat = 104
-    private static let personWidth: CGFloat = 64
-    private static let amountWidth: CGFloat = 84
+    private static var dateWidth: CGFloat { Metrics.scaled(48) }
+    private static var categoryWidth: CGFloat { Metrics.scaled(104) }
+    private static var personWidth: CGFloat { Metrics.scaled(64) }
+    private static var amountWidth: CGFloat { Metrics.scaled(84) }
 
     /// Who spent it, only when there is somebody else to tell apart: not
     /// with one person, nor under the PERSONA filter.

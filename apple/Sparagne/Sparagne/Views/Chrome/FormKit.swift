@@ -13,11 +13,11 @@ import SwiftUI
 /// is a dialog of its own and gets room to breathe. Read from the
 /// environment, so a form says it once (`FormSheet` does) instead of on
 /// every row.
-struct FormMetrics: Equatable, Sendable {
-    /// The label column on the left of a `FormRow`.
-    var labelWidth: CGFloat
-    /// A `FormBox`'s height.
-    var controlHeight: CGFloat
+nonisolated struct FormMetrics: Equatable, Sendable {
+    // As designed, at the default text size: a font takes the size picked in
+    // Settings in `Face.ui`, the two lengths where they are read, below.
+    private let label: CGFloat
+    private let control: CGFloat
     /// The labels and what is typed.
     var fontSize: CGFloat
     /// Between the rows of a `FormGroup`.
@@ -28,9 +28,14 @@ struct FormMetrics: Equatable, Sendable {
     var showsFocus: Bool
 
     /// The Ricorrenze inspector, and the default.
-    static let inspector = FormMetrics(labelWidth: 80, controlHeight: 24, fontSize: 12, rowSpacing: 5, showsFocus: false)
+    static let inspector = FormMetrics(label: 80, control: 24, fontSize: 12, rowSpacing: 5, showsFocus: false)
     /// A sheet and the Settings window.
-    static let sheet = FormMetrics(labelWidth: 132, controlHeight: 28, fontSize: 13, rowSpacing: 6, showsFocus: true)
+    static let sheet = FormMetrics(label: 132, control: 28, fontSize: 13, rowSpacing: 6, showsFocus: true)
+
+    /// The label column on the left of a `FormRow`.
+    var labelWidth: CGFloat { Metrics.scaled(label) }
+    /// A `FormBox`'s height.
+    var controlHeight: CGFloat { Metrics.scaled(control) }
 }
 
 extension EnvironmentValues {
@@ -169,7 +174,7 @@ struct FormNote: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if tone == .warning {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: metrics.fontSize - 2))
+                    .font(.system(size: (metrics.fontSize - 2) * Metrics.textScale))
                     .foregroundStyle(Ink.warning)
                     .accessibilityHidden(true)
             }
@@ -413,7 +418,7 @@ struct FormSheet<Content: View, Footer: View>: View {
             .background(Ink.bg)
             .overlay(alignment: .top) { Hairline() }
         }
-        .frame(width: width)
+        .frame(width: Metrics.scaled(width))
         .background(Ink.sheet)
         .presentationBackground(Ink.sheet)
         .environment(\.formMetrics, .sheet)

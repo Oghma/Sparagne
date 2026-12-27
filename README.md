@@ -103,6 +103,12 @@ taken from the balance), then into the categories each flow paid. Moves
 between flows are not in it, only who spent; a Month | Year switch picks the
 period, and it follows the person filter.
 
+### Settings
+
+Settings (⌘,) holds the account and the server, then what belongs to this
+Mac. Text size (Small, Default, Large, Larger) scales every font of the app
+and the rows, columns and sheets that hold it.
+
 ### Allocation plan
 
 The Riparto tab (⌘4) shares out the incomes that reached Unallocated among

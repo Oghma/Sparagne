@@ -206,12 +206,12 @@ extension Notification.Name {
     static let backupDatabase = Notification.Name("it.oghma.sparagne.backupDatabase")
 }
 
-/// The Settings window: the account with a sync engine, where the data lives without one.
+/// The Settings window: the account with a sync engine, where the data lives without one, then what is about this Mac.
 private struct SettingsView: View {
     let engine: SyncEngine?
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if let engine {
                 AccountSettingsView(engine: engine)
             } else {
@@ -222,9 +222,10 @@ private struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(20)
-                .frame(width: 460, alignment: .topLeading)
+                .frame(width: Metrics.scaled(460), alignment: .topLeading)
                 .environment(\.formMetrics, .sheet)
             }
+            AppSettingsView()
         }
         .background(Ink.sheet)
         .containerBackground(Ink.sheet, for: .window)

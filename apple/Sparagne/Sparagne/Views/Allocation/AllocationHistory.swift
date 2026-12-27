@@ -3,11 +3,11 @@ import SparagneCore
 
 /// Column geometry of "Storico". Dettaglio takes what is left.
 private enum HistoryColumn {
-    static let period: CGFloat = 110
-    static let outcome: CGFloat = 110
-    static let detailMinimum: CGFloat = 120
-    static let distributed: CGFloat = 120
-    static let action: CGFloat = 92
+    static var period: CGFloat { Metrics.scaled(110) }
+    static var outcome: CGFloat { Metrics.scaled(110) }
+    static var detailMinimum: CGFloat { Metrics.scaled(120) }
+    static var distributed: CGFloat { Metrics.scaled(120) }
+    static var action: CGFloat { Metrics.scaled(92) }
 }
 
 /// "Storico": decided periods, newest first; only the latest, which the core can reopen, has Annulla.
@@ -110,7 +110,7 @@ struct AllocationHistory: View {
         }
         .font(Face.row)
         .padding(.horizontal, 4)
-        .frame(height: 26)
+        .frame(height: Metrics.scaled(26))
         .overlay(alignment: .bottom) {
             if !last { Rectangle().fill(Ink.rowLine).frame(height: 1) }
         }

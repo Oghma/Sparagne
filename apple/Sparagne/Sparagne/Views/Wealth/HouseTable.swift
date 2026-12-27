@@ -3,13 +3,13 @@ import SparagneCore
 
 /// Column geometry of «Case»: Nome and Intestato a take what is left.
 private enum HouseColumn {
-    static let nameMinimum: CGFloat = 120
-    static let value: CGFloat = 124
-    static let date: CGFloat = 92
-    static let ownersMinimum: CGFloat = 150
-    static let debt: CGFloat = 112
-    static let equity: CGFloat = 140
-    static let rowHeight: CGFloat = 28
+    static var nameMinimum: CGFloat { Metrics.scaled(120) }
+    static var value: CGFloat { Metrics.scaled(124) }
+    static var date: CGFloat { Metrics.scaled(92) }
+    static var ownersMinimum: CGFloat { Metrics.scaled(150) }
+    static var debt: CGFloat { Metrics.scaled(112) }
+    static var equity: CGFloat { Metrics.scaled(140) }
+    static var rowHeight: CGFloat { Metrics.scaled(28) }
 }
 
 /// The «Case» card of the Patrimonio tab: each home at its deed price, who

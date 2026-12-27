@@ -369,13 +369,13 @@ struct CategoryCompletionList: View {
 /// What the lists hung from a grid cell share (`.ac`): the CATEGORY cell's
 /// completions and the ENVELOPE cell's choices look and measure the same.
 enum FloatingList {
-    static let rowHeight: CGFloat = 24
-    static let width: CGFloat = 244
-    static let groupHeight: CGFloat = 20
-    static let footerHeight: CGFloat = 32
+    static var rowHeight: CGFloat { Metrics.scaled(24) }
+    static var width: CGFloat { Metrics.scaled(244) }
+    static var groupHeight: CGFloat { Metrics.scaled(20) }
+    static var footerHeight: CGFloat { Metrics.scaled(32) }
     /// The border, the padding and the footer: what a list measures beyond
     /// its groups and rows.
-    static let chrome: CGFloat = 2 + 8 + footerHeight
+    static var chrome: CGFloat { 2 + 8 + footerHeight }
     /// `#18181C`, the rows' hairline: between the card's ground and the
     /// raised one, so the list reads as floating over the grid.
     static let ground = Ink.rowLine

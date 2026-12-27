@@ -39,7 +39,7 @@ struct SegmentedStrip<Option: Hashable>: View {
                         .foregroundStyle(active ? Ink.text : Ink.text2)
                         .lineLimit(1)
                         .padding(.horizontal, 8)
-                        .frame(height: 18)
+                        .frame(height: Metrics.scaled(18))
                         .background {
                             if active {
                                 RoundedRectangle(cornerRadius: 4)

@@ -3,11 +3,11 @@ import SparagneCore
 
 /// Column widths, fixed so the header, the rows and the empty line agree without a layout pass.
 private enum EnvelopeColumn {
-    static let nameMinimum: CGFloat = 100
-    static let type: CGFloat = 104
-    static let cap: CGFloat = 84
-    static let negative: CGFloat = 44
-    static let balance: CGFloat = 120
+    static var nameMinimum: CGFloat { Metrics.scaled(100) }
+    static var type: CGFloat { Metrics.scaled(104) }
+    static var cap: CGFloat { Metrics.scaled(84) }
+    static var negative: CGFloat { Metrics.scaled(44) }
+    static var balance: CGFloat { Metrics.scaled(120) }
 }
 
 /// The vault's envelopes as a table edited by rows (`editsRows`); the last line adds one.

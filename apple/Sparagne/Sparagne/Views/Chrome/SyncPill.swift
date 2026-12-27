@@ -92,7 +92,7 @@ private struct SyncPopover: View {
             }
         }
         .padding(14)
-        .frame(width: 300, alignment: .leading)
+        .frame(width: Metrics.scaled(300), alignment: .leading)
         // The popover draws the rounded card and its border; this is the
         // ground inside it, a step above the bars.
         .background(Ink.float)
@@ -120,7 +120,7 @@ private struct SyncPopover: View {
         GridRow {
             Text(label)
                 .foregroundStyle(Ink.text2)
-                .frame(width: 86, alignment: .leading)
+                .frame(width: Metrics.scaled(86), alignment: .leading)
             Text(value)
                 .foregroundStyle(Ink.text)
                 .lineLimit(1)

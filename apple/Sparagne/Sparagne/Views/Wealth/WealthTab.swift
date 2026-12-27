@@ -18,7 +18,7 @@ struct WealthTab: View {
     /// out: their rows still say how they ended.
     @State private var archivedSchedules: [Uuid: LoanSchedule] = [:]
 
-    static let inspectorWidth: CGFloat = 340
+    static var inspectorWidth: CGFloat { Metrics.scaled(340) }
 
     var body: some View {
         let rows = LoanRow.rows(

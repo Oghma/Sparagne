@@ -141,7 +141,7 @@ struct MonthStepper: View {
                     .font(Face.ui(12.5, .semibold))
                     .foregroundStyle(Ink.text)
                     .lineLimit(1)
-                    .frame(minWidth: 104)
+                    .frame(minWidth: Metrics.scaled(104))
                     // The page's title for VoiceOver: the month everything
                     // below is about.
                     .accessibilityAddTraits(.isHeader)

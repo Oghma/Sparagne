@@ -45,7 +45,7 @@ struct CountdownToast: View {
                 TimelineView(.animation) { context in
                     MeterBar(fraction: 1 - progress(context.date), tint: Ink.accent, height: 2)
                 }
-                .frame(width: 200)
+                .frame(width: Metrics.scaled(200))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

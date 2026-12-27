@@ -3,15 +3,15 @@ import SparagneCore
 
 /// Column widths of the plan's table: at the narrowest window the card has about 800 points, these 794.
 private enum PlanColumn {
-    static let order: CGFloat = 28
-    static let envelopeMinimum: CGFloat = 120
+    static var order: CGFloat { Metrics.scaled(28) }
+    static var envelopeMinimum: CGFloat { Metrics.scaled(120) }
     /// The open row's Fisso / % / Al tetto and the value box beside it.
-    static let rule: CGFloat = 222
-    static let room: CGFloat = 88
-    static let gets: CGFloat = 88
-    static let after: CGFloat = 92
-    static let status: CGFloat = 104
-    static let move: CGFloat = 52
+    static var rule: CGFloat { Metrics.scaled(222) }
+    static var room: CGFloat { Metrics.scaled(88) }
+    static var gets: CGFloat { Metrics.scaled(88) }
+    static var after: CGFloat { Metrics.scaled(92) }
+    static var status: CGFloat { Metrics.scaled(104) }
+    static var move: CGFloat { Metrics.scaled(52) }
 }
 
 /// "Piano di riparto": the plan's lines in their priority order, with what each would get.
@@ -250,7 +250,7 @@ struct AllocationPlanTable: View {
                     .font(Face.row)
                     .multilineTextAlignment(.trailing)
                     .padding(.horizontal, 5)
-                    .frame(width: kind == .fixed ? 64 : 44, height: 20)
+                    .frame(width: Metrics.scaled(kind == .fixed ? 64 : 44), height: Metrics.scaled(20))
                     .background(Ink.card, in: RoundedRectangle(cornerRadius: 5))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.line2, lineWidth: 1))
                     .focused($focus, equals: focusKey)
@@ -326,7 +326,7 @@ struct AllocationPlanTable: View {
         .font(Face.ui(12, .semibold))
         .foregroundStyle(Ink.text)
         .padding(.horizontal, 4)
-        .frame(height: 26)
+        .frame(height: Metrics.scaled(26))
         .overlay(alignment: .top) { Rectangle().fill(Ink.line2).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }

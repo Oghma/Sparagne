@@ -20,7 +20,7 @@ struct RecurringTab: View {
     /// new template's first draft. `nil` for a blank one.
     @State private var seed: RecurringDraft?
 
-    static let inspectorWidth: CGFloat = 340
+    static var inspectorWidth: CGFloat { Metrics.scaled(340) }
 
     var body: some View {
         HStack(spacing: 0) {

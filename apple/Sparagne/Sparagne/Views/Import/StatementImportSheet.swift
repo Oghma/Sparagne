@@ -60,7 +60,7 @@ struct StatementImportSheet: View {
         } footer: {
             buttons
         }
-        .frame(height: Self.size.height)
+        .frame(height: Metrics.scaled(Self.size.height))
         .preferredColorScheme(.dark)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: Self.fileTypes) { result in
             switch result {
