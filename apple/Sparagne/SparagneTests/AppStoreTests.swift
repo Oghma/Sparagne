@@ -58,6 +58,33 @@ struct AppStoreTests {
         #expect(store.rows.first?.kind == .income)
     }
 
+    @Test("Opening balances alone are no activity; the first row is, in whatever month and list is on screen")
+    func firstActivity() async throws {
+        let store = try await Self.onboarded()
+        #expect(!store.peopleInRows.isEmpty)
+        #expect(!store.hasActivity)
+
+        await store.submit(quickAdd: "-12.50 pizza #food")
+        #expect(store.presentedError == nil)
+        #expect(store.hasActivity)
+
+        // Another year and a search that finds nothing: still a vault in use.
+        store.stepMonth(by: -24)
+        store.searchText = "nothing like it"
+        await store.reload()
+        #expect(store.rows.isEmpty)
+        #expect(store.hasActivity)
+    }
+
+    @Test("The first steps tick the flows and the server; a demo database has no server to connect")
+    func firstSteps() {
+        let fresh = FirstStep.list(hasFlows: false, isLoggedIn: false)
+        #expect(fresh.map(\.kind) == [.addRow, .importStatement, .createFlows, .connectServer])
+        #expect(fresh.allSatisfy { !$0.isDone })
+        #expect(FirstStep.list(hasFlows: true, isLoggedIn: true).filter(\.isDone).map(\.kind) == [.createFlows, .connectServer])
+        #expect(!FirstStep.list(hasFlows: false, isLoggedIn: nil).map(\.kind).contains(.connectServer))
+    }
+
     @Test("A quick-add line adds a row and moves the wallet balance")
     func quickAddLowersTheWalletBalance() async throws {
         let store = try await Self.onboarded()

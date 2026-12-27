@@ -224,6 +224,10 @@ final class AppStore {
     /// a member who never had a row is in that one only, a former member
     /// with rows left behind in this one only.
     private(set) var peopleInRows: [String] = []
+    /// The vault has a live income, expense or refund, in any year, besides
+    /// the opening balances of its wallets. Without one the Riepilogo shows
+    /// the first steps instead of its tables.
+    private(set) var hasActivity = false
     /// Everything the ledger's summary panel draws.
     private(set) var summary: LedgerSummary?
     /// Everything the RIEPILOGO draws: the year of `month`, up to `month`.
@@ -752,6 +756,7 @@ final class AppStore {
             nextCursor = nil
             loadedFilter = nil
             peopleInRows = []
+            hasActivity = false
             summary = nil
             year = nil
             yearCategories = []
@@ -792,6 +797,10 @@ final class AppStore {
             nextCursor = loaded.page.nextCursor
             loadedFilter = request.filter
             peopleInRows = loaded.people
+            // More than a page of openings alone is no vault starting out.
+            hasActivity = loaded.latest.nextCursor != nil || loaded.latest.items.contains {
+                !TransactionRow.isOpening($0.category, isSystem: $0.categoryIsSystem)
+            }
             // Before the due list, which leaves out the periods of a zero part.
             linkedInstallments = loaded.linkedInstallments
             pendingRecurringItems = recordable(loaded.pendingRecurring)

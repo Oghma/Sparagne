@@ -108,7 +108,9 @@ expenses are expenses of the month, whatever its cap. Only the month today
 falls in is drawn as still going, its last segment dashed and the cash fund
 projected to December at the pace of the finished months; a past month is a
 fact. The person filter sits in the top bar, and the person chosen there is
-the Mastro's too.
+the Mastro's too. A vault with nothing recorded yet but its wallets' opening
+balances shows the first steps instead (record an expense, import a
+statement, create the flows, connect a server), until the first row arrives.
 After the two charts a Cash flow card draws the period as a Sankey: income by
 category flows into the income of the month or the year, then into what each
 flow spent and the savings (or, when more went out than came in, the part

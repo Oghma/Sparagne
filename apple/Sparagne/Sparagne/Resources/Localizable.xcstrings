@@ -4305,6 +4305,22 @@
         }
       }
     },
+    "Connect a server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a server"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega un server"
+          }
+        }
+      }
+    },
     "Contains": {
       "localizations": {
         "en": {
@@ -4573,6 +4589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea wallet"
+          }
+        }
+      }
+    },
+    "Create your flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea i tuoi flussi"
           }
         }
       }
@@ -6265,6 +6297,22 @@
         }
       }
     },
+    "First steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First steps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primi passi"
+          }
+        }
+      }
+    },
     "First wallet": {
       "localizations": {
         "en": {
@@ -6997,6 +7045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importa estratto conto…"
+          }
+        }
+      }
+    },
+    "Import a statement": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a statement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un estratto conto"
           }
         }
       }
@@ -10225,6 +10289,22 @@
         }
       }
     },
+    "On one line from anywhere with ⌘K, or in the empty line of the Ledger.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On one line from anywhere with ⌘K, or in the empty line of the Ledger."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su una riga da qualsiasi scheda con ⌘K, o nella riga vuota del Mastro."
+          }
+        }
+      }
+    },
     "Once only: the allocation plan and its periods stay as they are.": {
       "localizations": {
         "en": {
@@ -10317,6 +10397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri %@"
+          }
+        }
+      }
+    },
+    "Open Setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Setup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Setup"
           }
         }
       }
@@ -11025,6 +11121,22 @@
         }
       }
     },
+    "Record the first expense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record the first expense"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra la prima uscita"
+          }
+        }
+      }
+    },
     "Recorded": {
       "localizations": {
         "en": {
@@ -11517,6 +11629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rinomina…"
+          }
+        }
+      }
+    },
+    "Rent, salary, subscriptions: a template proposes each period when it falls due, and you record it in a click.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rent, salary, subscriptions: a template proposes each period when it falls due, and you record it in a click."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affitto, stipendio, abbonamenti: un modello propone ogni periodo alla scadenza, e tu lo registri con un clic."
           }
         }
       }
@@ -13625,6 +13753,22 @@
         }
       }
     },
+    "The CSV your bank or card exports; you can also drop the file on the window.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CSV your bank or card exports; you can also drop the file on the window."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il CSV esportato dalla banca o dalla carta; puoi anche trascinare il file sulla finestra."
+          }
+        }
+      }
+    },
     "The TAN cannot be worked out from this TAEG": {
       "localizations": {
         "en": {
@@ -14773,6 +14917,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da confermare: chi ha creato il prestito, finché non salvi gli intestatari."
+          }
+        }
+      }
+    },
+    "To do": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare"
+          }
+        }
+      }
+    },
+    "To have the vault on your other Macs, or to share it. Without one it stays on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To have the vault on your other Macs, or to share it. Without one it stays on this Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per avere il vault sugli altri tuoi Mac o condividerlo. Senza, resta su questo Mac."
           }
         }
       }
@@ -16141,6 +16317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benvenuto in Sparagne"
+          }
+        }
+      }
+    },
+    "What the money is meant for: groceries, holidays, emergencies.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the money is meant for: groceries, holidays, emergencies."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cosa sono destinati i soldi: spesa, vacanze, emergenze."
           }
         }
       }
