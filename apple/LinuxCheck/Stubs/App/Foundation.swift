@@ -25,3 +25,14 @@ nonisolated final class NumberFormatter: Foundation.NumberFormatter, @unchecked 
         return super.string(from: rounded as NSDecimalNumber)
     }
 }
+
+/// Midnight: Linux has the typed notifications but not this one.
+nonisolated struct CalendarDayChanged: NotificationCenter.AsyncMessage {
+    typealias Subject = Calendar
+    static var name: Notification.Name { Notification.Name("NSCalendarDayChangedNotification") }
+}
+
+nonisolated extension NotificationCenter.MessageIdentifier
+where Self == NotificationCenter.BaseMessageIdentifier<CalendarDayChanged> {
+    static var calendarDayChanged: Self { .init() }
+}

@@ -55,7 +55,7 @@ extract() {
     local file="$1" name out
     shift
     # Not the app's file name, which the compiler warns about seeing twice.
-    out="${work_dir}/$(basename "${file}" .swift)+Extracted.swift"
+    out="${work_dir}/Extracted/$(basename "${file}" .swift)+Extracted.swift"
     # Imported for the views alone.
     grep '^import ' "${app_dir}/${file}" | grep -v UniformTypeIdentifiers > "${out}"
     for name in "$@"; do
@@ -65,7 +65,7 @@ extract() {
                 if (member != "") {
                     sub("^/", "", member)
                     indent = "    "
-                    start = "^" indent modifiers "(func|enum|struct) " member "[^A-Za-z0-9_]"
+                    start = "^" indent modifiers "(func|enum|struct|static let|static var) " member "[^A-Za-z0-9_]"
                 } else {
                     start = "^" modifiers "(enum|struct|class|extension) " type "([^A-Za-z0-9_.]|$)"
                 }
@@ -75,10 +75,11 @@ extract() {
                 # An attribute such as @Observable is on the line before.
                 attribute = previous ~ ("^" indent "@[A-Za-z]+$") ? previous "\n" : ""
                 printf "#sourceLocation(file: \"%s\", line: %d)\n%s", file, NR - (attribute != ""), attribute
-                found = inside = 1
+                found = inside = NR
             }
             inside { print }
-            inside && $0 == indent "}" {
+            # A member can be a line of its own.
+            inside && ($0 == indent "}" || inside == NR && $0 !~ /[[({,]$/) {
                 inside = 0
                 print "#sourceLocation()"
                 if (member != "") print "}"
@@ -93,13 +94,20 @@ extract() {
     install_file "${out}" "${generated}/Extracted/$(basename "${out}")"
 }
 
+mkdir "${work_dir}/Extracted"
+
 extract App/SparagneApp.swift Notification.Name
+extract Support/AppShortcut.swift AppShortcut
 extract Support/Palette.swift Ink Color Metrics
 extract Support/VaultExporter.swift VaultExporter
 extract Views/Chrome/FloatingList.swift FloatingListModel FloatingList
+extract Views/Chrome/StatusLine.swift StatusItem
+extract Views/Chrome/SyncPill.swift SyncPill/symbol
+extract Views/Chrome/SidePanelLayout.swift WindowWidth
 extract Views/Chrome/TopBar.swift TopBar/showsPeople
+extract Views/HelpSheet.swift HelpKey
 extract Views/Import/StatementDrop.swift StatementDrop/accepts
-extract Views/Import/StatementText.swift StatementText StatementDateChoice
+extract Views/Import/StatementWhy.swift StatementText
 extract Views/KindMoveToast.swift KindMoveToast/text
 extract Views/Ledger/CategoryCompletion.swift \
     CategoryCandidate CategoryCompletion CategoryCompletionModel FloatingList
@@ -108,9 +116,11 @@ extract Views/Ledger/EnvelopeSelect.swift EnvelopeChoice EnvelopeChoiceModel
 extract Views/Ledger/LedgerColumns.swift LedgerColumn LedgerColumnWidths
 extract Views/Ledger/LedgerRow.swift GridColumn LedgerAccessibility
 extract Views/Ledger/SelectionBar.swift ChangeKindMenu/change
+extract Views/Ledger/SummaryPanel.swift SummaryPanel/width
 extract Views/Ledger/TransferEndsPopover.swift TransferEnds
 extract Views/QuickAdd/QuickAddPanel.swift QuickAddSave
 extract Views/Recurring/RecurringControls.swift RecurringAmount
+extract Views/Recurring/RecurringTab.swift RecurringTab/inspectorWidth
 extract Views/Setup/CategoryTable.swift CategoryDraft
 extract Views/Setup/EnvelopeTable.swift \
     EnvelopeField EnvelopeCapKind EnvelopeDraftError EnvelopePatch EnvelopeDraft
@@ -120,6 +130,12 @@ extract Views/Summary/CashFlowSankeyCard.swift \
     CashFlowSankeyCard/Period CashFlowSankeyCard/periodTitle
 extract Views/Wealth/LoanInspector.swift LoanInspector/unlinkMessage
 extract Views/Wealth/WealthPieces.swift LoanSheetRequest
+extract Views/Wealth/WealthTab.swift WealthTab/inspectorWidth
+
+# What an earlier run took out and this one does not.
+for file in "${generated}/Extracted/"*.swift; do
+    [ -e "${work_dir}/Extracted/$(basename "${file}")" ] || rm "${file}"
+done
 
 if [ -z "${SWIFT_IMAGE:-}" ] && command -v swift >/dev/null; then
     run_swift() { (cd "${package_dir}" && swift "$@"); }

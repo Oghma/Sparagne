@@ -5,8 +5,12 @@ enum CashFlowSankeyCard {}
 enum ChangeKindMenu {}
 enum KindMoveToast {}
 enum LoanInspector {}
+enum RecurringTab {}
 enum StatementDrop {}
+enum SummaryPanel {}
+enum SyncPill {}
 enum TopBar {}
+enum WealthTab {}
 
 struct OnboardingSheet {
     let isFirstRun: Bool

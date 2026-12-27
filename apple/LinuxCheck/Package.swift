@@ -34,13 +34,18 @@ let package = Package(
         .target(name: "CoreGraphics", path: "Stubs/CoreGraphics"),
         .target(name: "SwiftUI", path: "Stubs/SwiftUI"),
         .target(name: "AppKit", path: "Stubs/AppKit"),
+        .target(name: "UserNotifications", path: "Stubs/UserNotifications"),
         .target(
             name: "Sparagne",
-            dependencies: ["SparagneCore", "Security", "OSLog", "CoreGraphics", "SwiftUI", "AppKit"],
+            dependencies: [
+                "SparagneCore", "Security", "OSLog", "CoreGraphics", "SwiftUI", "AppKit", "UserNotifications",
+            ],
             // Views, whose other code the script extracts.
             exclude: [
+                "Support/AppShortcut.swift",
                 "Support/Chrome.swift",
                 "Support/Palette.swift",
+                "Support/SystemAccessibility.swift",
                 "Support/VaultExporter.swift",
             ],
             swiftSettings: appSettings

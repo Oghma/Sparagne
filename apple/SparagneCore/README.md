@@ -29,9 +29,11 @@ Docker or a Swift 6.4 toolchain.
 
 The package is `apple/LinuxCheck`: symlinks to the app's files, plus stubs for
 what Linux lacks (the Keychain, OSLog, `UndoManager`, `String(localized:)` over
-the app's own catalog in English). The views are not compiled: only the types
-in their files that need no window, which the script takes out by name
-(`extract`). A test of such a type needs its line there. `LedgerColumnsTests`,
+the app's own catalog in English). The views are not compiled. A file of `App`
+or `Views` without a view in it is linked in the package; a type without one in
+a view's file is taken out by the script, which lists them (`extract`), so a
+new test of either needs its link or its line. A new file with a view in the
+four folders goes in the target's `exclude`. `LedgerColumnsTests`,
 which measures text with AppKit's fonts, is left out. A green run does not
 replace `xcodebuild test` on a Mac.
 
