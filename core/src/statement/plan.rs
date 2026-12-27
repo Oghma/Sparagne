@@ -24,7 +24,7 @@ use super::{
 use crate::when;
 use crate::{
     Command, Core, Currency, DomainError, Entry, Result, TransactionKind, TransactionPatch,
-    normalize_category_key, query::FlowView,
+    normalize_category_key, query::FlowView, refuse_if,
 };
 
 /// Version of the key format, first in every key: changing the format means
@@ -496,11 +496,10 @@ impl Columns {
     fn resolve(headers: &[String], mapping: &StatementMapping) -> Result<Self> {
         let find = |name: &str| -> Result<usize> {
             let name = name.trim();
-            if name.is_empty() {
-                return Err(DomainError::invalid_command(
-                    "the mapping leaves a required column blank",
-                ));
-            }
+            refuse_if(
+                name.is_empty(),
+                "the mapping leaves a required column blank",
+            )?;
             csv::column(headers, name).ok_or_else(|| {
                 DomainError::invalid_command(format!("column '{name}' is not in the statement"))
             })
@@ -613,11 +612,10 @@ fn check_rules(
         if !wallets.contains_key(&other) {
             return Err(DomainError::not_found(format!("wallet {other}")));
         }
-        if other == wallet_id {
-            return Err(DomainError::invalid_command(
-                "a transfer rule moves money between the imported wallet and itself",
-            ));
-        }
+        refuse_if(
+            other == wallet_id,
+            "a transfer rule moves money between the imported wallet and itself",
+        )?;
     }
     Ok(())
 }

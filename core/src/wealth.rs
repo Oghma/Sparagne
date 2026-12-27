@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     Core, Result,
     asset::OwnerShare,
-    store::{parse_column, query_all},
+    store::{json_column, parse_column, query_all},
     when,
 };
 
@@ -293,7 +293,7 @@ fn read_homes(conn: &rusqlite::Connection, vault_id: Uuid) -> Result<Vec<Home>> 
          ORDER BY lower(name), id",
         params![vault_id],
         |r| {
-            let owners: Vec<OwnerShare> = parse_column(r, 3, |text| serde_json::from_str(text))?;
+            let owners: Vec<OwnerShare> = json_column(r, 3)?;
             Ok(Home {
                 id: r.get(0)?,
                 value: r.get(1)?,

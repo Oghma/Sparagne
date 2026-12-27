@@ -1,51 +1,37 @@
 //! Engine: wallet, flow and category management commands, plus the read
 //! side that supports them (merge preview, alias list, similar names).
 
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::Cx;
 use crate::{
-    CategoryView, CommandEnvelope, Core, DomainError, FlowMode, Result,
+    CategoryView, Core, DomainError, FlowMode, Result,
     category::{normalize_category_display, normalize_category_key, validate_category_name},
     flow::UNALLOCATED_NAME,
-    store::{query_all, str_enum},
+    refuse_if,
+    store::{query_all, query_one, str_enum},
 };
 
-pub(super) fn rename_wallet(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    wallet_id: Uuid,
-    name: &str,
-) -> Result<()> {
-    load_wallet(tx, env.vault_id, wallet_id)?;
+pub(super) fn rename_wallet(cx: Cx<'_>, wallet_id: Uuid, name: &str) -> Result<()> {
+    load_wallet(cx.tx, cx.env.vault_id, wallet_id)?;
     let name = super::normalize_name(name, "wallet")?;
-    if super::name_taken(tx, "wallets", env.vault_id, &name, Some(wallet_id))? {
+    if super::name_taken(cx.tx, "wallets", cx.env.vault_id, &name, Some(wallet_id))? {
         return Err(DomainError::AlreadyExists(name));
     }
-    tx.execute(
+    cx.tx.execute(
         "UPDATE wallets SET name = ?1 WHERE id = ?2",
         params![name, wallet_id],
     )?;
     Ok(())
 }
 
-pub(super) fn set_wallet_archived(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    wallet_id: Uuid,
-    archived: bool,
-) -> Result<()> {
-    let (balance, current) = load_wallet(tx, env.vault_id, wallet_id)?;
-    if current == archived {
-        return Err(already_in_state("wallet", archived));
-    }
-    if archived && balance != 0 {
-        return Err(DomainError::invalid_command(
-            "wallet has a non-zero balance",
-        ));
-    }
-    tx.execute(
+pub(super) fn set_wallet_archived(cx: Cx<'_>, wallet_id: Uuid, archived: bool) -> Result<()> {
+    let (balance, current) = load_wallet(cx.tx, cx.env.vault_id, wallet_id)?;
+    super::check_archiving("wallet", current, archived)?;
+    refuse_if(archived && balance != 0, "wallet has a non-zero balance")?;
+    cx.tx.execute(
         "UPDATE wallets SET archived = ?1 WHERE id = ?2",
         params![archived, wallet_id],
     )?;
@@ -54,32 +40,27 @@ pub(super) fn set_wallet_archived(
 
 /// `(balance, archived)` of a wallet of the vault.
 fn load_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Uuid) -> Result<(i64, bool)> {
-    tx.query_row(
+    query_one(
+        tx,
+        "wallet",
         "SELECT balance, archived FROM wallets WHERE id = ?1 AND vault_id = ?2",
         params![wallet_id, vault_id],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("wallet"))
-}
-
-fn already_in_state(what: &str, archived: bool) -> DomainError {
-    let state = if archived { "archived" } else { "active" };
-    DomainError::invalid_command(format!("{what} is already {state}"))
 }
 
 pub(super) fn update_flow(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
+    cx: Cx<'_>,
     flow_id: Uuid,
     name: Option<&str>,
     mode: Option<FlowMode>,
     allow_negative: Option<bool>,
 ) -> Result<()> {
-    if name.is_none() && mode.is_none() && allow_negative.is_none() {
-        return Err(DomainError::invalid_command("nothing to update"));
-    }
-    let flow = super::load_flow(tx, env.vault_id, flow_id)?;
+    refuse_if(
+        name.is_none() && mode.is_none() && allow_negative.is_none(),
+        "nothing to update",
+    )?;
+    let flow = super::load_flow(cx.tx, cx.env.vault_id, flow_id)?;
     if flow.is_unallocated {
         return Err(DomainError::InvalidFlow(
             "the Unallocated flow cannot be updated".to_string(),
@@ -95,75 +76,65 @@ pub(super) fn update_flow(
                     "flow name is reserved".to_string(),
                 ));
             }
-            if super::name_taken(tx, "flows", env.vault_id, &candidate, Some(flow_id))? {
+            if super::name_taken(cx.tx, "flows", cx.env.vault_id, &candidate, Some(flow_id))? {
                 return Err(DomainError::AlreadyExists(candidate));
             }
             candidate
         }
     };
 
+    if let Some(mode) = mode {
+        mode.validate()?;
+    }
     let (cap, income_total) = match mode {
         None => (flow.cap, flow.income_total),
-        Some(mode) => {
-            mode.validate()?;
-            match mode {
-                FlowMode::Unlimited => (None, None),
-                FlowMode::NetCapped { cap } => {
-                    if flow.balance > cap {
-                        return Err(DomainError::MaxBalanceReached(flow.name.clone()));
-                    }
-                    (Some(cap), None)
-                }
-                FlowMode::IncomeCapped { cap } => {
-                    let total = recompute_income_total(tx, env.vault_id, flow_id)?;
-                    if total > cap {
-                        return Err(DomainError::MaxBalanceReached(flow.name.clone()));
-                    }
-                    (Some(cap), Some(total))
-                }
+        Some(FlowMode::Unlimited) => (None, None),
+        Some(FlowMode::NetCapped { cap }) => {
+            if flow.balance > cap {
+                return Err(DomainError::MaxBalanceReached(flow.name));
             }
+            (Some(cap), None)
+        }
+        Some(FlowMode::IncomeCapped { cap }) => {
+            let total = recompute_income_total(cx.tx, cx.env.vault_id, flow_id)?;
+            if total > cap {
+                return Err(DomainError::MaxBalanceReached(flow.name));
+            }
+            (Some(cap), Some(total))
         }
     };
 
-    let allow_negative = match allow_negative {
-        None => flow.allow_negative,
-        Some(false) => {
-            if flow.balance < 0 {
-                return Err(DomainError::InsufficientFunds(flow.name.clone()));
-            }
-            false
-        }
-        Some(true) => true,
-    };
+    if allow_negative == Some(false) && flow.balance < 0 {
+        return Err(DomainError::InsufficientFunds(flow.name));
+    }
 
-    tx.execute(
+    cx.tx.execute(
         "UPDATE flows SET name = ?1, cap = ?2, income_total = ?3, allow_negative = ?4 WHERE id = ?5",
-        params![new_name, cap, income_total, allow_negative, flow_id],
+        params![
+            new_name,
+            cap,
+            income_total,
+            allow_negative.unwrap_or(flow.allow_negative),
+            flow_id
+        ],
     )?;
     Ok(())
 }
 
-pub(super) fn set_flow_archived(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    flow_id: Uuid,
-    archived: bool,
-) -> Result<()> {
-    let flow = super::load_flow(tx, env.vault_id, flow_id)?;
+pub(super) fn set_flow_archived(cx: Cx<'_>, flow_id: Uuid, archived: bool) -> Result<()> {
+    let flow = super::load_flow(cx.tx, cx.env.vault_id, flow_id)?;
     if flow.is_unallocated {
         return Err(DomainError::InvalidFlow(
             "the Unallocated flow cannot be archived".to_string(),
         ));
     }
-    if flow.archived == archived {
-        return Err(already_in_state("flow", archived));
-    }
+    super::check_archiving("flow", flow.archived, archived)?;
     if archived && flow.balance != 0 {
         return Err(DomainError::InvalidFlow(
             "flow has a non-zero balance".to_string(),
         ));
     }
-    tx.execute(
+    cx.tx.execute(
         "UPDATE flows SET archived = ?1 WHERE id = ?2",
         params![archived, flow_id],
     )?;
@@ -182,79 +153,62 @@ fn recompute_income_total(tx: &Transaction<'_>, vault_id: Uuid, flow_id: Uuid) -
     )?)
 }
 
-pub(super) fn rename_category(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    category_id: Uuid,
-    name: &str,
-) -> Result<()> {
-    user_category(tx, env.vault_id, category_id)?;
+pub(super) fn rename_category(cx: Cx<'_>, category_id: Uuid, name: &str) -> Result<()> {
+    user_category(cx.tx, cx.env.vault_id, category_id)?;
     let (display, key) = validate_category_name(name)?;
-    if super::category_key_taken(tx, env.vault_id, &key, Some(category_id))? {
+    if super::category_key_taken(cx.tx, cx.env.vault_id, &key, Some(category_id))? {
         return Err(DomainError::AlreadyExists(display));
     }
     // The new name may be one of this category's own aliases; the alias then
     // becomes the name and the row goes away.
-    tx.execute(
+    cx.tx.execute(
         "DELETE FROM category_aliases WHERE vault_id = ?1 AND category_id = ?2 AND alias_norm = ?3",
-        params![env.vault_id, category_id, key],
+        params![cx.env.vault_id, category_id, key],
     )?;
-    tx.execute(
+    cx.tx.execute(
         "UPDATE categories SET name = ?1, name_norm = ?2 WHERE id = ?3",
         params![display, key, category_id],
     )?;
     Ok(())
 }
 
-pub(super) fn set_category_archived(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    category_id: Uuid,
-    archived: bool,
-) -> Result<()> {
-    let category = user_category(tx, env.vault_id, category_id)?;
-    if category.archived == archived {
-        return Err(already_in_state("category", archived));
-    }
-    tx.execute(
+pub(super) fn set_category_archived(cx: Cx<'_>, category_id: Uuid, archived: bool) -> Result<()> {
+    let category = user_category(cx.tx, cx.env.vault_id, category_id)?;
+    super::check_archiving("category", category.archived, archived)?;
+    cx.tx.execute(
         "UPDATE categories SET archived = ?1 WHERE id = ?2",
         params![archived, category_id],
     )?;
     Ok(())
 }
 
-pub(super) fn add_alias(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    category_id: Uuid,
-    alias: &str,
-) -> Result<Uuid> {
-    if user_category(tx, env.vault_id, category_id)?.archived {
+pub(super) fn add_alias(cx: Cx<'_>, category_id: Uuid, alias: &str) -> Result<Uuid> {
+    if user_category(cx.tx, cx.env.vault_id, category_id)?.archived {
         return Err(DomainError::InvalidName("category is archived".to_string()));
     }
     let display = normalize_category_display(alias)?;
     let key = normalize_category_key(&display)?;
-    if super::category_key_taken(tx, env.vault_id, &key, None)? {
+    if super::category_key_taken(cx.tx, cx.env.vault_id, &key, None)? {
         return Err(DomainError::AlreadyExists(display));
     }
-    tx.execute(
-        "INSERT INTO category_aliases (id, vault_id, category_id, alias, alias_norm)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![env.id, env.vault_id, category_id, display, key],
-    )?;
-    Ok(env.id)
+    insert_alias(cx, cx.env.id, category_id, &display, &key)?;
+    Ok(cx.env.id)
 }
 
-pub(super) fn remove_alias(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    category_id: Uuid,
-    alias: &str,
-) -> Result<()> {
+fn insert_alias(cx: Cx<'_>, id: Uuid, category_id: Uuid, alias: &str, key: &str) -> Result<()> {
+    cx.tx.execute(
+        "INSERT INTO category_aliases (id, vault_id, category_id, alias, alias_norm)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![id, cx.env.vault_id, category_id, alias, key],
+    )?;
+    Ok(())
+}
+
+pub(super) fn remove_alias(cx: Cx<'_>, category_id: Uuid, alias: &str) -> Result<()> {
     let key = normalize_category_key(alias)?;
-    let removed = tx.execute(
+    let removed = cx.tx.execute(
         "DELETE FROM category_aliases WHERE vault_id = ?1 AND category_id = ?2 AND alias_norm = ?3",
-        params![env.vault_id, category_id, key],
+        params![cx.env.vault_id, category_id, key],
     )?;
     if removed == 0 {
         return Err(DomainError::not_found("alias"));
@@ -262,13 +216,8 @@ pub(super) fn remove_alias(
     Ok(())
 }
 
-pub(super) fn merge_category(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    source_id: Uuid,
-    target_id: Uuid,
-) -> Result<()> {
-    let conflicts = merge_conflicts(tx, env.vault_id, source_id, target_id)?;
+pub(super) fn merge_category(cx: Cx<'_>, source_id: Uuid, target_id: Uuid) -> Result<()> {
+    let conflicts = merge_conflicts(cx.tx, cx.env.vault_id, source_id, target_id)?;
     if !conflicts.is_empty() {
         let kinds = conflicts
             .iter()
@@ -279,34 +228,26 @@ pub(super) fn merge_category(
             "merge refused: {kinds}"
         )));
     }
-    let source = load_category(tx, env.vault_id, source_id)?;
-    let target = load_category(tx, env.vault_id, target_id)?;
+    let source = load_category(cx.tx, cx.env.vault_id, source_id)?;
+    let target = load_category(cx.tx, cx.env.vault_id, target_id)?;
 
-    tx.execute(
+    cx.tx.execute(
         "UPDATE transactions SET category_id = ?1 WHERE vault_id = ?2 AND category_id = ?3",
-        params![target_id, env.vault_id, source_id],
+        params![target_id, cx.env.vault_id, source_id],
     )?;
-    tx.execute(
+    cx.tx.execute(
         "UPDATE category_aliases SET category_id = ?1 WHERE vault_id = ?2 AND category_id = ?3",
-        params![target_id, env.vault_id, source_id],
+        params![target_id, cx.env.vault_id, source_id],
     )?;
     // The source name survives as an alias of the target, so the old name keeps
     // resolving. System categories take no aliases.
     if !target.is_system && source.name_norm != target.name_norm {
-        tx.execute(
-            "INSERT INTO category_aliases (id, vault_id, category_id, alias, alias_norm)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                super::derived_id(env.id, "alias"),
-                env.vault_id,
-                target_id,
-                source.name,
-                source.name_norm,
-            ],
-        )?;
+        let id = super::derived_id(cx.env.id, "alias");
+        insert_alias(cx, id, target_id, &source.name, &source.name_norm)?;
     }
     // Nothing references the source any more: its key must become free.
-    tx.execute("DELETE FROM categories WHERE id = ?1", params![source_id])?;
+    cx.tx
+        .execute("DELETE FROM categories WHERE id = ?1", params![source_id])?;
     Ok(())
 }
 
@@ -318,7 +259,9 @@ struct CategoryRow {
 }
 
 fn load_category(conn: &Connection, vault_id: Uuid, category_id: Uuid) -> Result<CategoryRow> {
-    conn.query_row(
+    query_one(
+        conn,
+        "category",
         "SELECT name, name_norm, is_system, archived FROM categories
          WHERE id = ?1 AND vault_id = ?2",
         params![category_id, vault_id],
@@ -331,8 +274,6 @@ fn load_category(conn: &Connection, vault_id: Uuid, category_id: Uuid) -> Result
             })
         },
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("category"))
 }
 
 fn user_category(conn: &Connection, vault_id: Uuid, category_id: Uuid) -> Result<CategoryRow> {
@@ -392,26 +333,22 @@ fn merge_conflicts(
 ) -> Result<Vec<MergeConflict>> {
     let source = load_category(conn, vault_id, source_id)?;
     let target = load_category(conn, vault_id, target_id)?;
-    let mut conflicts = Vec::new();
-    if source_id == target_id {
-        conflicts.push(MergeConflict {
-            kind: MergeConflictKind::SameCategory,
-            value: source.name.clone(),
-        });
-    }
-    if source.is_system {
-        conflicts.push(MergeConflict {
-            kind: MergeConflictKind::SourceSystem,
-            value: source.name.clone(),
-        });
-    }
-    if target.archived {
-        conflicts.push(MergeConflict {
-            kind: MergeConflictKind::TargetArchived,
-            value: target.name,
-        });
-    }
-    Ok(conflicts)
+    Ok([
+        (
+            source_id == target_id,
+            MergeConflictKind::SameCategory,
+            &source,
+        ),
+        (source.is_system, MergeConflictKind::SourceSystem, &source),
+        (target.archived, MergeConflictKind::TargetArchived, &target),
+    ]
+    .into_iter()
+    .filter(|(refused, ..)| *refused)
+    .map(|(_, kind, category)| MergeConflict {
+        kind,
+        value: category.name.clone(),
+    })
+    .collect())
 }
 
 impl Core {
@@ -451,40 +388,24 @@ impl Core {
     pub fn similar_categories(&self, vault_id: Uuid, name: &str) -> Result<Vec<CategoryView>> {
         let key = normalize_category_key(name)?;
         let threshold = if key.chars().count() <= 6 { 1 } else { 2 };
-        let rows = query_all(
+        let mut scored = query_all(
             &self.conn,
             "SELECT id, name, name_norm FROM categories
              WHERE vault_id = ?1 AND is_system = 0 AND archived = 0",
             params![vault_id],
             |r| {
-                Ok((
-                    r.get::<_, Uuid>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                ))
+                let view = CategoryView {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    is_system: false,
+                    archived: false,
+                };
+                Ok((levenshtein(&key, &r.get::<_, String>(2)?), view))
             },
         )?;
-
-        let mut scored: Vec<(usize, String, CategoryView)> = rows
-            .into_iter()
-            .filter_map(|(id, name, name_norm)| {
-                let distance = levenshtein(&key, &name_norm);
-                (distance > 0 && distance <= threshold).then(|| {
-                    (
-                        distance,
-                        name.to_lowercase(),
-                        CategoryView {
-                            id,
-                            name,
-                            is_system: false,
-                            archived: false,
-                        },
-                    )
-                })
-            })
-            .collect();
-        scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-        Ok(scored.into_iter().map(|(_, _, view)| view).collect())
+        scored.retain(|(distance, _)| (1..=threshold).contains(distance));
+        scored.sort_by_cached_key(|(distance, view)| (*distance, view.name.to_lowercase()));
+        Ok(scored.into_iter().map(|(_, view)| view).collect())
     }
 }
 
@@ -492,25 +413,14 @@ impl Core {
 fn levenshtein(left: &str, right: &str) -> usize {
     let left: Vec<char> = left.chars().collect();
     let right: Vec<char> = right.chars().collect();
-    if left.is_empty() {
-        return right.len();
-    }
-    if right.is_empty() {
-        return left.len();
-    }
     let mut costs: Vec<usize> = (0..=right.len()).collect();
     for (i, left_char) in left.iter().enumerate() {
         let mut last_cost = i;
         costs[0] = i + 1;
         for (j, right_char) in right.iter().enumerate() {
             let next_cost = costs[j + 1];
-            let mut cost = if left_char == right_char {
-                last_cost
-            } else {
-                last_cost + 1
-            };
-            cost = cost.min(costs[j] + 1).min(next_cost + 1);
-            costs[j + 1] = cost;
+            let replaced = last_cost + usize::from(left_char != right_char);
+            costs[j + 1] = replaced.min(costs[j] + 1).min(next_cost + 1);
             last_cost = next_cost;
         }
     }

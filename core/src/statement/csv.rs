@@ -10,7 +10,7 @@
 use std::iter::Peekable;
 use std::str::Chars;
 
-use crate::{DomainError, Result};
+use crate::{DomainError, Result, refuse_if};
 
 /// The delimiters [`sniff_delimiter`] chooses among, in order of preference.
 const CANDIDATES: [char; 3] = [',', ';', '\t'];
@@ -46,11 +46,10 @@ pub(super) fn header(records: &mut Records<'_>) -> Result<Vec<String>> {
     let header = records
         .next()
         .ok_or_else(|| DomainError::invalid_command("the statement is empty"))?;
-    if header.unclosed_quote {
-        return Err(DomainError::invalid_command(
-            "the header of the statement never closes a quote",
-        ));
-    }
+    refuse_if(
+        header.unclosed_quote,
+        "the header of the statement never closes a quote",
+    )?;
     Ok(header.fields)
 }
 

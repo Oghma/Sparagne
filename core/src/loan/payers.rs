@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::{LoanPayer, MAX_LOAN_AMOUNT, MAX_PAYERS, PayerPart};
-use crate::{DomainError, Result, asset::FULL_SHARE_BP};
+use crate::{DomainError, Result, asset::FULL_SHARE_BP, refuse_if};
 
 /// Each payer's part of `due`, in the payers' order: the fixed parts in
 /// order, each taking at most what is left; the shares of what they leave,
@@ -85,9 +85,10 @@ pub(crate) fn check(payers: &[LoanPayer]) -> Result<()> {
         )));
     }
     let mut seen = HashSet::new();
-    if !payers.iter().all(|payer| seen.insert(payer.recurring_id)) {
-        return Err(DomainError::invalid_command("a recurring pays a loan once"));
-    }
+    refuse_if(
+        !payers.iter().all(|payer| seen.insert(payer.recurring_id)),
+        "a recurring pays a loan once",
+    )?;
     let mut rests = 0_usize;
     let mut fixed = false;
     let mut shares = 0_u32;

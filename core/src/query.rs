@@ -9,7 +9,8 @@ use crate::{
     CommandEnvelope, CommandRecord, Core, Currency, DomainError, FlowMode, Result, TargetKind,
     TransactionKind,
     engine::{FLOW_COLUMNS, flow_row},
-    store::{parse_column, query_all},
+    refuse_if,
+    store::{json_column, query_all},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
@@ -398,9 +399,10 @@ impl Core {
         if let (Some(from), Some(to)) = (filter.from, filter.to) {
             check_range(from, to)?;
         }
-        if matches!(&filter.kinds, Some(k) if k.is_empty()) {
-            return Err(DomainError::invalid_command("kinds must not be empty"));
-        }
+        refuse_if(
+            matches!(&filter.kinds, Some(k) if k.is_empty()),
+            "kinds must not be empty",
+        )?;
 
         let mut sql = format!(
             "SELECT {TRANSACTION_VIEW_COLUMNS}
@@ -530,12 +532,7 @@ fn push_filter(sql: &mut String, args: &mut Vec<Value>, filter: &TransactionFilt
 
 /// Rejects an empty or inverted range for every read query that takes one.
 pub(crate) fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
-    if from >= to {
-        return Err(DomainError::invalid_command(
-            "invalid range: from must be < to",
-        ));
-    }
-    Ok(())
+    refuse_if(from >= to, "invalid range: from must be < to")
 }
 
 /// Log rows matching a `WHERE` clause, ordered by local seq.
@@ -566,7 +563,7 @@ pub(crate) fn read_log(
                 id: r.get(0)?,
                 vault_id: r.get(1)?,
                 author: r.get(3)?,
-                command: parse_column(r, 4, |text| serde_json::from_str(text))?,
+                command: json_column(r, 4)?,
             },
             seq: r.get(2)?,
             created_at: r.get(5)?,

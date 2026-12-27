@@ -27,6 +27,7 @@ use super::{
 use crate::{
     DomainError, Result,
     recurring::{Frequency, Schedule},
+    refuse_if,
 };
 
 /// One in fixed point: discount factors and their powers are multiples of
@@ -532,20 +533,12 @@ fn present_value(flows: &[i64], discount: i128) -> Result<i128> {
 /// would need an upper bound). Refused when the flows do not add up to
 /// `amount` or `amount` is not positive.
 fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
-    if amount <= 0 {
-        return Err(DomainError::invalid_command(
-            "the amount must be greater than zero",
-        ));
-    }
+    refuse_if(amount <= 0, "the amount must be greater than zero")?;
     let goal = i128::from(amount)
         .checked_mul(SCALE)
         .ok_or_else(too_large)?;
     let undiscounted = present_value(flows, SCALE)?;
-    if undiscounted < goal {
-        return Err(DomainError::invalid_command(
-            "the payments do not repay the amount",
-        ));
-    }
+    refuse_if(undiscounted < goal, "the payments do not repay the amount")?;
     if undiscounted == goal {
         return Ok(SCALE);
     }

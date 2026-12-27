@@ -24,8 +24,8 @@ use crate::{
     category::{OPENING_KEY, UNCATEGORIZED_KEY, normalize_category_key, validate_category_name},
     command::explicit_person,
     flow::UNALLOCATED_NAME,
-    recurring::Schedule,
-    store::query_all,
+    refuse_if,
+    store::{exists, query_all, query_one},
 };
 
 impl Core {
@@ -184,14 +184,10 @@ pub(crate) fn require_active_flow(
     vault_id: Uuid,
     flow_id: Uuid,
 ) -> Result<()> {
-    if load_flow(tx, vault_id, flow_id)?.archived {
-        return Err(DomainError::invalid_command("flow is archived"));
-    }
-    Ok(())
-}
-
-fn encode_schedule(schedule: &Schedule) -> Result<String> {
-    Ok(serde_json::to_string(schedule)?)
+    refuse_if(
+        load_flow(tx, vault_id, flow_id)?.archived,
+        "flow is archived",
+    )
 }
 
 fn parse_date(value: &str) -> Result<Date> {
@@ -279,7 +275,17 @@ pub(crate) fn log_row(
     Ok(())
 }
 
+/// What every handler works with: the open transaction, the command's
+/// envelope and the instant it is applied at.
+#[derive(Clone, Copy)]
+struct Cx<'a> {
+    tx: &'a Transaction<'a>,
+    env: &'a CommandEnvelope,
+    now: i64,
+}
+
 fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option<Uuid>> {
+    let cx = Cx { tx, env, now };
     match &env.command {
         Command::CreateVault { name, currency } => {
             create_vault(tx, env, name, currency.code(), now).map(Some)
@@ -311,47 +317,47 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         )
         .map(Some),
         Command::RenameWallet { wallet_id, name } => {
-            entities::rename_wallet(tx, env, *wallet_id, name).map(|()| None)
+            entities::rename_wallet(cx, *wallet_id, name).map(|()| None)
         }
         Command::ArchiveWallet { wallet_id } => {
-            entities::set_wallet_archived(tx, env, *wallet_id, true).map(|()| None)
+            entities::set_wallet_archived(cx, *wallet_id, true).map(|()| None)
         }
         Command::RestoreWallet { wallet_id } => {
-            entities::set_wallet_archived(tx, env, *wallet_id, false).map(|()| None)
+            entities::set_wallet_archived(cx, *wallet_id, false).map(|()| None)
         }
         Command::UpdateFlow {
             flow_id,
             name,
             mode,
             allow_negative,
-        } => entities::update_flow(tx, env, *flow_id, name.as_deref(), *mode, *allow_negative)
+        } => entities::update_flow(cx, *flow_id, name.as_deref(), *mode, *allow_negative)
             .map(|()| None),
         Command::ArchiveFlow { flow_id } => {
-            entities::set_flow_archived(tx, env, *flow_id, true).map(|()| None)
+            entities::set_flow_archived(cx, *flow_id, true).map(|()| None)
         }
         Command::RestoreFlow { flow_id } => {
-            entities::set_flow_archived(tx, env, *flow_id, false).map(|()| None)
+            entities::set_flow_archived(cx, *flow_id, false).map(|()| None)
         }
         Command::CreateCategory { name } => create_category(tx, env, name).map(Some),
         Command::RenameCategory { category_id, name } => {
-            entities::rename_category(tx, env, *category_id, name).map(|()| None)
+            entities::rename_category(cx, *category_id, name).map(|()| None)
         }
         Command::ArchiveCategory { category_id } => {
-            entities::set_category_archived(tx, env, *category_id, true).map(|()| None)
+            entities::set_category_archived(cx, *category_id, true).map(|()| None)
         }
         Command::RestoreCategory { category_id } => {
-            entities::set_category_archived(tx, env, *category_id, false).map(|()| None)
+            entities::set_category_archived(cx, *category_id, false).map(|()| None)
         }
         Command::AddAlias { category_id, alias } => {
-            entities::add_alias(tx, env, *category_id, alias).map(Some)
+            entities::add_alias(cx, *category_id, alias).map(Some)
         }
         Command::RemoveAlias { category_id, alias } => {
-            entities::remove_alias(tx, env, *category_id, alias).map(|()| None)
+            entities::remove_alias(cx, *category_id, alias).map(|()| None)
         }
         Command::MergeCategory {
             source_id,
             target_id,
-        } => entities::merge_category(tx, env, *source_id, *target_id).map(|()| None),
+        } => entities::merge_category(cx, *source_id, *target_id).map(|()| None),
         Command::Income(e) => entry(tx, env, TransactionKind::Income, e).map(Some),
         Command::Expense(e) => entry(tx, env, TransactionKind::Expense, e).map(Some),
         Command::Refund(e) => entry(tx, env, TransactionKind::Refund, e).map(Some),
@@ -412,8 +418,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             owner,
             to_wallet_id,
         } => recurring::create_recurring(
-            tx,
-            env,
+            cx,
             &recurring::RecurringSpec {
                 kind: *transaction_kind,
                 amount: *amount,
@@ -425,18 +430,17 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
                 owner: person_or_author(owner.as_deref(), env),
                 to_wallet_id: *to_wallet_id,
             },
-            now,
         )
         .map(Some),
         Command::UpdateRecurring {
             recurring_id,
             patch,
-        } => recurring::update_recurring(tx, env, *recurring_id, patch).map(|()| None),
+        } => recurring::update_recurring(cx, *recurring_id, patch).map(|()| None),
         Command::ArchiveRecurring { recurring_id } => {
-            recurring::archive_recurring(tx, env, *recurring_id, now).map(|()| None)
+            recurring::set_recurring_archived(cx, *recurring_id, true).map(|()| None)
         }
         Command::RestoreRecurring { recurring_id } => {
-            recurring::restore_recurring(tx, env, *recurring_id).map(|()| None)
+            recurring::set_recurring_archived(cx, *recurring_id, false).map(|()| None)
         }
         Command::ExecuteRecurring {
             recurring_id,
@@ -445,8 +449,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             person,
             amount,
         } => recurring::execute_recurring(
-            tx,
-            env,
+            cx,
             &recurring::Execution {
                 recurring_id: *recurring_id,
                 period_date: *period_date,
@@ -454,18 +457,17 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
                 person: person.as_deref(),
                 amount: *amount,
             },
-            now,
         )
         .map(Some),
         Command::SkipRecurring {
             recurring_id,
             period_date,
-        } => recurring::skip_recurring(tx, env, *recurring_id, *period_date, now).map(|()| None),
+        } => recurring::skip_recurring(cx, *recurring_id, *period_date).map(|()| None),
         Command::CreateAllocationPlan { schedule, lines } => {
-            allocation::create_plan(tx, env, schedule, lines, now).map(Some)
+            allocation::create_plan(cx, schedule, lines).map(Some)
         }
         Command::UpdateAllocationPlan { plan_id, patch } => {
-            allocation::update_plan(tx, env, *plan_id, patch).map(|()| None)
+            allocation::update_plan(cx, *plan_id, patch).map(|()| None)
         }
         Command::ExecuteAllocation {
             plan_id,
@@ -475,8 +477,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             moves,
             note,
         } => allocation::execute_allocation(
-            tx,
-            env,
+            cx,
             &allocation::ExecuteSpec {
                 plan_id: *plan_id,
                 period_date: *period_date,
@@ -485,48 +486,49 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
                 moves,
                 note: note.as_deref(),
             },
-            now,
         )
         .map(|()| None),
         Command::SkipAllocation {
             plan_id,
             period_date,
-        } => allocation::skip_allocation(tx, env, *plan_id, *period_date, now).map(|()| None),
+        } => allocation::skip_allocation(cx, *plan_id, *period_date).map(|()| None),
         Command::ReopenAllocation {
             plan_id,
             period_date,
-        } => allocation::reopen_allocation(tx, env, *plan_id, *period_date, now).map(|()| None),
+        } => allocation::reopen_allocation(cx, *plan_id, *period_date).map(|()| None),
         Command::CreateLoan {
             name,
             note,
             terms,
             recurring_id,
-        } => loan::create_loan(tx, env, name, note.as_deref(), terms, *recurring_id, now).map(Some),
+        } => loan::create_loan(cx, name, note.as_deref(), terms, *recurring_id).map(Some),
         Command::UpdateLoan { loan_id, patch } => {
-            loan::update_loan(tx, env, *loan_id, patch).map(|()| None)
+            loan::update_loan(cx, *loan_id, patch).map(|()| None)
         }
         Command::SetLoanRecurring {
             loan_id,
             recurring_id,
-        } => loan::set_loan_recurring(tx, env, *loan_id, *recurring_id).map(|()| None),
+        } => loan::set_loan_recurring(cx, *loan_id, *recurring_id).map(|()| None),
         Command::ArchiveLoan { loan_id } => {
-            loan::archive_loan(tx, env, *loan_id, now).map(|()| None)
+            loan::set_loan_archived(cx, *loan_id, true).map(|()| None)
         }
-        Command::RestoreLoan { loan_id } => loan::restore_loan(tx, env, *loan_id).map(|()| None),
+        Command::RestoreLoan { loan_id } => {
+            loan::set_loan_archived(cx, *loan_id, false).map(|()| None)
+        }
         Command::AddLoanEvent { loan_id, event } => {
-            loan::add_loan_event(tx, env, *loan_id, event, now).map(Some)
+            loan::add_loan_event(cx, *loan_id, event).map(Some)
         }
         Command::RemoveLoanEvent { loan_id, event_id } => {
-            loan::remove_loan_event(tx, env, *loan_id, *event_id).map(|()| None)
+            loan::remove_loan_event(cx, *loan_id, *event_id).map(|()| None)
         }
         Command::SetLoanPayers { loan_id, payers } => {
-            loan::set_loan_payers(tx, env, *loan_id, payers).map(|()| None)
+            loan::set_loan_payers(cx, *loan_id, payers).map(|()| None)
         }
         Command::SetLoanOwners { loan_id, owners } => {
-            loan::set_loan_owners(tx, env, *loan_id, owners).map(|()| None)
+            loan::set_loan_owners(cx, *loan_id, owners).map(|()| None)
         }
         Command::SetLoanAsset { loan_id, asset_id } => {
-            loan::set_loan_asset(tx, env, *loan_id, *asset_id).map(|()| None)
+            loan::set_loan_asset(cx, *loan_id, *asset_id).map(|()| None)
         }
         Command::CreateAsset {
             asset_kind,
@@ -536,8 +538,7 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             acquired_on,
             owners,
         } => asset::create_asset(
-            tx,
-            env,
+            cx,
             &asset::AssetSpec {
                 kind: *asset_kind,
                 name,
@@ -546,17 +547,16 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
                 acquired_on: *acquired_on,
                 owners,
             },
-            now,
         )
         .map(Some),
         Command::UpdateAsset { asset_id, patch } => {
-            asset::update_asset(tx, env, *asset_id, patch).map(|()| None)
+            asset::update_asset(cx, *asset_id, patch).map(|()| None)
         }
         Command::ArchiveAsset { asset_id } => {
-            asset::archive_asset(tx, env, *asset_id, now).map(|()| None)
+            asset::set_asset_archived(cx, *asset_id, true).map(|()| None)
         }
         Command::RestoreAsset { asset_id } => {
-            asset::restore_asset(tx, env, *asset_id).map(|()| None)
+            asset::set_asset_archived(cx, *asset_id, false).map(|()| None)
         }
     }
 }
@@ -572,11 +572,10 @@ fn create_vault(
     currency: &str,
     now: i64,
 ) -> Result<Uuid> {
-    if env.vault_id != env.id {
-        return Err(DomainError::invalid_command(
-            "create_vault: vault_id must equal the command id",
-        ));
-    }
+    refuse_if(
+        env.vault_id != env.id,
+        "create_vault: vault_id must equal the command id",
+    )?;
     let name = normalize_name(name, "vault")?;
     tx.execute(
         "INSERT INTO vaults (id, name, currency, owner_user_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -800,10 +799,7 @@ fn check_transfer(
 ) -> Result<()> {
     require_vault(tx, vault_id)?;
     check_amount(amount)?;
-    if from == to {
-        return Err(DomainError::invalid_command("from and to must differ"));
-    }
-    Ok(())
+    refuse_if(from == to, "from and to must differ")
 }
 
 fn transfer_wallet(
@@ -1006,6 +1002,43 @@ fn normalize_note(value: Option<&str>) -> Option<String> {
         .map(ToString::to_string)
 }
 
+/// The note a patch leaves: its own, a blank one clearing it, else `current`.
+fn patched_note(patch: Option<&str>, current: Option<String>) -> Option<String> {
+    match patch {
+        Some(_) => normalize_note(patch),
+        None => current,
+    }
+}
+
+/// Refuses archiving what is archived already and restoring what is active.
+fn check_archiving(what: &str, current: bool, archived: bool) -> Result<()> {
+    if current == archived {
+        let state = if archived { "archived" } else { "active" };
+        return Err(DomainError::invalid_command(format!(
+            "{what} is already {state}"
+        )));
+    }
+    Ok(())
+}
+
+/// Archives or restores row `id` of a `table` that keeps when it was
+/// archived.
+fn set_archived_at(
+    cx: Cx<'_>,
+    table: &str,
+    what: &str,
+    id: Uuid,
+    current: bool,
+    archived: bool,
+) -> Result<()> {
+    check_archiving(what, current, archived)?;
+    cx.tx.execute(
+        &format!("UPDATE {table} SET archived_at = ?1 WHERE id = ?2"),
+        params![archived.then_some(cx.now), id],
+    )?;
+    Ok(())
+}
+
 /// The person a command names, trimmed, or its author when it names nobody.
 /// Worked out here, when the command is applied, so that a log written before
 /// commands could name a person replays with every row on its author.
@@ -1014,12 +1047,7 @@ fn person_or_author<'a>(named: Option<&'a str>, env: &'a CommandEnvelope) -> &'a
 }
 
 fn require_vault(tx: &Transaction<'_>, vault_id: Uuid) -> Result<()> {
-    let exists: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM vaults WHERE id = ?1)",
-        params![vault_id],
-        |r| r.get(0),
-    )?;
-    if exists {
+    if exists(tx, "SELECT 1 FROM vaults WHERE id = ?1", params![vault_id])? {
         Ok(())
     } else {
         Err(DomainError::not_found("vault"))
@@ -1028,13 +1056,13 @@ fn require_vault(tx: &Transaction<'_>, vault_id: Uuid) -> Result<()> {
 
 /// The `owner_user_id` of a vault: the author of its `CreateVault`.
 fn vault_owner(tx: &Transaction<'_>, vault_id: Uuid) -> Result<String> {
-    tx.query_row(
+    query_one(
+        tx,
+        "vault",
         "SELECT owner_user_id FROM vaults WHERE id = ?1",
         params![vault_id],
         |r| r.get(0),
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("vault"))
 }
 
 fn name_taken(
@@ -1083,13 +1111,13 @@ fn insert_category(
 }
 
 fn system_category_id(tx: &Transaction<'_>, vault_id: Uuid, key: &str) -> Result<Uuid> {
-    tx.query_row(
+    query_one(
+        tx,
+        &format!("system category '{key}'"),
         "SELECT id FROM categories WHERE vault_id = ?1 AND name_norm = ?2 AND is_system = 1",
         params![vault_id, key],
         |r| r.get(0),
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found(format!("system category '{key}'")))
 }
 
 fn unallocated_id(conn: &Connection, vault_id: Uuid) -> Result<Uuid> {
@@ -1105,17 +1133,14 @@ fn unallocated_id(conn: &Connection, vault_id: Uuid) -> Result<Uuid> {
 fn resolve_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>) -> Result<Uuid> {
     match wallet_id {
         Some(id) => {
-            let archived: bool = tx
-                .query_row(
-                    "SELECT archived FROM wallets WHERE id = ?1 AND vault_id = ?2",
-                    params![id, vault_id],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .ok_or_else(|| DomainError::not_found("wallet"))?;
-            if archived {
-                return Err(DomainError::invalid_command("wallet is archived"));
-            }
+            let archived: bool = query_one(
+                tx,
+                "wallet",
+                "SELECT archived FROM wallets WHERE id = ?1 AND vault_id = ?2",
+                params![id, vault_id],
+                |r| r.get(0),
+            )?;
+            refuse_if(archived, "wallet is archived")?;
             Ok(id)
         }
         None => {
@@ -1200,14 +1225,13 @@ pub(crate) fn flow_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Flow> {
 }
 
 pub(crate) fn load_flow(tx: &Transaction<'_>, vault_id: Uuid, flow_id: Uuid) -> Result<Flow> {
-    let flow = tx
-        .query_row(
-            &format!("SELECT {FLOW_COLUMNS} FROM flows WHERE id = ?1 AND vault_id = ?2"),
-            params![flow_id, vault_id],
-            flow_row,
-        )
-        .optional()?
-        .ok_or_else(|| DomainError::not_found("flow"))?;
+    let flow = query_one(
+        tx,
+        "flow",
+        &format!("SELECT {FLOW_COLUMNS} FROM flows WHERE id = ?1 AND vault_id = ?2"),
+        params![flow_id, vault_id],
+        flow_row,
+    )?;
     flow.validate_mode_fields()?;
     Ok(flow)
 }

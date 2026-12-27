@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use rusqlite::{Connection, Params, Row};
+use rusqlite::{Connection, OptionalExtension, Params, Row};
+use serde::de::DeserializeOwned;
 
 use crate::{DomainError, Result};
 
@@ -205,6 +206,30 @@ pub(crate) fn query_all<T>(
         .query_map(args, row)?
         .collect::<rusqlite::Result<_>>()?;
     Ok(rows)
+}
+
+/// The one row `sql` returns, decoded by `row`, or [`DomainError::NotFound`]
+/// for `what`.
+pub(crate) fn query_one<T>(
+    conn: &Connection,
+    what: &str,
+    sql: &str,
+    args: impl Params,
+    row: impl FnOnce(&Row<'_>) -> rusqlite::Result<T>,
+) -> Result<T> {
+    conn.query_row(sql, args, row)
+        .optional()?
+        .ok_or_else(|| DomainError::not_found(what))
+}
+
+/// Whether `sql`, a `SELECT` of its own, returns any row.
+pub(crate) fn exists(conn: &Connection, sql: &str, args: impl Params) -> Result<bool> {
+    Ok(conn.prepare(sql)?.exists(args)?)
+}
+
+/// Column `idx`, JSON text.
+pub(crate) fn json_column<T: DeserializeOwned>(row: &Row<'_>, idx: usize) -> rusqlite::Result<T> {
+    parse_column(row, idx, |text| serde_json::from_str(text))
 }
 
 /// Column `idx` as text, decoded by `parse` inside the row closure: a value

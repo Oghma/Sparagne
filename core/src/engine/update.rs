@@ -5,14 +5,17 @@
 //! [`Flow::apply_leg_change`](crate::Flow::apply_leg_change), so caps and
 //! non-negativity are re-checked exactly as on create.
 
-use rusqlite::{OptionalExtension, Transaction, params};
+use rusqlite::{Transaction, params};
 use uuid::Uuid;
 
 use super::{check_amount, require_active_flow};
 
 use crate::{
     CommandEnvelope, DomainError, Result, TargetKind, TransactionKind, TransactionPatch,
-    command::explicit_person, query::LEGS_SQL, store::query_all,
+    command::explicit_person,
+    query::LEGS_SQL,
+    refuse_if,
+    store::{query_all, query_one},
 };
 
 pub(super) fn update_transaction(
@@ -23,12 +26,8 @@ pub(super) fn update_transaction(
 ) -> Result<()> {
     super::require_vault(tx, env.vault_id)?;
     let row = load_transaction(tx, env.vault_id, transaction_id)?;
-    if row.voided {
-        return Err(DomainError::invalid_command("transaction is voided"));
-    }
-    if patch.is_empty() {
-        return Err(DomainError::invalid_command("nothing to update"));
-    }
+    refuse_if(row.voided, "transaction is voided")?;
+    refuse_if(patch.is_empty(), "nothing to update")?;
     let amount = patch.amount.unwrap_or(row.amount);
     check_amount(amount)?;
 
@@ -47,10 +46,7 @@ pub(super) fn update_transaction(
 
     apply_balance_changes(tx, env.vault_id, &old_legs, &new_legs)?;
 
-    let note = match patch.note.as_deref() {
-        Some(text) => super::normalize_note(Some(text)),
-        None => row.note,
-    };
+    let note = super::patched_note(patch.note.as_deref(), row.note);
     let (occurred_at, occurred_offset) = match patch.occurred_at {
         Some(when) => (when.unix_seconds(), when.offset_seconds()),
         None => (row.occurred_at, row.occurred_offset),
@@ -92,11 +88,10 @@ fn entry_legs(
     old_legs: &[Leg],
     amount: i64,
 ) -> Result<([Leg; 2], Uuid)> {
-    if patch.from_id.is_some() || patch.to_id.is_some() {
-        return Err(DomainError::invalid_command(
-            "from and to are only valid on transfers",
-        ));
-    }
+    refuse_if(
+        patch.from_id.is_some() || patch.to_id.is_some(),
+        "from and to are only valid on transfers",
+    )?;
     let wallet_id = match patch.wallet_id {
         Some(id) => id,
         None => single_target(old_legs, TargetKind::Wallet)?,
@@ -129,24 +124,17 @@ fn transfer_legs(
     kind: TargetKind,
     amount: i64,
 ) -> Result<([Leg; 2], Uuid)> {
-    if patch.category.is_some() || patch.wallet_id.is_some() || patch.flow_id.is_some() {
-        return Err(DomainError::invalid_command(
-            "category, wallet and flow are only valid on entries",
-        ));
-    }
+    refuse_if(
+        patch.category.is_some() || patch.wallet_id.is_some() || patch.flow_id.is_some(),
+        "category, wallet and flow are only valid on entries",
+    )?;
     // A transfer moves money between two of the household's own pots: it is
     // nobody's in particular, so it stays on whoever recorded it.
-    if patch.person.is_some() {
-        return Err(DomainError::invalid_command(
-            "person is only valid on entries",
-        ));
-    }
+    refuse_if(patch.person.is_some(), "person is only valid on entries")?;
     let (old_from, old_to) = endpoints(old_legs, kind)?;
     let from = patch.from_id.unwrap_or(old_from);
     let to = patch.to_id.unwrap_or(old_to);
-    if from == to {
-        return Err(DomainError::invalid_command("from and to must differ"));
-    }
+    refuse_if(from == to, "from and to must differ")?;
     for id in [from, to] {
         match kind {
             TargetKind::Wallet => {
@@ -231,7 +219,9 @@ struct Row {
 }
 
 fn load_transaction(tx: &Transaction<'_>, vault_id: Uuid, id: Uuid) -> Result<Row> {
-    tx.query_row(
+    query_one(
+        tx,
+        "transaction",
         "SELECT kind, amount, occurred_at, occurred_offset, category_id, note, voided_at,
                 created_by, person
          FROM transactions WHERE id = ?1 AND vault_id = ?2",
@@ -250,8 +240,6 @@ fn load_transaction(tx: &Transaction<'_>, vault_id: Uuid, id: Uuid) -> Result<Ro
             })
         },
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("transaction"))
 }
 
 pub(super) fn load_legs(tx: &Transaction<'_>, transaction_id: Uuid) -> Result<Vec<Leg>> {

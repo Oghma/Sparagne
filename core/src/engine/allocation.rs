@@ -13,10 +13,10 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, types::Type};
 use uuid::Uuid;
 
-use super::{check_amount, encode_schedule, parse_date};
+use super::{Cx, check_amount, parse_date};
 use crate::when;
 use crate::{
-    CommandEnvelope, Core, DomainError, Result, TransactionKind, TransactionView,
+    Core, DomainError, Result, TransactionKind, TransactionView,
     allocation::{
         AllocationBase, AllocationLine, AllocationMove, AllocationPlanPatch, AllocationPlanView,
         AllocationPreview, AllocationRule, AllocationRunView, FULL_PERCENT_BP, PendingAllocation,
@@ -25,7 +25,8 @@ use crate::{
     category::{OPENING_KEY, UNCATEGORIZED_KEY},
     query::{TRANSACTION_VIEW_COLUMNS, load_legs, transaction_view},
     recurring::{RunOutcome, Schedule},
-    store::{parse_column, query_all},
+    refuse_if,
+    store::{exists, json_column, parse_column, query_all, query_one},
 };
 
 /// Borrowed view of `Command::ExecuteAllocation`.
@@ -39,70 +40,53 @@ pub(super) struct ExecuteSpec<'a> {
 }
 
 pub(super) fn create_plan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
+    cx: Cx<'_>,
     schedule: &Schedule,
     lines: &[AllocationLine],
-    now: i64,
 ) -> Result<Uuid> {
-    super::require_vault(tx, env.vault_id)?;
-    let taken: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM allocation_plans WHERE vault_id = ?1)",
-        params![env.vault_id],
-        |r| r.get(0),
+    super::require_vault(cx.tx, cx.env.vault_id)?;
+    let taken: bool = exists(
+        cx.tx,
+        "SELECT 1 FROM allocation_plans WHERE vault_id = ?1",
+        params![cx.env.vault_id],
     )?;
     if taken {
         return Err(DomainError::AlreadyExists("allocation plan".to_string()));
     }
     schedule.validate()?;
-    check_lines(tx, env.vault_id, lines)?;
-    tx.execute(
+    check_lines(cx.tx, cx.env.vault_id, lines)?;
+    cx.tx.execute(
         "INSERT INTO allocation_plans (id, vault_id, schedule, lines, enabled, created_by, created_at)
          VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6)",
         params![
-            env.id,
-            env.vault_id,
-            encode_schedule(schedule)?,
-            encode_lines(lines)?,
-            env.author,
-            now,
+            cx.env.id,
+            cx.env.vault_id,
+            serde_json::to_string(schedule)?,
+            serde_json::to_string(lines)?,
+            cx.env.author,
+            cx.now,
         ],
     )?;
-    Ok(env.id)
+    Ok(cx.env.id)
 }
 
 /// Decided periods stay as they are: a run records what was done, whatever
 /// the plan says afterwards.
-pub(super) fn update_plan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    plan_id: Uuid,
-    patch: &AllocationPlanPatch,
-) -> Result<()> {
-    let current = load_plan(tx, env.vault_id, plan_id)?;
-    if patch.is_empty() {
-        return Err(DomainError::invalid_command("nothing to update"));
+pub(super) fn update_plan(cx: Cx<'_>, plan_id: Uuid, patch: &AllocationPlanPatch) -> Result<()> {
+    let current = load_plan(cx.tx, cx.env.vault_id, plan_id)?;
+    refuse_if(patch.is_empty(), "nothing to update")?;
+    let schedule = patch.schedule.unwrap_or(current.schedule);
+    schedule.validate()?;
+    if let Some(lines) = &patch.lines {
+        check_lines(cx.tx, cx.env.vault_id, lines)?;
     }
-    let schedule = match patch.schedule {
-        Some(schedule) => {
-            schedule.validate()?;
-            schedule
-        }
-        None => current.schedule,
-    };
-    let lines = match patch.lines.as_deref() {
-        Some(lines) => {
-            check_lines(tx, env.vault_id, lines)?;
-            lines.to_vec()
-        }
-        None => current.lines,
-    };
+    let lines = patch.lines.as_ref().unwrap_or(&current.lines);
     let enabled = patch.enabled.unwrap_or(current.enabled);
-    tx.execute(
+    cx.tx.execute(
         "UPDATE allocation_plans SET schedule = ?1, lines = ?2, enabled = ?3 WHERE id = ?4",
         params![
-            encode_schedule(&schedule)?,
-            encode_lines(&lines)?,
+            serde_json::to_string(&schedule)?,
+            serde_json::to_string(lines)?,
             enabled,
             plan_id
         ],
@@ -113,25 +97,20 @@ pub(super) fn update_plan(
 /// One `transfer_flow` from Unallocated per move, then the run. The moves may
 /// name envelopes the plan no longer has: they are what the user confirmed. A
 /// move the envelope's cap refuses refuses the whole command.
-pub(super) fn execute_allocation(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    spec: &ExecuteSpec<'_>,
-    now: i64,
-) -> Result<()> {
-    due_plan(tx, env.vault_id, spec.plan_id, spec.period_date)?;
-    let unallocated = super::unallocated_id(tx, env.vault_id)?;
+pub(super) fn execute_allocation(cx: Cx<'_>, spec: &ExecuteSpec<'_>) -> Result<()> {
+    due_plan(cx.tx, cx.env.vault_id, spec.plan_id, spec.period_date)?;
+    let unallocated = super::unallocated_id(cx.tx, cx.env.vault_id)?;
     check_moves(spec.moves, unallocated)?;
     check_total(spec.total, spec.moves)?;
 
-    let category = super::system_category_id(tx, env.vault_id, UNCATEGORIZED_KEY)?;
+    let category = super::system_category_id(cx.tx, cx.env.vault_id, UNCATEGORIZED_KEY)?;
     let note = super::normalize_note(spec.note);
     for movement in spec.moves {
         super::post_transfer_flow(
-            tx,
-            env,
+            cx.tx,
+            cx.env,
             super::FlowTransfer {
-                id: move_id(env.id, movement.flow_id),
+                id: move_id(cx.env.id, movement.flow_id),
                 amount: movement.amount,
                 from: unallocated,
                 to: movement.flow_id,
@@ -142,25 +121,17 @@ pub(super) fn execute_allocation(
         )?;
     }
     insert_run(
-        tx,
-        env,
+        cx,
         spec.plan_id,
         spec.period_date,
         RunOutcome::Executed,
         spec.total,
-        now,
     )
 }
 
-pub(super) fn skip_allocation(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    plan_id: Uuid,
-    period_date: Date,
-    now: i64,
-) -> Result<()> {
-    due_plan(tx, env.vault_id, plan_id, period_date)?;
-    insert_run(tx, env, plan_id, period_date, RunOutcome::Skipped, 0, now)
+pub(super) fn skip_allocation(cx: Cx<'_>, plan_id: Uuid, period_date: Date) -> Result<()> {
+    due_plan(cx.tx, cx.env.vault_id, plan_id, period_date)?;
+    insert_run(cx, plan_id, period_date, RunOutcome::Skipped, 0)
 }
 
 /// Only the latest decided period can be reopened, so the runs left are
@@ -168,41 +139,32 @@ pub(super) fn skip_allocation(
 /// like `VoidTransaction` does it, by their current legs, and the ones already
 /// voided are left alone. A disabled plan can be reopened too: undoing never
 /// needs the plan to be running.
-pub(super) fn reopen_allocation(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    plan_id: Uuid,
-    period_date: Date,
-    now: i64,
-) -> Result<()> {
-    load_plan(tx, env.vault_id, plan_id)?;
-    let runs = decided_runs(tx, plan_id)?;
+pub(super) fn reopen_allocation(cx: Cx<'_>, plan_id: Uuid, period_date: Date) -> Result<()> {
+    load_plan(cx.tx, cx.env.vault_id, plan_id)?;
+    let runs = decided_runs(cx.tx, plan_id)?;
     let run = runs
         .iter()
         .find(|run| run.period_date == period_date)
         .ok_or_else(|| {
             DomainError::not_found(format!("run for {}", when::date_text(period_date)))
         })?;
-    if runs
-        .first()
-        .is_some_and(|latest| latest.period_date > period_date)
-    {
-        return Err(DomainError::invalid_command(
-            "only the latest decided period can be reopened",
-        ));
-    }
+    refuse_if(
+        runs.first()
+            .is_some_and(|latest| latest.period_date > period_date),
+        "only the latest decided period can be reopened",
+    )?;
     if run.outcome == RunOutcome::Executed {
         let live: Vec<Uuid> = query_all(
-            tx,
+            cx.tx,
             LIVE_MOVES_SQL,
-            params![env.vault_id, run.command_id],
+            params![cx.env.vault_id, run.command_id],
             |r| r.get(0),
         )?;
         for transaction_id in live {
-            super::void_live_transaction(tx, env, transaction_id, now)?;
+            super::void_live_transaction(cx.tx, cx.env, transaction_id, cx.now)?;
         }
     }
-    tx.execute(
+    cx.tx.execute(
         "DELETE FROM allocation_runs WHERE plan_id = ?1 AND period_date = ?2",
         params![plan_id, when::date_text(period_date)],
     )?;
@@ -421,8 +383,8 @@ const PLAN_COLUMNS: &str = "id, schedule, lines, enabled, created_by";
 fn plan_view(r: &Row<'_>) -> rusqlite::Result<AllocationPlanView> {
     Ok(AllocationPlanView {
         id: r.get(0)?,
-        schedule: parse_column(r, 1, |text| serde_json::from_str(text))?,
-        lines: parse_column(r, 2, |text| serde_json::from_str(text))?,
+        schedule: json_column(r, 1)?,
+        lines: json_column(r, 2)?,
         enabled: r.get(3)?,
         created_by: r.get(4)?,
     })
@@ -441,13 +403,13 @@ fn vault_plan(conn: &Connection, vault_id: Uuid) -> Result<Option<AllocationPlan
 /// A plan by id, only when it belongs to `vault_id`: a command of one vault
 /// never reaches the plan of another.
 fn load_plan(conn: &Connection, vault_id: Uuid, plan_id: Uuid) -> Result<AllocationPlanView> {
-    conn.query_row(
+    query_one(
+        conn,
+        "allocation plan",
         &format!("SELECT {PLAN_COLUMNS} FROM allocation_plans WHERE id = ?1 AND vault_id = ?2"),
         params![plan_id, vault_id],
         plan_view,
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("allocation plan"))
 }
 
 /// The plan of a period that can still be executed or skipped: enabled, the
@@ -459,14 +421,11 @@ fn due_plan(
     period_date: Date,
 ) -> Result<AllocationPlanView> {
     let plan = load_plan(tx, vault_id, plan_id)?;
-    if !plan.enabled {
-        return Err(DomainError::invalid_command("allocation plan is disabled"));
-    }
-    if !plan.schedule.is_occurrence(period_date) {
-        return Err(DomainError::invalid_command(
-            "period_date is not a due date",
-        ));
-    }
+    refuse_if(!plan.enabled, "allocation plan is disabled")?;
+    refuse_if(
+        !plan.schedule.is_occurrence(period_date),
+        "period_date is not a due date",
+    )?;
     let runs = decided_runs(tx, plan_id)?;
     if runs.iter().any(|run| run.period_date == period_date) {
         return Err(DomainError::AlreadyExists(format!(
@@ -474,14 +433,11 @@ fn due_plan(
             when::date_text(period_date)
         )));
     }
-    if runs
-        .first()
-        .is_some_and(|latest| latest.period_date > period_date)
-    {
-        return Err(DomainError::invalid_command(
-            "a later period is already decided",
-        ));
-    }
+    refuse_if(
+        runs.first()
+            .is_some_and(|latest| latest.period_date > period_date),
+        "a later period is already decided",
+    )?;
     Ok(plan)
 }
 
@@ -526,15 +482,13 @@ fn command_seq(conn: &Connection, command_id: Uuid) -> Result<i64> {
 }
 
 fn insert_run(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
+    cx: Cx<'_>,
     plan_id: Uuid,
     period_date: Date,
     outcome: RunOutcome,
     total: i64,
-    now: i64,
 ) -> Result<()> {
-    tx.execute(
+    cx.tx.execute(
         "INSERT INTO allocation_runs
             (plan_id, period_date, outcome, total, command_id, created_by, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -543,9 +497,9 @@ fn insert_run(
             when::date_text(period_date),
             outcome,
             total,
-            env.id,
-            env.author,
-            now,
+            cx.env.id,
+            cx.env.author,
+            cx.now,
         ],
     )?;
     Ok(())
@@ -557,11 +511,7 @@ fn insert_run(
 /// not make the plan fail on a rebuild, and the resolver gives such a line
 /// nothing.
 fn check_lines(tx: &Transaction<'_>, vault_id: Uuid, lines: &[AllocationLine]) -> Result<()> {
-    if lines.is_empty() {
-        return Err(DomainError::invalid_command(
-            "the plan needs at least one line",
-        ));
-    }
+    refuse_if(lines.is_empty(), "the plan needs at least one line")?;
     let mut seen = HashSet::with_capacity(lines.len());
     for line in lines {
         check_rule(line.rule)?;
@@ -570,11 +520,10 @@ fn check_lines(tx: &Transaction<'_>, vault_id: Uuid, lines: &[AllocationLine]) -
                 "Unallocated cannot be a line of the plan".to_string(),
             ));
         }
-        if !seen.insert(line.flow_id) {
-            return Err(DomainError::invalid_command(
-                "an envelope appears twice in the plan",
-            ));
-        }
+        refuse_if(
+            !seen.insert(line.flow_id),
+            "an envelope appears twice in the plan",
+        )?;
     }
     Ok(())
 }
@@ -596,9 +545,7 @@ fn check_rule(rule: AllocationRule) -> Result<()> {
 /// One move per envelope, since the transfer ids derive from the envelope;
 /// never Unallocated; each amount positive.
 fn check_moves(moves: &[AllocationMove], unallocated: Uuid) -> Result<()> {
-    if moves.is_empty() {
-        return Err(DomainError::invalid_command("nothing to allocate"));
-    }
+    refuse_if(moves.is_empty(), "nothing to allocate")?;
     let mut seen = HashSet::with_capacity(moves.len());
     for movement in moves {
         if movement.flow_id == unallocated {
@@ -606,11 +553,10 @@ fn check_moves(moves: &[AllocationMove], unallocated: Uuid) -> Result<()> {
                 "cannot allocate to Unallocated".to_string(),
             ));
         }
-        if !seen.insert(movement.flow_id) {
-            return Err(DomainError::invalid_command(
-                "an envelope appears twice in the moves",
-            ));
-        }
+        refuse_if(
+            !seen.insert(movement.flow_id),
+            "an envelope appears twice in the moves",
+        )?;
         check_amount(movement.amount)?;
     }
     Ok(())
@@ -634,11 +580,6 @@ fn check_total(total: i64, moves: &[AllocationMove]) -> Result<()> {
 /// The id of the transfer that brings a move to `flow_id`.
 fn move_id(command_id: Uuid, flow_id: Uuid) -> Uuid {
     super::derived_id(command_id, &format!("allocation:{flow_id}"))
-}
-
-/// The same JSON as the command's `lines`.
-fn encode_lines(lines: &[AllocationLine]) -> Result<String> {
-    Ok(serde_json::to_string(lines)?)
 }
 
 #[cfg(test)]

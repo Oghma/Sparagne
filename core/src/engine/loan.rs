@@ -8,14 +8,14 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use jiff::civil::Date;
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, Row, Transaction, params};
 use uuid::Uuid;
 
 use super::asset::{load_asset, read_assets};
-use super::{normalize_name, normalize_note, parse_date};
+use super::{Cx, normalize_name, normalize_note, parse_date, patched_note};
 use crate::when;
 use crate::{
-    CommandEnvelope, Core, DomainError, Result, TransactionKind,
+    Core, DomainError, Result, TransactionKind,
     asset::{FULL_SHARE_BP, OwnerShare, normalize_owners},
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
@@ -23,75 +23,64 @@ use crate::{
         PayerPart, check, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
-    store::{parse_column, query_all},
+    refuse_if,
+    store::{exists, json_column, parse_column, query_all, query_one},
 };
 
 /// The link to `recurring_id`, when there is one, is checked before the rows
 /// are written, so the unique index on the payers never surfaces as a
 /// storage error. It makes the template the only payer, taking the rest.
 pub(super) fn create_loan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
+    cx: Cx<'_>,
     name: &str,
     note: Option<&str>,
     terms: &LoanTerms,
     recurring_id: Option<Uuid>,
-    now: i64,
 ) -> Result<Uuid> {
-    super::require_vault(tx, env.vault_id)?;
+    super::require_vault(cx.tx, cx.env.vault_id)?;
     let name = normalize_name(name, "loan")?;
     check_terms(terms)?;
     check_contract(terms)?;
     if let Some(recurring_id) = recurring_id {
-        check_link(tx, env.vault_id, env.id, recurring_id)?;
+        check_link(cx.tx, cx.env.vault_id, cx.env.id, recurring_id)?;
     }
-    tx.execute(
+    cx.tx.execute(
         "INSERT INTO loans
             (id, vault_id, name, note, principal, annual_rate_ppm, months, first_due,
              installment, upfront_fees, installment_fee, archived_at, created_by, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, ?13)",
         params![
-            env.id,
-            env.vault_id,
+            cx.env.id,
+            cx.env.vault_id,
             name,
             normalize_note(note),
             terms.principal,
             terms.annual_rate_ppm,
             terms.months,
             when::date_text(terms.first_due),
-            encode_installment(terms.installment)?,
+            serde_json::to_string(&terms.installment)?,
             terms.upfront_fees,
             terms.installment_fee,
-            env.author,
-            now,
+            cx.env.author,
+            cx.now,
         ],
     )?;
-    write_payers(tx, env.id, &sole_payer(recurring_id))?;
-    Ok(env.id)
+    write_payers(cx.tx, cx.env.id, &sole_payer(recurring_id))?;
+    Ok(cx.env.id)
 }
 
 /// The terms are checked as a whole once patched; the contract installment
 /// against the first month's interest only when the patch touches one of
 /// the three it depends on. Events the new terms leave outside the loan are
 /// kept: the schedule warns about them.
-pub(super) fn update_loan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    patch: &LoanPatch,
-) -> Result<()> {
-    let current = active_loan(tx, env.vault_id, loan_id)?;
-    if patch.is_empty() {
-        return Err(DomainError::invalid_command("nothing to update"));
-    }
+pub(super) fn update_loan(cx: Cx<'_>, loan_id: Uuid, patch: &LoanPatch) -> Result<()> {
+    let current = active_loan(cx.tx, cx.env.vault_id, loan_id)?;
+    refuse_if(patch.is_empty(), "nothing to update")?;
     let name = match patch.name.as_deref() {
         Some(name) => normalize_name(name, "loan")?,
         None => current.name,
     };
-    let note = match patch.note.as_deref() {
-        Some(text) => normalize_note(Some(text)),
-        None => current.note,
-    };
+    let note = patched_note(patch.note.as_deref(), current.note);
     let old = current.terms;
     let terms = LoanTerms {
         principal: patch.principal.unwrap_or(old.principal),
@@ -106,7 +95,7 @@ pub(super) fn update_loan(
     if patch.principal.is_some() || patch.annual_rate_ppm.is_some() || patch.installment.is_some() {
         check_contract(&terms)?;
     }
-    tx.execute(
+    cx.tx.execute(
         "UPDATE loans
          SET name = ?1, note = ?2, principal = ?3, annual_rate_ppm = ?4, months = ?5,
              first_due = ?6, installment = ?7, upfront_fees = ?8, installment_fee = ?9
@@ -118,7 +107,7 @@ pub(super) fn update_loan(
             terms.annual_rate_ppm,
             terms.months,
             when::date_text(terms.first_due),
-            encode_installment(terms.installment)?,
+            serde_json::to_string(&terms.installment)?,
             terms.upfront_fees,
             terms.installment_fee,
             loan_id,
@@ -132,45 +121,34 @@ pub(super) fn update_loan(
 /// refuse each other on a rebase. Either way the payers become that one
 /// template taking the rest, or nobody.
 pub(super) fn set_loan_recurring(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
+    cx: Cx<'_>,
     loan_id: Uuid,
     recurring_id: Option<Uuid>,
 ) -> Result<()> {
-    active_loan(tx, env.vault_id, loan_id)?;
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
     if let Some(recurring_id) = recurring_id {
-        check_link(tx, env.vault_id, loan_id, recurring_id)?;
+        check_link(cx.tx, cx.env.vault_id, loan_id, recurring_id)?;
     }
-    write_payers(tx, loan_id, &sole_payer(recurring_id))
+    write_payers(cx.tx, loan_id, &sole_payer(recurring_id))
 }
 
 /// The whole list is replaced; sending the list the loan already has
 /// changes nothing and is accepted.
-pub(super) fn set_loan_payers(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    list: &[LoanPayer],
-) -> Result<()> {
-    active_loan(tx, env.vault_id, loan_id)?;
+pub(super) fn set_loan_payers(cx: Cx<'_>, loan_id: Uuid, list: &[LoanPayer]) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
     payers::check(list)?;
     for payer in list {
-        check_link(tx, env.vault_id, loan_id, payer.recurring_id)?;
+        check_link(cx.tx, cx.env.vault_id, loan_id, payer.recurring_id)?;
     }
-    write_payers(tx, loan_id, list)
+    write_payers(cx.tx, loan_id, list)
 }
 
 /// Stored even while the loan is on a home, which then decides: refusing
 /// would depend on the order a rebase gives `SetLoanAsset`.
-pub(super) fn set_loan_owners(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    owners: &[OwnerShare],
-) -> Result<()> {
-    active_loan(tx, env.vault_id, loan_id)?;
+pub(super) fn set_loan_owners(cx: Cx<'_>, loan_id: Uuid, owners: &[OwnerShare]) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
     let owners = normalize_owners(owners)?;
-    tx.execute(
+    cx.tx.execute(
         "UPDATE loans SET owners = ?1 WHERE id = ?2",
         params![serde_json::to_string(&owners)?, loan_id],
     )?;
@@ -179,19 +157,14 @@ pub(super) fn set_loan_owners(
 
 /// Putting the loan on the home it is already on, or taking a loan off
 /// when it is on none, changes nothing and is accepted.
-pub(super) fn set_loan_asset(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    asset_id: Option<Uuid>,
-) -> Result<()> {
-    active_loan(tx, env.vault_id, loan_id)?;
+pub(super) fn set_loan_asset(cx: Cx<'_>, loan_id: Uuid, asset_id: Option<Uuid>) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
     if let Some(asset_id) = asset_id
-        && load_asset(tx, env.vault_id, asset_id)?.archived
+        && load_asset(cx.tx, cx.env.vault_id, asset_id)?.archived
     {
         return Err(DomainError::invalid_command("asset is archived"));
     }
-    tx.execute(
+    cx.tx.execute(
         "UPDATE loans SET asset_id = ?1 WHERE id = ?2",
         params![asset_id, loan_id],
     )?;
@@ -215,7 +188,7 @@ fn write_payers(tx: &Transaction<'_>, loan_id: Uuid, list: &[LoanPayer]) -> Resu
         "DELETE FROM loan_payers WHERE loan_id = ?1",
         params![loan_id],
     )?;
-    for (ordinal, payer) in list.iter().enumerate() {
+    for (ordinal, payer) in (0_i64..).zip(list) {
         let (share_bp, fixed_amount) = match payer.part {
             PayerPart::Share { bp } => (Some(bp), None),
             PayerPart::Fixed { amount } => (None, Some(amount)),
@@ -224,91 +197,48 @@ fn write_payers(tx: &Transaction<'_>, loan_id: Uuid, list: &[LoanPayer]) -> Resu
         tx.execute(
             "INSERT INTO loan_payers (loan_id, ordinal, recurring_id, share_bp, fixed_amount)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                loan_id,
-                i64::try_from(ordinal).unwrap_or(i64::MAX),
-                payer.recurring_id,
-                share_bp,
-                fixed_amount
-            ],
+            params![loan_id, ordinal, payer.recurring_id, share_bp, fixed_amount],
         )?;
     }
     Ok(())
 }
 
 /// An archived loan keeps its payers: no other loan can take them.
-pub(super) fn archive_loan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    now: i64,
-) -> Result<()> {
-    if load_loan(tx, env.vault_id, loan_id)?.archived {
-        return Err(DomainError::invalid_command("loan is already archived"));
-    }
-    tx.execute(
-        "UPDATE loans SET archived_at = ?1 WHERE id = ?2",
-        params![now, loan_id],
-    )?;
-    Ok(())
-}
-
-pub(super) fn restore_loan(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-) -> Result<()> {
-    if !load_loan(tx, env.vault_id, loan_id)?.archived {
-        return Err(DomainError::invalid_command("loan is already active"));
-    }
-    tx.execute(
-        "UPDATE loans SET archived_at = NULL WHERE id = ?1",
-        params![loan_id],
-    )?;
-    Ok(())
+pub(super) fn set_loan_archived(cx: Cx<'_>, loan_id: Uuid, archived: bool) -> Result<()> {
+    let current = load_loan(cx.tx, cx.env.vault_id, loan_id)?.archived;
+    super::set_archived_at(cx, "loans", "loan", loan_id, current, archived)
 }
 
 /// Returns the event's id, the command id. The date must fall inside the
 /// loan as its terms draw it, from the first due date to the last; an early
 /// repayment may also come before the first one.
-pub(super) fn add_loan_event(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    event: &LoanEvent,
-    now: i64,
-) -> Result<Uuid> {
-    let loan = active_loan(tx, env.vault_id, loan_id)?;
+pub(super) fn add_loan_event(cx: Cx<'_>, loan_id: Uuid, event: &LoanEvent) -> Result<Uuid> {
+    let loan = active_loan(cx.tx, cx.env.vault_id, loan_id)?;
     check::event(event)?;
     check_event_date(&loan.terms, event)?;
     let kind = match event {
         LoanEvent::RateChange { .. } => "rate_change",
         LoanEvent::Prepayment { .. } => "prepayment",
     };
-    tx.execute(
+    cx.tx.execute(
         "INSERT INTO loan_events (id, loan_id, date, kind, payload, created_by, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
-            env.id,
+            cx.env.id,
             loan_id,
             when::date_text(event.date()),
             kind,
             serde_json::to_string(event)?,
-            env.author,
-            now,
+            cx.env.author,
+            cx.now,
         ],
     )?;
-    Ok(env.id)
+    Ok(cx.env.id)
 }
 
-pub(super) fn remove_loan_event(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    loan_id: Uuid,
-    event_id: Uuid,
-) -> Result<()> {
-    active_loan(tx, env.vault_id, loan_id)?;
-    let removed = tx.execute(
+pub(super) fn remove_loan_event(cx: Cx<'_>, loan_id: Uuid, event_id: Uuid) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
+    let removed = cx.tx.execute(
         "DELETE FROM loan_events WHERE id = ?1 AND loan_id = ?2",
         params![event_id, loan_id],
     )?;
@@ -419,6 +349,11 @@ const LOAN_COLUMNS: &str = "id, name, note, principal, annual_rate_ppm, months, 
 /// A [`LoanView`] from a [`LOAN_COLUMNS`] row, its events and payers still
 /// empty, its owners its own or, without them, its author at 100%.
 fn loan_view(r: &Row<'_>) -> rusqlite::Result<LoanView> {
+    let created_by: String = r.get(11)?;
+    let owners: Option<Vec<OwnerShare>> = match r.get_ref(13)?.as_str_or_null()? {
+        Some(_) => Some(json_column(r, 13)?),
+        None => None,
+    };
     Ok(LoanView {
         id: r.get(0)?,
         name: r.get(1)?,
@@ -428,32 +363,22 @@ fn loan_view(r: &Row<'_>) -> rusqlite::Result<LoanView> {
             annual_rate_ppm: r.get(4)?,
             months: r.get(5)?,
             first_due: parse_column(r, 6, parse_date)?,
-            installment: parse_column(r, 7, |text| serde_json::from_str(text))?,
+            installment: json_column(r, 7)?,
             upfront_fees: r.get(8)?,
             installment_fee: r.get(9)?,
         },
         events: Vec::new(),
         payers: Vec::new(),
         archived: r.get::<_, Option<i64>>(10)?.is_some(),
-        created_by: r.get(11)?,
         asset_id: r.get(12)?,
-        owners: Vec::new(),
-        owners_set: false,
-    })
-    .and_then(|mut loan| {
-        match r.get_ref(13)?.as_str_or_null()? {
-            Some(_) => {
-                loan.owners = parse_column(r, 13, |text| serde_json::from_str(text))?;
-                loan.owners_set = true;
-            }
-            None => {
-                loan.owners = vec![OwnerShare {
-                    person: loan.created_by.clone(),
-                    share_bp: FULL_SHARE_BP,
-                }];
-            }
-        }
-        Ok(loan)
+        owners_set: owners.is_some(),
+        owners: owners.unwrap_or_else(|| {
+            vec![OwnerShare {
+                person: created_by.clone(),
+                share_bp: FULL_SHARE_BP,
+            }]
+        }),
+        created_by,
     })
 }
 
@@ -472,7 +397,7 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
         params![vault_id, only],
         loan_view,
     )?;
-    let rows = query_all(
+    let mut events = by_loan(query_all(
         conn,
         "SELECT e.loan_id, e.id, e.payload
          FROM loan_events e JOIN loans l ON l.id = e.loan_id
@@ -483,16 +408,12 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
                 r.get::<_, Uuid>(0)?,
                 LoanEventView {
                     id: r.get(1)?,
-                    event: parse_column(r, 2, |text| serde_json::from_str(text))?,
+                    event: json_column(r, 2)?,
                 },
             ))
         },
-    )?;
-    let mut events: HashMap<Uuid, Vec<LoanEventView>> = HashMap::new();
-    for (loan_id, view) in rows {
-        events.entry(loan_id).or_default().push(view);
-    }
-    let payer_rows = query_all(
+    )?);
+    let mut payers = by_loan(query_all(
         conn,
         "SELECT p.loan_id, p.recurring_id, p.share_bp, p.fixed_amount
          FROM loan_payers p JOIN loans l ON l.id = p.loan_id
@@ -513,11 +434,7 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
                 },
             ))
         },
-    )?;
-    let mut payers: HashMap<Uuid, Vec<LoanPayer>> = HashMap::new();
-    for (loan_id, payer) in payer_rows {
-        payers.entry(loan_id).or_default().push(payer);
-    }
+    )?);
     let homes: HashMap<Uuid, Vec<OwnerShare>> = if loans.iter().any(|l| l.asset_id.is_some()) {
         read_assets(conn, vault_id)?
             .into_iter()
@@ -532,33 +449,38 @@ fn read_loans(conn: &Connection, vault_id: Uuid, only: Option<Uuid>) -> Result<V
             loan.owners.clone_from(owners);
             loan.owners_set = true;
         }
-        if let Some(mut list) = events.remove(&loan.id) {
-            list.sort_by_key(|view| (view.event.date(), view.id));
-            loan.events = list;
-        }
+        loan.events = events.remove(&loan.id).unwrap_or_default();
+        loan.events.sort_by_key(|view| (view.event.date(), view.id));
         loan.payers = payers.remove(&loan.id).unwrap_or_default();
     }
     Ok(loans)
 }
 
+/// Rows keyed by loan, each loan's in the order they came.
+fn by_loan<T>(rows: Vec<(Uuid, T)>) -> HashMap<Uuid, Vec<T>> {
+    let mut out: HashMap<Uuid, Vec<T>> = HashMap::new();
+    for (loan_id, row) in rows {
+        out.entry(loan_id).or_default().push(row);
+    }
+    out
+}
+
 /// A loan of the vault, its events left out: a command of one vault never
 /// reaches the loan of another.
 fn load_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanView> {
-    conn.query_row(
+    query_one(
+        conn,
+        "loan",
         &format!("SELECT {LOAN_COLUMNS} FROM loans WHERE id = ?1 AND vault_id = ?2"),
         params![loan_id, vault_id],
         loan_view,
     )
-    .optional()?
-    .ok_or_else(|| DomainError::not_found("loan"))
 }
 
 /// [`load_loan`], refused when archived: an archived loan is only restored.
 fn active_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanView> {
     let loan = load_loan(conn, vault_id, loan_id)?;
-    if loan.archived {
-        return Err(DomainError::invalid_command("loan is archived"));
-    }
+    refuse_if(loan.archived, "loan is archived")?;
     Ok(loan)
 }
 
@@ -573,53 +495,42 @@ fn check_link(
     loan_id: Uuid,
     recurring_id: Uuid,
 ) -> Result<()> {
-    let (kind, archived): (TransactionKind, bool) = tx
-        .query_row(
-            "SELECT kind, archived_at IS NOT NULL FROM recurring_templates
+    let (kind, archived): (TransactionKind, bool) = query_one(
+        tx,
+        "recurring",
+        "SELECT kind, archived_at IS NOT NULL FROM recurring_templates
              WHERE id = ?1 AND vault_id = ?2",
-            params![recurring_id, vault_id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?
-        .ok_or_else(|| DomainError::not_found("recurring"))?;
-    if kind != TransactionKind::Expense {
-        return Err(DomainError::invalid_command(
-            "a loan links an expense recurring",
-        ));
-    }
-    if archived {
-        let paying_this: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id = ?2)",
-            params![recurring_id, loan_id],
-            |r| r.get(0),
-        )?;
-        if !paying_this {
-            return Err(DomainError::invalid_command("recurring is archived"));
-        }
-    }
-    let taken: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id IS NOT ?2)",
-        params![recurring_id, loan_id],
-        |r| r.get(0),
+        params![recurring_id, vault_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    if taken {
-        return Err(DomainError::invalid_command(
-            "recurring is linked to another loan",
-        ));
+    refuse_if(
+        kind != TransactionKind::Expense,
+        "a loan links an expense recurring",
+    )?;
+    if archived {
+        let paying_this = exists(
+            tx,
+            "SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id = ?2",
+            params![recurring_id, loan_id],
+        )?;
+        refuse_if(!paying_this, "recurring is archived")?;
     }
-    Ok(())
+    let taken = exists(
+        tx,
+        "SELECT 1 FROM loan_payers WHERE recurring_id = ?1 AND loan_id IS NOT ?2",
+        params![recurring_id, loan_id],
+    )?;
+    refuse_if(taken, "recurring is linked to another loan")
 }
 
 /// The terms' values ([`check::terms`]), and a last due date the calendar
 /// has.
 fn check_terms(terms: &LoanTerms) -> Result<()> {
     check::terms(terms)?;
-    if last_nominal_due(terms).is_none() {
-        return Err(DomainError::invalid_command(
-            "the loan ends past the last date",
-        ));
-    }
-    Ok(())
+    refuse_if(
+        last_nominal_due(terms).is_none(),
+        "the loan ends past the last date",
+    )
 }
 
 /// A contract installment must pay more than the first month's interest,
@@ -643,12 +554,10 @@ fn check_contract(terms: &LoanTerms) -> Result<()> {
 fn check_event_date(terms: &LoanTerms, event: &LoanEvent) -> Result<()> {
     let date = event.date();
     let before_first = date < terms.first_due && matches!(event, LoanEvent::RateChange { .. });
-    if before_first || last_nominal_due(terms).is_none_or(|last| date > last) {
-        return Err(DomainError::invalid_command(
-            "the event's date is outside the loan",
-        ));
-    }
-    Ok(())
+    refuse_if(
+        before_first || last_nominal_due(terms).is_none_or(|last| date > last),
+        "the event's date is outside the loan",
+    )
 }
 
 /// The due date of the terms' last installment before any event: the day
@@ -666,11 +575,6 @@ fn last_nominal_due(terms: &LoanTerms) -> Option<Date> {
     }
     .occurrences()
     .nth(steps)
-}
-
-/// The same JSON as the command's `installment`.
-fn encode_installment(installment: LoanInstallment) -> Result<String> {
-    Ok(serde_json::to_string(&installment)?)
 }
 
 /// A month of the calendar, as a schedule row or a run falls in it.

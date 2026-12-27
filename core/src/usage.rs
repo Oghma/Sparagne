@@ -2,13 +2,13 @@
 //! recent picker usage.
 
 use jiff::Timestamp;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use uuid::Uuid;
 
 use crate::{
-    Core, Currency, DomainError, Result, TransactionView,
+    Core, Currency, Result, TransactionView,
     query::{TRANSACTION_VIEW_COLUMNS, load_legs, transaction_view},
-    store::{parse_column, query_all},
+    store::{parse_column, query_all, query_one},
 };
 
 /// One row of [`Core::vaults`].
@@ -71,19 +71,17 @@ impl Core {
 
     /// One transaction, voided included.
     pub fn transaction(&self, vault_id: Uuid, transaction_id: Uuid) -> Result<TransactionView> {
-        let mut view = self
-            .conn
-            .query_row(
-                &format!(
-                    "SELECT {TRANSACTION_VIEW_COLUMNS}
+        let mut view = query_one(
+            &self.conn,
+            "transaction",
+            &format!(
+                "SELECT {TRANSACTION_VIEW_COLUMNS}
                      FROM transactions t JOIN categories c ON c.id = t.category_id
                      WHERE t.vault_id = ?1 AND t.id = ?2"
-                ),
-                params![vault_id, transaction_id],
-                transaction_view,
-            )
-            .optional()?
-            .ok_or_else(|| DomainError::not_found("transaction"))?;
+            ),
+            params![vault_id, transaction_id],
+            transaction_view,
+        )?;
         load_legs(&self.conn, std::slice::from_mut(&mut view))?;
         Ok(view)
     }

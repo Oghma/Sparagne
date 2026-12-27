@@ -68,6 +68,14 @@ impl DomainError {
     }
 }
 
+/// [`DomainError::InvalidCommand`] with `message` when `refused` holds.
+pub(crate) fn refuse_if(refused: bool, message: &str) -> Result<(), DomainError> {
+    if refused {
+        return Err(DomainError::invalid_command(message));
+    }
+    Ok(())
+}
+
 impl From<rusqlite::Error> for DomainError {
     fn from(err: rusqlite::Error) -> Self {
         Self::Storage(err.to_string())

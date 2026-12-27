@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::when::{add_days, days_between};
-use crate::{DomainError, Result, TransactionKind, store::str_enum};
+use crate::{DomainError, Result, TransactionKind, refuse_if, store::str_enum};
 
 /// Rhythm of a recurring template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
@@ -48,28 +48,18 @@ impl Schedule {
     /// Structural check. Days beyond a month's length are legal: they are
     /// clamped, month by month, from the originally requested day.
     pub fn validate(&self) -> Result<()> {
-        if self.interval < 1 {
-            return Err(DomainError::invalid_command("interval must be >= 1"));
-        }
+        refuse_if(self.interval < 1, "interval must be >= 1")?;
         match self.frequency {
             Frequency::Daily => {}
             Frequency::Weekly { weekday } => {
-                if !(1..=7).contains(&weekday) {
-                    return Err(DomainError::invalid_command("weekday must be 1..=7"));
-                }
+                refuse_if(!(1..=7).contains(&weekday), "weekday must be 1..=7")?;
             }
             Frequency::Monthly { day } => {
-                if !(1..=31).contains(&day) {
-                    return Err(DomainError::invalid_command("day of month must be 1..=31"));
-                }
+                refuse_if(!(1..=31).contains(&day), "day of month must be 1..=31")?;
             }
             Frequency::Yearly { month, day } => {
-                if !(1..=12).contains(&month) {
-                    return Err(DomainError::invalid_command("month must be 1..=12"));
-                }
-                if !(1..=31).contains(&day) {
-                    return Err(DomainError::invalid_command("day of month must be 1..=31"));
-                }
+                refuse_if(!(1..=12).contains(&month), "month must be 1..=12")?;
+                refuse_if(!(1..=31).contains(&day), "day of month must be 1..=31")?;
             }
         }
         if let Some(end) = self.end_date
