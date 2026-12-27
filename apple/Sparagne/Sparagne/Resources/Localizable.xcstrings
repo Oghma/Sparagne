@@ -3353,6 +3353,22 @@
         }
       }
     },
+    "Amount in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importo in"
+          }
+        }
+      }
+    },
     "Amount or percentage": {
       "localizations": {
         "en": {
@@ -8673,6 +8689,22 @@
         }
       }
     },
+    "Its amount does not read: check the money out and money in columns and the decimal comma on the Columns page. A row holds an amount in one of the two, with the other empty or zero.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its amount does not read: check the money out and money in columns and the decimal comma on the Columns page. A row holds an amount in one of the two, with the other empty or zero."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo importo non si legge: controlla le colonne delle uscite e delle entrate e la virgola decimale nella pagina Colonne. Una riga ha un importo in una sola delle due, con l’altra vuota o a zero."
+          }
+        }
+      }
+    },
     "Its amount is zero, so it moves no money.": {
       "localizations": {
         "en": {
@@ -9677,6 +9709,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unisci “%@” in"
+          }
+        }
+      }
+    },
+    "Money in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrate"
+          }
+        }
+      }
+    },
+    "Money out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uscite"
           }
         }
       }
@@ -11781,6 +11845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una volta sola: il piano di riparto e i suoi periodi restano come sono."
+          }
+        }
+      }
+    },
+    "One column": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One column"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una colonna"
           }
         }
       }
@@ -14753,6 +14833,22 @@
         }
       }
     },
+    "Some banks write money out and money in under two columns, such as Debit and Credit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some banks write money out and money in under two columns, such as Debit and Credit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune banche scrivono uscite ed entrate in due colonne, come Dare e Avere."
+          }
+        }
+      }
+    },
     "Some changes were refused": {
       "localizations": {
         "en": {
@@ -17677,6 +17773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riprova. Se succede ancora, esci da Sparagne e riaprilo."
+          }
+        }
+      }
+    },
+    "Two columns, out and in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two columns, out and in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due colonne, uscite ed entrate"
           }
         }
       }
@@ -22245,22 +22357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» è archiviata: le sue rate non arrivano più"
-          }
-        }
-      }
-    },
-    "“%@” and “%@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” and “%2$@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” e “%2$@” tengono separate uscite ed entrate, mentre l’importazione legge una sola colonna dell’importo: esporta l’estratto con un unico importo con segno, se la banca lo offre."
           }
         }
       }

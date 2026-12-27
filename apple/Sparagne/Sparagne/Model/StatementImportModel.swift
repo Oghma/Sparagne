@@ -96,14 +96,14 @@ final class StatementImportModel {
 
     /// Any change re-plans every row, so what the user chose over a match
     /// may no longer be about the same match: those choices are forgotten.
-    /// Picking the date or the amount column of a mapping started blank
+    /// Picking the date or an amount column of a mapping started blank
     /// guesses the formats from its values (`guessFormats()`).
     var mapping = StatementImportModel.blankMapping(delimiter: ",") {
         didSet {
             guard mapping != oldValue else { return }
             forgetMatchChoices()
             noteEdit()
-            if mapping.dateColumn != oldValue.dateColumn || mapping.amountColumn != oldValue.amountColumn {
+            if mapping.dateColumn != oldValue.dateColumn || mapping.amountColumns != oldValue.amountColumns {
                 guessFormats()
             }
             if mapping.accountColumn != oldValue.accountColumn || mapping.delimiter != oldValue.delimiter {
@@ -501,7 +501,7 @@ final class StatementImportModel {
         let guess = StatementColumnGuess(headers: detection.headers, sample: detection.sample)
         var mapping = Self.blankMapping(delimiter: detection.delimiter)
         mapping.dateColumn = guess.date ?? ""
-        mapping.amountColumn = guess.amount ?? ""
+        mapping.setAmountColumns(from: guess, split: guess.split != nil)
         mapping.descriptionColumns = [guess.description].compactMap(\.self)
         return (mapping, .blank, guess)
     }
@@ -528,6 +528,9 @@ final class StatementImportModel {
         adopted.delimiter = delimiter
         adopted.dateColumn = column(mapping.dateColumn) ?? ""
         adopted.amountColumn = column(mapping.amountColumn) ?? ""
+        // Blank rather than none: the mapping still splits the amount.
+        adopted.debitColumn = mapping.debitColumn.map { column($0) ?? "" }
+        adopted.creditColumn = mapping.creditColumn.map { column($0) ?? "" }
         adopted.descriptionColumns = mapping.descriptionColumns.compactMap(column)
         adopted.typeColumn = column(mapping.typeColumn)
         adopted.statusColumn = column(mapping.statusColumn)
@@ -577,9 +580,11 @@ final class StatementImportModel {
 
     // MARK: - The mapping
 
-    /// Date and amount are the two columns the core cannot do without.
+    /// The core cannot do without the date and the amount, the latter in one
+    /// column or in two.
     var mappingIsComplete: Bool {
-        guard !mapping.dateColumn.isEmpty, !mapping.amountColumn.isEmpty else { return false }
+        guard !mapping.dateColumn.isEmpty,
+              mapping.amountColumns.count == (mapping.splitsAmount ? 2 : 1) else { return false }
         if case .custom(let pattern) = mapping.dateFormat {
             return !pattern.trimmingCharacters(in: .whitespaces).isEmpty
         }
@@ -617,13 +622,12 @@ final class StatementImportModel {
         }
     }
 
-    /// The money-out and money-in columns of a file with no single amount
-    /// column, while the mapping names no other: the core cannot read the
-    /// two together, which the mapping page says.
-    var splitAmounts: StatementColumnGuess.Split? {
-        guard let split = columnGuess?.split,
-              ["", split.moneyOut, split.moneyIn].contains(mapping.amountColumn) else { return nil }
-        return split
+    /// Reads the amount from a money-out and a money-in column, or from a
+    /// single one, starting from the columns whose names give them away.
+    func setSplitsAmount(_ split: Bool) {
+        guard split != mapping.splitsAmount else { return }
+        let guess = StatementColumnGuess(headers: detection?.headers ?? [], sample: detection?.sample ?? [])
+        mapping.setAmountColumns(from: guess, split: split)
     }
 
     /// Type values of the sample that no rule covers yet.
@@ -669,7 +673,7 @@ final class StatementImportModel {
     }
 
     /// Asks the core how the values of the date and amount columns are
-    /// written (`guess_statement_formats`), whenever either column of a
+    /// written (`guess_statement_formats`), whenever any of them in a
     /// mapping started blank is guessed, picked or changed, and sets the format
     /// pickers the user has not set by hand to what it finds. A remembered
     /// mapping or a preset already says, so they never guess. A format the
@@ -680,13 +684,13 @@ final class StatementImportModel {
         let generation = guessGeneration
         guessing = nil
         let dateColumn = mapping.dateColumn.isEmpty ? nil : mapping.dateColumn
-        let amountColumn = mapping.amountColumn.isEmpty ? nil : mapping.amountColumn
-        guard source == .blank, let text, dateColumn != nil || amountColumn != nil else { return }
+        let amountColumns = mapping.amountColumns
+        guard source == .blank, let text, dateColumn != nil || !amountColumns.isEmpty else { return }
         let delimiter = mapping.delimiter
         let core = store.core
         guessing = Task { [weak self] in
             let guess = await core.guessStatementFormats(
-                text: text, delimiter: delimiter, dateColumn: dateColumn, amountColumn: amountColumn
+                text: text, delimiter: delimiter, dateColumn: dateColumn, amountColumns: amountColumns
             )
             guard let self, generation == self.guessGeneration else { return }
             self.apply(guess)
@@ -1494,6 +1498,34 @@ enum StatementActionChoice: String, CaseIterable, Identifiable {
 }
 
 extension StatementMapping {
+    /// The amount is in a money-out and a money-in column, either of which
+    /// may still be blank, rather than in a single one.
+    var splitsAmount: Bool { debitColumn != nil || creditColumn != nil }
+
+    /// The two columns of a split amount as a picker holds them, blank until
+    /// chosen.
+    var moneyOutColumn: String {
+        get { debitColumn ?? "" }
+        set { debitColumn = newValue }
+    }
+    var moneyInColumn: String {
+        get { creditColumn ?? "" }
+        set { creditColumn = newValue }
+    }
+
+    /// The columns chosen for the amount: one, or money out and money in.
+    var amountColumns: [String] {
+        (splitsAmount ? [moneyOutColumn, moneyInColumn] : [amountColumn]).filter { !$0.isEmpty }
+    }
+
+    /// Names the amount's one column, or its two, as guessed, blank where
+    /// the guess found none. The core takes one form or the other, never both.
+    mutating func setAmountColumns(from guess: StatementColumnGuess, split: Bool) {
+        amountColumn = split ? "" : guess.amount ?? ""
+        debitColumn = split ? guess.split?.moneyOut ?? "" : nil
+        creditColumn = split ? guess.split?.moneyIn ?? "" : nil
+    }
+
     /// The mapping with `transform` applied to every action it names: the
     /// type rules', the fallback and the description rules'.
     func mappingActions(_ transform: (StatementAction) -> StatementAction) -> StatementMapping {

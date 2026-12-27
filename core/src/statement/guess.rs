@@ -14,17 +14,17 @@ use super::{StatementDateFormat, StatementFormatGuess, plan};
 const GUESS_ROWS: usize = 50;
 
 /// The date format and the decimal mark that read every non-empty value of
-/// the first 50 data rows of `date_column` and `amount_column` (named as a
-/// mapping names them), for a mapping that starts blank. Each is `None` when
-/// its column is not named, not in the header or empty, or when no format
-/// reads all its values; a delimiter that is not one character guesses
+/// the first 50 data rows of `date_column` and of all `amount_columns` (one, or
+/// money out and money in; named as a mapping names them), for a mapping that
+/// starts blank. Each is `None` when its column is not named, not in the
+/// header or empty, or when no format reads all its values; a delimiter that is not one character guesses
 /// nothing.
 #[must_use]
 pub fn guess(
     text: &str,
     delimiter: &str,
     date_column: Option<&str>,
-    amount_column: Option<&str>,
+    amount_columns: &[&str],
 ) -> StatementFormatGuess {
     let Ok(delimiter) = plan::delimiter(delimiter) else {
         return StatementFormatGuess::default();
@@ -33,24 +33,27 @@ pub fn guess(
     let Some(header) = records.next() else {
         return StatementFormatGuess::default();
     };
-    let index = |name: Option<&str>| csv::column(&header.fields, name?);
-    let (date, amount) = (index(date_column), index(amount_column));
+    let index = |name: &str| csv::column(&header.fields, name);
+    let date: Vec<usize> = date_column.and_then(index).into_iter().collect();
+    let amounts: Vec<usize> = amount_columns
+        .iter()
+        .filter_map(|name| index(name))
+        .collect();
     let rows: Vec<Vec<String>> = records
         .take(GUESS_ROWS)
         .map(|record| record.fields)
         .collect();
-    let values = |column: Option<usize>| -> Vec<&str> {
-        column.map_or_else(Vec::new, |column| {
-            rows.iter()
-                .filter_map(|fields| fields.get(column))
-                .map(|value| value.trim())
-                .filter(|value| !value.is_empty())
-                .collect()
-        })
+    let values = |columns: &[usize]| -> Vec<&str> {
+        columns
+            .iter()
+            .flat_map(|&column| rows.iter().filter_map(move |fields| fields.get(column)))
+            .map(|value| value.trim())
+            .filter(|value| !value.is_empty())
+            .collect()
     };
     StatementFormatGuess {
-        date_format: date_format(&values(date)),
-        decimal_comma: decimal_comma(&values(amount)),
+        date_format: date_format(&values(&date)),
+        decimal_comma: decimal_comma(&values(&amounts)),
     }
 }
 
