@@ -24,7 +24,7 @@ use crate::{
     category::{OPENING_KEY, UNCATEGORIZED_KEY, normalize_category_key, validate_category_name},
     command::explicit_person,
     flow::UNALLOCATED_NAME,
-    refuse_if,
+    refuse_amount_if, refuse_if,
     store::{exists, query_all, query_one},
 };
 
@@ -172,11 +172,7 @@ pub(crate) fn existing_receipt(conn: &Connection, command_id: Uuid) -> Result<Op
 }
 
 pub(crate) fn check_amount(amount: i64) -> Result<()> {
-    if amount > 0 {
-        Ok(())
-    } else {
-        Err(DomainError::InvalidAmount("amount must be > 0".to_string()))
-    }
+    refuse_amount_if(amount <= 0, "amount must be > 0")
 }
 
 pub(crate) fn require_active_flow(
@@ -708,11 +704,7 @@ fn create_flow(
         return Err(DomainError::AlreadyExists(name));
     }
     mode.validate()?;
-    if opening_allocation < 0 {
-        return Err(DomainError::InvalidAmount(
-            "opening allocation must be >= 0".to_string(),
-        ));
-    }
+    refuse_amount_if(opening_allocation < 0, "opening allocation must be >= 0")?;
     let (cap, income_total) = match mode {
         FlowMode::Unlimited => (None, None),
         FlowMode::NetCapped { cap } => (Some(cap), None),

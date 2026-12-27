@@ -76,6 +76,17 @@ pub(crate) fn refuse_if(refused: bool, message: &str) -> Result<(), DomainError>
     Ok(())
 }
 
+/// [`DomainError::InvalidAmount`] with `message` when `refused` holds.
+pub(crate) fn refuse_amount_if(
+    refused: bool,
+    message: impl std::fmt::Display,
+) -> Result<(), DomainError> {
+    if refused {
+        return Err(DomainError::InvalidAmount(message.to_string()));
+    }
+    Ok(())
+}
+
 impl From<rusqlite::Error> for DomainError {
     fn from(err: rusqlite::Error) -> Self {
         Self::Storage(err.to_string())

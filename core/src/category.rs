@@ -13,38 +13,26 @@ pub const OPENING_KEY: &str = "opening";
 
 /// Trim and collapse whitespace. Empty is an error.
 pub fn normalize_category_display(value: &str) -> Result<String> {
-    let trimmed = value.trim();
-    if trimmed.is_empty() {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    if words.is_empty() {
         return Err(DomainError::InvalidName(
             "category name must not be empty".to_string(),
         ));
     }
-    Ok(trimmed.split_whitespace().collect::<Vec<_>>().join(" "))
+    Ok(words.join(" "))
 }
 
 /// Lookup key: `"Caffè"` -> `"caffe"`, `"Auto-Moto"` -> `"auto moto"`.
 pub fn normalize_category_key(value: &str) -> Result<String> {
     let mut out = String::new();
-    let mut prev_space = false;
-    for ch in value.trim().nfkd() {
-        if is_combining_mark(ch) {
-            continue;
-        }
+    for ch in value.nfkd().filter(|ch| !is_combining_mark(*ch)) {
         if ch.is_alphanumeric() {
             out.extend(ch.to_lowercase());
-            prev_space = false;
-        } else if !out.is_empty() && !prev_space {
+        } else {
             out.push(' ');
-            prev_space = true;
         }
     }
-    let normalized = out.trim();
-    if normalized.is_empty() {
-        return Err(DomainError::InvalidName(
-            "category name must not be empty".to_string(),
-        ));
-    }
-    Ok(normalized.to_string())
+    normalize_category_display(&out)
 }
 
 /// `(display, key)` for a user-provided category name; system keys are

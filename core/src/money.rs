@@ -8,61 +8,36 @@ use crate::{Currency, DomainError, Result};
 /// No thousands separators, no symbols, no leading separator. More
 /// fraction digits than the currency allows is an error, never rounded.
 pub(crate) fn parse_major(input: &str, currency: Currency) -> Result<i64> {
-    let empty = || DomainError::InvalidAmount("empty amount".to_string());
-    let invalid = || DomainError::InvalidAmount("invalid amount".to_string());
-    let overflow = || DomainError::InvalidAmount("amount too large".to_string());
-
+    let refused = |why: &str| DomainError::InvalidAmount(why.to_string());
     let trimmed = input.trim();
-    if trimmed.is_empty() {
-        return Err(empty());
+    let unsigned = trimmed.strip_prefix(['-', '+']).unwrap_or(trimmed).trim();
+    if unsigned.is_empty() {
+        return Err(refused("empty amount"));
     }
-    let (is_negative, rest) = if let Some(s) = trimmed.strip_prefix('-') {
-        (true, s)
-    } else if let Some(s) = trimmed.strip_prefix('+') {
-        (false, s)
-    } else {
-        (false, trimmed)
-    };
-    let rest = rest.trim();
-    if rest.is_empty() {
-        return Err(empty());
+    let unsigned = unsigned.replace(',', ".");
+    // A second separator stays in the fraction, where it is no digit.
+    let (major, fraction) = unsigned.split_once('.').unwrap_or((&unsigned, ""));
+    let digits = |text: &str| text.bytes().all(|b| b.is_ascii_digit());
+    if major.is_empty() || !digits(major) || !digits(fraction) {
+        return Err(refused("invalid amount"));
     }
-    let rest = rest.replace(',', ".");
-    let mut parts = rest.split('.');
-    let major_str = parts.next().ok_or_else(invalid)?;
-    let frac_str = parts.next();
-    if parts.next().is_some() {
-        return Err(invalid());
-    }
-    if major_str.is_empty() || !major_str.chars().all(|c| c.is_ascii_digit()) {
-        return Err(invalid());
-    }
-    let major: i64 = major_str.parse().map_err(|_| invalid())?;
-
+    let major: i64 = major.parse().map_err(|_| refused("invalid amount"))?;
     let allowed = usize::from(currency.minor_units());
-    let frac_raw = frac_str.unwrap_or("");
-    if !frac_raw.chars().all(|c| c.is_ascii_digit()) {
-        return Err(invalid());
+    if fraction.len() > allowed {
+        return Err(refused("too many decimals"));
     }
-    if frac_raw.len() > allowed {
-        return Err(DomainError::InvalidAmount("too many decimals".to_string()));
-    }
-    let scale: i64 = 10i64.pow(u32::from(currency.minor_units()));
-    let frac_val: i64 = if frac_raw.is_empty() {
-        0
-    } else {
-        let padded = format!("{frac_raw:0<width$}", width = allowed);
-        padded.parse().map_err(|_| invalid())?
-    };
+    let fraction: i64 = format!("0{fraction:0<allowed$}")
+        .parse()
+        .map_err(|_| refused("invalid amount"))?;
     let total = major
-        .checked_mul(scale)
-        .and_then(|v| v.checked_add(frac_val))
-        .ok_or_else(overflow)?;
-    if is_negative {
-        total.checked_neg().ok_or_else(overflow)
+        .checked_mul(10i64.pow(u32::from(currency.minor_units())))
+        .and_then(|v| v.checked_add(fraction))
+        .ok_or_else(|| refused("amount too large"))?;
+    Ok(if trimmed.starts_with('-') {
+        -total
     } else {
-        Ok(total)
-    }
+        total
+    })
 }
 
 /// [`parse_major`] on an amount as a person types it, which may group its

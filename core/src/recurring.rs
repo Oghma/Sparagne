@@ -7,8 +7,8 @@ use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::when::{add_days, days_between};
-use crate::{DomainError, Result, TransactionKind, refuse_if, store::str_enum};
+use crate::when::{add_days, days_between, ymd};
+use crate::{Result, TransactionKind, refuse_if, store::str_enum};
 
 /// Rhythm of a recurring template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
@@ -62,14 +62,10 @@ impl Schedule {
                 refuse_if(!(1..=31).contains(&day), "day of month must be 1..=31")?;
             }
         }
-        if let Some(end) = self.end_date
-            && end < self.start_date
-        {
-            return Err(DomainError::invalid_command(
-                "end_date must be >= start_date",
-            ));
-        }
-        Ok(())
+        refuse_if(
+            self.end_date.is_some_and(|end| end < self.start_date),
+            "end_date must be >= start_date",
+        )
     }
 
     /// First date on or after `start_date` matching the frequency, ignoring
@@ -87,37 +83,23 @@ impl Schedule {
                 let ahead = (i64::from(weekday) - current).rem_euclid(7);
                 add_days(start, ahead)
             }
-            Frequency::Monthly { day } => {
-                let candidate = clamped(start.year().into(), month_of(start), day)?;
-                if candidate >= start {
-                    return Some(candidate);
-                }
-                let (year, month) = next_month(start.year().into(), month_of(start))?;
-                clamped(year, month, day)
-            }
-            Frequency::Yearly { month, day } => {
-                let candidate = clamped(start.year().into(), u32::from(month), day)?;
-                if candidate >= start {
-                    return Some(candidate);
-                }
-                clamped(
-                    i32::from(start.year()).checked_add(1)?,
-                    u32::from(month),
-                    day,
-                )
-            }
+            Frequency::Monthly { day } => month_day(start, 0, day)
+                .filter(|date| *date >= start)
+                .or_else(|| month_day(start, 1, day)),
+            Frequency::Yearly { month, day } => clamped(start.year().into(), month.into(), day)
+                .filter(|date| *date >= start)
+                .or_else(|| clamped(i64::from(start.year()) + 1, month.into(), day)),
         }
     }
 
     /// Every period date of the schedule, ascending. Bounded by `end_date`
     /// when set, otherwise unbounded: callers stop it themselves.
     pub fn occurrences(&self) -> impl Iterator<Item = Date> {
-        Occurrences {
-            schedule: *self,
-            first: self.first_occurrence(),
-            index: 0,
-            done: self.validate().is_err(),
-        }
+        let schedule = *self;
+        let first = self.validate().ok().and_then(|()| self.first_occurrence());
+        (0..)
+            .map_while(move |step| schedule.nth(first?, step))
+            .take_while(move |date| schedule.end_date.is_none_or(|end| *date <= end))
     }
 
     /// The first `limit` period dates on or after `from`, ascending. Meant
@@ -138,125 +120,59 @@ impl Schedule {
     /// All period dates up to and including `min(today, end_date)`.
     #[must_use]
     pub fn due_until(&self, today: Date) -> Vec<Date> {
-        let limit = match self.end_date {
-            Some(end) => end.min(today),
-            None => today,
-        };
-        self.occurrences().take_while(|d| *d <= limit).collect()
+        self.occurrences().take_while(|d| *d <= today).collect()
     }
 
     /// Whether `date` is one of the period dates.
     #[must_use]
     pub fn is_occurrence(&self, date: Date) -> bool {
-        if self.validate().is_err() || date < self.start_date {
-            return false;
-        }
-        if self.end_date.is_some_and(|end| date > end) {
-            return false;
-        }
-        let Some(first) = self.first_occurrence() else {
+        let Some(first) = self.first_occurrence().filter(|first| *first <= date) else {
             return false;
         };
-        if date < first {
+        if self.validate().is_err() || self.end_date.is_some_and(|end| date > end) {
             return false;
         }
-        let interval = i64::from(self.interval);
-        let steps = match self.frequency {
-            Frequency::Daily => days_between(first, date) / interval,
-            Frequency::Weekly { .. } => days_between(first, date) / (interval * 7),
+        let years = i64::from(date.year()) - i64::from(first.year());
+        let units = match self.frequency {
+            Frequency::Daily => days_between(first, date),
+            Frequency::Weekly { .. } => days_between(first, date) / 7,
             Frequency::Monthly { .. } => {
-                let months = (i64::from(date.year()) - i64::from(first.year())) * 12
-                    + i64::from(date.month())
-                    - i64::from(first.month());
-                months / interval
+                years * 12 + i64::from(date.month()) - i64::from(first.month())
             }
-            Frequency::Yearly { .. } => {
-                (i64::from(date.year()) - i64::from(first.year())) / interval
-            }
+            Frequency::Yearly { .. } => years,
         };
-        u64::try_from(steps)
-            .ok()
-            .and_then(|n| self.nth(first, n))
-            .is_some_and(|found| found == date)
+        self.nth(first, units / i64::from(self.interval)) == Some(date)
     }
 
     /// Period date `n` steps after `first`. The day of month is re-clamped
     /// from the originally requested day at every step, so a monthly 31 gives
     /// Jan 31, Feb 28, Mar 31 instead of drifting to 28.
-    fn nth(&self, first: Date, n: u64) -> Option<Date> {
-        let step = i64::from(self.interval).checked_mul(i64::try_from(n).ok()?)?;
+    fn nth(&self, first: Date, n: i64) -> Option<Date> {
+        let step = i64::from(self.interval).checked_mul(n)?;
         match self.frequency {
             Frequency::Daily => add_days(first, step),
             Frequency::Weekly { .. } => add_days(first, step.checked_mul(7)?),
-            Frequency::Monthly { day } => {
-                let total = i64::from(first.year())
-                    .checked_mul(12)?
-                    .checked_add(i64::from(first.month()) - 1)?
-                    .checked_add(step)?;
-                let year = i32::try_from(total.div_euclid(12)).ok()?;
-                let month = u32::try_from(total.rem_euclid(12) + 1).ok()?;
-                clamped(year, month, day)
-            }
+            Frequency::Monthly { day } => month_day(first, step, day),
             Frequency::Yearly { month, day } => {
-                let year = i32::try_from(i64::from(first.year()).checked_add(step)?).ok()?;
-                clamped(year, u32::from(month), day)
+                let year = i64::from(first.year()).checked_add(step)?;
+                clamped(year, month.into(), day)
             }
         }
-    }
-}
-
-/// Iterator behind [`Schedule::occurrences`].
-struct Occurrences {
-    schedule: Schedule,
-    first: Option<Date>,
-    index: u64,
-    done: bool,
-}
-
-impl Iterator for Occurrences {
-    type Item = Date;
-
-    fn next(&mut self) -> Option<Date> {
-        if self.done {
-            return None;
-        }
-        let first = self.first?;
-        let next = self.schedule.nth(first, self.index);
-        let Some(date) = next.filter(|d| self.schedule.end_date.is_none_or(|end| *d <= end)) else {
-            self.done = true;
-            return None;
-        };
-        match self.index.checked_add(1) {
-            Some(next) => self.index = next,
-            None => self.done = true,
-        }
-        Some(date)
     }
 }
 
 /// `day` clamped to the length of `month`, as a date.
-fn clamped(year: i32, month: u32, day: u8) -> Option<Date> {
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let year = i16::try_from(year).ok()?;
-    let month = i8::try_from(month).ok()?;
-    let first = Date::new(year, month, 1).ok()?;
-    let day = i8::try_from(day).ok()?.min(first.days_in_month());
-    Date::new(year, month, day).ok()
+fn clamped(year: i64, month: i64, day: u8) -> Option<Date> {
+    let last = ymd(year, month, 1)?.days_in_month();
+    let day = i64::from(day).min(if day > 31 { 0 } else { last.into() });
+    ymd(year, month, day)
 }
 
-/// The month of `date`, 1..=12.
-fn month_of(date: Date) -> u32 {
-    date.month().unsigned_abs().into()
-}
-
-fn next_month(year: i32, month: u32) -> Option<(i32, u32)> {
-    match month {
-        1..=11 => Some((year, month + 1)),
-        12 => Some((year.checked_add(1)?, 1)),
-        _ => None,
-    }
+/// `day`, clamped, of the month `months` after `from`'s.
+fn month_day(from: Date, months: i64, day: u8) -> Option<Date> {
+    let month0 = i64::from(from.year()) * 12 + i64::from(from.month()) - 1;
+    let month0 = month0.checked_add(months)?;
+    clamped(month0.div_euclid(12), month0.rem_euclid(12) + 1, day)
 }
 
 /// A recurring template as the UI sees it.
@@ -323,6 +239,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
+    use crate::DomainError;
 
     fn date(y: i16, m: i8, d: i8) -> Date {
         Date::new(y, m, d).unwrap()

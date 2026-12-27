@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::{LoanPayer, MAX_LOAN_AMOUNT, MAX_PAYERS, PayerPart};
-use crate::{DomainError, Result, asset::FULL_SHARE_BP, refuse_if};
+use crate::{DomainError, Result, asset::FULL_SHARE_BP, refuse_amount_if, refuse_if};
 
 /// Each payer's part of `due`, in the payers' order: the fixed parts in
 /// order, each taking at most what is left; the shares of what they leave,
@@ -96,11 +96,10 @@ pub(crate) fn check(payers: &[LoanPayer]) -> Result<()> {
         match payer.part {
             PayerPart::Rest => rests += 1,
             PayerPart::Fixed { amount } => {
-                if amount <= 0 || amount > MAX_LOAN_AMOUNT {
-                    return Err(DomainError::InvalidAmount(format!(
-                        "a fixed part must be 1..={MAX_LOAN_AMOUNT}"
-                    )));
-                }
+                refuse_amount_if(
+                    !(1..=MAX_LOAN_AMOUNT).contains(&amount),
+                    format_args!("a fixed part must be 1..={MAX_LOAN_AMOUNT}"),
+                )?;
                 fixed = true;
             }
             PayerPart::Share { bp } => {

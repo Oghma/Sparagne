@@ -46,7 +46,7 @@ pub use currency::Currency;
 pub use engine::Writer;
 pub use engine::entities::{AliasView, MergeConflictKind};
 pub use error::DomainError;
-pub(crate) use error::refuse_if;
+pub(crate) use error::{refuse_amount_if, refuse_if};
 pub use flow::{FlowMode, headroom};
 pub use query::{
     BalanceRange, CategoryView, FlowView, TransactionFilter, TransactionView, VaultSnapshot,

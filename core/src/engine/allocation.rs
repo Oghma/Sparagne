@@ -25,7 +25,7 @@ use crate::{
     category::{OPENING_KEY, UNCATEGORIZED_KEY},
     query::{TRANSACTION_VIEW_COLUMNS, load_legs, transaction_view},
     recurring::{RunOutcome, Schedule},
-    refuse_if,
+    refuse_amount_if, refuse_if,
     store::{exists, json_column, parse_column, query_all, query_one},
 };
 
@@ -531,14 +531,11 @@ fn check_lines(tx: &Transaction<'_>, vault_id: Uuid, lines: &[AllocationLine]) -
 fn check_rule(rule: AllocationRule) -> Result<()> {
     match rule {
         AllocationRule::Fixed { amount } => check_amount(amount),
-        AllocationRule::Percent { basis_points }
-            if !(1..=FULL_PERCENT_BP).contains(&basis_points) =>
-        {
-            Err(DomainError::InvalidAmount(format!(
-                "percent must be 1..={FULL_PERCENT_BP} basis points"
-            )))
-        }
-        AllocationRule::Percent { .. } | AllocationRule::FillToCap => Ok(()),
+        AllocationRule::Percent { basis_points } => refuse_amount_if(
+            !(1..=FULL_PERCENT_BP).contains(&basis_points),
+            format_args!("percent must be 1..={FULL_PERCENT_BP} basis points"),
+        ),
+        AllocationRule::FillToCap => Ok(()),
     }
 }
 
@@ -563,18 +560,14 @@ fn check_moves(moves: &[AllocationMove], unallocated: Uuid) -> Result<()> {
 }
 
 fn check_total(total: i64, moves: &[AllocationMove]) -> Result<()> {
-    if total < 0 {
-        return Err(DomainError::InvalidAmount("total must be >= 0".to_string()));
-    }
+    refuse_amount_if(total < 0, "total must be >= 0")?;
     let sum = moves
         .iter()
         .try_fold(0_i64, |sum, movement| sum.checked_add(movement.amount));
-    if sum.is_none_or(|sum| sum > total) {
-        return Err(DomainError::InvalidAmount(
-            "moves add up to more than the total".to_string(),
-        ));
-    }
-    Ok(())
+    refuse_amount_if(
+        sum.is_none_or(|sum| sum > total),
+        "moves add up to more than the total",
+    )
 }
 
 /// The id of the transfer that brings a move to `flow_id`.

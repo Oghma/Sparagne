@@ -2,7 +2,7 @@
 //! note was filed under before. The rules are on [`Core::suggest_categories`];
 //! a note is compared by its key (`note_key`).
 
-use std::collections::{HashMap, hash_map};
+use std::collections::HashMap;
 
 use jiff::Timestamp;
 use rusqlite::{Connection, params};
@@ -67,17 +67,11 @@ struct Tally {
     last: (i64, Uuid),
 }
 
-impl Tally {
-    fn add(&mut self, at: (i64, Uuid)) {
-        self.uses += 1;
-        self.last = self.last.max(at);
-    }
-}
-
 /// Category id -> its uses under one key.
 type Tallies = HashMap<Uuid, Tally>;
 
 /// The candidate history, loaded once and indexed both ways.
+#[derive(Default)]
 struct History {
     names: HashMap<Uuid, String>,
     by_key: HashMap<String, Tallies>,
@@ -96,11 +90,7 @@ impl History {
                AND c.is_system = 0 AND c.archived = 0",
         )?;
         let mut rows = stmt.query(params![vault_id, crate::when::unix_seconds(since)])?;
-        let mut history = Self {
-            names: HashMap::new(),
-            by_key: HashMap::new(),
-            by_first_word: HashMap::new(),
-        };
+        let mut history = Self::default();
         while let Some(row) = rows.next()? {
             let note: String = row.get(2)?;
             let Some(key) = note_key(&note) else {
@@ -108,9 +98,7 @@ impl History {
             };
             let at = (row.get::<_, i64>(1)?, row.get::<_, Uuid>(0)?);
             let category: Uuid = row.get(3)?;
-            if let hash_map::Entry::Vacant(slot) = history.names.entry(category) {
-                slot.insert(row.get(4)?);
-            }
+            history.names.insert(category, row.get(4)?);
             if let Some(word) = first_word(&key) {
                 count(
                     history.by_first_word.entry(word.to_string()).or_default(),
@@ -130,11 +118,10 @@ impl History {
         let tallies = self.by_first_word.get(first_word(key)?)?;
         let total: u64 = tallies.values().map(|tally| tally.uses).sum();
         let (category, tally) = best(tallies)?;
-        if total >= MIN_WORD_USES && tally.uses * 100 >= total * MIN_WORD_SHARE {
-            self.suggestion(category, tally, false)
-        } else {
-            None
+        if total < MIN_WORD_USES || tally.uses * 100 < total * MIN_WORD_SHARE {
+            return None;
         }
+        self.suggestion(category, tally, false)
     }
 
     fn suggestion(&self, category: Uuid, tally: Tally, exact: bool) -> Option<CategorySuggestion> {
@@ -148,10 +135,11 @@ impl History {
 }
 
 fn count(tallies: &mut Tallies, category: Uuid, at: (i64, Uuid)) {
-    tallies
+    let tally = tallies
         .entry(category)
-        .and_modify(|tally| tally.add(at))
-        .or_insert(Tally { uses: 1, last: at });
+        .or_insert(Tally { uses: 0, last: at });
+    tally.uses += 1;
+    tally.last = tally.last.max(at);
 }
 
 /// The most used category, the most recently used on a tie.
@@ -172,11 +160,7 @@ fn note_key(note: &str) -> Option<String> {
         .split(' ')
         .filter(|word| !word.chars().all(char::is_numeric))
         .collect();
-    if words.is_empty() {
-        None
-    } else {
-        Some(words.join(" "))
-    }
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 /// The first word of a key, when it is long enough to mean something.

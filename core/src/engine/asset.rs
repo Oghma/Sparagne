@@ -7,9 +7,9 @@ use uuid::Uuid;
 
 use super::{Cx, normalize_name, normalize_note, parse_date, patched_note};
 use crate::{
-    Core, DomainError, Result,
+    Core, Result,
     asset::{AssetKind, AssetPatch, AssetView, OwnerShare, normalize_owners},
-    loan::MAX_LOAN_AMOUNT,
+    loan::check,
     refuse_if,
     store::{json_column, parse_column, query_all, query_one},
     when,
@@ -30,7 +30,7 @@ pub(super) struct AssetSpec<'a> {
 pub(super) fn create_asset(cx: Cx<'_>, spec: &AssetSpec<'_>) -> Result<Uuid> {
     super::require_vault(cx.tx, cx.env.vault_id)?;
     let name = normalize_name(spec.name, "asset")?;
-    check_value(spec.value)?;
+    check::amount(spec.value, "value")?;
     let owners = normalize_owners(spec.owners)?;
     cx.tx.execute(
         "INSERT INTO assets
@@ -63,7 +63,7 @@ pub(super) fn update_asset(cx: Cx<'_>, asset_id: Uuid, patch: &AssetPatch) -> Re
     };
     let note = patched_note(patch.note.as_deref(), current.note);
     let value = patch.value.unwrap_or(current.value);
-    check_value(value)?;
+    check::amount(value, "value")?;
     let owners = match patch.owners.as_deref() {
         Some(owners) => normalize_owners(owners)?,
         None => current.owners,
@@ -135,17 +135,4 @@ pub(super) fn load_asset(conn: &Connection, vault_id: Uuid, asset_id: Uuid) -> R
         params![asset_id, vault_id],
         asset_view,
     )
-}
-
-/// The deed price: `0 < value <= MAX_LOAN_AMOUNT`.
-fn check_value(value: i64) -> Result<()> {
-    if value <= 0 {
-        return Err(DomainError::InvalidAmount("value must be > 0".to_string()));
-    }
-    if value > MAX_LOAN_AMOUNT {
-        return Err(DomainError::InvalidAmount(format!(
-            "value must be at most {MAX_LOAN_AMOUNT}"
-        )));
-    }
-    Ok(())
 }

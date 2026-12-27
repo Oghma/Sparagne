@@ -4,7 +4,7 @@
 //! month's interest is the engine's.
 
 use super::{LoanEvent, LoanInstallment, LoanTerms, MAX_LOAN_AMOUNT, MAX_MONTHS, MAX_RATE_PPM};
-use crate::{DomainError, Result};
+use crate::{DomainError, Result, refuse_amount_if};
 
 /// The terms' values: a principal, a rate and a length in range, fees never
 /// negative, a contract installment above zero, every amount at most
@@ -43,12 +43,10 @@ pub(crate) fn event(event: &LoanEvent) -> Result<()> {
 
 /// `annual_rate_ppm <= MAX_RATE_PPM`.
 pub(crate) fn rate(annual_rate_ppm: u32) -> Result<()> {
-    if annual_rate_ppm > MAX_RATE_PPM {
-        return Err(DomainError::InvalidAmount(format!(
-            "annual rate must be at most {MAX_RATE_PPM} ppm"
-        )));
-    }
-    Ok(())
+    refuse_amount_if(
+        annual_rate_ppm > MAX_RATE_PPM,
+        format_args!("annual rate must be at most {MAX_RATE_PPM} ppm"),
+    )
 }
 
 /// `1 <= months <= MAX_MONTHS`.
@@ -64,33 +62,26 @@ pub(crate) fn months(months: u32) -> Result<()> {
 /// `0 < amount`, with no ceiling: what the calculators ask of an amount that
 /// is no loan's yet.
 pub(crate) fn above_zero(amount: i64, label: &str) -> Result<()> {
-    if amount <= 0 {
-        return Err(DomainError::InvalidAmount(format!("{label} must be > 0")));
-    }
-    Ok(())
+    refuse_amount_if(amount <= 0, format_args!("{label} must be > 0"))
 }
 
 /// `0 < amount <= MAX_LOAN_AMOUNT`.
-fn amount(amount: i64, label: &str) -> Result<()> {
+pub(crate) fn amount(amount: i64, label: &str) -> Result<()> {
     above_zero(amount, label)?;
     ceiling(amount, label)
 }
 
 /// `0 <= fee <= MAX_LOAN_AMOUNT`.
 fn fee(fee: i64, label: &str) -> Result<()> {
-    if fee < 0 {
-        return Err(DomainError::InvalidAmount(format!("{label} must be >= 0")));
-    }
+    refuse_amount_if(fee < 0, format_args!("{label} must be >= 0"))?;
     ceiling(fee, label)
 }
 
 fn ceiling(amount: i64, label: &str) -> Result<()> {
-    if amount > MAX_LOAN_AMOUNT {
-        return Err(DomainError::InvalidAmount(format!(
-            "{label} must be at most {MAX_LOAN_AMOUNT}"
-        )));
-    }
-    Ok(())
+    refuse_amount_if(
+        amount > MAX_LOAN_AMOUNT,
+        format_args!("{label} must be at most {MAX_LOAN_AMOUNT}"),
+    )
 }
 
 fn installment(installment: LoanInstallment) -> Result<()> {

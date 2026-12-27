@@ -23,7 +23,7 @@ use crate::{
         PayerPart, check, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
-    refuse_if,
+    refuse_amount_if, refuse_if,
     store::{exists, json_column, parse_column, query_all, query_one},
 };
 
@@ -540,12 +540,10 @@ fn check_contract(terms: &LoanTerms) -> Result<()> {
     let LoanInstallment::Contract { amount } = terms.installment else {
         return Ok(());
     };
-    if amount <= math::monthly_interest(terms.principal, terms.annual_rate_ppm)? {
-        return Err(DomainError::InvalidAmount(
-            "the installment must be above the first month's interest".to_string(),
-        ));
-    }
-    Ok(())
+    refuse_amount_if(
+        amount <= math::monthly_interest(terms.principal, terms.annual_rate_ppm)?,
+        "the installment must be above the first month's interest",
+    )
 }
 
 /// An event dated inside the loan as `terms` draw it: from the first due
