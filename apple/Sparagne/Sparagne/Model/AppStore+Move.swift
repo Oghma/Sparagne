@@ -58,7 +58,7 @@ extension AppStore {
         let targets = moveTargets(draft.side)
         let commands = draft.commands(targets: targets, currency: currency, balances: balances, occurredAt: occurredAt)
         guard let ids = await addTransfers(commands, in: vault.id) else { return false }
-        recordMove(commands, ids: ids, vaultId: vault.id)
+        recordMove(ids, vaultId: vault.id)
         moveUndo = MoveUndo(
             vaultId: vault.id,
             ids: ids,
@@ -103,28 +103,21 @@ extension AppStore {
     }
 
     /// One step for the whole move: undo deletes its transfers together, redo
-    /// writes them again under new ids, which the step follows. Refused (one
-    /// deleted on another Mac, a cap reached since), the step goes: neither
-    /// half of it could go through later.
-    private func recordMove(_ commands: [Command], ids: Set<Uuid>, vaultId: Uuid) {
+    /// restores them. Refused (one deleted on another Mac, a cap reached
+    /// since), the step goes: neither half of it could go through later.
+    private func recordMove(_ ids: Set<Uuid>, vaultId: Uuid) {
         history.record(rows: ids) { target in
             LedgerStep(
                 name: String(localized: "Move Money"),
                 undo: { [weak self] in
                     guard let self else { return }
-                    forgetMoveUndo(rows: target.rows)
-                    guard await apply(target.rows.map { .voidTransaction(transactionId: $0) }, in: vaultId) else {
-                        history.forget(rows: target.rows)
-                        return
-                    }
+                    forgetMoveUndo(rows: ids)
+                    guard !(await apply(ids.map { .voidTransaction(transactionId: $0) }, in: vaultId)) else { return }
+                    history.drop(target)
                 },
                 redo: { [weak self] in
-                    guard let self else { return }
-                    if let ids = await addTransfers(commands, in: vaultId) {
-                        target.rows = ids
-                    } else {
-                        history.forget(rows: target.rows)
-                    }
+                    guard let self, !(await restore(Array(ids), in: vaultId)) else { return }
+                    history.drop(target)
                 }
             )
         }

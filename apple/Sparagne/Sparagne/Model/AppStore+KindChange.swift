@@ -105,7 +105,7 @@ extension AppStore {
         guard let command = RowCopy.command(of: view, occurredAt: occurredAt, author: currentAuthor),
               let created = await applyMinted(command, in: vault.id)
         else { return nil }
-        recordAddedRow(command, id: created, vaultId: vault.id)
+        recordAddedRow(id: created, vaultId: vault.id)
         return created
     }
 

@@ -4489,22 +4489,6 @@
         }
       }
     },
-    "Back in the Ledger, but not among the recorded installments of %@: the link to the recurring period is lost, and that period cannot be recorded again. The remaining debt does not change.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back in the Ledger, but not among the recorded installments of %@: the link to the recurring period is lost, and that period cannot be recorded again. The remaining debt does not change."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Di nuovo nel Mastro, ma non tra le rate registrate di %@: il legame con il periodo della ricorrenza è perso, e quel periodo non si può registrare di nuovo. Il debito residuo non cambia."
-          }
-        }
-      }
-    },
     "Back in use; the periods missed meanwhile wait to be confirmed, unless it was paused": {
       "localizations": {
         "en": {
@@ -5597,22 +5581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiude il periodo senza spostare nulla: le sue entrate restano a te e nessun periodo successivo le conta"
-          }
-        }
-      }
-    },
-    "Closes this note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Closes this note"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiude questa nota"
           }
         }
       }

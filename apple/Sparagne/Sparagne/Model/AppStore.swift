@@ -114,9 +114,6 @@ struct PendingUndo: Identifiable, Equatable, Sendable, UndoCountdown {
     /// The vault the rows live in. Not necessarily the one on screen by the
     /// time the window elapses: the user can switch, and a pull can delete it.
     let vaultId: Uuid
-    /// From the first of the rows to the last: where the core is asked for
-    /// them once they are deleted. `nil` when one was not loaded.
-    let span: DateInterval?
     let startedAt: Date
     let duration: Duration
 }
@@ -288,9 +285,6 @@ final class AppStore {
     /// The last kind change that took rows out of the list on screen, while
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
-    /// The note about restored rows a loan no longer counts as installments
-    /// (`RestoredInstallment.swift`).
-    var restoredInstallment: RestoredInstallment?
 
     // MARK: Filters and view state
 
@@ -997,7 +991,7 @@ final class AppStore {
     }
 
     /// `command` run under an id minted for it, which comes back as the id of
-    /// what it created: undo voids that row, redo adds it back as a new one.
+    /// what it created: undo voids that row, redo restores it.
     private func executeMinted(_ command: Command, in vaultId: Uuid) async throws -> Uuid {
         let minted = await core.envelope(vaultId: vaultId, command)
         return try await core.execute(envelope: minted).resultId ?? minted.id
@@ -1357,7 +1351,7 @@ final class AppStore {
         let created = await written(in: vault.id) {
             // Minted first, so undo knows which row to void.
             let created = try await executeMinted(command, in: vault.id)
-            recordAddedRow(command, id: created, vaultId: vault.id)
+            recordAddedRow(id: created, vaultId: vault.id)
             lastWalletId = entry.walletId ?? lastWalletId
             lastFlowId = envelope ?? lastFlowId
             return created
@@ -1484,7 +1478,7 @@ final class AppStore {
             let command = withExplicitPerson(resolved.command)
             saved = await written(in: vault.id) {
                 let created = try await executeMinted(command, in: vault.id)
-                recordAddedRow(command, id: created, vaultId: vault.id)
+                recordAddedRow(id: created, vaultId: vault.id)
                 // The core reports what the names resolved to, so the sticky
                 // defaults never depend on the shape of the command.
                 lastWalletId = resolved.walletId ?? lastWalletId
@@ -1552,11 +1546,11 @@ final class AppStore {
     func void(transactionIds ids: [Uuid]) async {
         guard let vault = currentVault, !isReadOnly, !ids.isEmpty else { return }
         await flushPendingUndo()
-        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, span: span(of: ids), startedAt: Date(), duration: undoWindow)
+        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, startedAt: Date(), duration: undoWindow)
         // The rows are hidden now, the cursor with them if it was on one.
         ledgerEditor.rowsChanged()
         // ⌘Z while the toast is up is the toast's own Undo; afterwards it
-        // writes the rows again (`recordDeletion`).
+        // brings the rows back (`recordDeletion`).
         history.recordPendingVoid(name: String(localized: "Delete Transactions")) { [weak self] in self?.undo() }
         let window = undoWindow
         let sleep = sleeper
@@ -1565,15 +1559,6 @@ final class AppStore {
             guard !Task.isCancelled else { return }
             await self?.flushPendingUndo()
         }
-    }
-
-    /// When the rows with `ids` happened, first to last; `nil` unless all of
-    /// them are loaded.
-    private func span(of ids: [Uuid]) -> DateInterval? {
-        let wanted = Set(ids)
-        let dates = transactions.filter { wanted.contains($0.id) }.compactMap { CoreDate.date($0.occurredAt) }
-        guard dates.count == wanted.count, let first = dates.min(), let last = dates.max() else { return nil }
-        return DateInterval(start: first, end: last)
     }
 
     /// Cancels the pending void; nothing was ever executed. Edit ▸ Undo has
@@ -1593,9 +1578,9 @@ final class AppStore {
     /// A vault that no longer exists takes its rows with it, so the void is
     /// dropped without a word rather than refused with a "Not found".
     ///
-    /// There is no un-void, so ⌘Z loses every earlier step about the rows,
-    /// which could only be refused now; the delete stays on the stack, and
-    /// undoing it writes the rows again as new ones (`recordDeletion`).
+    /// The delete stays on the stack: undoing it brings the rows back
+    /// (`recordDeletion`), and the earlier steps about them, below it, hold
+    /// again.
     func flushPendingUndo() async {
         guard let pending = pendingUndo else { return }
         pendingUndo = nil
@@ -1613,9 +1598,8 @@ final class AppStore {
                     pending.ids.map { .voidTransaction(transactionId: $0) }
                 )
                 deleted = true
-                history.forget(rows: Set(pending.ids))
                 forgetMoveUndo(rows: Set(pending.ids))
-                await recordDeletion(pending, waiting: waiting)
+                recordDeletion(pending, waiting: waiting)
             }
         }
         if !deleted { history.drop(waiting) }
@@ -1662,8 +1646,16 @@ final class AppStore {
         return await written(in: vaultId) { try await core.executeBatch(vaultId: vaultId, commands) } != nil
     }
 
+    /// Brings back the deleted rows of `ids`, all of them or none, as the very
+    /// rows they were; one that is back already is left as it is. Says whether
+    /// it went through; a refusal is already on the alert.
+    func restore(_ ids: [Uuid], in vaultId: Uuid) async -> Bool {
+        guard !refusedAsReadOnly() else { return false }
+        return await written(in: vaultId) { try await core.restoreTransactions(vaultId: vaultId, ids: ids) } != nil
+    }
+
     /// Applies `command` under an id minted for it and returns the id of what
-    /// it created: redo adds a row back as a new one, and has to know which.
+    /// it created.
     func applyMinted(_ command: Command, in vaultId: Uuid) async -> Uuid? {
         guard !refusedAsReadOnly() else { return nil }
         return await written(in: vaultId) { try await executeMinted(command, in: vaultId) }

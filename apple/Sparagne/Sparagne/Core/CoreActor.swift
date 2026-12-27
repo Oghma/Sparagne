@@ -180,7 +180,7 @@ actor CoreActor {
 
     /// An envelope signed with this actor's author, minted before it runs:
     /// for a caller that needs the command id (and so the id of what it
-    /// creates) up front, like redo re-adding a row.
+    /// creates) up front.
     func envelope(vaultId: Uuid, _ command: Command) -> CommandEnvelope {
         newEnvelope(vaultId: vaultId, author: author, command: command)
     }
@@ -202,6 +202,15 @@ actor CoreActor {
         guard let first = envelopes.first else { return [] }
         return try await write(vaultId: first.vaultId, changing: VaultFacts(envelopes.map(\.command.changes))) {
             try $0.executeBatch(envelopes: envelopes)
+        }
+    }
+
+    /// The deleted rows of `ids` live again, all of them or none
+    /// (`Core::restore_transactions`).
+    @discardableResult
+    func restoreTransactions(vaultId: Uuid, ids: [Uuid]) async throws -> [Receipt] {
+        try await write(vaultId: vaultId, changing: .ledger) {
+            try $0.restoreTransactions(vaultId: vaultId, author: author, ids: ids)
         }
     }
 

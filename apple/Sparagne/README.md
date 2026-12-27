@@ -94,10 +94,12 @@ With no cell selected, `⌫` deletes the rows picked with `⌘`-click and
 
 A delete shows a toast that takes it back for five seconds; after that `⌘Z`
 still does, and so does Restore in the menu of a deleted row (View ▸ Show
-Deleted). The core cannot un-delete: the row comes back as a new one with the
-same fields, "recorded by" whoever brings it back, and no longer tied to the
-recurring period or the statement line that recorded it. An opening balance
-cannot be restored.
+Deleted). The very same row comes back, still tied to the recurring period, the
+loan or the statement line that recorded it. It is refused, with the reason, when
+its wallet or envelope was archived since, when it would break an envelope's cap
+or take below zero one that may not go there, and for a transfer of a Riparto
+period that was undone. Every Mac must run the new version first
+(`docs/DEPLOY.md` §8.7).
 
 ### Changing an entry's kind
 

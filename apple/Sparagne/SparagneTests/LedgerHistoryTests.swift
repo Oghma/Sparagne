@@ -103,7 +103,7 @@ struct LedgerHistoryTests {
         #expect(try Self.view(row.id, in: store).note == nil)
     }
 
-    @Test("Undo voids an added row at once, and redo adds it back under a new id")
+    @Test("Undo voids an added row at once, and redo brings back the same row")
     func undoRedoAnAddedRow() async throws {
         let (store, manager) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
@@ -122,11 +122,10 @@ struct LedgerHistoryTests {
         await store.settle()
         #expect(store.presentedError == nil)
         let readded = try Self.row("Coop", in: store)
-        #expect(readded.id != added.id)
+        #expect(readded.id == added.id)
         #expect(readded.absoluteAmount == 5_000)
         #expect(readded.occurredAt == added.occurredAt)
 
-        // And undo follows it to its new id.
         manager.undo()
         await store.settle()
         #expect(store.presentedError == nil)
@@ -153,8 +152,8 @@ struct LedgerHistoryTests {
         #expect(manager.undoActionName == String(localized: "Add Row"))
     }
 
-    @Test("A void that reached the core drops the row's own earlier steps and leaves the delete alone to undo")
-    func flushedVoidLeavesOnlyTheDelete() async throws {
+    @Test("Undoing a delete that reached the core leaves the row's earlier steps to undo under it")
+    func flushedVoidKeepsTheEarlierSteps() async throws {
         let (store, manager) = try await Self.ledger()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 5_000)
         let row = try Self.row("Coop", in: store)
@@ -172,10 +171,14 @@ struct LedgerHistoryTests {
         manager.undo()
         await store.settle()
         #expect(store.presentedError == nil)
-        // As it was when it was deleted, and nothing older under it.
+        // As it was when it was deleted.
         #expect(try Self.row("Coop", in: store).absoluteAmount == 6_000)
-        #expect(!manager.canUndo)
-        #expect(manager.canRedo)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.row("Coop", in: store).absoluteAmount == 5_000)
+        #expect(manager.undoActionName == String(localized: "Add Row"))
     }
 
     @Test("The toast's own Undo button leaves Edit ▸ Undo with nothing to cancel")
