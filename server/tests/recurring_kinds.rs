@@ -8,17 +8,12 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Client, basics, execute_recurring_cmd, projection, wallet_cmd};
-use jiff::civil::Date;
+use common::{Client, basics, day, execute_recurring_cmd, projection, wallet_cmd};
 use sparagne_core::{
     Command, CommandEnvelope, Core, Frequency, RecurringPatch, RecurringView, Schedule,
     TransactionKind, sync::PushResponse,
 };
 use uuid::Uuid;
-
-fn day(y: i16, m: i8, d: i8) -> Date {
-    Date::new(y, m, d).unwrap()
-}
 
 fn monthly(on: u8) -> Schedule {
     Schedule {

@@ -15,7 +15,7 @@ use thiserror::Error;
 
 use crate::{
     auth::{hash_with, normalize_username, validate_password, validate_username},
-    db::{ServerDb, User},
+    db::{ServerDb, User, now},
     error::ApiError,
     state::SERVER_DB,
 };
@@ -130,7 +130,7 @@ fn add(
     validate_username(&username)?;
     let password = read_password(input)?;
     let hash = hash_with(&Argon2::default(), &password)?;
-    db.insert_user(&username, &hash, jiff::Timestamp::now().as_second())?;
+    db.insert_user(&username, &hash, now())?;
     writeln!(output, "created user {username}")?;
     Ok(())
 }

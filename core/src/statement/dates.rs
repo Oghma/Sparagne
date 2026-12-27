@@ -14,6 +14,7 @@ use jiff::{Timestamp, ToSpan as _};
 
 use super::StatementDateFormat;
 use super::strptime::{self, Local, WithOffset};
+use crate::when::scan::split_numeric;
 use crate::when::{OffsetDateTime, date_text, ymd};
 
 /// Offset date-times [`StatementDateFormat::IsoDateTime`] reads besides
@@ -186,32 +187,24 @@ fn with_offset(parsed: WithOffset) -> Written {
     }
 }
 
-/// Three numbers split by the same `/`, `.` or `-`, in file order. A
-/// two-digit year is in this century.
+/// Three numbers split by the same `/`, `.` or `-`, in file order. A year
+/// below 100 is in this century, also when written with four digits (`0024`),
+/// which quick-add reads as the year 24.
 fn numeric_date(text: &str) -> Option<(u32, u32, i32)> {
     let separator = text.chars().find(|c| !c.is_ascii_digit())?;
     if !matches!(separator, '/' | '.' | '-') {
         return None;
     }
-    let mut parts = text.split(separator);
-    let (first, second, year) = (parts.next()?, parts.next()?, parts.next()?);
-    if parts.next().is_some() {
+    let parts = split_numeric(text, separator)?;
+    let &[first, second, year] = parts.as_slice() else {
+        return None;
+    };
+    if first.len() > 2 || second.len() > 2 || !matches!(year.len(), 2 | 4) {
         return None;
     }
-    let number = |part: &str, widths: &[usize]| {
-        if widths.contains(&part.len()) && part.bytes().all(|b| b.is_ascii_digit()) {
-            part.parse::<u32>().ok()
-        } else {
-            None
-        }
-    };
-    let year = number(year, &[2, 4])?;
+    let year: i32 = year.parse().ok()?;
     let year = if year < 100 { 2000 + year } else { year };
-    Some((
-        number(first, &[1, 2])?,
-        number(second, &[1, 2])?,
-        i32::try_from(year).ok()?,
-    ))
+    Some((first.parse().ok()?, second.parse().ok()?, year))
 }
 
 fn day_of(year: i32, month: u32, day: u32) -> Option<Written> {
@@ -356,6 +349,23 @@ mod tests {
         let rome = parse_date("16/09/2026", &StatementDateFormat::DayMonthYear, &rome()).unwrap();
         let ny = parse_date("16/09/2026", &StatementDateFormat::DayMonthYear, &new_york).unwrap();
         assert_ne!(rome.at, ny.at);
+    }
+
+    #[test]
+    fn a_numeric_year_below_100_is_in_this_century() {
+        let format = StatementDateFormat::DayMonthYear;
+        for text in ["16/9/26", "16.09.0026", "16-09-2026"] {
+            assert_eq!(stamp(text, &format, &rome()), "2026-09-16", "{text:?}");
+        }
+        for text in [
+            "016/09/2026",
+            "16/09/026",
+            "16//2026",
+            "16/09/2026/",
+            "16/09.2026",
+        ] {
+            assert!(parse_date(text, &format, &rome()).is_err(), "{text:?}");
+        }
     }
 
     #[test]

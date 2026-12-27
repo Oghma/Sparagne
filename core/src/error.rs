@@ -38,6 +38,16 @@ pub enum DomainError {
 }
 
 impl DomainError {
+    /// [`DomainError::InvalidCommand`] with `message`.
+    pub(crate) fn invalid_command(message: impl Into<String>) -> Self {
+        Self::InvalidCommand(message.into())
+    }
+
+    /// [`DomainError::NotFound`] for `what`, e.g. `"wallet"`.
+    pub(crate) fn not_found(what: impl Into<String>) -> Self {
+        Self::NotFound(what.into())
+    }
+
     /// Stable snake_case code for clients.
     #[must_use]
     pub const fn code(&self) -> &'static str {

@@ -1,7 +1,7 @@
 import SwiftUI
 import SparagneCore
 
-/// First run, and "New Vault…": a vault plus its first wallet.
+/// First run, and "New Vault…": a vault plus its first wallet, or on the first run the account whose vaults to fetch.
 struct OnboardingSheet: View {
     let isFirstRun: Bool
     /// The names of the other vaults the new one's owner already has
@@ -9,12 +9,23 @@ struct OnboardingSheet: View {
     /// `create`, so a caller can pass it and keep `create` as the trailing
     /// closure.
     var takenNames: [String] = []
+    /// The account the first run can start from instead of a new vault; `nil`
+    /// in a demo database.
+    var engine: SyncEngine? = nil
     let create: (_ vaultName: String, _ walletName: String, _ openingBalance: Int64) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var vaultName = "Main"
-    @State private var walletName = "Cash"
+    /// Named in the app's language, as the default categories are.
+    @State private var vaultName = String(localized: "Main")
+    @State private var walletName = String(localized: "Cash")
     @State private var openingBalance = ""
+    @State private var page: Page = .vault
+
+    enum Page {
+        case vault
+        /// The login, then the wait for the account's vaults.
+        case account
+    }
 
     /// Zero when blank, `nil` while the text is not an amount.
     private var openingMinor: Int64? {
@@ -32,41 +43,136 @@ struct OnboardingSheet: View {
     }
 
     var body: some View {
-        FormSheet(
-            isFirstRun ? String(localized: "Welcome to Sparagne") : String(localized: "New Vault"),
-            // The three concepts, once, before the first one is named.
-            subtitle: isFirstRun
-                ? String(localized: "A vault holds your wallets, flows and transactions. A wallet is where the money sits; a flow is what it is meant for.")
-                : nil
-        ) {
-            FormGroup {
-                FormRow(String(localized: "Vault name")) {
-                    FormTextField(label: String(localized: "Vault name"), text: $vaultName)
-                }
-                if let taken = VaultNaming.duplicate(of: vaultName, in: takenNames) {
-                    DuplicateNameWarning(name: taken)
-                }
-                FormRow(String(localized: "First wallet")) {
-                    FormTextField(label: String(localized: "First wallet"), text: $walletName)
-                }
-                FormRow(String(localized: "Opening balance")) {
-                    FormTextField(label: String(localized: "Opening balance"), text: $openingBalance, prompt: MoneyPrompt.zero)
-                }
+        FormSheet(title, subtitle: subtitle) {
+            if let engine, page == .account {
+                accountPage(engine)
+            } else {
+                vaultFields
             }
         } footer: {
-            if !isFirstRun {
-                FormCancelButton { dismiss() }
+            if let engine, page == .account {
+                accountButtons(engine)
+            } else {
+                vaultButtons
             }
-            FormPrimaryButton(title: String(localized: "Create")) {
-                create(
-                    vaultName.trimmingCharacters(in: .whitespaces),
-                    walletName.trimmingCharacters(in: .whitespaces),
-                    openingMinor ?? 0
-                )
-                dismiss()
-            }
-            .disabled(!canCreate)
         }
+    }
+
+    private var title: String {
+        if page == .account { return String(localized: "Log In to Your Account") }
+        return isFirstRun ? String(localized: "Welcome to Sparagne") : String(localized: "New Vault")
+    }
+
+    private var subtitle: String? {
+        if page == .account {
+            return String(localized: "Your vaults arrive from the server as soon as you log in.")
+        }
+        // The three concepts, once, before the first one is named.
+        return isFirstRun
+            ? String(localized: "A vault holds your wallets, flows and transactions. A wallet is where the money sits; a flow is what it is meant for.")
+            : nil
+    }
+
+    // MARK: - A new vault
+
+    @ViewBuilder
+    private var vaultFields: some View {
+        FormGroup {
+            FormRow(String(localized: "Vault name")) {
+                FormTextField(label: String(localized: "Vault name"), text: $vaultName)
+            }
+            if let taken = VaultNaming.duplicate(of: vaultName, in: takenNames) {
+                DuplicateNameWarning(name: taken)
+            }
+            FormRow(String(localized: "First wallet")) {
+                FormTextField(label: String(localized: "First wallet"), text: $walletName)
+            }
+            FormRow(String(localized: "Opening balance")) {
+                FormTextField(label: String(localized: "Opening balance"), text: $openingBalance, prompt: MoneyPrompt.zero)
+            }
+        }
+        if offersAccount {
+            FormNote(
+                String(localized: "Already using Sparagne on another Mac, or invited to someone's vault? Log in instead: there is no vault to create."),
+                indented: false
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var vaultButtons: some View {
+        if offersAccount {
+            Button(String(localized: "I Already Have an Account\u{2026}")) { page = .account }
+                .buttonStyle(.chrome(.bordered))
+        }
+        if !isFirstRun {
+            FormCancelButton { dismiss() }
+        }
+        FormPrimaryButton(title: String(localized: "Create")) {
+            create(
+                vaultName.trimmingCharacters(in: .whitespaces),
+                walletName.trimmingCharacters(in: .whitespaces),
+                openingMinor ?? 0
+            )
+            dismiss()
+        }
+        .disabled(!canCreate)
+    }
+
+    /// Not for one more vault, and not in a demo database, which never syncs.
+    private var offersAccount: Bool { isFirstRun && engine != nil }
+
+    // MARK: - An account's vaults
+
+    /// The Settings window's own forms; the login syncs, and the sync joins
+    /// every vault of the account. The window closes the sheet as the first
+    /// one arrives (`MainWindow`).
+    @ViewBuilder
+    private func accountPage(_ engine: SyncEngine) -> some View {
+        if let name = engine.account.username {
+            FormGroup(String(localized: "Account")) {
+                FormValueRow(String(localized: "Signed in as"), value: name)
+                switch pickup(engine) {
+                case .fetching:
+                    FormRow("") {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(String(localized: "Fetching your vaults\u{2026}"))
+                                .font(Face.ui(12))
+                                .foregroundStyle(Ink.text2)
+                        }
+                    }
+                case .noVaults:
+                    FormNote(String(localized: "This account has no vaults yet. Create the first one, or wait here: one shared with you opens by itself."))
+                case .failed(let message):
+                    FormNote(message, tone: .negative)
+                }
+            }
+        } else {
+            ServerAddressForm(engine: engine)
+            AccountLoginForm(engine: engine)
+        }
+    }
+
+    @ViewBuilder
+    private func accountButtons(_ engine: SyncEngine) -> some View {
+        FormCancelButton(title: String(localized: "Back")) { page = .vault }
+        if engine.isLoggedIn {
+            switch pickup(engine) {
+            case .fetching:
+                EmptyView()
+            case .noVaults:
+                FormPrimaryButton(title: String(localized: "Create a Vault")) { page = .vault }
+            case .failed:
+                FormPrimaryButton(title: String(localized: "Try Again")) {
+                    Task { await engine.syncNow() }
+                }
+            }
+        }
+    }
+
+    private func pickup(_ engine: SyncEngine) -> VaultPickup {
+        VaultPickup.resolve(status: engine.status, lastSyncAt: engine.lastSyncAt)
     }
 }
 

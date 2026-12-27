@@ -605,6 +605,29 @@ fn owner_shares() -> Vec<OwnerShare> {
         .collect()
 }
 
+/// `kind_name` writes by hand the tags serde derives: the same one for every
+/// variant, serde's own list (the one it gives for a tag it does not know)
+/// telling that none is missing here.
+#[test]
+fn every_kind_name_is_the_serde_tag() {
+    let commands = every_command();
+    for command in &commands {
+        let tagged = serde_json::to_value(command).unwrap();
+        assert_eq!(tagged["kind"], command.kind_name());
+    }
+
+    let unknown = serde_json::from_str::<Command>(r#"{"kind":"?"}"#)
+        .unwrap_err()
+        .to_string();
+    let (_, listed) = unknown.split_once("expected one of ").unwrap();
+    let mut tags: Vec<&str> = listed.split('`').skip(1).step_by(2).collect();
+    let mut kinds: Vec<&str> = commands.iter().map(Command::kind_name).collect();
+    tags.sort_unstable();
+    kinds.sort_unstable();
+    kinds.dedup();
+    assert_eq!(kinds, tags);
+}
+
 #[test]
 fn serialization_matches_the_golden_file() {
     let mut out = String::new();

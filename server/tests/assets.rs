@@ -9,7 +9,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Client, basics, loan_cmd, loan_terms};
+use common::{Client, basics, day, loan_cmd, loan_terms};
 use jiff::civil::Date;
 use sparagne_core::{
     AssetKind, AssetPatch, AssetView, Command, CommandEnvelope, Core, OwnerShare,
@@ -18,10 +18,6 @@ use sparagne_core::{
     wealth::WealthSummary,
 };
 use uuid::Uuid;
-
-fn day(y: i16, m: i8, d: i8) -> Date {
-    Date::new(y, m, d).unwrap()
-}
 
 fn today() -> Date {
     day(2026, 6, 15)

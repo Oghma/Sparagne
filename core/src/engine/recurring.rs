@@ -11,7 +11,7 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use super::{check_amount, encode_schedule, invalid, parse_date, require_active_flow};
+use super::{check_amount, encode_schedule, parse_date, require_active_flow};
 
 use crate::when;
 use crate::{
@@ -52,15 +52,19 @@ pub(super) fn create_recurring(
     let category = normalize_category(spec.category)?;
     if spec.kind == TransactionKind::TransferWallet {
         if spec.flow_id.is_some() || category.is_some() {
-            return Err(invalid("a transfer has no envelope or category"));
+            return Err(DomainError::invalid_command(
+                "a transfer has no envelope or category",
+            ));
         }
         // The owner is already resolved: anything but the author was named.
         if spec.owner != env.author {
-            return Err(invalid("a transfer has no owner"));
+            return Err(DomainError::invalid_command("a transfer has no owner"));
         }
         check_transfer_wallets(tx, env.vault_id, spec.wallet_id, spec.to_wallet_id)?;
     } else if spec.to_wallet_id.is_some() {
-        return Err(invalid("only a transfer has a destination wallet"));
+        return Err(DomainError::invalid_command(
+            "only a transfer has a destination wallet",
+        ));
     }
     let note = super::normalize_note(spec.note);
     tx.execute(
@@ -94,10 +98,10 @@ pub(super) fn update_recurring(
 ) -> Result<()> {
     let current = load_template(tx, env.vault_id, recurring_id)?;
     if current.archived {
-        return Err(invalid("recurring is archived"));
+        return Err(DomainError::invalid_command("recurring is archived"));
     }
     if patch.is_empty() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let is_transfer = current.kind == TransactionKind::TransferWallet;
     if is_transfer {
@@ -108,10 +112,14 @@ pub(super) fn update_recurring(
                 .is_some_and(|c| !c.trim().is_empty())
             || explicit_person(patch.owner.as_deref()).is_some()
         {
-            return Err(invalid("a transfer has no envelope, category or owner"));
+            return Err(DomainError::invalid_command(
+                "a transfer has no envelope, category or owner",
+            ));
         }
     } else if patch.to_wallet_id.is_some() {
-        return Err(invalid("only a transfer has a destination wallet"));
+        return Err(DomainError::invalid_command(
+            "only a transfer has a destination wallet",
+        ));
     }
 
     let amount = match patch.amount {
@@ -196,7 +204,9 @@ pub(super) fn archive_recurring(
 ) -> Result<()> {
     let current = load_template(tx, env.vault_id, recurring_id)?;
     if current.archived {
-        return Err(invalid("recurring is already archived"));
+        return Err(DomainError::invalid_command(
+            "recurring is already archived",
+        ));
     }
     tx.execute(
         "UPDATE recurring_templates SET archived_at = ?1 WHERE id = ?2",
@@ -212,7 +222,7 @@ pub(super) fn restore_recurring(
 ) -> Result<()> {
     let current = load_template(tx, env.vault_id, recurring_id)?;
     if !current.archived {
-        return Err(invalid("recurring is already active"));
+        return Err(DomainError::invalid_command("recurring is already active"));
     }
     tx.execute(
         "UPDATE recurring_templates SET archived_at = NULL WHERE id = ?1",
@@ -252,10 +262,12 @@ pub(super) fn execute_recurring(
     let template = due_template(tx, env.vault_id, recurring_id, period_date)?;
     if template.kind == TransactionKind::TransferWallet {
         if explicit_person(person).is_some() {
-            return Err(invalid("a transfer has no person"));
+            return Err(DomainError::invalid_command("a transfer has no person"));
         }
         let (Some(from), Some(to)) = (template.wallet_id, template.to_wallet_id) else {
-            return Err(invalid("a transfer needs both wallets"));
+            return Err(DomainError::invalid_command(
+                "a transfer needs both wallets",
+            ));
         };
         super::transfer_wallet(
             tx,
@@ -431,7 +443,7 @@ fn load_template(conn: &Connection, vault_id: Uuid, recurring_id: Uuid) -> Resul
         template_view,
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("recurring".to_string()))
+    .ok_or_else(|| DomainError::not_found("recurring"))
 }
 
 /// The template of a period that can still be executed or skipped.
@@ -443,13 +455,15 @@ fn due_template(
 ) -> Result<RecurringView> {
     let template = load_template(tx, vault_id, recurring_id)?;
     if template.archived {
-        return Err(invalid("recurring is archived"));
+        return Err(DomainError::invalid_command("recurring is archived"));
     }
     if !template.enabled {
-        return Err(invalid("recurring is disabled"));
+        return Err(DomainError::invalid_command("recurring is disabled"));
     }
     if !template.schedule.is_occurrence(period_date) {
-        return Err(invalid("period_date is not a due date"));
+        return Err(DomainError::invalid_command(
+            "period_date is not a due date",
+        ));
     }
     let handled: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM recurring_runs WHERE recurring_id = ?1 AND period_date = ?2)",
@@ -496,7 +510,7 @@ fn check_kind(kind: TransactionKind) -> Result<()> {
         | TransactionKind::Expense
         | TransactionKind::Refund
         | TransactionKind::TransferWallet => Ok(()),
-        TransactionKind::TransferFlow => Err(invalid(
+        TransactionKind::TransferFlow => Err(DomainError::invalid_command(
             "recurring kind must be income, expense, refund or transfer_wallet",
         )),
     }
@@ -511,10 +525,12 @@ fn check_transfer_wallets(
     to: Option<Uuid>,
 ) -> Result<()> {
     let (Some(from), Some(to)) = (from, to) else {
-        return Err(invalid("a transfer needs both wallets"));
+        return Err(DomainError::invalid_command(
+            "a transfer needs both wallets",
+        ));
     };
     if from == to {
-        return Err(invalid("from and to must differ"));
+        return Err(DomainError::invalid_command("from and to must differ"));
     }
     check_wallet(tx, vault_id, Some(from))?;
     check_wallet(tx, vault_id, Some(to))

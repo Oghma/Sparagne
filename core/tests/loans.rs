@@ -81,16 +81,6 @@ fn salary_template() -> Command {
     }
 }
 
-/// Runs `cmd`, expecting `err`, and checks that the loans and the log are
-/// as they were.
-fn refused(fx: &mut Fx, cmd: Command, err: &DomainError) {
-    let loans = loans_of(fx);
-    let seq = fx.core.last_seq(fx.vault).unwrap();
-    assert_eq!(&fx.try_run(cmd).unwrap_err(), err);
-    assert_eq!(loans_of(fx), loans);
-    assert_eq!(fx.core.last_seq(fx.vault).unwrap(), seq);
-}
-
 fn invalid(message: &str) -> DomainError {
     DomainError::InvalidCommand(message.to_string())
 }
@@ -268,9 +258,9 @@ fn create_refuses_terms_out_of_range_and_leaves_nothing() {
         ),
     ];
     for (terms, err) in cases {
-        refused(&mut fx, loan_cmd("Mutuo", terms), &err);
+        refused_with(&mut fx, loan_cmd("Mutuo", terms), &err);
     }
-    refused(
+    refused_with(
         &mut fx,
         loan_cmd("   ", good),
         &DomainError::InvalidName("loan name must not be empty".to_string()),
@@ -328,7 +318,7 @@ fn a_contract_installment_must_pay_more_than_the_first_months_interest() {
     let terms = loan_terms(10_000_000, 60_000, 120, day(2026, 1, 15));
     let contract = |amount| LoanInstallment::Contract { amount };
     let below = invalid_amount("the installment must be above the first month's interest");
-    refused(
+    refused_with(
         &mut fx,
         loan_cmd(
             "Mutuo",
@@ -372,7 +362,7 @@ fn a_contract_installment_must_pay_more_than_the_first_months_interest() {
             ..LoanPatch::default()
         },
     ] {
-        refused(&mut fx, update(id, patch), &below);
+        refused_with(&mut fx, update(id, patch), &below);
     }
     fx.run(update(
         id,
@@ -423,7 +413,7 @@ fn create_links_only_an_active_expense_template_of_the_vault_no_loan_has() {
         // Checked before the row is written: never a storage error.
         (rent, invalid("recurring is linked to another loan")),
     ] {
-        refused(
+        refused_with(
             &mut fx,
             linked_loan_cmd("Cucina", mortgage(), recurring_id),
             &err,
@@ -450,7 +440,7 @@ fn set_loan_recurring_links_moves_and_unlinks() {
     // The template it already has: nothing changes.
     fx.run(link(a, Some(rent)));
     assert_eq!(linked(&fx), vec![Some(rent), None]);
-    refused(
+    refused_with(
         &mut fx,
         link(b, Some(rent)),
         &invalid("recurring is linked to another loan"),
@@ -489,7 +479,7 @@ fn set_loan_recurring_links_moves_and_unlinks() {
         ),
         (link(a, Some(archived)), invalid("recurring is archived")),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
     assert_eq!(linked(&fx), vec![Some(rent), Some(other)]);
 }
@@ -651,7 +641,7 @@ fn update_changes_only_the_fields_the_patch_carries() {
         (update(Uuid::now_v7(), name("Altro")), not_found("loan")),
         (update(foreign, name("Altro")), not_found("loan")),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
 }
 
@@ -675,7 +665,7 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
     assert_eq!(loan.payers.first().map(|p| p.recurring_id), Some(rent));
     assert_eq!(loan.events.len(), 1);
 
-    refused(
+    refused_with(
         &mut fx,
         Command::ArchiveLoan { loan_id: id },
         &invalid("loan is already archived"),
@@ -692,11 +682,11 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
         event_cmd(id, rate_change(day(2027, 1, 15), 40_000)),
         remove(id, event),
     ] {
-        refused(&mut fx, cmd, &invalid("loan is archived"));
+        refused_with(&mut fx, cmd, &invalid("loan is archived"));
     }
     // Its template is still its own.
     let other = fx.id(loan_cmd("Altro", mortgage()));
-    refused(
+    refused_with(
         &mut fx,
         link(other, Some(rent)),
         &invalid("recurring is linked to another loan"),
@@ -706,7 +696,7 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
     let loan = loans_of(&fx).into_iter().find(|l| l.id == id).unwrap();
     assert!(!loan.archived);
     assert_eq!(loan.payers.first().map(|p| p.recurring_id), Some(rent));
-    refused(
+    refused_with(
         &mut fx,
         Command::RestoreLoan { loan_id: id },
         &invalid("loan is already active"),
@@ -719,7 +709,7 @@ fn an_archived_loan_keeps_its_template_and_takes_nothing_but_a_restore() {
             loan_id: Uuid::now_v7(),
         },
     ] {
-        refused(&mut fx, cmd, &not_found("loan"));
+        refused_with(&mut fx, cmd, &not_found("loan"));
     }
 }
 
@@ -777,7 +767,7 @@ fn events_are_kept_by_date_then_id_and_removed_one_by_one() {
             not_found("loan"),
         ),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
 }
 
@@ -864,7 +854,7 @@ fn an_event_is_refused_on_its_own_values_and_outside_the_loan() {
             invalid_amount("amount must be > 0"),
         ),
     ] {
-        refused(&mut fx, event_cmd(id, event), &err);
+        refused_with(&mut fx, event_cmd(id, event), &err);
     }
     fx.run(event_cmd(id, penalty(0)));
 
@@ -877,7 +867,7 @@ fn an_event_is_refused_on_its_own_values_and_outside_the_loan() {
         },
     ));
     fx.run(event_cmd(id, rate_change(day(2026, 3, 31), 30_000)));
-    refused(
+    refused_with(
         &mut fx,
         event_cmd(id, rate_change(day(2026, 4, 1), 30_000)),
         &outside,
@@ -1573,7 +1563,7 @@ fn set_loan_payers_refuses_bad_lists_and_templates() {
         ),
     ];
     for (cmd, err) in cases {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
     assert!(
         loans_of(&fx)
@@ -1817,15 +1807,6 @@ fn the_overview_counts_each_payers_runs_by_month_and_sums_their_amounts() {
 // Owners and homes
 // ---------------------------------------------------------------------------
 
-fn owners(list: &[(&str, u32)]) -> Vec<OwnerShare> {
-    list.iter()
-        .map(|&(person, share_bp)| OwnerShare {
-            person: person.to_string(),
-            share_bp,
-        })
-        .collect()
-}
-
 fn home_cmd(name: &str, owners: Vec<OwnerShare>) -> Command {
     Command::CreateAsset {
         asset_kind: AssetKind::Home,
@@ -1917,7 +1898,7 @@ fn set_loan_owners_keeps_a_valid_list_and_refuses_the_others() {
             not_found("loan"),
         ),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
 }
 
@@ -1977,7 +1958,7 @@ fn a_loan_on_an_active_home_takes_the_homes_owners() {
         (None, owners(&[("alice", 10_000)]), false)
     );
     // Archived: nothing new goes on it; taking a loan off still works.
-    refused(
+    refused_with(
         &mut fx,
         set_asset(lonely.id, Some(casa)),
         &invalid("asset is archived"),
@@ -2014,7 +1995,7 @@ fn set_loan_asset_refuses_what_is_not_the_vaults() {
         (set_asset(archived, Some(casa)), invalid("loan is archived")),
         (set_asset(archived, None), invalid("loan is archived")),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
 }
 

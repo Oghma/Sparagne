@@ -14,6 +14,7 @@ use jiff::civil::Date;
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::when::scan::split_numeric;
 use crate::when::{OffsetDateTime, add_days, days_between, ymd};
 use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_major};
 
@@ -517,25 +518,9 @@ fn try_parse_date_token(token: &str) -> Option<Result<DateSpec, QuickAddError>> 
     None
 }
 
-/// Splits `token` on `sep`; `Some` only when every part is non-empty and
-/// all-digit.
-fn split_numeric(token: &str, sep: char) -> Option<Vec<&str>> {
-    if token.is_empty() {
-        return None;
-    }
-    let parts: Vec<&str> = token.split(sep).collect();
-    if parts
-        .iter()
-        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-    {
-        Some(parts)
-    } else {
-        None
-    }
-}
-
 /// A full date from its all-digit parts. The year has two digits (`24` is
-/// 2024) or four; any other length is an invalid date.
+/// 2024) or four, taken as written (`0024` is the year 24); any other length
+/// is an invalid date.
 fn build_date(year: &str, month: &str, day: &str, token: &str) -> Result<DateSpec, QuickAddError> {
     let invalid = || QuickAddError::invalid_date(token);
     let year: i32 = match year.len() {
@@ -1071,6 +1056,17 @@ mod tests {
                 QuickAdd::Entry { date, .. } => assert_eq!(date, Some(spec), "{token}"),
                 other => panic!("unexpected {other:?}"),
             }
+        }
+    }
+
+    #[test]
+    fn a_two_digit_year_is_in_this_century_and_a_four_digit_one_is_as_written() {
+        for (token, year) in [("12/03/24", 2024), ("12/03/2024", 2024), ("12/03/0024", 24)] {
+            assert_eq!(
+                try_parse_date_token(token),
+                Some(Ok(DateSpec::Date(Date::constant(year, 3, 12)))),
+                "{token:?}"
+            );
         }
     }
 

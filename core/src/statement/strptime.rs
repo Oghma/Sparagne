@@ -20,7 +20,7 @@
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime, ISOWeekDate, Time, Weekday};
 
-use crate::when::{add_days, days_between, ymd};
+use crate::when::{ParseError, add_days, days_between, scan, ymd};
 
 /// A wall-clock date and time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -309,6 +309,18 @@ enum Error {
     NotEnough,
 }
 
+impl From<ParseError> for Error {
+    fn from(error: ParseError) -> Self {
+        match error {
+            // Scanners hand back what they do not read, so they never find
+            // the text too long.
+            ParseError::Invalid | ParseError::TooLong => Self::Invalid,
+            ParseError::TooShort => Self::TooShort,
+            ParseError::OutOfRange => Self::OutOfRange,
+        }
+    }
+}
+
 type Res<T> = Result<T, Error>;
 type Scan<'a, T> = Res<(&'a str, T)>;
 
@@ -332,8 +344,9 @@ fn parse_items<'a>(parsed: &mut Parsed, mut s: &'a str, items: &[Item<'_>]) -> R
 
 fn parse_numeric<'a>(parsed: &mut Parsed, s: &'a str, numeric: Numeric) -> Res<&'a str> {
     use Numeric as N;
-    let (width, signed) = match numeric {
-        N::Year | N::IsoYear => (4, true),
+    // A year has its own scanner, for its sign.
+    let width = match numeric {
+        N::Year | N::IsoYear => None,
         N::YearDiv100
         | N::YearMod100
         | N::IsoYearMod100
@@ -345,20 +358,15 @@ fn parse_numeric<'a>(parsed: &mut Parsed, s: &'a str, numeric: Numeric) -> Res<&
         | N::Hour
         | N::Hour12
         | N::Minute
-        | N::Second => (2, false),
-        N::Quarter | N::NumDaysFromSun | N::WeekdayFromMon => (1, false),
-        N::Ordinal => (3, false),
-        N::Nanosecond => (9, false),
-        N::Timestamp => (usize::MAX, false),
+        | N::Second => Some(2),
+        N::Quarter | N::NumDaysFromSun | N::WeekdayFromMon => Some(1),
+        N::Ordinal => Some(3),
+        N::Nanosecond => Some(9),
+        N::Timestamp => Some(usize::MAX),
     };
-    let s = s.trim_start();
-    let (s, v) = if signed && let Some(digits) = s.strip_prefix('-') {
-        let (s, v) = number(digits, 1, usize::MAX)?;
-        (s, 0i64.checked_sub(v).ok_or(Error::OutOfRange)?)
-    } else if signed && let Some(digits) = s.strip_prefix('+') {
-        number(digits, 1, usize::MAX)?
-    } else {
-        number(s, 1, width)?
+    let (s, v) = match width {
+        Some(width) => scan::number(s.trim_start(), 1, width)?,
+        None => scan::year(s)?,
     };
     match numeric {
         N::Year => parsed.set_year(v)?,
@@ -428,17 +436,16 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
             set_consistent(&mut parsed.hour_div_12, u32::from(pm))?;
             Ok(&s[2..])
         }
-        Fixed::Fraction => match s.strip_prefix('.') {
-            Some(digits) => {
-                let (s, nano) = nanosecond(digits)?;
+        Fixed::Fraction => {
+            let (s, nano) = scan::fraction(s)?;
+            if let Some(nano) = nano {
                 set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
-                Ok(s)
             }
-            None => Ok(s),
-        },
+            Ok(s)
+        }
         Fixed::FractionDigits(count) => match s.strip_prefix('.') {
             Some(digits) => {
-                let (s, nano) = nanosecond_fixed(digits, count)?;
+                let (s, nano) = scan::nanosecond_fixed(digits, count)?;
                 set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
                 Ok(s)
             }
@@ -448,14 +455,19 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
             if s.len() < count {
                 return Err(Error::TooShort);
             }
-            let (s, nano) = nanosecond_fixed(s, count)?;
+            let (s, nano) = scan::nanosecond_fixed(s, count)?;
             set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
             Ok(s)
         }
         Fixed::TimezoneName => Ok(s.trim_start_matches(|c: char| !c.is_whitespace())),
         Fixed::TimezoneOffset | Fixed::TimezoneOffsetPermissive => {
             let permissive = matches!(fixed, Fixed::TimezoneOffsetPermissive);
-            let (s, offset) = timezone_offset(s.trim_start(), permissive, permissive)?;
+            let (s, offset) = scan::timezone_offset(
+                s.trim_start(),
+                scan::colon_or_space,
+                permissive,
+                permissive,
+            )?;
             set_consistent(&mut parsed.offset, offset)?;
             Ok(s)
         }
@@ -465,93 +477,21 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
 
 /// chrono's `parse_rfc3339_relaxed`, behind `%+`.
 fn rfc3339_relaxed<'a>(parsed: &mut Parsed, s: &'a str) -> Res<&'a str> {
-    use Item::{Literal, Space};
-    use Numeric as N;
-    const DATE: [Item<'static>; 7] = [
-        Item::Numeric(N::Year),
-        Space,
-        Literal("-"),
-        Item::Numeric(N::Month),
-        Space,
-        Literal("-"),
-        Item::Numeric(N::Day),
-    ];
-    const TIME: [Item<'static>; 9] = [
-        Item::Numeric(N::Hour),
-        Space,
-        Literal(":"),
-        Item::Numeric(N::Minute),
-        Space,
-        Literal(":"),
-        Item::Numeric(N::Second),
-        Item::Fixed(Fixed::Fraction),
-        Space,
-    ];
-    let s = parse_items(parsed, s, &DATE)?;
-    let s = match s.as_bytes().first() {
-        Some(b't' | b'T' | b' ') => &s[1..],
-        Some(_) => return Err(Error::Invalid),
-        None => return Err(Error::TooShort),
-    };
-    let s = parse_items(parsed, s, &TIME)?.trim_start();
-    let (s, offset) = match s.as_bytes() {
-        [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
-        _ => timezone_offset(s, true, false)?,
-    };
-    set_consistent(&mut parsed.offset, offset)?;
+    let (s, fields) = scan::rfc3339_relaxed(s)?;
+    parsed.set_year(fields.year)?;
+    set_in(&mut parsed.month, fields.month, 1..=12)?;
+    set_in(&mut parsed.day, fields.day, 1..=31)?;
+    parsed.set_hour(fields.hour)?;
+    set_in(&mut parsed.minute, fields.minute, 0..=59)?;
+    set_in(&mut parsed.second, fields.second, 0..=60)?;
+    if let Some(nano) = fields.nano {
+        set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
+    }
+    set_consistent(&mut parsed.offset, fields.offset_secs)?;
     Ok(s)
 }
 
-// ---- scanning, chrono's `format/scan.rs` -----------------------------------
-
-/// `min` to `max` ASCII digits; more are left over.
-fn number(s: &str, min: usize, max: usize) -> Scan<'_, i64> {
-    let bytes = s.as_bytes();
-    if bytes.len() < min {
-        return Err(Error::TooShort);
-    }
-    let mut n = 0i64;
-    for (i, &c) in bytes.iter().take(max).enumerate() {
-        if !c.is_ascii_digit() {
-            return if i < min {
-                Err(Error::Invalid)
-            } else {
-                Ok((&s[i..], n))
-            };
-        }
-        n = n
-            .checked_mul(10)
-            .and_then(|n| n.checked_add(i64::from(c - b'0')))
-            .ok_or(Error::OutOfRange)?;
-    }
-    Ok((&s[max.min(bytes.len())..], n))
-}
-
-const SCALE: [i64; 10] = [
-    0,
-    100_000_000,
-    10_000_000,
-    1_000_000,
-    100_000,
-    10_000,
-    1_000,
-    100,
-    10,
-    1,
-];
-
-/// One to nine digits of a fraction, in nanoseconds; further digits skipped.
-fn nanosecond(s: &str) -> Scan<'_, i64> {
-    let (rest, v) = number(s, 1, 9)?;
-    let v = v * SCALE[s.len() - rest.len()];
-    Ok((rest.trim_start_matches(|c: char| c.is_ascii_digit()), v))
-}
-
-/// Exactly `digits` digits of a fraction, in nanoseconds.
-fn nanosecond_fixed(s: &str, digits: usize) -> Scan<'_, i64> {
-    let (s, v) = number(s, digits, digits)?;
-    Ok((s, v * SCALE[digits]))
-}
+// ---- names, chrono's `format/scan.rs` --------------------------------------
 
 /// Months by their first three letters, any case.
 fn short_month0(s: &str) -> Scan<'_, u8> {
@@ -619,42 +559,6 @@ fn short_or_long_weekday(s: &str) -> Scan<'_, Weekday> {
     let (s, weekday) = short_weekday(s)?;
     let index = usize::try_from(weekday.to_monday_zero_offset()).unwrap_or(0);
     Ok((skip_suffix(s, SUFFIXES[index]), weekday))
-}
-
-/// chrono's `scan::timezone_offset` with colons or spaces allowed between
-/// hours and minutes and U+2212 MINUS SIGN as a minus; `zulu` takes `Z`,
-/// `missing_minutes` takes `+HH` at the end of the text.
-fn timezone_offset(mut s: &str, zulu: bool, missing_minutes: bool) -> Scan<'_, i32> {
-    if zulu && let Some(b'Z' | b'z') = s.as_bytes().first() {
-        return Ok((&s[1..], 0));
-    }
-    let negative = match take(&mut s) {
-        Some('+') => false,
-        Some('-' | '\u{2212}') => true,
-        Some(_) => return Err(Error::Invalid),
-        None => return Err(Error::TooShort),
-    };
-    let hours = match s.as_bytes() {
-        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i32::from((h1 - b'0') * 10 + (h2 - b'0')),
-        [_, _, ..] => return Err(Error::Invalid),
-        _ => return Err(Error::TooShort),
-    };
-    s = s[2..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
-    let minutes = match s.as_bytes() {
-        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => i32::from((m1 - b'0') * 10 + (m2 - b'0')),
-        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(Error::OutOfRange),
-        [_, _, ..] => return Err(Error::Invalid),
-        _ if missing_minutes => 0,
-        _ => return Err(Error::TooShort),
-    };
-    s = match s.len() {
-        0 => s,
-        1 => return Err(Error::TooShort),
-        // Two digits were read above.
-        _ => &s[2..],
-    };
-    let secs = hours * 3600 + minutes * 60;
-    Ok((s, if negative { -secs } else { secs }))
 }
 
 // ---- the fields, chrono's `format/parsed.rs` -------------------------------

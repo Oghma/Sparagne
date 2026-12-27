@@ -9,6 +9,11 @@ import SparagneCore
 /// are tested on their own, so the views of this folder only decide colors
 /// and widths.
 ///
+/// A fresh vault, with no entry in any year but its wallets' opening
+/// balances, gets the first steps instead (`AppStore.hasActivity`). A year
+/// that is only empty still draws its table, of zeros and dashes, so every
+/// year reads the same.
+///
 /// Top to bottom: the things to do, the year's cards over the month's, the
 /// flows, the month table, the people beside the
 /// envelopes, the two charts, the cash flow from the income through the
@@ -21,6 +26,8 @@ struct SummaryView: View {
     /// the top bar sets: the same `store.person` as the Mastro's, one for
     /// the window.
     let store: AppStore
+    /// `nil` in a demo database: only the first steps ask, for the server.
+    let engine: SyncEngine?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -32,7 +39,9 @@ struct SummaryView: View {
                 SummaryCards(year: year, kpis: kpis, fixedCosts: store.fixedCosts, store: store)
             }
 
-            if isBlank {
+            if !store.hasActivity, store.canWrite {
+                FirstStepsCard(store: store, engine: engine)
+            } else if !store.hasActivity {
                 Text(String(localized: "No activity this year"))
                     .font(Face.row)
                     .foregroundStyle(Ink.text3)
@@ -61,12 +70,6 @@ struct SummaryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Ink.sheet)
     }
-
-    /// A fresh vault: not one live row, in any year. A year that is only
-    /// empty still draws its table, of zeros and dashes, so every year reads
-    /// the same: whether the year has rows after the month on screen, or
-    /// before it in another year, changes nothing on screen.
-    private var isBlank: Bool { store.peopleInRows.isEmpty }
 
     // MARK: - People and envelopes
 

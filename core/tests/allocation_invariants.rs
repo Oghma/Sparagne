@@ -13,77 +13,13 @@ use common::{
 };
 use jiff::civil::Date;
 use sparagne_core::{
-    AllocationBase, AllocationLine, AllocationPlanPatch, AllocationPlanView, AllocationPreview,
-    AllocationRule, AllocationRunView, Command, CommandEnvelope, Core, DomainError, FlowMode,
-    FlowView, LineStatus, PendingAllocation, PreviewLine, RunOutcome, TransactionFilter,
-    TransactionKind, TransactionPatch, TransactionView, VaultSnapshot,
+    AllocationBase, AllocationLine, AllocationPlanPatch, AllocationPreview, AllocationRule,
+    Command, CommandEnvelope, DomainError, FlowMode, FlowView, LineStatus, PendingAllocation,
+    PreviewLine, RunOutcome, TransactionFilter, TransactionKind, TransactionPatch, TransactionView,
     allocation::{FULL_PERCENT_BP, resolve},
     headroom,
 };
 use uuid::Uuid;
-
-/// xorshift64*, seeded once per test: the cases are the same on every run.
-struct Gen(u64);
-
-impl Gen {
-    const fn new(seed: u64) -> Self {
-        Self((seed << 1) | 1)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// Uniform in `0..n`.
-    fn below(&mut self, n: u64) -> u64 {
-        assert!(n > 0, "empty range");
-        self.next_u64() % n
-    }
-
-    /// Uniform in `lo..=hi`.
-    fn range(&mut self, lo: i64, hi: i64) -> i64 {
-        let span = u64::try_from(hi - lo).unwrap() + 1;
-        lo + i64::try_from(self.below(span)).unwrap()
-    }
-
-    fn chance(&mut self, percent: u64) -> bool {
-        self.below(100) < percent
-    }
-
-    /// Uniform in `0..len`.
-    fn index(&mut self, len: usize) -> usize {
-        usize::try_from(self.below(u64::try_from(len).unwrap())).unwrap()
-    }
-
-    fn uuid(&mut self) -> Uuid {
-        Uuid::from_u64_pair(self.next_u64(), self.next_u64())
-    }
-
-    fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            let j = self.index(i + 1);
-            items.swap(i, j);
-        }
-    }
-
-    /// `n` parts, each `>= 1`, adding up to `sum` (`sum >= n`).
-    fn partition(&mut self, sum: i64, n: usize) -> Vec<i64> {
-        let mut parts = vec![1; n];
-        let mut left = sum - i64::try_from(n).unwrap();
-        for part in parts.iter_mut().take(n - 1) {
-            let take = self.range(0, left);
-            *part += take;
-            left -= take;
-        }
-        *parts.last_mut().unwrap() += left;
-        parts
-    }
-}
 
 fn view(
     id: Uuid,
@@ -985,55 +921,6 @@ fn archived_envelope(fx: &mut Fx, name: &str) -> Uuid {
     id
 }
 
-/// Everything the allocation can touch, read back from the core.
-#[derive(Debug, PartialEq)]
-struct Projection {
-    snapshot: VaultSnapshot,
-    transactions: Vec<TransactionView>,
-    plan: Option<AllocationPlanView>,
-    runs: Vec<AllocationRunView>,
-    base: AllocationBase,
-    pending: Option<PendingAllocation>,
-    log: Vec<(i64, Uuid, Option<Uuid>)>,
-}
-
-fn projection(core: &Core, vault: Uuid) -> Projection {
-    Projection {
-        snapshot: core.snapshot(vault).unwrap(),
-        transactions: list(core, vault, &all()),
-        plan: core.allocation_plan(vault).unwrap(),
-        runs: core.allocation_runs(vault, 100).unwrap(),
-        base: core.allocation_base(vault).unwrap(),
-        pending: core.pending_allocation(vault, day(2026, 12, 31)).unwrap(),
-        log: core
-            .commands_since(vault, 0)
-            .unwrap()
-            .iter()
-            .map(|r| (r.seq, r.envelope.id, r.result_id))
-            .collect(),
-    }
-}
-
-/// Runs `cmd` expecting a refusal, and checks that nothing changed: no
-/// log row, no transaction, no run, no balance.
-fn refused(fx: &mut Fx, what: &str, cmd: Command) -> DomainError {
-    let before = projection(&fx.core, fx.vault);
-    let err = fx.try_run(cmd).expect_err(what);
-    assert_eq!(
-        projection(&fx.core, fx.vault),
-        before,
-        "{what}: changed something"
-    );
-    err
-}
-
-/// [`refused`], with the error code the app relies on.
-fn refused_as(fx: &mut Fx, what: &str, code: &str, cmd: Command) -> DomainError {
-    let err = refused(fx, what, cmd);
-    assert_eq!(err.code(), code, "{what}: {err}");
-    err
-}
-
 /// An envelope with a state shaped through the engine: within its cap,
 /// spent down, sometimes below zero.
 fn shaped_envelope(g: &mut Gen, fx: &mut Fx, index: usize) -> Uuid {
@@ -1152,7 +1039,7 @@ fn an_execution_moves_exactly_the_amounts_out_of_unallocated_and_touches_no_wall
         executed += 1;
         let total = sum(&moves) + g.range(0, 1_000);
 
-        let before = projection(&fx.core, fx.vault);
+        let before = vault_state(&fx.core, fx.vault);
         let (wallets_before, flows_before) = balances(&fx.core, fx.vault);
         let receipt = fx.run(execute_cmd(plan, start(), total, &moves));
         assert_eq!(receipt.result_id, None, "case {case}");
@@ -1247,7 +1134,11 @@ fn deciding_the_same_period_twice_is_refused_and_changes_nothing() {
         ),
         ("skipped after executed", skip_cmd(plan, start())),
     ] {
-        assert_eq!(refused(&mut fx, what, cmd), decided("2026-01-01"), "{what}");
+        assert_eq!(
+            refused_case(&mut fx, what, cmd),
+            decided("2026-01-01"),
+            "{what}"
+        );
     }
 
     fx.run(skip_cmd(plan, day(2026, 2, 1)));
@@ -1258,7 +1149,11 @@ fn deciding_the_same_period_twice_is_refused_and_changes_nothing() {
             execute_cmd(plan, day(2026, 2, 1), 100, &[(a, 1)]),
         ),
     ] {
-        assert_eq!(refused(&mut fx, what, cmd), decided("2026-02-01"), "{what}");
+        assert_eq!(
+            refused_case(&mut fx, what, cmd),
+            decided("2026-02-01"),
+            "{what}"
+        );
     }
     assert_eq!(runs_of(&fx).len(), 2);
 }
@@ -1332,7 +1227,7 @@ fn deciding_the_latest_due_period_closes_the_missed_ones_and_an_earlier_one_is_r
         ),
     ] {
         assert_eq!(
-            refused(&mut fx, what, cmd),
+            refused_case(&mut fx, what, cmd),
             DomainError::InvalidCommand("a later period is already decided".to_string()),
             "{what}"
         );
@@ -1373,7 +1268,7 @@ fn nothing_is_pending_before_the_start_after_the_end_or_on_a_disabled_plan() {
         ),
     ] {
         assert_eq!(
-            refused(&mut fx, what, cmd),
+            refused_case(&mut fx, what, cmd),
             DomainError::InvalidCommand("period_date is not a due date".to_string()),
             "{what}"
         );
@@ -1432,7 +1327,7 @@ fn every_refused_execution_leaves_no_transaction_no_run_and_no_balance_change() 
     income_on(&mut fx, 10_000, day(2026, 1, 5));
     let total = 10_000;
 
-    let err = refused(
+    let err = refused_case(
         &mut fx,
         "a move over the cap",
         execute_cmd(plan, start(), total, &[(open, 10), (capped, 1_001)]),
@@ -1518,7 +1413,7 @@ fn every_refused_execution_leaves_no_transaction_no_run_and_no_balance_change() 
         ),
     ];
     for (what, expected, cmd) in cases {
-        assert_eq!(refused(&mut fx, what, cmd), expected, "{what}");
+        assert_eq!(refused_case(&mut fx, what, cmd), expected, "{what}");
     }
     refused_as(
         &mut fx,
@@ -1527,7 +1422,7 @@ fn every_refused_execution_leaves_no_transaction_no_run_and_no_balance_change() 
         skip_cmd(unknown, start()),
     );
     assert_eq!(
-        refused(
+        refused_case(
             &mut fx,
             "reopen of an unknown plan",
             reopen_cmd(unknown, start())
@@ -1618,7 +1513,7 @@ fn a_refused_plan_leaves_the_vault_without_one_and_a_second_plan_is_refused() {
     ] {
         let cmd = plan_cmd(schedule, vec![fixed(flow, 10)]);
         assert_eq!(
-            refused(&mut fx, what, cmd),
+            refused_case(&mut fx, what, cmd),
             DomainError::NotFound("flow".to_string()),
             "{what}"
         );
@@ -1637,7 +1532,7 @@ fn a_refused_plan_leaves_the_vault_without_one_and_a_second_plan_is_refused() {
     assert_eq!(plan.created_by, "alice");
     assert!(runs_of(&fx).is_empty(), "a new plan has decided nothing");
 
-    let err = refused(
+    let err = refused_case(
         &mut fx,
         "a second plan",
         plan_cmd(schedule, vec![percent(b, 100)]),
@@ -1652,7 +1547,7 @@ fn a_refused_plan_leaves_the_vault_without_one_and_a_second_plan_is_refused() {
     );
 
     assert_eq!(
-        refused(
+        refused_case(
             &mut fx,
             "an empty patch",
             update_plan_cmd(plan.id, AllocationPlanPatch::default())
@@ -1716,7 +1611,7 @@ fn a_refused_plan_leaves_the_vault_without_one_and_a_second_plan_is_refused() {
         },
     );
     assert_eq!(
-        refused(&mut fx, "an unknown plan", unknown),
+        refused_case(&mut fx, "an unknown plan", unknown),
         DomainError::NotFound("allocation plan".to_string())
     );
 
@@ -1781,7 +1676,7 @@ fn replaying_the_log_into_a_fresh_core_reproduces_the_plan_its_runs_and_its_base
     });
     income_on(&mut fx, 900, day(2026, 3, 20));
 
-    let original = projection(&fx.core, fx.vault);
+    let original = vault_state(&fx.core, fx.vault);
     assert_eq!(original.runs.len(), 2);
     assert!(
         original.runs[1].moves.iter().any(|m| m.voided),
@@ -1790,7 +1685,7 @@ fn replaying_the_log_into_a_fresh_core_reproduces_the_plan_its_runs_and_its_base
     assert_eq!(income_ids(&original.base).len(), 1);
 
     let fresh = replayed(&fx.core, fx.vault);
-    assert_eq!(projection(&fresh, fx.vault), original);
+    assert_eq!(vault_state(&fresh, fx.vault), original);
     assert_eq!(
         fresh
             .pending_allocation(fx.vault, day(2026, 4, 20))
@@ -2094,7 +1989,7 @@ fn reopening_the_latest_period_restores_every_balance_and_makes_it_due_again() {
     let moves = [(a, 800), (b, 1_000), (c, 500)];
     income_on(&mut fx, 20_000, day(2026, 1, 3));
     income_on(&mut fx, 5_000, day(2026, 1, 10));
-    let before = projection(&fx.core, fx.vault);
+    let before = vault_state(&fx.core, fx.vault);
 
     fx.run(execute_cmd(plan, start(), 25_000, &moves));
     assert_ne!(fx.core.snapshot(fx.vault).unwrap(), before.snapshot);
@@ -2107,7 +2002,7 @@ fn reopening_the_latest_period_restores_every_balance_and_makes_it_due_again() {
 
     let reopened = fx.run(reopen_cmd(plan, start()));
     assert_eq!(reopened.result_id, None);
-    let after = projection(&fx.core, fx.vault);
+    let after = vault_state(&fx.core, fx.vault);
     assert_eq!(
         after.snapshot, before.snapshot,
         "balances, caps, income totals"
@@ -2157,7 +2052,7 @@ fn reopen_tolerates_a_move_voided_or_edited_in_the_meantime() {
     let plan = plan_from_start(&mut fx, vec![fixed(a, 800), fixed(b, 1_000), fill(c)]);
     let moves = [(a, 800), (b, 1_000), (c, 500)];
     income_on(&mut fx, 20_000, day(2026, 1, 3));
-    let before = projection(&fx.core, fx.vault);
+    let before = vault_state(&fx.core, fx.vault);
 
     fx.run(execute_cmd(plan, start(), 20_000, &moves));
     let moves = runs_of(&fx)[0].moves.clone();
@@ -2193,7 +2088,7 @@ fn reopen_tolerates_a_move_voided_or_edited_in_the_meantime() {
     );
 
     fx.run(reopen_cmd(plan, start()));
-    let after = projection(&fx.core, fx.vault);
+    let after = vault_state(&fx.core, fx.vault);
     assert_eq!(after.snapshot, before.snapshot);
     assert_eq!(after.base, before.base);
     assert!(after.runs.is_empty());
@@ -2211,7 +2106,7 @@ fn reopen_is_refused_on_a_period_that_is_not_the_latest_decided_one() {
     fx.run(skip_cmd(plan, day(2026, 2, 1)));
 
     assert_eq!(
-        refused(
+        refused_case(
             &mut fx,
             "an older decided period",
             reopen_cmd(plan, start())
@@ -2219,7 +2114,7 @@ fn reopen_is_refused_on_a_period_that_is_not_the_latest_decided_one() {
         DomainError::InvalidCommand("only the latest decided period can be reopened".to_string())
     );
     assert_eq!(
-        refused(
+        refused_case(
             &mut fx,
             "a period never decided",
             reopen_cmd(plan, day(2026, 3, 1))
@@ -2262,7 +2157,7 @@ fn reopen_never_consults_the_schedule_or_the_switch() {
     let a = envelope(&mut fx, "A", FlowMode::Unlimited);
     let plan = plan_from_start(&mut fx, vec![fixed(a, 100)]);
     income_on(&mut fx, 1_000, day(2026, 1, 3));
-    let before = projection(&fx.core, fx.vault);
+    let before = vault_state(&fx.core, fx.vault);
     fx.run(execute_cmd(plan, start(), 1_000, &[(a, 100)]));
 
     // The 1st is no period of the plan any more, and the plan is off.
@@ -2284,7 +2179,7 @@ fn reopen_never_consults_the_schedule_or_the_switch() {
     );
 
     fx.run(reopen_cmd(plan, start()));
-    let after = projection(&fx.core, fx.vault);
+    let after = vault_state(&fx.core, fx.vault);
     assert_eq!(
         after.snapshot, before.snapshot,
         "a run row is enough to undo"
@@ -2352,8 +2247,8 @@ fn a_plan_of_another_vault_is_refused_on_every_command() {
 
     let (other, theirs) = other_vault(&mut fx.core);
 
-    let mine = projection(&fx.core, fx.vault);
-    let not_mine = projection(&fx.core, other);
+    let mine = vault_state(&fx.core, fx.vault);
+    let not_mine = vault_state(&fx.core, other);
     let cases = [
         (
             "execute",
@@ -2383,8 +2278,8 @@ fn a_plan_of_another_vault_is_refused_on_every_command() {
             DomainError::NotFound("allocation plan".to_string()),
             "{what}"
         );
-        assert_eq!(projection(&fx.core, fx.vault), mine, "{what}");
-        assert_eq!(projection(&fx.core, other), not_mine, "{what}");
+        assert_eq!(vault_state(&fx.core, fx.vault), mine, "{what}");
+        assert_eq!(vault_state(&fx.core, other), not_mine, "{what}");
     }
     assert_eq!(fx.core.allocation_plan(other).unwrap(), None);
     assert_eq!(
@@ -2394,14 +2289,14 @@ fn a_plan_of_another_vault_is_refused_on_every_command() {
 
     // A move into their envelope from my plan is refused too.
     assert_eq!(
-        refused(
+        refused_case(
             &mut fx,
             "their envelope as a target",
             execute_cmd(plan, start(), 1_000, &[(a, 50), (theirs, 50)]),
         ),
         DomainError::NotFound("flow".to_string())
     );
-    assert_eq!(projection(&fx.core, other), not_mine);
+    assert_eq!(vault_state(&fx.core, other), not_mine);
 
     // Each vault has its own plan.
     run(
@@ -2409,7 +2304,7 @@ fn a_plan_of_another_vault_is_refused_on_every_command() {
         other,
         plan_cmd(monthly_from(1, start()), vec![fixed(theirs, 1)]),
     );
-    assert_eq!(projection(&fx.core, fx.vault), mine);
+    assert_eq!(vault_state(&fx.core, fx.vault), mine);
     assert!(fx.core.allocation_plan(other).unwrap().is_some());
 }
 

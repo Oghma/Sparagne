@@ -5,11 +5,20 @@
 use jiff::{Timestamp, civil::Date};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, Command, CommandEnvelope,
-    Core, Currency, DomainError, Entry, FlowMode, Frequency, OffsetDateTime, Receipt, Schedule,
-    TransactionFilter, TransactionView,
+    Core, Currency, DomainError, Entry, FlowMode, Frequency, OffsetDateTime, OwnerShare, Receipt,
+    Schedule, TransactionFilter, TransactionView,
 };
 use uuid::Uuid;
+
+mod refusal;
+mod rng;
 pub mod sync;
+
+// Every test binary uses its own share of them.
+#[allow(unused_imports)]
+pub use refusal::{VaultState, refused, refused_as, refused_case, refused_with, vault_state};
+#[allow(unused_imports)]
+pub use rng::Gen;
 
 pub const T0: i64 = 1_700_000_000;
 
@@ -426,6 +435,16 @@ pub fn prepayment(
 
 pub fn loans_of(fx: &Fx) -> Vec<sparagne_core::loan::LoanView> {
     fx.core.loans(fx.vault).unwrap()
+}
+
+/// `(person, basis points)` pairs as the owners of a home or a loan.
+pub fn owners(list: &[(&str, u32)]) -> Vec<OwnerShare> {
+    list.iter()
+        .map(|&(person, share_bp)| OwnerShare {
+            person: person.to_string(),
+            share_bp,
+        })
+        .collect()
 }
 
 /// `period` of `recurring_id` executed at its noon, with `amount` instead of

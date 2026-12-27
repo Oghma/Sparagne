@@ -14,15 +14,6 @@ use sparagne_core::{
 };
 use uuid::Uuid;
 
-fn owners(list: &[(&str, u32)]) -> Vec<OwnerShare> {
-    list.iter()
-        .map(|&(person, share_bp)| OwnerShare {
-            person: person.to_string(),
-            share_bp,
-        })
-        .collect()
-}
-
 fn half_and_half() -> Vec<OwnerShare> {
     owners(&[("matteo", 5_000), ("elisa", 5_000)])
 }
@@ -48,16 +39,6 @@ fn update(asset_id: Uuid, patch: AssetPatch) -> Command {
 
 fn assets_of(fx: &Fx) -> Vec<AssetView> {
     fx.core.assets(fx.vault).unwrap()
-}
-
-/// Runs `cmd`, expecting `err`, and checks that the assets and the log are
-/// as they were.
-fn refused(fx: &mut Fx, cmd: Command, err: &DomainError) {
-    let assets = assets_of(fx);
-    let seq = fx.core.last_seq(fx.vault).unwrap();
-    assert_eq!(&fx.try_run(cmd).unwrap_err(), err);
-    assert_eq!(assets_of(fx), assets);
-    assert_eq!(fx.core.last_seq(fx.vault).unwrap(), seq);
 }
 
 fn invalid(message: &str) -> DomainError {
@@ -160,7 +141,7 @@ fn create_refuses_a_bad_home_and_leaves_nothing() {
             invalid("the shares must sum to 10000"),
         ),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
     assert!(assets_of(&fx).is_empty());
     fx.run(home(
@@ -267,11 +248,11 @@ fn update_changes_only_the_fields_the_patch_carries() {
             invalid("the shares must sum to 10000"),
         ),
     ] {
-        refused(&mut fx, cmd, &err);
+        refused_with(&mut fx, cmd, &err);
     }
 
     fx.run(Command::ArchiveAsset { asset_id: id });
-    refused(&mut fx, update(id, value(1)), &invalid("asset is archived"));
+    refused_with(&mut fx, update(id, value(1)), &invalid("asset is archived"));
 }
 
 #[test]
@@ -283,14 +264,14 @@ fn archive_and_restore_flip_the_state_once() {
         None
     );
     assert!(assets_of(&fx)[0].archived);
-    refused(
+    refused_with(
         &mut fx,
         Command::ArchiveAsset { asset_id: id },
         &invalid("asset is already archived"),
     );
     fx.run(Command::RestoreAsset { asset_id: id });
     assert!(!assets_of(&fx)[0].archived);
-    refused(
+    refused_with(
         &mut fx,
         Command::RestoreAsset { asset_id: id },
         &invalid("asset is already active"),
@@ -305,7 +286,7 @@ fn archive_and_restore_flip_the_state_once() {
             asset_id: Uuid::now_v7(),
         },
     ] {
-        refused(&mut fx, cmd, &DomainError::NotFound("asset".to_string()));
+        refused_with(&mut fx, cmd, &DomainError::NotFound("asset".to_string()));
     }
     // Each vault lists only its own.
     assert_eq!(assets_of(&fx).len(), 1);

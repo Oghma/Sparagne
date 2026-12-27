@@ -27,65 +27,8 @@ use uuid::Uuid;
 // Fixtures
 // ---------------------------------------------------------------------------
 
-/// xorshift64*, seeded once per test: the cases are the same on every run.
-struct Gen(u64);
-
-impl Gen {
-    const fn new(seed: u64) -> Self {
-        Self((seed << 1) | 1)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// Uniform in `lo..=hi`.
-    fn range(&mut self, lo: i64, hi: i64) -> i64 {
-        let span = u64::try_from(hi - lo).unwrap() + 1;
-        lo + i64::try_from(self.next_u64() % span).unwrap()
-    }
-
-    fn chance(&mut self, percent: i64) -> bool {
-        self.range(0, 99) < percent
-    }
-
-    fn index(&mut self, len: usize) -> usize {
-        usize::try_from(self.range(0, i64::try_from(len).unwrap() - 1)).unwrap()
-    }
-
-    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.index(items.len())]
-    }
-
-    fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            let j = self.index(i + 1);
-            items.swap(i, j);
-        }
-    }
-
-    fn date(&mut self, from: Date, days: i64) -> Date {
-        from.checked_add(jiff::Span::new().days(self.range(0, days)))
-            .unwrap()
-    }
-}
-
 fn u32_of(value: i64) -> u32 {
     u32::try_from(value).unwrap()
-}
-
-fn owners(list: &[(&str, u32)]) -> Vec<OwnerShare> {
-    list.iter()
-        .map(|(person, share_bp)| OwnerShare {
-            person: (*person).to_string(),
-            share_bp: *share_bp,
-        })
-        .collect()
 }
 
 fn half_each() -> Vec<OwnerShare> {
@@ -167,31 +110,6 @@ fn row(amount: i64, wallet: Uuid, person: Option<&str>) -> Entry {
         person: person.map(str::to_string),
         ..entry(amount, Some(wallet), None, None, T0 + 100)
     }
-}
-
-/// The stub every command not written yet answers with.
-fn is_stub(err: &DomainError) -> bool {
-    *err == DomainError::InvalidCommand("not implemented".to_string())
-}
-
-/// Runs `cmd` expecting a refusal on its merits: not the stub's, never a
-/// storage error, and leaving the assets, the loans and the log as they
-/// were.
-#[track_caller]
-fn refused(fx: &mut Fx, cmd: Command) -> DomainError {
-    let before = (assets_of(fx), loans_of(fx));
-    let seq = fx.core.last_seq(fx.vault).unwrap();
-    let err = fx
-        .try_run(cmd.clone())
-        .expect_err(&format!("accepted: {cmd:?}"));
-    assert!(!is_stub(&err), "not implemented: {cmd:?}");
-    assert!(
-        !matches!(err, DomainError::Storage(_)),
-        "storage error {err:?} for {cmd:?}"
-    );
-    assert_eq!((assets_of(fx), loans_of(fx)), before);
-    assert_eq!(fx.core.last_seq(fx.vault).unwrap(), seq);
-    err
 }
 
 /// `amount` split among `owners` by largest remainder: each gets

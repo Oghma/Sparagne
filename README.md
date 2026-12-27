@@ -55,6 +55,19 @@ bash scripts/build-app.sh --install   # or without --install: dist/Sparagne.app
 The build is signed ad hoc with the app sandbox, like a run from Xcode, so
 both use the same database (below).
 
+### First launch and account
+
+The first launch asks for a vault and its first wallet. On a second Mac, or
+when someone shared a vault with you, choose I Already Have an Account…
+instead: once logged in, the account's vaults arrive by themselves and there
+is nothing to create.
+
+Without a server the app keeps everything on this Mac. To sync later, open Settings
+(⌘,), type the server's address (`https://…`; Test Connection asks its
+`/health`) and log in, or make a new account, whose password is typed twice.
+There is no recovery by mail: a lost password is replaced on the server with
+`sparagne-server user passwd <name>` (above).
+
 ## Layout
 
 | Path | What |
@@ -95,7 +108,9 @@ expenses are expenses of the month, whatever its cap. Only the month today
 falls in is drawn as still going, its last segment dashed and the cash fund
 projected to December at the pace of the finished months; a past month is a
 fact. The person filter sits in the top bar, and the person chosen there is
-the Mastro's too.
+the Mastro's too. A vault with nothing recorded yet but its wallets' opening
+balances shows the first steps instead (record an expense, import a
+statement, create the flows, connect a server), until the first row arrives.
 After the two charts a Cash flow card draws the period as a Sankey: income by
 category flows into the income of the month or the year, then into what each
 flow spent and the savings (or, when more went out than came in, the part
@@ -256,7 +271,8 @@ by hand.
 
 ### Statements, full export and backup
 
-File › Import Statement… (⇧⌘I) reads a bank or card CSV (UTF-8, falling back
+File › Import Statement… (⇧⌘I), Import… in the Mastro's top bar, or the file
+itself dropped on the window, reads a bank or card CSV (UTF-8, falling back
 to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
@@ -335,7 +351,8 @@ in [docs/STATEMENTS.md](docs/STATEMENTS.md).
 
 File › Export All Transactions… writes every transaction of the vault as CSV,
 voided rows and transfers included. File › Back Up Database… saves a
-consistent copy, `Sparagne <date>.sqlite`. To restore it, quit Sparagne,
+consistent copy, `Sparagne <date>.sqlite`. Both are also buttons of the Setup
+tab's Vault card. To restore it, quit Sparagne,
 delete `sparagne.sqlite-wal` and `sparagne.sqlite-shm` if present, and replace
 `sparagne.sqlite` with the backup renamed. The database lives in
 `~/Library/Containers/it.oghma.sparagne/Data/Library/Application Support/Sparagne/`
