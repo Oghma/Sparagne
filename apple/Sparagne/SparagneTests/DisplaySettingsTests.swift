@@ -29,4 +29,10 @@ struct DisplaySettingsTests {
         #expect(scales == scales.sorted())
         #expect(Set(scales).count == scales.count)
     }
+
+    @Test("Every state of the sync has a shape of its own, not only a color")
+    func syncShapes() {
+        let tones: [SyncPillState.Tone] = [.positive, .active, .muted, .negative, .warning]
+        #expect(Set(tones.map(SyncPill.symbol)).count == tones.count)
+    }
 }

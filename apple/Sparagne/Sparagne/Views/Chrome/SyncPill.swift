@@ -20,7 +20,7 @@ struct SyncPill: View {
             showsPopover.toggle()
         } label: {
             HStack(spacing: 6) {
-                StatusDot(color: Self.color(state.tone))
+                StatusDot(color: Self.color(state.tone), symbol: Self.symbol(state.tone))
                     .accessibilityHidden(true)
                 Text(state.title)
             }
@@ -45,6 +45,17 @@ struct SyncPill: View {
         case .warning: Ink.warning
         }
     }
+
+    /// The same as a shape, for who does not go by the color.
+    static func symbol(_ tone: SyncPillState.Tone) -> String {
+        switch tone {
+        case .positive: "checkmark"
+        case .active: "arrow.triangle.2.circlepath"
+        case .muted: "minus"
+        case .negative: "xmark"
+        case .warning: "exclamationmark.triangle.fill"
+        }
+    }
 }
 
 /// The card under the pill: the state in a line, the account in a few
@@ -61,7 +72,7 @@ private struct SyncPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                StatusDot(color: SyncPill.color(state.tone))
+                StatusDot(color: SyncPill.color(state.tone), symbol: SyncPill.symbol(state.tone))
                     .accessibilityHidden(true)
                 Text(state.headline)
                     .font(Face.ui(13.5, .semibold))

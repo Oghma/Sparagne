@@ -21,6 +21,7 @@ struct ContentView: View {
                 ProgressView()
             }
         }
+        .followsSystemContrast()
         .task { await open() }
     }
 
@@ -116,7 +117,7 @@ struct MainWindow: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.pendingUndo)
+            .motion(.default, value: store.pendingUndo)
             // Distribuisci's own toast, for the vault on screen; the void's
             // goes first when both are up, and the history's Annulla while it
             // asks.
@@ -128,7 +129,7 @@ struct MainWindow: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.allocationUndo)
+            .motion(.default, value: store.allocationUndo)
             // A kind change that took rows to the other list, last in line:
             // its Mostra can wait, and ⌘Z needs no toast.
             .overlay(alignment: .bottom) {
@@ -139,7 +140,7 @@ struct MainWindow: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: store.kindMoveNotice)
+            .motion(.default, value: store.kindMoveNotice)
             .onChange(of: store.needsOnboarding) { _, needed in
                 if needed { sheet = .vault }
             }

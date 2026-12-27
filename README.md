@@ -107,7 +107,11 @@ period, and it follows the person filter.
 
 Settings (⌘,) holds the account and the server, then what belongs to this
 Mac. Text size (Small, Default, Large, Larger) scales every font of the app
-and the rows, columns and sheets that hold it.
+and the rows, columns and sheets that hold it. The rest follows System
+Settings › Accessibility › Display: Reduce Motion stops the toasts sliding,
+Increase Contrast brightens the lines and the secondary text, and
+Differentiate Without Color gives the sync states, the lines of the charts
+and a recurring entry with no wallet a shape or a mark besides their color.
 
 ### Allocation plan
 

@@ -7,7 +7,16 @@ import SwiftUI
 /// finance terminal) rather than a document that should follow the system
 /// tint. Grounds step up in lightness from `bg` to `hi`; amber (`accent`) is
 /// reserved for interaction, so a number never looks clickable by color alone.
-enum Ink {
+///
+/// Under Increase Contrast the quiet ones, the lines and the secondary text,
+/// come up in lightness; the grounds stay, and the rest already stands out on
+/// them.
+nonisolated enum Ink {
+    /// A color meant to recede, and what it is under Increase Contrast.
+    private static func dim(_ standard: UInt32, increased: UInt32) -> Color {
+        Color(hex: DisplaySettings.shared.increasesContrast ? increased : standard)
+    }
+
     /// The window chrome bars (toolbar, tab bar, status bar).
     static let bg = Color(hex: 0x0A0A0B)
     /// The main content ground, one step above the chrome.
@@ -17,23 +26,23 @@ enum Ink {
     /// One step above `card`, for a hovered or focused row.
     static let raised = Color(hex: 0x1B1B20)
     /// The selected segment of a segmented control.
-    static let hi = Color(hex: 0x2A2A31)
+    static var hi: Color { dim(0x2A2A31, increased: 0x3C3C46) }
     /// Hairlines and card borders.
-    static let line = Color(hex: 0x1E1E23)
+    static var line: Color { dim(0x1E1E23, increased: 0x4A4A54) }
     /// Stronger borders: control outlines, key caps.
-    static let line2 = Color(hex: 0x2B2B32)
+    static var line2: Color { dim(0x2B2B32, increased: 0x6E6E7A) }
     /// The hairline between table rows, fainter than `line`.
-    static let rowLine = Color(hex: 0x18181C)
+    static var rowLine: Color { dim(0x18181C, increased: 0x34343C) }
     /// The faint track under a category's share bar.
-    static let track = Color(hex: 0x222228)
+    static var track: Color { dim(0x222228, increased: 0x44444E) }
     /// A panel floating over the window, ⌘K's and the sync popover's: a
     /// step above the cards.
     static let float = Color(hex: 0x17171B)
     static let text = Color(hex: 0xEDEDEF)
     /// Secondary text: values that support a heading.
-    static let text2 = Color(hex: 0xA3A3AB)
+    static var text2: Color { dim(0xA3A3AB, increased: 0xCFCFD6) }
     /// Column headings, placeholders and zero amounts.
-    static let text3 = Color(hex: 0x80808A)
+    static var text3: Color { dim(0x80808A, increased: 0xB4B4BE) }
     /// Amber: interaction, selection, focus and active states only. Expenses
     /// and errors have their own colors, so amber never means "bad".
     static let accent = Color(hex: 0xFF9A2E)
@@ -52,7 +61,7 @@ enum Ink {
     static let chartSavings = Color(hex: 0x25A26C)
 }
 
-extension Color {
+nonisolated extension Color {
     /// `0xFF5A3C` -> the color. Opaque; the palette has no alpha.
     init(hex: UInt32) {
         self.init(

@@ -28,6 +28,8 @@ struct CountdownToast: View {
     let progress: (Date) -> Double
     let undo: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Panel(padding: 0) {
             VStack(alignment: .leading, spacing: 8) {
@@ -42,7 +44,8 @@ struct CountdownToast: View {
                         .foregroundStyle(Ink.accent)
                         .disabled(disabled)
                 }
-                TimelineView(.animation) { context in
+                // Under Reduce Motion the bar goes down a second at a time.
+                TimelineView(.animation(minimumInterval: reduceMotion ? 1 : nil)) { context in
                     MeterBar(fraction: 1 - progress(context.date), tint: Ink.accent, height: 2)
                 }
                 .frame(width: Metrics.scaled(200))

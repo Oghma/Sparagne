@@ -31,18 +31,20 @@ nonisolated enum TextSize: String, CaseIterable, Sendable {
     }
 }
 
-/// What `Face` and `Metrics` draw with: the text size.
+/// What `Face`, `Metrics` and `Ink` draw with: the text size, and whether the
+/// system asks for more contrast.
 ///
-/// Observable, so a view that asked `Face` for a font while drawing draws
-/// again when the setting changes, with nothing to pass down. The registrar is
-/// called by hand rather than through `@Observable` because the fonts and the
-/// metrics are read off the main actor too, and the values need a lock there.
+/// Observable, so a view that asked `Face` for a font or `Ink` for a color
+/// while drawing draws again when they change, with nothing to pass down. The registrar is
+/// called by hand rather than through `@Observable` because the fonts, the
+/// metrics and the colors are read off the main actor too, and the values need a lock there.
 nonisolated final class DisplaySettings: Observable, Sendable {
     static let shared = DisplaySettings()
     static let textSizeKey = "textSize"
 
     private let registrar = ObservationRegistrar()
     private let currentTextSize: Mutex<TextSize>
+    private let currentContrast = Mutex(false)
     /// `UserDefaults` locks for itself.
     nonisolated(unsafe) private let defaults: UserDefaults
 
@@ -63,6 +65,22 @@ nonisolated final class DisplaySettings: Observable, Sendable {
                 currentTextSize.withLock { $0 = newValue }
             }
             defaults.set(newValue.rawValue, forKey: Self.textSizeKey)
+        }
+    }
+
+    /// Increase Contrast is on, as the windows' environment has it
+    /// (`followsSystemContrast`).
+    var increasesContrast: Bool {
+        get {
+            registrar.access(self, keyPath: \.increasesContrast)
+            return currentContrast.withLock { $0 }
+        }
+        set {
+            // Every window says it: only a change redraws.
+            guard currentContrast.withLock({ $0 }) != newValue else { return }
+            registrar.withMutation(of: self, keyPath: \.increasesContrast) {
+                currentContrast.withLock { $0 = newValue }
+            }
         }
     }
 }

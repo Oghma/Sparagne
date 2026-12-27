@@ -136,6 +136,7 @@ struct SparagneApp: App {
         Settings {
             SettingsView(engine: engine)
                 .preferredColorScheme(.dark)
+                .followsSystemContrast()
         }
     }
 

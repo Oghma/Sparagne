@@ -415,7 +415,7 @@ private struct SankeyGraph: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(minWidth: 150)
-        .background(Ink.line, in: RoundedRectangle(cornerRadius: 8))
+        .background(Ink.raised, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.line2, lineWidth: 1))
         .fixedSize()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { tipSize = $0 }

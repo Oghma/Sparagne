@@ -46,6 +46,7 @@ struct RecurringTemplateTable: View {
     let select: (RecurringSelection) -> Void
 
     @State private var hovered: RecurringSelection?
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     var body: some View {
         let names = store.names
@@ -108,6 +109,7 @@ struct RecurringTemplateTable: View {
         let ownerLeft = store.ownerHasLeft(template)
         let lacksWallet = store.lacksWallet(template)
         let isTransfer = template.kind == .transferWallet
+        let wallet = isTransfer ? DueRecurringText.transferRoute(template, names: names) : DueRecurringText.wallet(template, names: names)
         return HStack(spacing: 0) {
             FormSwitch(
                 label: String(localized: "Enabled \(RecurringTitle.of(template))"),
@@ -152,11 +154,12 @@ struct RecurringTemplateTable: View {
                 .tableCell(minWidth: TemplateColumn.cadenceMinimum)
             nextCell(template, ink: ink).tableCell(width: TemplateColumn.next)
             // No wallet in a vault of several: its periods cannot be recorded.
-            Text(isTransfer ? DueRecurringText.transferRoute(template, names: names) : DueRecurringText.wallet(template, names: names))
+            // A "!" says it where the red would not.
+            Text((lacksWallet && withoutColor ? "! " : "") + wallet)
                 .foregroundStyle(lacksWallet ? Ink.negative : side)
                 .help(ifAny: lacksWallet ? AppStore.walletNeededExplanation : nil)
                 .accessibilityLabel(
-                    ([String(localized: "Wallet"), isTransfer ? DueRecurringText.transferRoute(template, names: names) : DueRecurringText.wallet(template, names: names)]
+                    ([String(localized: "Wallet"), wallet]
                         + (lacksWallet ? [AppStore.walletNeededExplanation] : []))
                         .joined(separator: ", ")
                 )
