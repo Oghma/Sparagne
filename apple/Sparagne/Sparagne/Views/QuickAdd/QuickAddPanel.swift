@@ -23,6 +23,8 @@ struct QuickAddOverlay: View {
     /// What the vault's history files the line's note under, when the line
     /// names no category: shown beside the chips, added only by ⇥.
     @State private var hint: NoteSuggestion?
+    /// The `?` beside the field is on: the grammar shows under the line.
+    @State private var showsGuide = false
 
     static let width: CGFloat = 600
 
@@ -52,6 +54,12 @@ struct QuickAddOverlay: View {
             } else if !trimmed.isEmpty {
                 Hairline()
                 parsed
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            }
+            if showsGuide, !isCommand {
+                Hairline()
+                QuickAddGuideList()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
             }
@@ -133,9 +141,27 @@ struct QuickAddOverlay: View {
                 return .handled
             }
             .onSubmit(submit)
+            if !isCommand { guideButton }
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
+    }
+
+    /// Shows and hides the grammar; the field keeps the caret.
+    private var guideButton: some View {
+        Button {
+            showsGuide.toggle()
+        } label: {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: 14))
+                .foregroundStyle(showsGuide ? Ink.accent : Ink.text3)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "How to write a line"))
+        .accessibilityLabel(String(localized: "How to write a line"))
+        .accessibilityAddTraits(showsGuide ? .isSelected : [])
     }
 
     /// The grammar by example, or what the palette takes.
@@ -164,7 +190,8 @@ struct QuickAddOverlay: View {
 
     // MARK: - The parsed line
 
-    /// The chips, or the parser's complaint in red.
+    /// The chips, or what is wrong with the line in red and how to write it.
+    /// The parser's own words are the tooltip.
     @ViewBuilder
     private var parsed: some View {
         switch store.preview(quickAdd: trimmed) {
@@ -180,11 +207,18 @@ struct QuickAddOverlay: View {
             }
             .accessibilityElement(children: .combine)
         case .failure(let error):
-            Text(error.message)
-                .font(Face.row)
-                .foregroundStyle(Ink.negative)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ErrorMessages.summary(for: error.code))
+                    .foregroundStyle(Ink.negative)
+                if let recovery = ErrorMessages.recovery(for: error) {
+                    Text(recovery)
+                        .foregroundStyle(Ink.text2)
+                }
+            }
+            .font(Face.row)
+            .fixedSize(horizontal: false, vertical: true)
+            .help(error.message)
+            .accessibilityElement(children: .combine)
         }
     }
 

@@ -304,6 +304,12 @@ extension CommandPaletteModel {
             },
         ])
         actions.append(contentsOf: flowFilterActions(store: store))
+        actions.append(post(
+            .showHelp,
+            "help",
+            AppShortcut.help.title,
+            ["help", "aiuto", "shortcut", "scorciatoie", "syntax", "sintassi", "keys", "tasti"]
+        ))
 
         return actions
     }

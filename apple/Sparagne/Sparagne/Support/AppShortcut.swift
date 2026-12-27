@@ -21,6 +21,7 @@ enum AppShortcut: CaseIterable, Identifiable {
     case exportCSV
     case manage
     case setup
+    case help
 
     var id: Self { self }
 
@@ -39,12 +40,13 @@ enum AppShortcut: CaseIterable, Identifiable {
         case .exportCSV: "e"
         case .manage: "m"
         case .setup: "c"
+        case .help: "?"
         }
     }
 
     var modifiers: EventModifiers {
         switch self {
-        case .quickAdd, .duplicateLastRow, .find:
+        case .quickAdd, .duplicateLastRow, .find, .help:
             [.command]
         case .commandPalette, .showTransfers, .importStatement, .manage, .setup:
             [.command, .shift]
@@ -69,6 +71,7 @@ enum AppShortcut: CaseIterable, Identifiable {
         case .exportCSV: String(localized: "Export CSV\u{2026}")
         case .manage: String(localized: "Manage\u{2026}")
         case .setup: String(localized: "Wallets, Flows & Categories\u{2026}")
+        case .help: String(localized: "Shortcuts and Syntax")
         }
     }
 

@@ -103,6 +103,21 @@ taken from the balance), then into the categories each flow paid. Moves
 between flows are not in it, only who spent; a Month | Year switch picks the
 period, and it follows the person filter.
 
+### Quick add, commands and shortcuts
+
+File › Quick Add… (⌘K) takes a whole transaction as one line, such as
+`-12.50 pizza #food @cash >groceries`; `+` makes it an income and `r` a
+refund, `!name` says who it is for, a day (`5/9`, `yesterday`, `-3d`) dates
+it, and `tw>` and `tf>` move money between two wallets or two flows. The `?`
+beside the field lists every marker with an example, and a line that cannot be
+read says how to write it. File › Command Palette… (⇧⌘P), or a `>` at the
+start of the line, lists the app's commands; a vault that is only read has the
+palette and no quick add.
+
+Help › Shortcuts and Syntax (⌘?) has the grammar and every shortcut. Show
+Deleted is ⌥⌘V, Export CSV ⌥⌘E and Show Wallet Column ⌥⌘C, so that ⇧⌘V, ⌘E
+and ⇧⌘W keep what they mean to text fields and windows.
+
 ### Allocation plan
 
 The Riparto tab (⌘4) shares out the incomes that reached Unallocated among

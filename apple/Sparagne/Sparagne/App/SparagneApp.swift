@@ -129,6 +129,11 @@ struct SparagneApp: App {
                 post(String(localized: "New Home\u{2026}"), .newHome)
                     .disabled(store?.canWrite != true)
             }
+
+            CommandGroup(replacing: .help) {
+                post(AppShortcut.help.title, .showHelp)
+                    .appShortcut(.help)
+            }
         }
 
         Settings {
@@ -164,6 +169,8 @@ extension Notification.Name {
     static let focusQuickAdd = Notification.Name("it.oghma.sparagne.focusQuickAdd")
     /// ⇧⌘P: opens the same panel as the command palette alone.
     static let openCommandPalette = Notification.Name("it.oghma.sparagne.openCommandPalette")
+    /// ⌘?: the page with the quick-add grammar and the shortcuts.
+    static let showHelp = Notification.Name("it.oghma.sparagne.showHelp")
     /// ⌘F: focuses the search field of the ledger header.
     static let focusSearch = Notification.Name("it.oghma.sparagne.focusSearch")
     /// ⌘D: copies the last row of the month into the empty line.
