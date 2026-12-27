@@ -4577,6 +4577,22 @@
         }
       }
     },
+    "Check the spelling. If they have no account yet, they sign up first: New Account… in Account & Server on their Mac, with this server's address. If the server does not accept new accounts, whoever runs it can add them, with: sparagne-server user add <name>": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the spelling. If they have no account yet, they sign up first: New Account… in Account & Server on their Mac, with this server's address. If the server does not accept new accounts, whoever runs it can add them, with: sparagne-server user add <name>"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla come è scritto. Se non ha ancora un account, deve prima registrarsi: Nuovo account… in Account e server sul suo Mac, con l'indirizzo di questo server. Se il server non accetta nuovi account, chi lo gestisce può aggiungerlo con: sparagne-server user add <nome>"
+          }
+        }
+      }
+    },
     "Check the spelling: a part of the name is enough.": {
       "localizations": {
         "en": {
@@ -10725,6 +10741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun conto in questa colonna."
+          }
+        }
+      }
+    },
+    "No account with this username on this server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account with this username on this server"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun account con questo nome utente su questo server"
           }
         }
       }

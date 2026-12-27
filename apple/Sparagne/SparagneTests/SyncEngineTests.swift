@@ -63,6 +63,11 @@ actor FakeServerTransport: SyncTransport {
         whileMembersAreAsked = hook
     }
 
+    /// The server no longer knows whose `vaultId` is.
+    func dropMemberships(ofVault vaultId: Uuid) {
+        memberships[vaultId] = nil
+    }
+
     /// Every token of `username` stops working, as when it expires.
     func revokeTokens(of username: String) {
         sessions = sessions.filter { $0.value != username }
@@ -293,7 +298,8 @@ actor FakeServerTransport: SyncTransport {
 
     private func setMember(_ request: SyncRequest, vaultId: Uuid) throws -> SyncResponse {
         guard let user = caller(request) else { return Self.failure(401, "unauthorized") }
-        guard memberships[vaultId]?[user] == .owner else { return Self.failure(403, "forbidden") }
+        guard let mine = memberships[vaultId]?[user] else { return Self.failure(404, "not_found") }
+        guard mine == .owner else { return Self.failure(403, "forbidden") }
         guard let body = request.body,
             let entry = try? JSONDecoder().decode(MemberEntry.self, from: body)
         else { return Self.failure(400, "invalid_request") }
@@ -562,6 +568,26 @@ struct SyncEngineTests {
         let members = try await alice.engine.members(ofVault: vaultId)
         #expect(members.map(\.username) == ["alice", "bob"])
         #expect(members.first { $0.username == "bob" }?.role == .editor)
+    }
+
+    @Test("Sharing with a name nobody signed up with says so; a vault the server does not have is still not found")
+    func sharingWithNobody() async throws {
+        let server = FakeServerTransport(core: try CoreHandle.openInMemory())
+        let alice = try await Self.alice(server)
+        let vaultId = try #require(alice.vaultId)
+
+        await #expect(throws: ServerError.unknownUser) {
+            try await alice.engine.setMember(vaultId: vaultId, username: "nobody", role: .editor)
+        }
+        let text = ErrorMessages.text(for: ServerError.unknownUser)
+        #expect(text.hasPrefix(String(localized: "No account with this username on this server")))
+        #expect(text.contains("sparagne-server user add"))
+
+        await server.dropMemberships(ofVault: vaultId)
+        let error = try #require(await #expect(throws: ServerError.self) {
+            try await alice.engine.setMember(vaultId: vaultId, username: "nobody", role: .editor)
+        })
+        #expect(error.code == "not_found")
     }
 
     @Test("Logged in, a row may be for the vault's members and nobody else; the list outlives the session, not the login")

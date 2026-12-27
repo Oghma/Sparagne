@@ -68,6 +68,11 @@ Without a server the app keeps everything on this Mac. To sync later, open Setti
 There is no recovery by mail: a lost password is replaced on the server with
 `sparagne-server user passwd <name>` (above).
 
+A vault is shared by its owner (Share… in the vault's menu) with a username
+that already has an account on the same server. For one that has none the
+sheet says so: that person makes an account first, or, with registration
+closed, whoever runs the server adds it with `sparagne-server user add <name>`.
+
 ## Layout
 
 | Path | What |

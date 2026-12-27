@@ -23,6 +23,9 @@ nonisolated struct ServerError: Error, Equatable, Sendable {
 
     static let notConfigured = ServerError(status: 0, code: "invalid_server_url", message: "")
     static let notLoggedIn = ServerError(status: 401, code: "unauthorized", message: "")
+    /// Sharing with a username that has no account (`SyncEngine.setMember`);
+    /// the server itself only says `not_found`.
+    static let unknownUser = ServerError(status: 404, code: "unknown_user", message: "")
 
     var isOffline: Bool { code == "offline" }
     var isUnauthorized: Bool { status == 401 }
