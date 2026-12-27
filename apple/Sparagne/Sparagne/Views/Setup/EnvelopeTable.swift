@@ -457,7 +457,7 @@ struct EnvelopeDraft: Equatable {
     func patch(against flow: FlowView, currency: Currency) throws -> EnvelopePatch {
         var patch = EnvelopePatch()
 
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         if !trimmed.isEmpty, trimmed != flow.name { patch.name = trimmed }
 
         let mode = try resolvedMode(currency: currency)
@@ -472,7 +472,7 @@ struct EnvelopeDraft: Equatable {
     func envelope(
         currency: Currency
     ) throws -> (name: String, mode: FlowMode, allowNegative: Bool, allocation: Int64)? {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         guard !trimmed.isEmpty else { return nil }
         let mode = try resolvedMode(currency: currency)
         let opening = try amount(allocation, in: .allocation, currency: currency) ?? 0
@@ -494,9 +494,9 @@ struct EnvelopeDraft: Equatable {
         return kind.mode(cap: parsed)
     }
 
-    /// Money as the core parses it; `nil` for an empty cell. Failures are
-    /// tagged with the cell they came from so the table can send the focus
-    /// back there.
+    /// Money as `LedgerMoney.cell` reads it; `nil` for an empty cell.
+    /// Failures are tagged with the cell they came from so the table can send
+    /// the focus back there.
     private func amount(_ text: String, in field: EnvelopeField, currency: Currency) throws -> Int64? {
         do {
             return try LedgerMoney.cell(text, currency: currency)

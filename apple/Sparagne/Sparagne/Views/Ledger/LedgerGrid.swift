@@ -709,7 +709,7 @@ struct LedgerGrid: View {
             }
             // Cambia tipo's kinds, an action each, named as ⌘K names them.
             ForEach(store.kindTargets(of: row.id), id: \.self) { kind in
-                Button(CommandPaletteModel.kindTitle(kind)) {
+                Button(kind.changeTitle) {
                     Task { await ChangeKindMenu.change(row.id, to: kind, in: store) }
                 }
             }
@@ -787,11 +787,11 @@ struct LedgerGrid: View {
     /// the vault files it under, for the CATEGORY cell to show while it is
     /// empty. An answer that comes back after the note moved on is dropped.
     private func suggestCategory() async {
-        let note = editor.newLineNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = editor.newLineNote.trimmed
         guard store.canWrite, !note.isEmpty, editor.newLine.suggestion?.note != note else { return }
         guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
         guard let category = await store.suggestedCategory(forNote: note),
-              editor.newLineNote.trimmingCharacters(in: .whitespacesAndNewlines) == note
+              editor.newLineNote.trimmed == note
         else { return }
         editor.newLine.suggestion = NoteSuggestion(note: note, category: category)
     }

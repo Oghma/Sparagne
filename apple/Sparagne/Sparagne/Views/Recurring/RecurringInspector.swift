@@ -215,18 +215,9 @@ struct RecurringInspector: View {
                 Text(RecurringKindChange.Refusal.needsSourceWallet.reason)
             }
             ForEach(RecurringDraft.kinds.filter { $0 != template.kind }, id: \.self) { target in
-                Button(Self.kindItemTitle(target)) { chooseKind(target, template: template) }
+                Button(target.recurringTitle) { chooseKind(target, template: template) }
                     .disabled(reason != nil || kindChange == nil || (target == .transferWallet && noSource))
             }
-        }
-    }
-
-    private static func kindItemTitle(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .income: String(localized: "recurring.kind.income", defaultValue: "Income")
-        case .refund: String(localized: "Refund")
-        case .transferWallet, .transferFlow: String(localized: "Transfer")
-        case .expense: String(localized: "Expense")
         }
     }
 
@@ -352,25 +343,13 @@ struct RecurringInspector: View {
             SegmentedStrip(
                 options: RecurringDraft.kinds,
                 selection: Binding(get: { draft.kind }, set: { draft.setKind($0) }),
-                label: Self.kindLabel,
+                label: { $0.recurringTitle },
                 name: String(localized: "Kind"),
                 fixed: true
             )
             // A patch has no kind: once the template exists, the "…" menu
             // changes it, into a copy.
             .disabled(!isNew)
-        }
-    }
-
-    /// Uscita / Entrata / Rimborso / Trasferimento. The income key is not
-    /// "Income", whose Italian is the plural "Entrate" of the summary's
-    /// columns.
-    private static func kindLabel(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .income: String(localized: "recurring.kind.income", defaultValue: "Income")
-        case .refund: String(localized: "Refund")
-        case .transferWallet, .transferFlow: String(localized: "Transfer")
-        case .expense: String(localized: "Expense")
         }
     }
 

@@ -110,7 +110,7 @@ struct MoveDraft: Equatable {
     ) -> [Command] {
         let check = check(targets: targets, currency: currency, balances: balances)
         guard check.canMove else { return [] }
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = note.trimmed
         let note = trimmed.isEmpty ? nil : trimmed
         return check.rows.compactMap { row in
             row.amount.map { amount in
@@ -302,8 +302,8 @@ struct MoveCheck: Equatable {
         balance: MoveBalance? = nil,
         currency: Currency
     ) -> Row {
-        let typed = line.amount.trimmingCharacters(in: .whitespacesAndNewlines)
-        let parsed = typed.isEmpty ? nil : AllocationMoney.amount(typed, currency: currency)
+        let typed = line.amount.trimmed
+        let parsed = typed.isEmpty ? nil : MoneyInput.amount(typed, currency: currency)
         let amount = parsed.flatMap { $0 > 0 ? $0 : nil }
         guard let target else {
             return Row(targetId: line.targetId, target: nil, balance: nil, room: nil, amount: amount, issue: .gone)

@@ -54,7 +54,7 @@ struct RowDraft {
     /// The suggestion, while it is still about the note in the cell: one
     /// keystroke in DESCRIZIONE and it no longer is.
     var suggestedCategory: String? {
-        guard let suggestion, suggestion.note == note.trimmingCharacters(in: .whitespacesAndNewlines) else {
+        guard let suggestion, suggestion.note == note.trimmed else {
             return nil
         }
         return suggestion.category
@@ -118,12 +118,12 @@ struct RowDraft {
     /// over the direction on screen and over a copy's own: `+50` typed in
     /// USCITE is an income (`KindChange.sign`).
     func entry(store: AppStore) throws -> RowEntry? {
-        guard !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard !amount.isBlank else { return nil }
         let resolvedWallet = try cell(.wallet) { try store.resolveWallet(named: wallet) }
         let resolvedPerson = try cell(.person) { try store.resolvePerson(named: person) }
         let signed = KindChange.sign(of: amount)
-        let parsedAmount = try cell(.amount) { try parseMoney(text: signed.number, currency: store.currency) }
-        let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsedAmount = try cell(.amount) { try MoneyInput.parse(signed.number, currency: store.currency) }
+        let trimmed = category.trimmed
         return (
             day: day,
             flowId: flowId ?? store.defaultFlowId,
@@ -170,17 +170,17 @@ struct RowDraft {
             // not a way to say zero, and the core would refuse zero anyway.
             // A sign is read past: one naming another kind is a kind change,
             // which the editor makes before it asks for a patch.
-            guard !amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            guard !amount.isBlank else { return }
             let number = KindChange.sign(of: amount).number
-            let parsed = try cell(.amount) { try parseMoney(text: number, currency: store.currency) }
+            let parsed = try cell(.amount) { try MoneyInput.parse(number, currency: store.currency) }
             if parsed != row.absoluteAmount, parsed > 0 { patch.amount = parsed }
 
         case .category:
-            let trimmedCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedCategory = category.trimmed
             if trimmedCategory != row.category { patch.category = trimmedCategory }
 
         case .note:
-            let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedNote = note.trimmed
             if trimmedNote != row.note { patch.note = trimmedNote }
 
         case .flow:
@@ -191,7 +191,7 @@ struct RowDraft {
         case .wallet:
             // Only when the cell was actually retyped: a row sitting on an
             // archived wallet still shows its name, which no longer resolves.
-            let trimmedWallet = wallet.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedWallet = wallet.trimmed
             guard !trimmedWallet.isEmpty, trimmedWallet != row.walletDisplay else { return }
             let resolvedWallet = try cell(.wallet) { try store.resolveWallet(named: trimmedWallet) }
             if let walletId = resolvedWallet, walletId != row.walletId { patch.walletId = walletId }
@@ -201,7 +201,7 @@ struct RowDraft {
             // left the vault still shows their name, which no longer
             // resolves. Back to whoever recorded it is said with a blank, the
             // patch's own word for it, rather than with a name.
-            let trimmedPerson = person.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedPerson = person.trimmed
             guard row.isPersonEditable, !trimmedPerson.isEmpty, trimmedPerson != row.person else { return }
             let resolvedPerson = try cell(.person) { try store.resolvePerson(named: trimmedPerson) }
             if let name = resolvedPerson, name != row.person {

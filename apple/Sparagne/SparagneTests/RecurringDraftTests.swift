@@ -229,6 +229,19 @@ struct RecurringDraftTests {
         }
     }
 
+    @Test("An amount reads as the window writes it, with dots between thousands, or plain")
+    func amountsAsShown() {
+        let amounts: [(String, Int64)] = [
+            ("2.448,53", 244_853), ("1.400", 140_000), ("4.250,00", 425_000), ("12,50", 1_250), ("12.50", 1_250),
+        ]
+        for (text, amount) in amounts {
+            var draft = RecurringDraft(template: Self.rent)
+            draft.amountText = text
+            #expect(draft.isValid(currency: .eur), "\(text)")
+            #expect(draft.patch(against: Self.rent, currency: .eur).amount == amount, "\(text)")
+        }
+    }
+
     /// Which schedules are refused, the end included, is
     /// `ScheduleDraftTests`: here, that a refused one keeps Salva off.
     @Test("A schedule the core would refuse makes the draft invalid")

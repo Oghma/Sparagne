@@ -367,7 +367,7 @@ final class LedgerEditor {
         guard !store.refusesKindChange(of: row.id, to: kind) else { return false }
         let amount: Int64
         do {
-            amount = try parseMoney(text: number, currency: store.currency)
+            amount = try MoneyInput.parse(number, currency: store.currency)
         } catch {
             store.report(error)
             return false

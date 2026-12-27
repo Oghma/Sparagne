@@ -314,6 +314,28 @@ struct LedgerStoreTests {
         #expect(patch.occurredAt == nil)
     }
 
+    @Test("IMPORTO reads an amount as the window writes it, on a stored row and on the new line")
+    func draftReadsThousands() async throws {
+        let (store, _) = try await Self.household()
+        let row = try #require(store.rows.first { $0.note == "Coop" })
+        let amounts: [(String, Int64)] = [
+            ("2.448,53", 244_853), ("1.400", 140_000), ("4.250,00", 425_000), ("12,50", 1_250), ("12.50", 1_250),
+        ]
+        for (text, amount) in amounts {
+            var draft = RowDraft(row: row, store: store)
+            draft.amount = text
+            #expect(try draft.patch(against: row, store: store).amount == amount, "\(text)")
+
+            var line = RowDraft.blank(in: store)
+            line.amount = text
+            #expect(try line.entry(store: store)?.amount == amount, "\(text)")
+        }
+
+        var wrong = RowDraft(row: row, store: store)
+        wrong.amount = "1,234"
+        #expect(throws: RowDraftError.self) { try wrong.patch(against: row, store: store) }
+    }
+
     @Test("Moving a row to another day keeps its time of day")
     func draftKeepsTheTimeOfDay() async throws {
         let (store, _) = try await Self.household()

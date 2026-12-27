@@ -366,20 +366,9 @@ extension CommandPaletteModel {
             case .transferWallet, .transferFlow: []
             }
             guard !keywords.isEmpty else { return nil }
-            return PaletteAction(id: "kind.\(kind)", title: kindTitle(kind), keywords: keywords) {
+            return PaletteAction(id: "kind.\(kind)", title: kind.changeTitle, keywords: keywords) {
                 await change(kind)
             }
-        }
-    }
-
-    /// "Cambia in entrata": the entry for `kind`, and the row's VoiceOver
-    /// action of the same name.
-    static func kindTitle(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .income: String(localized: "Change to Income")
-        case .expense: String(localized: "Change to Expense")
-        case .refund: String(localized: "Change to Refund")
-        case .transferWallet, .transferFlow: QuickAddTokens.kindName(kind)
         }
     }
 }

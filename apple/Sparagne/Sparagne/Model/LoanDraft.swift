@@ -94,19 +94,19 @@ struct LoanDraft: Equatable, Sendable {
 
     /// The TAN is worked out from the contract's installment, the rate being
     /// left blank.
-    var solvesRate: Bool { installmentMode == .contract && Self.isBlank(rate) }
+    var solvesRate: Bool { installmentMode == .contract && rate.isBlank }
 
     /// The name, trimmed; a blank one is refused. Apart from `terms()`, so
     /// the preview runs before the loan has a name.
     func loanName() -> Result<String, LoanDraftError> {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         guard !trimmed.isEmpty else { return .failure(LoanDraftError(field: .name, message: LoanText.nameMissing)) }
         return .success(trimmed)
     }
 
     /// The note, trimmed; `nil` when blank.
     var noteText: String? {
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = note.trimmed
         return trimmed.isEmpty ? nil : trimmed
     }
 
@@ -130,7 +130,7 @@ struct LoanDraft: Equatable, Sendable {
         )
         // A rate typed is read now, in the form's order; a blank one waits
         // for the installment, which may give it.
-        let typedRate: UInt32? = try Self.isBlank(rate) ? nil : readRate()
+        let typedRate: UInt32? = try rate.isBlank ? nil : readRate()
         let months = try readMonths()
         let firstDue = CoreDate.day(self.firstDue)
         let installment: LoanInstallment
@@ -188,7 +188,7 @@ struct LoanDraft: Equatable, Sendable {
     }
 
     private func readMonths() throws -> UInt32 {
-        let trimmed = duration.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = duration.trimmed
         guard !trimmed.isEmpty else { throw LoanDraftError(field: .duration, message: LoanText.durationMissing) }
         guard trimmed.allSatisfy({ ("0"..."9").contains($0) }), trimmed.count <= 4, let count = UInt32(trimmed) else {
             throw LoanDraftError(field: .duration, message: LoanText.durationRange)
@@ -273,10 +273,6 @@ struct LoanDraft: Equatable, Sendable {
         }
         return .success(links)
     }
-
-    fileprivate static func isBlank(_ text: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
 }
 
 /// What a loan's save sends beside its terms; `nil` for what stays as it
@@ -348,7 +344,7 @@ struct LoanEventDraft: Equatable, Sendable {
         }
         switch kind {
         case .rateChange:
-            guard !LoanDraft.isBlank(rate) else { throw LoanDraftError(field: .rate, message: LoanText.newRateMissing) }
+            guard !rate.isBlank else { throw LoanDraftError(field: .rate, message: LoanText.newRateMissing) }
             guard let ppm = LoanRate.ppm(rate) else { throw LoanDraftError(field: .rate, message: LoanText.rateUnreadable) }
             guard ppm <= LoanRate.maxPpm else { throw LoanDraftError(field: .rate, message: LoanText.rateRange) }
             let installment: LoanInstallment
@@ -408,33 +404,13 @@ nonisolated enum LoanRate {
     /// `nil` for anything that is not a number with at most four decimals.
     /// Either separator is the decimal one: a rate has no thousands.
     static func ppm(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasSuffix("%") {
-            trimmed.removeLast()
-            trimmed = trimmed.trimmingCharacters(in: .whitespaces)
-        }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
-        let whole = parts[0]
-        let fraction = parts.count == 2 ? parts[1] : ""
-        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        guard !whole.isEmpty || !fraction.isEmpty, digits(whole), digits(fraction),
-              whole.count <= 3, fraction.count <= 4,
-              let units = UInt32(whole.isEmpty ? "0" : whole),
-              let millionths = UInt32((fraction + "0000").prefix(4))
-        else { return nil }
-        return units * 10_000 + millionths
+        FixedPoint.parse(text.trimmed, decimals: 4, maxWholeDigits: 3)
     }
 
     /// `31_250` → `"3,125"`, `30_000` → `"3"`: the decimal comma, no
     /// trailing zeros.
     static func text(_ ppm: UInt32) -> String {
-        let units = ppm / 10_000
-        var fraction = String(ppm % 10_000)
-        guard fraction != "0" else { return "\(units)" }
-        fraction = String(repeating: "0", count: 4 - fraction.count) + fraction
-        while fraction.hasSuffix("0") { fraction.removeLast() }
-        return "\(units),\(fraction)"
+        FixedPoint.text(ppm, decimals: 4)
     }
 
     /// `"3,125%"`.
@@ -443,7 +419,7 @@ nonisolated enum LoanRate {
     }
 }
 
-/// Money as the loan forms take it: `AllocationMoney.parse`, so
+/// Money as the loan forms take it: `MoneyInput.parse`, so
 /// `200.000,00` reads with its thousands dots.
 private enum LoanMoney {
     enum Rule {
@@ -460,11 +436,11 @@ private enum LoanMoney {
         blank: String?,
         rule: Rule
     ) throws -> Int64 {
-        if LoanDraft.isBlank(text) {
+        if text.isBlank {
             if let blank { throw LoanDraftError(field: field, message: blank) }
             return 0
         }
-        guard let value = AllocationMoney.amount(text, currency: currency) else {
+        guard let value = MoneyInput.amount(text, currency: currency) else {
             throw LoanDraftError(field: field, message: LoanText.amountUnreadable)
         }
         switch rule {

@@ -63,7 +63,7 @@ enum QuickAddTokens {
         }
 
         var tokens = [
-            QuickAddToken(role: .kind, label: nil, value: kindName(kind)),
+            QuickAddToken(role: .kind, label: nil, value: kind.title),
             QuickAddToken(role: .amount, label: nil, value: money(amount, currency)),
         ] + fields
         tokens.append(
@@ -73,16 +73,6 @@ enum QuickAddTokens {
             tokens.append(QuickAddToken(role: .who, label: String(localized: "who"), value: who))
         }
         return tokens
-    }
-
-    /// The kind as one entry, singular: "Uscita", not the list's "Uscite".
-    static func kindName(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .expense: String(localized: "Expense")
-        case .income: String(localized: "Income entry")
-        case .refund: String(localized: "Refund")
-        case .transferWallet, .transferFlow: String(localized: "Transfer")
-        }
     }
 
     /// `"12,50 €"`: the grid's figures with the symbol after, as the canvas
@@ -111,7 +101,7 @@ enum QuickAddTokens {
     }
 
     private static func nonEmpty(_ text: String?) -> String? {
-        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        guard let trimmed = text?.trimmed, !trimmed.isEmpty else { return nil }
         return trimmed
     }
 }

@@ -265,6 +265,22 @@ struct KindChangeStoreTests {
         #expect(store.kindMoveNotice == nil)
     }
 
+    @Test("The number after a sign reads with its thousands dots, as the alert's own example has it")
+    func signedThousands() async throws {
+        let (store, _) = try await Self.household()
+        let editor = store.ledgerEditor
+        let coop = try Self.row("Coop", in: store)
+        editor.select(Self.cell(coop.id, .amount))
+        editor.type("r1.000,50")
+        editor.confirm()
+        await store.settle()
+
+        #expect(store.presentedError == nil)
+        let refund = try Self.row("Coop", in: store)
+        #expect(refund.kind == .refund)
+        #expect(refund.absoluteAmount == 100_050)
+    }
+
     @Test("The row's own sign, or none, changes the amount alone under the same id")
     func ownSignIsTheAmount() async throws {
         let (store, _) = try await Self.household()

@@ -6,7 +6,7 @@ struct RecurringDraft: Equatable {
     /// One of `RecurringDraft.kinds`: an expense, an income, a refund or a
     /// transfer between two wallets.
     var kind: TransactionKind = .expense
-    /// What the amount field holds, parsed by the core (`parseMoney`).
+    /// What the amount field holds, read by `MoneyInput`.
     var amountText = ""
     /// `nil` = the only active wallet when a period is recorded: with
     /// several, the core refuses to record it (`offersAnyWallet`).
@@ -63,9 +63,7 @@ struct RecurringDraft: Equatable {
     /// The fields of a saved template, as they are.
     init(template: RecurringView) {
         kind = template.kind
-        // With the decimal comma the window writes amounts in; `parseMoney`
-        // reads either separator.
-        amountText = LedgerMoney.editable(template.amount).replacingOccurrences(of: ".", with: ",")
+        amountText = LedgerMoney.editableWithComma(template.amount)
         walletId = template.walletId
         toWalletId = template.toWalletId
         flowId = template.flowId
@@ -110,12 +108,12 @@ struct RecurringDraft: Equatable {
 
     /// The amount in minor units, or `nil` while the field does not hold one.
     func amount(currency: Currency) -> Int64? {
-        try? parseMoney(text: amountText, currency: currency)
+        MoneyInput.amount(amountText, currency: currency)
     }
 
-    private var trimmedCategory: String { category.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedOwner: String { owner.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedCategory: String { category.trimmed }
+    private var trimmedNote: String { note.trimmed }
+    private var trimmedOwner: String { owner.trimmed }
 
     /// Whether Salva or Crea may go: an amount above zero, and a schedule the
     /// core would take (`ScheduleDraft.isValid`); a transfer also needs its

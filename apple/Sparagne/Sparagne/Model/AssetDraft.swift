@@ -40,7 +40,7 @@ struct AssetDraft: Equatable, Sendable {
     /// The fields of a saved home, as they are.
     init(asset: AssetView) {
         name = asset.name
-        value = LedgerMoney.editable(asset.value).replacingOccurrences(of: ".", with: ",")
+        value = LedgerMoney.editableWithComma(asset.value)
         acquiredOn = CoreDate.localDay(asset.acquiredOn) ?? Date()
         note = asset.note ?? ""
         owners = OwnersDraft(owners: asset.owners)
@@ -49,7 +49,7 @@ struct AssetDraft: Equatable, Sendable {
     /// The deed price in minor units, or why not: it must read as an amount
     /// above zero (`200.000,00` with its thousands dots reads).
     func valueAmount(currency: Currency = .eur) -> Result<Int64, AssetDraftError> {
-        guard let amount = AllocationMoney.amount(value, currency: currency), amount > 0 else {
+        guard let amount = MoneyInput.amount(value, currency: currency), amount > 0 else {
             return .failure(.value)
         }
         return .success(amount)
@@ -58,7 +58,7 @@ struct AssetDraft: Equatable, Sendable {
     /// Every field read, or the first in error, in the sheet's order: name,
     /// deed price, owners.
     func fields(currency: Currency = .eur) -> Result<AssetFields, AssetDraftError> {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = name.trimmed
         guard !name.isEmpty else { return .failure(.name) }
         let value: Int64
         switch valueAmount(currency: currency) {
@@ -70,7 +70,7 @@ struct AssetDraft: Equatable, Sendable {
         case .success(let shares): owners = shares
         case .failure(let error): return .failure(.owners(error))
         }
-        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = note.trimmed
         return .success(AssetFields(
             name: name,
             note: note.isEmpty ? nil : note,

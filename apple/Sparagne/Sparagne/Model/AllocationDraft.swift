@@ -89,7 +89,7 @@ struct AllocationLineDraft: Equatable {
         case .fixed:
             let money: Int64
             do {
-                money = try AllocationMoney.parse(amount, currency: currency)
+                money = try MoneyInput.parse(amount, currency: currency)
             } catch {
                 throw AllocationDraftError(field: .value, underlying: error)
             }
@@ -170,39 +170,6 @@ struct AllocationLineDraft: Equatable {
     }
 }
 
-/// Money as the plan's cells take it.
-enum AllocationMoney {
-    /// The window writes `4.250,00`, with a dot between thousands that the
-    /// core's `parseMoney` does not read, so the dots before a decimal comma
-    /// are dropped first. Without a comma, dots that each start a group of
-    /// exactly three digits (`1.400`, `12.500.000`) are thousands too; any
-    /// other dot is the decimal point (`4250.5`).
-    static func parse(_ text: String, currency: Currency) throws -> Int64 {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let comma = trimmed.lastIndex(of: ","), trimmed[..<comma].contains(".") {
-            trimmed = trimmed[..<comma].replacingOccurrences(of: ".", with: "") + trimmed[comma...]
-        } else if !trimmed.contains(","), groupedInThousands(trimmed) {
-            trimmed = trimmed.replacingOccurrences(of: ".", with: "")
-        }
-        return try parseMoney(text: trimmed, currency: currency)
-    }
-
-    /// `1.400`, `12.500.000`, with a sign or not: one to three digits, then
-    /// one or more dots each followed by exactly three.
-    private static func groupedInThousands(_ text: String) -> Bool {
-        let unsigned = text.first == "-" || text.first == "+" ? text.dropFirst() : Substring(text)
-        let groups = unsigned.split(separator: ".", omittingEmptySubsequences: false)
-        guard groups.count >= 2, let first = groups.first, (1...3).contains(first.count) else { return false }
-        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        return digits(first) && groups.dropFirst().allSatisfy { $0.count == 3 && digits($0) }
-    }
-
-    /// The amount, or `nil` while the text is not one.
-    static func amount(_ text: String, currency: Currency) -> Int64? {
-        try? parse(text, currency: currency)
-    }
-}
-
 /// Percentages as basis points, the unit of `AllocationRule.percent`:
 /// 12,5% is 1250.
 enum AllocationPercent {
@@ -213,22 +180,7 @@ enum AllocationPercent {
     /// anything that is not a number with at most two decimals. Either
     /// separator reads as the decimal one: a percentage has no thousands.
     static func basisPoints(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasSuffix("%") {
-            trimmed.removeLast()
-            trimmed = trimmed.trimmingCharacters(in: .whitespaces)
-        }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
-        let whole = parts[0]
-        let fraction = parts.count == 2 ? parts[1] : ""
-        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        guard !whole.isEmpty || !fraction.isEmpty, digits(whole), digits(fraction),
-              whole.count <= 6, fraction.count <= 2,
-              let units = UInt32(whole.isEmpty ? "0" : whole),
-              let hundredths = UInt32((fraction + "00").prefix(2))
-        else { return nil }
-        return units * 100 + hundredths
+        FixedPoint.parse(text.trimmed, decimals: 2, maxWholeDigits: 6)
     }
 
     /// The basis points a percent line may ask for, 1 to 10000, or `nil`.
@@ -239,11 +191,7 @@ enum AllocationPercent {
     /// `1250` → `"12,5"`, `1000` → `"10"`: with the window's decimal comma
     /// and no trailing zeros.
     static func text(_ basisPoints: UInt32) -> String {
-        let units = basisPoints / 100
-        let hundredths = basisPoints % 100
-        if hundredths == 0 { return "\(units)" }
-        if hundredths % 10 == 0 { return "\(units),\(hundredths / 10)" }
-        return "\(units)," + (hundredths < 10 ? "0" : "") + "\(hundredths)"
+        FixedPoint.text(basisPoints, decimals: 2)
     }
 
     /// `"12,5%"`.
