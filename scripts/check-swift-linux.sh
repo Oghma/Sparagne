@@ -121,10 +121,6 @@ extract Views/Ledger/TransferEndsPopover.swift TransferEnds
 extract Views/QuickAdd/QuickAddPanel.swift QuickAddSave
 extract Views/Recurring/RecurringControls.swift RecurringAmount
 extract Views/Recurring/RecurringTab.swift RecurringTab/inspectorWidth
-extract Views/Setup/CategoryTable.swift CategoryDraft
-extract Views/Setup/EnvelopeTable.swift \
-    EnvelopeField EnvelopeCapKind EnvelopeDraftError EnvelopePatch EnvelopeDraft
-extract Views/Setup/WalletTable.swift WalletField WalletDraft
 extract Views/Sheets.swift VaultNaming
 extract Views/Summary/CashFlowSankeyCard.swift \
     CashFlowSankeyCard/Period CashFlowSankeyCard/periodTitle
