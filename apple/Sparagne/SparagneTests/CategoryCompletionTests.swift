@@ -76,7 +76,7 @@ struct CategoryCompletionTests {
             await store.addRow(day: Date(), flowId: nil, category: category, note: category.lowercased(), amount: 100)
         }
         let casa = try #require(store.categories.first { $0.name == "Casa" })
-        await store.addAlias(categoryId: casa.id, alias: "bollette")
+        await store.perform(.addAlias(categoryId: casa.id, alias: "bollette"))
         await store.loadCategoryCompletion()
         #expect(store.presentedError == nil)
         return store

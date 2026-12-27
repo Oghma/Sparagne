@@ -901,7 +901,7 @@ final class AppStore {
     /// as the alert and the caller keeps what was typed.
     @discardableResult
     func createWallet(name: String, openingBalance: Int64) async -> Bool {
-        await command(.createWallet(name: name, openingBalance: openingBalance, occurredAt: CoreDate.offset(Date()))) != nil
+        await perform(.createWallet(name: name, openingBalance: openingBalance, occurredAt: CoreDate.offset(Date()))) != nil
     }
 
     /// `true` when the core took it. A refusal (a name already taken, an
@@ -909,7 +909,7 @@ final class AppStore {
     /// keeps what was typed.
     @discardableResult
     func createEnvelope(name: String, mode: FlowMode, allowNegative: Bool, openingAllocation: Int64) async -> Bool {
-        await command(
+        await perform(
             .createFlow(
                 name: name,
                 mode: mode,
@@ -920,55 +920,15 @@ final class AppStore {
         ) != nil
     }
 
-    // MARK: - Wallet and envelope management
-    //
-    // Each says whether the core took it, as the creations do; a refusal is
-    // up as the alert.
-
-    @discardableResult
-    func renameWallet(_ walletId: Uuid, name: String) async -> Bool {
-        await command(.renameWallet(walletId: walletId, name: name)) != nil
-    }
-
-    /// Requires a zero balance in the core; the error surfaces as-is, with no
-    /// check of the app's own before it.
-    @discardableResult
-    func archiveWallet(_ walletId: Uuid) async -> Bool {
-        await command(.archiveWallet(walletId: walletId)) != nil
-    }
-
-    @discardableResult
-    func restoreWallet(_ walletId: Uuid) async -> Bool {
-        await command(.restoreWallet(walletId: walletId)) != nil
-    }
-
-    /// Only the given fields change; Unallocated cannot be updated
-    /// (`.updateFlow`).
-    @discardableResult
-    func updateEnvelope(
-        _ flowId: Uuid,
-        name: String? = nil,
-        mode: FlowMode? = nil,
-        allowNegative: Bool? = nil
-    ) async -> Bool {
-        await command(.updateFlow(flowId: flowId, name: name, mode: mode, allowNegative: allowNegative)) != nil
-    }
-
-    /// Requires a zero balance in the core; the error surfaces as-is.
-    @discardableResult
-    func archiveEnvelope(_ flowId: Uuid) async -> Bool {
-        await command(.archiveFlow(flowId: flowId)) != nil
-    }
-
-    @discardableResult
-    func restoreEnvelope(_ flowId: Uuid) async -> Bool {
-        await command(.restoreFlow(flowId: flowId)) != nil
-    }
+    // MARK: - Commands
 
     /// One command against the vault on screen, then the reload that shows
-    /// what it did. `nil` when nothing was written.
+    /// what it did: how the SETUP and recurring tabs rename, archive and
+    /// restore. `nil` when nothing was written; what the core refuses (a
+    /// wallet archived with money in it) is up as its own words in the alert,
+    /// with no check of the app's before it.
     @discardableResult
-    private func command(_ command: Command) async -> Receipt? {
+    func perform(_ command: Command) async -> Receipt? {
         guard let vault = currentVault, !refusedAsReadOnly() else { return nil }
         return await written(in: vault.id) { try await core.execute(vaultId: vault.id, command) }
     }
@@ -1056,50 +1016,12 @@ final class AppStore {
         return similar ?? []
     }
 
-    /// What `mergeCategory` would refuse, without changing anything.
+    /// What `.mergeCategory` would refuse, without changing anything.
     func previewCategoryMerge(sourceId: Uuid, targetId: Uuid) async -> MergePreview? {
         guard let vault = currentVault else { return nil }
         return await quietly("previewMerge") {
             try await core.read { try $0.previewMerge(vaultId: vault.id, sourceId: sourceId, targetId: targetId) }
         }
-    }
-
-    @discardableResult
-    func createCategory(name: String) async -> Bool {
-        await command(.createCategory(name: name)) != nil
-    }
-
-    /// System categories cannot be renamed; the core refuses it.
-    @discardableResult
-    func renameCategory(_ categoryId: Uuid, name: String) async -> Bool {
-        await command(.renameCategory(categoryId: categoryId, name: name)) != nil
-    }
-
-    @discardableResult
-    func archiveCategory(_ categoryId: Uuid) async -> Bool {
-        await command(.archiveCategory(categoryId: categoryId)) != nil
-    }
-
-    @discardableResult
-    func restoreCategory(_ categoryId: Uuid) async -> Bool {
-        await command(.restoreCategory(categoryId: categoryId)) != nil
-    }
-
-    @discardableResult
-    func addAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await command(.addAlias(categoryId: categoryId, alias: alias)) != nil
-    }
-
-    @discardableResult
-    func removeAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await command(.removeAlias(categoryId: categoryId, alias: alias)) != nil
-    }
-
-    /// Refused when `previewCategoryMerge` reports conflicts; repoints every
-    /// transaction of `sourceId` to `targetId` and deletes the source.
-    @discardableResult
-    func mergeCategory(sourceId: Uuid, targetId: Uuid) async -> Bool {
-        await command(.mergeCategory(sourceId: sourceId, targetId: targetId)) != nil
     }
 
     // MARK: - Recurring
@@ -1120,7 +1042,7 @@ final class AppStore {
         owner: String? = nil,
         toWalletId: Uuid? = nil
     ) async -> Uuid? {
-        await command(
+        await perform(
             .createRecurring(
                 transactionKind: kind,
                 amount: amount,
@@ -1141,19 +1063,7 @@ final class AppStore {
     @discardableResult
     func updateRecurring(_ recurringId: Uuid, patch: RecurringPatch) async -> Bool {
         guard !patch.isEmpty else { return true }
-        return await command(.updateRecurring(recurringId: recurringId, patch: patch)) != nil
-    }
-
-    @discardableResult
-    func archiveRecurring(_ recurringId: Uuid) async -> Bool {
-        await command(.archiveRecurring(recurringId: recurringId)) != nil
-    }
-
-    /// Puts an archived template back on the schedule; the periods it missed
-    /// while archived come back as due.
-    @discardableResult
-    func restoreRecurring(_ recurringId: Uuid) async -> Bool {
-        await command(.restoreRecurring(recurringId: recurringId)) != nil
+        return await perform(.updateRecurring(recurringId: recurringId, patch: patch)) != nil
     }
 
     /// Every period waiting for a decision, oldest first: what the due sheet
@@ -1183,11 +1093,7 @@ final class AppStore {
             )
             return
         }
-        await command(execution(recurringId, owner: owner, periodDate: periodDate, now: Date()))
-    }
-
-    func skipRecurring(_ recurringId: Uuid, periodDate: NaiveDate) async {
-        await command(.skipRecurring(recurringId: recurringId, periodDate: periodDate))
+        await perform(execution(recurringId, owner: owner, periodDate: periodDate, now: Date()))
     }
 
     /// Executes every period on the due list as one batch: all of them are

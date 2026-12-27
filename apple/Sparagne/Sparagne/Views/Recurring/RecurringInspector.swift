@@ -175,11 +175,11 @@ struct RecurringInspector: View {
             kindItem(template)
             if template.archived {
                 Button(String(localized: "Restore")) {
-                    $working.run { await store.restoreRecurring(template.id) }
+                    $working.run { await store.perform(.restoreRecurring(recurringId: template.id)) }
                 }
             } else {
                 Button(String(localized: "Archive"), role: .destructive) {
-                    $working.run { await store.archiveRecurring(template.id) }
+                    $working.run { await store.perform(.archiveRecurring(recurringId: template.id)) }
                 }
             }
         } label: {
@@ -532,13 +532,13 @@ struct RecurringInspector: View {
             if store.canWrite {
                 if template.archived {
                     Button(String(localized: "Restore")) {
-                        $working.run { await store.restoreRecurring(template.id) }
+                        $working.run { await store.perform(.restoreRecurring(recurringId: template.id)) }
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
                     .explained(ControlHint.recurringRestore)
                 } else if !isDirty {
                     Button {
-                        $working.run { await store.archiveRecurring(template.id) }
+                        $working.run { await store.perform(.archiveRecurring(recurringId: template.id)) }
                     } label: {
                         Text(String(localized: "Archive")).foregroundStyle(Ink.negative)
                     }

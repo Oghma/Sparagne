@@ -358,12 +358,12 @@ struct VaultChangesTests {
         await store.update(transactionId: row.id, patch: TransactionPatch(note: "rata"))
         #expect(store.rows.first?.note == "Rata")
         await check("a note")
-        await store.updateEnvelope(flow.id, name: "Casa")
+        await store.perform(.updateFlow(flowId: flow.id, name: "Casa", mode: nil, allowNegative: nil))
         // Named in the rows and on the cards, which no query read again.
         #expect(store.rows.first?.envelopeDisplay == "Casa")
         #expect(store.flowCards.contains { $0.name == "Casa" })
         await check("a flow's name")
-        await store.renameWallet(try TestStore.wallet("Conto", in: store).id, name: "Banca")
+        await store.perform(.renameWallet(walletId: try TestStore.wallet("Conto", in: store).id, name: "Banca"))
         #expect(store.rows.first?.walletDisplay == "Banca")
         await check("a wallet's name")
         try await RecurringFixture.dailyExpense(store)
@@ -389,7 +389,7 @@ struct VaultChangesTests {
         await store.loadMore()
         #expect(store.rows.count == 2000)
 
-        await store.updateEnvelope(flow.id, name: "Casa")
+        await store.perform(.updateFlow(flowId: flow.id, name: "Casa", mode: nil, allowNegative: nil))
         #expect(store.rows.count == 2000)
         #expect(store.rows.allSatisfy { $0.envelopeDisplay == "Casa" })
         await store.loadMore()

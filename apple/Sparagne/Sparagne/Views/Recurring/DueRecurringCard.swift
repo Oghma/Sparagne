@@ -76,7 +76,7 @@ struct DueRecurringCard: View {
                 let ownerLeft = store.ownerHasLeft(template)
                 HStack(spacing: 6) {
                     Button(String(localized: "Skip")) {
-                        $working.run { await store.skipRecurring(template.id, periodDate: period.date) }
+                        $working.run { await store.perform(.skipRecurring(recurringId: template.id, periodDate: period.date)) }
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
                     .explained(ControlHint.skipPeriod)

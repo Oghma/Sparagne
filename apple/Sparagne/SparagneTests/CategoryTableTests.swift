@@ -91,7 +91,7 @@ struct CategoryTableTests {
         #expect(CategoryDraft.creation(from: "   ") == nil)
 
         let name = try #require(CategoryDraft.creation(from: "  Spesa  "))
-        await store.createCategory(name: name)
+        await store.perform(.createCategory(name: name))
         #expect(store.presentedError == nil)
         #expect(store.windowCategories.contains { $0.name == "Spesa" })
     }
@@ -104,12 +104,12 @@ struct CategoryTableTests {
         let system = try #require(store.windowCategories.first { $0.isSystem })
         #expect(!CategoryDraft.isEditable(system))
 
-        await store.createCategory(name: "Spesa")
+        await store.perform(.createCategory(name: "Spesa"))
         let own = try #require(store.windowCategories.first { $0.name == "Spesa" })
         #expect(CategoryDraft.isEditable(own))
 
         // An archived row is restored from the menu, not retyped.
-        await store.archiveCategory(own.id)
+        await store.perform(.archiveCategory(categoryId: own.id))
         let archived = try #require(store.windowCategories.first { $0.id == own.id })
         #expect(archived.archived)
         #expect(!CategoryDraft.isEditable(archived))

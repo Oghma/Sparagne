@@ -201,11 +201,11 @@ struct RecurringTemplateTable: View {
             if store.canWrite {
                 if template.archived {
                     Button(String(localized: "Restore")) {
-                        Task { await store.restoreRecurring(template.id) }
+                        Task { await store.perform(.restoreRecurring(recurringId: template.id)) }
                     }
                 } else {
                     Button(String(localized: "Archive"), role: .destructive) {
-                        Task { await store.archiveRecurring(template.id) }
+                        Task { await store.perform(.archiveRecurring(recurringId: template.id)) }
                     }
                 }
             }
@@ -232,7 +232,7 @@ struct RecurringTemplateTable: View {
         case .archived:
             if store.canWrite {
                 Button(String(localized: "Restore")) {
-                    Task { await store.restoreRecurring(template.id) }
+                    Task { await store.perform(.restoreRecurring(recurringId: template.id)) }
                 }
                 .buttonStyle(.chrome(.ghost, small: true))
                 .explained(ControlHint.recurringRestore)

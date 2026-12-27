@@ -54,7 +54,7 @@ struct PendingRowView: View {
                     .layoutPriority(1)
                     Spacer(minLength: 6)
                     if !store.isReadOnly {
-                        Button(String(localized: "Skip")) { $working.run { await store.skipRecurring(template.id, periodDate: period.date) } }
+                        Button(String(localized: "Skip")) { $working.run { await store.perform(.skipRecurring(recurringId: template.id, periodDate: period.date)) } }
                             .buttonStyle(RowButtonStyle(tone: .ghost))
                             .help(ControlHint.skipPeriod)
                         // Off while the owner is someone who left the vault:
@@ -96,7 +96,7 @@ struct PendingRowView: View {
                 if !ownerLeft {
                     Button(String(localized: "Record")) { $working.run { await store.executeRecurring(template.id, periodDate: period.date) } }
                 }
-                Button(String(localized: "Skip")) { $working.run { await store.skipRecurring(template.id, periodDate: period.date) } }
+                Button(String(localized: "Skip")) { $working.run { await store.perform(.skipRecurring(recurringId: template.id, periodDate: period.date)) } }
             }
         }
     }

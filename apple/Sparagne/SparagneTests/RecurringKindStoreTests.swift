@@ -18,7 +18,7 @@ struct RecurringKindStoreTests {
             if index == 0 {
                 await store.executeRecurring(template.id, periodDate: date)
             } else {
-                await store.skipRecurring(template.id, periodDate: date)
+                await store.perform(.skipRecurring(recurringId: template.id, periodDate: date))
             }
         }
         #expect(store.dueDates(of: template.id).isEmpty)
@@ -120,8 +120,8 @@ struct RecurringKindStoreTests {
         // Resumed, they are waiting like any period; decided, the kind changes.
         await store.setRecurringEnabled(gym.id, true)
         #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
-        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
-        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-1))
+        await store.perform(.skipRecurring(recurringId: gym.id, periodDate: try TestDay.fromToday(-2)))
+        await store.perform(.skipRecurring(recurringId: gym.id, periodDate: try TestDay.fromToday(-1)))
         #expect(await store.recurringKindStart(gym.id) == .success(try TestDay.fromToday(1)))
     }
 
@@ -142,8 +142,8 @@ struct RecurringKindStoreTests {
         #expect(try await TestStore.outbox(store) == before)
         // One period left waiting is enough.
         store.presentedError = nil
-        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
-        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-1))
+        await store.perform(.skipRecurring(recurringId: gym.id, periodDate: try TestDay.fromToday(-2)))
+        await store.perform(.skipRecurring(recurringId: gym.id, periodDate: try TestDay.fromToday(-1)))
         #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
     }
 
@@ -167,7 +167,7 @@ struct RecurringKindStoreTests {
         #expect(await store.recurringKindStart(gym.id) == .failure(.noPeriodsLeft))
 
         let rent = try await RecurringFixture.dailyExpense(store, note: "Rent")
-        await store.archiveRecurring(rent.id)
+        await store.perform(.archiveRecurring(recurringId: rent.id))
         #expect(await store.recurringKindStart(rent.id) == .failure(.archived))
 
         store.setReadOnlyVaults([try #require(store.currentVault).id])
@@ -211,7 +211,7 @@ struct RecurringKindStoreTests {
         let store = try await RecurringFixture.store()
         let gym = try await RecurringFixture.dailyExpense(store)
         await store.createWallet(name: "Contanti", openingBalance: 0)
-        await store.archiveRecurring(gym.id)
+        await store.perform(.archiveRecurring(recurringId: gym.id))
         #expect(!store.lacksWallet(try Self.template(store, gym.id)))
     }
 
@@ -397,7 +397,7 @@ struct RecurringKindStoreTests {
         let manager = try LedgerHistoryTests.attachManager(to: store)
         let id = try #require(await store.changeRecurringKind(gym.id))
         // The copy starts tomorrow; its first period is skipped ahead.
-        await store.skipRecurring(id, periodDate: try TestDay.fromToday(1))
+        await store.perform(.skipRecurring(recurringId: id, periodDate: try TestDay.fromToday(1)))
         #expect(store.presentedError == nil)
         let before = try await TestStore.outbox(store)
 
