@@ -244,11 +244,13 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         } => create_flow(
             tx,
             env,
-            name,
-            *mode,
-            *allow_negative,
-            *opening_allocation,
-            *occurred_at,
+            &FlowSpec {
+                name,
+                mode: *mode,
+                allow_negative: *allow_negative,
+                opening_allocation: *opening_allocation,
+                occurred_at: *occurred_at,
+            },
             now,
         )
         .map(Some),
@@ -324,13 +326,15 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             post_transfer_flow(
                 tx,
                 env,
-                env.id,
-                *amount,
-                *from_flow_id,
-                *to_flow_id,
-                category,
-                normalize_note(note.as_deref()),
-                *occurred_at,
+                FlowTransfer {
+                    id: env.id,
+                    amount: *amount,
+                    from: *from_flow_id,
+                    to: *to_flow_id,
+                    category_id: category,
+                    note: normalize_note(note.as_deref()),
+                    occurred_at: *occurred_at,
+                },
             )
             .map(Some)
         }
@@ -601,29 +605,43 @@ fn create_wallet(
         post(
             tx,
             env,
-            derived_id(env.id, "opening"),
-            kind,
-            Leg::entry(env.id, unallocated_id(tx, env.vault_id)?, opening_balance),
-            system_category_id(tx, env.vault_id, OPENING_KEY)?,
-            Some(format!("opening balance for wallet '{name}'")),
-            occurred_at,
-            &env.author,
+            Posting {
+                id: derived_id(env.id, "opening"),
+                kind,
+                legs: Leg::entry(env.id, unallocated_id(tx, env.vault_id)?, opening_balance),
+                category_id: system_category_id(tx, env.vault_id, OPENING_KEY)?,
+                note: Some(format!("opening balance for wallet '{name}'")),
+                occurred_at,
+                person: &env.author,
+            },
         )?;
     }
     Ok(env.id)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn create_flow(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    name: &str,
+/// Borrowed view of `Command::CreateFlow`.
+#[derive(Clone, Copy)]
+struct FlowSpec<'a> {
+    name: &'a str,
     mode: FlowMode,
     allow_negative: bool,
     opening_allocation: i64,
     occurred_at: OffsetDateTime,
+}
+
+fn create_flow(
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    spec: &FlowSpec<'_>,
     now: i64,
 ) -> Result<Uuid> {
+    let FlowSpec {
+        name,
+        mode,
+        allow_negative,
+        opening_allocation,
+        occurred_at,
+    } = *spec;
     require_vault(tx, env.vault_id)?;
     let name = normalize_name(name, "flow")?;
     if name.eq_ignore_ascii_case(UNALLOCATED_NAME) {
@@ -654,13 +672,15 @@ fn create_flow(
         post_transfer_flow(
             tx,
             env,
-            derived_id(env.id, "opening"),
-            opening_allocation,
-            unallocated_id(tx, env.vault_id)?,
-            env.id,
-            system_category_id(tx, env.vault_id, OPENING_KEY)?,
-            Some(format!("opening allocation for flow '{name}'")),
-            occurred_at,
+            FlowTransfer {
+                id: derived_id(env.id, "opening"),
+                amount: opening_allocation,
+                from: unallocated_id(tx, env.vault_id)?,
+                to: env.id,
+                category_id: system_category_id(tx, env.vault_id, OPENING_KEY)?,
+                note: Some(format!("opening allocation for flow '{name}'")),
+                occurred_at,
+            },
         )?;
     }
     Ok(env.id)
@@ -700,13 +720,15 @@ fn entry(
     post(
         tx,
         env,
-        env.id,
-        kind,
-        Leg::entry(wallet_id, flow_id, signed),
-        category_id,
-        normalize_note(e.note.as_deref()),
-        e.occurred_at,
-        person_or_author(e.person.as_deref(), env),
+        Posting {
+            id: env.id,
+            kind,
+            legs: Leg::entry(wallet_id, flow_id, signed),
+            category_id,
+            note: normalize_note(e.note.as_deref()),
+            occurred_at: e.occurred_at,
+            person: person_or_author(e.person.as_deref(), env),
+        },
     )?;
     Ok(env.id)
 }
@@ -744,29 +766,46 @@ fn transfer_wallet(
     post(
         tx,
         env,
-        env.id,
-        TransactionKind::TransferWallet,
-        Leg::transfer(TargetKind::Wallet, from, to, amount),
-        category,
-        normalize_note(note),
-        occurred_at,
-        &env.author,
+        Posting {
+            id: env.id,
+            kind: TransactionKind::TransferWallet,
+            legs: Leg::transfer(TargetKind::Wallet, from, to, amount),
+            category_id: category,
+            note: normalize_note(note),
+            occurred_at,
+            person: &env.author,
+        },
     )?;
     Ok(env.id)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn post_transfer_flow(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    tx_id: Uuid,
+/// A transfer between flows, as [`post_transfer_flow`] writes it.
+struct FlowTransfer {
+    /// The transaction's id.
+    id: Uuid,
     amount: i64,
     from: Uuid,
     to: Uuid,
     category_id: Uuid,
+    /// Already normalized.
     note: Option<String>,
     occurred_at: OffsetDateTime,
+}
+
+fn post_transfer_flow(
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    transfer: FlowTransfer,
 ) -> Result<Uuid> {
+    let FlowTransfer {
+        id,
+        amount,
+        from,
+        to,
+        category_id,
+        note,
+        occurred_at,
+    } = transfer;
     check_transfer(tx, env.vault_id, amount, from, to)?;
     // Both flows must exist before either is refused as archived.
     load_flow(tx, env.vault_id, to)?;
@@ -775,35 +814,48 @@ fn post_transfer_flow(
     post(
         tx,
         env,
-        tx_id,
-        TransactionKind::TransferFlow,
-        Leg::transfer(TargetKind::Flow, from, to, amount),
-        category_id,
-        note,
-        occurred_at,
-        &env.author,
+        Posting {
+            id,
+            kind: TransactionKind::TransferFlow,
+            legs: Leg::transfer(TargetKind::Flow, from, to, amount),
+            category_id,
+            note,
+            occurred_at,
+            person: &env.author,
+        },
     )?;
-    Ok(tx_id)
+    Ok(id)
+}
+
+/// A transaction to write, as [`post`] takes it.
+struct Posting<'a> {
+    id: Uuid,
+    kind: TransactionKind,
+    legs: [Leg; 2],
+    category_id: Uuid,
+    /// Already normalized.
+    note: Option<String>,
+    occurred_at: OffsetDateTime,
+    /// Whoever the row is for, which only an entry or an execution may set
+    /// apart from the command's author.
+    person: &'a str,
 }
 
 /// Writes a transaction with its legs and moves every balance they touch.
 /// The checks whose order decides which error a bad command gets are the
 /// caller's; what is left here is a flow refusing its leg.
 ///
-/// `created_by` is always the author of the command; `person` is whoever the
-/// row is for, which only an entry or an execution may set apart from it.
-#[allow(clippy::too_many_arguments)]
-fn post(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    id: Uuid,
-    kind: TransactionKind,
-    legs: [Leg; 2],
-    category_id: Uuid,
-    note: Option<String>,
-    occurred_at: OffsetDateTime,
-    person: &str,
-) -> Result<()> {
+/// `created_by` is always the author of the command.
+fn post(tx: &Transaction<'_>, env: &CommandEnvelope, posting: Posting<'_>) -> Result<()> {
+    let Posting {
+        id,
+        kind,
+        legs,
+        category_id,
+        note,
+        occurred_at,
+        person,
+    } = posting;
     for leg in &legs {
         move_leg(tx, env.vault_id, leg.kind, leg.id, 0, leg.amount)?;
     }

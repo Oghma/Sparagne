@@ -130,13 +130,15 @@ pub(super) fn execute_allocation(
         super::post_transfer_flow(
             tx,
             env,
-            move_id(env.id, movement.flow_id),
-            movement.amount,
-            unallocated,
-            movement.flow_id,
-            category,
-            note.clone(),
-            spec.occurred_at,
+            super::FlowTransfer {
+                id: move_id(env.id, movement.flow_id),
+                amount: movement.amount,
+                from: unallocated,
+                to: movement.flow_id,
+                category_id: category,
+                note: note.clone(),
+                occurred_at: spec.occurred_at,
+            },
         )?;
     }
     insert_run(
