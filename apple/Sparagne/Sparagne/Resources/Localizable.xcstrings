@@ -2449,6 +2449,22 @@
         }
       }
     },
+    "Add a row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una riga"
+          }
+        }
+      }
+    },
     "Add a wallet to move money to": {
       "localizations": {
         "en": {
@@ -4009,18 +4025,18 @@
         }
       }
     },
-    "Choose a CSV file exported by your bank or card. Nothing is imported before you have reviewed every row.": {
+    "Choose a CSV file exported by your bank or card, or drop it here. Nothing is imported before you have reviewed every row.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a CSV file exported by your bank or card. Nothing is imported before you have reviewed every row."
+            "value": "Choose a CSV file exported by your bank or card, or drop it here. Nothing is imported before you have reviewed every row."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un file CSV esportato dalla banca o dalla carta. Non si importa niente prima che tu abbia rivisto ogni riga."
+            "value": "Scegli un file CSV esportato dalla banca o dalla carta, o trascinalo qui. Non si importa niente prima che tu abbia rivisto ogni riga."
           }
         }
       }
@@ -7045,6 +7061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Già importata"
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa…"
           }
         }
       }
@@ -16461,6 +16493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prima vengono inviate le tue modifiche ancora in attesa. Poi il vault viene rimosso da questo Mac e smetti di riceverne le modifiche. Il proprietario e gli altri membri lo conservano; solo il proprietario può condividerlo di nuovo con te."
+          }
+        }
+      }
+    },
+    "Your data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi dati"
           }
         }
       }

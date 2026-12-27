@@ -269,7 +269,8 @@ by hand.
 
 ### Statements, full export and backup
 
-File › Import Statement… (⇧⌘I) reads a bank or card CSV (UTF-8, falling back
+File › Import Statement… (⇧⌘I), Import… in the Mastro's top bar, or the file
+itself dropped on the window, reads a bank or card CSV (UTF-8, falling back
 to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
@@ -337,7 +338,8 @@ in [docs/STATEMENTS.md](docs/STATEMENTS.md).
 
 File › Export All Transactions… writes every transaction of the vault as CSV,
 voided rows and transfers included. File › Back Up Database… saves a
-consistent copy, `Sparagne <date>.sqlite`. To restore it, quit Sparagne,
+consistent copy, `Sparagne <date>.sqlite`. Both are also buttons of the Setup
+tab's Vault card. To restore it, quit Sparagne,
 delete `sparagne.sqlite-wal` and `sparagne.sqlite-shm` if present, and replace
 `sparagne.sqlite` with the backup renamed. The database lives in
 `~/Library/Containers/it.oghma.sparagne/Data/Library/Application Support/Sparagne/`

@@ -165,6 +165,19 @@ struct PersonMatrix: View {
                     Text(String(localized: "No activity this month"))
                         .font(Face.row)
                         .foregroundStyle(Ink.text3)
+                    if store.canWrite {
+                        HStack(spacing: 6) {
+                            Button(String(localized: "Add a row")) {
+                                NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
+                            }
+                            Button(String(localized: "Import\u{2026}")) {
+                                NotificationCenter.default.post(name: .importStatement, object: nil)
+                            }
+                            .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
+                        }
+                        .buttonStyle(.chrome(small: true))
+                        .padding(.top, 8)
+                    }
                 } else {
                     Grid(alignment: .trailing, horizontalSpacing: 0, verticalSpacing: 5) {
                         GridRow {

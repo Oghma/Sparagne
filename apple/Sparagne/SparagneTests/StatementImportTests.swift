@@ -36,6 +36,18 @@ struct StatementImportTests {
         #expect(mappings.mapping(vaultId: "v-1", headers: [" data", "IMPORTO ", "descrizione"]) == mapping)
     }
 
+    @Test("A statement's file can be dropped, in any case; a folder, another kind of file or a link cannot")
+    func droppedFiles() throws {
+        for name in ["conto.csv", "CONTO.CSV", "carta.tsv", "movimenti.txt"] {
+            #expect(StatementDrop.accepts(URL(filePath: "/tmp/\(name)")), "\(name)")
+        }
+        for name in ["conto.pdf", "conto.xlsx", "csv"] {
+            #expect(!StatementDrop.accepts(URL(filePath: "/tmp/\(name)")), "\(name)")
+        }
+        let link = try #require(URL(string: "https://bank.example.com/conto.csv"))
+        #expect(!StatementDrop.accepts(link))
+    }
+
     @Test("Another header or another vault remembers nothing")
     func mappingStoreKeying() throws {
         let mappings = try StatementFixture.mappings()

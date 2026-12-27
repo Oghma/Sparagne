@@ -70,6 +70,8 @@ struct MainWindow: View {
         case rejected
         case manage
         case importStatement
+        /// The same import, on a file dropped on the window.
+        case importFile(URL)
         /// Move between flows or between wallets, by the side it opens on.
         case move(TargetKind)
         /// «Nuovo prestito», from the top bar, the Vault menu or the palette.
@@ -89,6 +91,7 @@ struct MainWindow: View {
             case .rejected: "rejected"
             case .manage: "manage"
             case .importStatement: "importStatement"
+            case .importFile(let url): "importFile-\(url.path(percentEncoded: false))"
             case .move(let side): "move-\(side)"
             case .newLoan: "newLoan"
             case .loan(let request): "loan-\(request)"
@@ -195,6 +198,7 @@ struct MainWindow: View {
             // Back Up Database and Export All Transactions: file panels owned
             // by the exporter (`Support/VaultExporter.swift`).
             .modifier(VaultExportHandlers(store: store))
+            .modifier(StatementDrop(isEnabled: store.canWrite && sheet == nil) { sheet = .importFile($0) })
             .sheet(item: $sheet) { kind in sheetBody(kind) }
             .alert(
                 String(localized: "Some changes were refused"),
@@ -294,6 +298,8 @@ struct MainWindow: View {
             ManagementSheet(store: store, engine: engine, present: { sheet = $0 })
         case .importStatement:
             StatementImportSheet(store: store, engine: engine)
+        case .importFile(let url):
+            StatementImportSheet(store: store, engine: engine, file: url)
         case .move(let side):
             MoveSheet(store: store, side: side)
         case .newLoan:

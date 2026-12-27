@@ -1,7 +1,7 @@
 import SwiftUI
 import SparagneCore
 
-/// The vault's name, currency and members, read only: renaming is in the Vault menu.
+/// The vault's name, currency and members, read only: renaming is in the Vault menu. Under them, its copies: export and backup.
 struct VaultCard: View {
     let store: AppStore
     /// `nil` before the database is open and in a demo database.
@@ -31,6 +31,7 @@ struct VaultCard: View {
                         }
                     }
                     row(String(localized: "Members")) { membersCell(vault) }
+                    copies
                 }
             }
         }
@@ -86,6 +87,29 @@ struct VaultCard: View {
             if separator { Rectangle().fill(Ink.rowLine).frame(height: 1) }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The File menu's Export All Transactions and Back Up Database. A row
+    /// of its own rather than a `row`, which VoiceOver reads as one element:
+    /// here each button is.
+    private var copies: some View {
+        HStack(spacing: 8) {
+            Text(String(localized: "Your data"))
+                .font(Face.row)
+                .foregroundStyle(Ink.text2)
+                .frame(width: 84, alignment: .leading)
+                .accessibilityHidden(true)
+            Button(String(localized: "Export All Transactions\u{2026}")) {
+                NotificationCenter.default.post(name: .exportAllTransactions, object: nil)
+            }
+            Button(String(localized: "Back Up Database\u{2026}")) {
+                NotificationCenter.default.post(name: .backupDatabase, object: nil)
+            }
+            Spacer(minLength: 0)
+        }
+        .buttonStyle(.chrome(.bordered, small: true))
+        .frame(minHeight: 32)
+        .overlay(alignment: .top) { Rectangle().fill(Ink.rowLine).frame(height: 1) }
     }
 
     @ViewBuilder
