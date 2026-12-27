@@ -11,17 +11,15 @@ struct LedgerHintTests {
     func dates() throws {
         let hint = LedgerHint.cell(.date)
         let month = MonthKey(year: 2026, month: 3)
-        let calendar = Calendar.current
-        for (example, wanted) in [("29", (2026, 3, 29)), ("29/8", (2026, 8, 29)), ("29/8/2026", (2026, 8, 29))] {
+        let today = try #require(CoreDate.localDay("2026-03-02"))
+        for (example, wanted) in [
+            ("29", "2026-03-29"), ("29/8", "2026-08-29"), ("29/8/2026", "2026-08-29"), ("-3d", "2026-02-27"),
+            (String(localized: "yesterday"), "2026-03-01"),
+        ] {
             #expect(hint.contains(example))
-            let day = try #require(LedgerDate.parseDay(example, in: month))
-            let parts = calendar.dateComponents([.year, .month, .day], from: day)
-            #expect(parts.year == wanted.0 && parts.month == wanted.1 && parts.day == wanted.2)
+            let day = try #require(LedgerDate.parseDay(example, in: month, today: today))
+            #expect(CoreDate.day(day) == wanted, "\(example)")
         }
-        // The quick-add line's words are not the cell's, so the hint is not
-        // the place for them.
-        #expect(LedgerDate.parseDay("ieri", in: month) == nil)
-        #expect(!hint.contains("ieri") && !hint.contains("-3d"))
     }
 
     @Test("The signs the IMPORTO hint names are the ones the cell reads, and its amounts parse")

@@ -13,6 +13,11 @@
 //! A word may stand in the sign's place, in Italian or in English and in any
 //! case: `rimborso 12 pizza` is `r12 pizza` (see `KIND_WORDS`).
 //!
+//! A marker takes one word. Part of a name is enough when no other name has
+//! it; a name with spaces is written whole with dashes in their place
+//! (`@conto-corrente`), and a whole name wins over a longer one that holds it
+//! (see `resolve_name`).
+//!
 //! The amount takes a decimal comma or point, and dots between thousands as
 //! the app writes them (`2.448,53`, `1.400`).
 
@@ -20,7 +25,7 @@ use jiff::civil::Date;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::when::scan::split_numeric;
+use crate::when::scan::{split_numeric, written_year};
 use crate::when::{OffsetDateTime, add_days, days_between, ymd};
 use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_typed};
 
@@ -516,17 +521,47 @@ fn try_parse_date_token(token: &str) -> Option<Result<DateSpec, QuickAddError>> 
     }
 }
 
-/// A full date from its all-digit parts. The year has two digits (`24` is
-/// 2024) or four, taken as written (`0024` is the year 24); any other length
-/// is no date.
+/// A full date from its all-digit parts, the year read by [`written_year`].
 fn full_date(year: &str, month: &str, day: &str) -> Option<DateSpec> {
-    let century = match year.len() {
-        2 => 2000,
-        4 => 0,
-        _ => return None,
-    };
-    let year = century + year.parse::<i64>().ok()?;
+    let year = written_year(year)?;
     ymd(year, month.parse().ok()?, day.parse().ok()?).map(DateSpec::Date)
+}
+
+/// The day a text on its own means, for a field that takes nothing else;
+/// `None` when it means none. It reads every date a line does, the same way.
+///
+/// `month` is any day of the month a grid has on screen, and with one:
+///
+/// - a number alone is a day of that month (`29`);
+/// - a day and month are of its year (`29/8`), where a line, which has no
+///   month to go by, leans on the past ([`DateSpec::resolve`]);
+/// - the numbers may be apart by anything (`29.8`, `29-8-2026`, `29 8`),
+///   which on a line may be a note.
+pub(crate) fn read_day(text: &str, month: Option<Date>, today: Date) -> Option<Date> {
+    let text = text.trim();
+    let token = try_parse_date_token(text);
+    let Some(shown) = month else {
+        return token?.ok()?.resolve(today).ok();
+    };
+    let year = i64::from(shown.year());
+    let spec = if let Some(spec) = token {
+        spec.ok()?
+    } else {
+        let parts: Vec<&str> = text
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|part| !part.is_empty())
+            .collect();
+        if let [day] = parts.as_slice()
+            && let Ok(day) = day.parse()
+        {
+            return ymd(year, shown.month().into(), day);
+        }
+        try_parse_date_token(&parts.join("/"))?.ok()?
+    };
+    match spec {
+        DateSpec::DayMonth { day, month } => ymd(year, month.into(), day.into()),
+        spec => spec.resolve(today).ok(),
+    }
 }
 
 /// Sticky/last-used entities used when a quick-add line names no wallet or
@@ -749,25 +784,60 @@ fn resolve_person(people: &[String], query: &str) -> Result<String, QuickAddErro
     resolve_name(&candidates, query, "person").map(str::to_string)
 }
 
-/// Matches `query` case-insensitively against `candidates`, priority exact >
-/// prefix > contains within the best non-empty tier. `T` is what a match
-/// yields: an id for wallets and flows, the name itself for people.
+/// The one of `names` that `text`, the word after a marker, finds as a line
+/// would; `None` when it finds none or several.
+pub(crate) fn match_name(text: &str, names: &[String]) -> Option<String> {
+    let candidates: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), n.as_str())).collect();
+    resolve_name(&candidates, text, "name")
+        .ok()
+        .map(str::to_string)
+}
+
+/// `text` with one space for every run of spaces and dashes.
+fn undashed(text: &str) -> String {
+    let words = text.split(|c: char| c == '-' || c.is_whitespace());
+    words
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Matches `query`, one word, case-insensitively against `candidates`. The
+/// first of these any name meets decides, and only one may meet it: the name
+/// is the query, starts with it, holds it. `T` is what a match yields: an id
+/// for wallets and flows, the name itself for people.
+///
+/// A dash stands for a space or for itself: `conto-corrente` is «Conto
+/// corrente». The whole name so written comes right after the name as is,
+/// ahead of any longer one, so «Conto corrente» can be named beside «Conto
+/// corrente 2» and even beside «Conto-corrente 2»; a part of a name comes
+/// after the parts read as they are. An underscore stands for a space too,
+/// only in a whole name, which tells «Conto corrente» from a
+/// «Conto-corrente».
 fn resolve_name<T: Copy>(
     candidates: &[(T, &str)],
     query: &str,
     kind: &'static str,
 ) -> Result<T, QuickAddError> {
     let query_lower = query.to_lowercase();
-    let tiers: [fn(&str, &str) -> bool; 3] = [
-        |name, query| name == query,
-        |name, query| name.starts_with(query),
-        |name, query| name.contains(query),
+    let query_lower = query_lower.as_str();
+    let underscored = query_lower.replace('_', " ");
+    let dashed = query_lower.contains('-').then(|| undashed(query_lower));
+    let dashed = dashed.as_deref().filter(|words| !words.is_empty());
+    let tiers: [&dyn Fn(&str) -> bool; 7] = [
+        &|name| name == query_lower,
+        &|name| name == underscored,
+        &|name| dashed.is_some_and(|words| undashed(name) == words),
+        &|name| name.starts_with(query_lower),
+        &|name| name.contains(query_lower),
+        &|name| dashed.is_some_and(|words| undashed(name).starts_with(words)),
+        &|name| dashed.is_some_and(|words| undashed(name).contains(words)),
     ];
     let best = tiers
         .iter()
         .map(|fits| {
             let mut tier = candidates.to_vec();
-            tier.retain(|(_, name)| fits(&name.to_lowercase(), &query_lower));
+            tier.retain(|(_, name)| fits(&name.to_lowercase()));
             tier
         })
         .find(|tier| !tier.is_empty())

@@ -172,24 +172,16 @@ nonisolated enum LedgerDate {
         String(shortMonth(month, locale: locale).prefix(1)).uppercased()
     }
 
-    /// Reads what was typed in a DATA cell: `29`, `29/8` or `29/8/2026`.
+    /// Reads what was typed in a DATA cell, as the core reads the day of a
+    /// quick-add line (`readDay`): `29`, `29/8`, `29/8/2026`, `yesterday`,
+    /// `-3d`.
     ///
     /// A bare day stays inside `month`, which is what filling a ledger month
-    /// by month means; a day out of range for the month it lands in returns
+    /// by month means; a day the month it lands in does not have returns
     /// `nil` so the cell snaps back instead of silently moving.
-    static func parseDay(_ text: String, in month: MonthKey, calendar: Calendar = .current) -> Date? {
-        let parts = text
-            .split(whereSeparator: { !$0.isNumber })
-            .compactMap { Int($0) }
-        guard let day = parts.first, day >= 1 else { return nil }
-        let wanted = DateComponents(
-            year: parts.count > 2 ? parts[2] : month.year,
-            month: parts.count > 1 ? parts[1] : month.month,
-            day: day
-        )
-        guard let date = calendar.date(from: wanted),
-              calendar.component(.day, from: date) == day else { return nil }
-        return date
+    static func parseDay(_ text: String, in month: MonthKey, today: Date = Date()) -> Date? {
+        readDay(text: text, month: CoreDate.day(month.start()), today: CoreDate.day(today))
+            .flatMap { CoreDate.localDay($0) }
     }
 
     /// `"12:04"`, for the "saved at" of the tab bar's status line.

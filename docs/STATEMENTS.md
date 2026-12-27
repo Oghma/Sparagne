@@ -49,7 +49,26 @@ cells with an amount, both empty, either unreadable, or money in with a minus
 (which could mean either way) make the row `Invalid` (`invalid_amount`), the
 message saying which; zero alone is a zero amount.
 
-Amounts are read exactly from the text. More decimals than the currency
+A numeric date (`DayMonthYear`, `MonthDayYear`) has a year of two digits or
+four, and one below 100 is in this century either way (`16/09/26`,
+`16/09/0026`), as in quick add and in the ledger's date cell. The ISO formats
+and a custom pattern read a four-digit year as written.
+
+Amounts are read exactly from the text, with the decimal mark the mapping
+says (`decimal_comma`). The digits before it may have their thousands apart,
+by the other of `,` and `.` (`1.850,00`, `1,850.00`), an apostrophe or a
+space, non-breaking ones too, always the same in one amount. They are read
+only in whole groups of exactly three after a first one of one to three that
+does not start with 0; anything else (`1.85,00`, `1.8500`, `.850`, `0.850`
+with a decimal comma) makes the row `Invalid` (`invalid_amount`). Without
+decimals the mark decides: `1.850` is 1850 with a decimal comma, as it is in
+quick add, and 1.85 with a decimal point. The guess of the decimal mark
+follows from it: one `1.850,00` or `12,50` settles a column on the comma,
+while a column of whole numbers and `1.850`s, which reads either way, guesses
+nothing and leaves the default (a comma for a `;` file) or the user's choice.
+
+A row's id holds the amount and not its writing, so a bank starting or
+ceasing to print the thousands apart makes no row new. More decimals than the currency
 keeps are rounded half away from zero; `rounded` is set only when that
 changed the value (`12.500` is not rounded). The original amount, when the
 row has one in another currency or with another value, is appended to the

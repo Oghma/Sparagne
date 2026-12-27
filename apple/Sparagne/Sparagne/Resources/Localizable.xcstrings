@@ -2145,6 +2145,16 @@
         }
       }
     },
+    "A name with spaces takes dashes in their place: #eating-out, @joint-account.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In un nome con spazi si mettono i trattini al loro posto: #mangiare-fuori, @conto-corrente."
+          }
+        }
+      }
+    },
     "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again": {
       "localizations": {
         "it": {
@@ -15283,12 +15293,12 @@
         }
       }
     },
-    "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere.": {
+    "Type a day: 29 is in the month on screen, 29/8 in its year; also 29/8/2026, yesterday or -3d.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi un giorno: 29 resta nel mese mostrato, 29/8 e 29/8/2026 vanno dove vuoi."
+            "value": "Scrivi un giorno: 29 è nel mese mostrato, 29/8 nel suo anno; anche 29/8/2026, ieri o -3d."
           }
         }
       }

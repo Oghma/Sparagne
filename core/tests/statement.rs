@@ -952,9 +952,16 @@ fn a_time_or_a_utc_mark_picks_the_formats_with_a_time() {
 fn the_decimal_mark_is_the_one_that_reads_every_amount() {
     assert_eq!(guessed_comma(&["-100.79", "12", "0.5"]), Some(false));
     assert_eq!(guessed_comma(&["-3,50", "+12"]), Some(true));
-    // Whole numbers read either way, and thousands separators neither.
+    // Thousands apart leave one mark for the decimals.
+    assert_eq!(guessed_comma(&["1.850,00"]), Some(true));
+    assert_eq!(guessed_comma(&["1,850.00", "12"]), Some(false));
+    assert_eq!(guessed_comma(&["1.850", "-3,50"]), Some(true));
+    assert_eq!(guessed_comma(&["12.345.678"]), Some(true));
+    assert_eq!(guessed_comma(&["1.850,00", "1,850.00"]), None);
+    assert_eq!(guessed_comma(&["1.85,00"]), None);
+    // Whole numbers read either way, and so does one group of thousands.
     assert_eq!(guessed_comma(&["12", "-300"]), None);
-    assert_eq!(guessed_comma(&["1.850,00"]), None);
+    assert_eq!(guessed_comma(&["1.850"]), None);
     assert_eq!(guessed_comma(&["-3,50", "12.40"]), None);
     assert_eq!(guessed_comma(&["12 EUR"]), None);
 }
@@ -4498,6 +4505,9 @@ const DARE_AVERE: &str = include_str!("fixtures/statement/dare_avere.csv");
 /// the column the row does not use.
 const USCITE_ENTRATE: &str = include_str!("fixtures/statement/uscite_entrate.csv");
 
+/// A bank keeping thousands apart; its last row does it wrong.
+const MIGLIAIA: &str = include_str!("fixtures/statement/migliaia.csv");
+
 /// The mapping of a [`bank_mapping`] file whose amount is split in two.
 fn split_mapping(debit: &str, credit: &str) -> StatementMapping {
     StatementMapping {
@@ -4578,6 +4588,48 @@ fn a_split_row_has_the_id_of_the_same_row_with_a_signed_amount() {
         ids(USCITE_ENTRATE, &split_mapping("Uscite", "Entrate")),
         signed
     );
+}
+
+#[test]
+fn thousands_apart_read_as_the_same_amounts_without() {
+    let fx = setup();
+    let split = split_mapping("Dare", "Avere");
+    let options = options(fx.wallet);
+    let guess = statement::guess_formats(MIGLIAIA, ";", None, &["Dare", "Avere"]);
+    // The row that is no amount keeps the guess silent.
+    assert_eq!(guess.decimal_comma, None);
+    let readable: Vec<&str> = MIGLIAIA.lines().take(5).collect();
+    let readable = readable.join("\n");
+    let guess = statement::guess_formats(&readable, ";", None, &["Dare", "Avere"]);
+    assert_eq!(guess.decimal_comma, Some(true));
+
+    let preview = preview_as_is(&fx, MIGLIAIA, &split, &options);
+    let amounts: Vec<_> = preview.rows[..4]
+        .iter()
+        .map(|row| (row.status.clone(), row.amount, row.outflow, row.rounded))
+        .collect();
+    let new = |amount, outflow| (StatementRowStatus::New, amount, outflow, false);
+    assert_eq!(
+        amounts,
+        [
+            new(350, true),
+            new(185_000, false),
+            new(123_456, true),
+            new(1_250_000, false),
+        ]
+    );
+    let StatementRowStatus::Invalid { code, message } = &row(&preview, 6).status else {
+        panic!("{:?}", row(&preview, 6).status);
+    };
+    assert_eq!(code, "invalid_amount");
+    assert!(message.starts_with("'1.85,00' has a '.'"), "{message}");
+
+    // The bank dropping the marks later does not make the rows new again.
+    let plain = preview_as_is(&fx, &readable.replace('.', ""), &split, &options);
+    let ids = |preview: &StatementPreview| -> Vec<Uuid> {
+        preview.rows[..4].iter().map(|row| row.command_id).collect()
+    };
+    assert_eq!(ids(&plain), ids(&preview));
 }
 
 #[test]

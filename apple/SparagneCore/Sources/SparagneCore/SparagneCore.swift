@@ -14892,6 +14892,19 @@ public func loanInstallment(principal: Int64, annualRatePpm: UInt32, months: UIn
 })
 }
 /**
+ * The one of `names` that `text`, the word after a quick-add marker, finds;
+ * `None` when it finds none or several.
+ */
+public func matchName(text: String, names: [String]) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_match_name(
+        FfiConverterString.lower(text),
+        FfiConverterSequenceString.lower(names),uniffiCallStatus
+    )
+})
+}
+/**
  * A command addressed to a vault, with a fresh UUID v7.
  *
  * Ids are minted here and nowhere else: the id is the idempotency key and the
@@ -14928,6 +14941,22 @@ public func parseQuickAdd(input: String, currency: Currency)throws  -> QuickAdd 
     uniffi_sparagne_core_fn_func_parse_quick_add(
         FfiConverterString.lower(input),
         FfiConverterTypeCurrency_lower(currency),uniffiCallStatus
+    )
+})
+}
+/**
+ * The day a text typed on its own means, read as a quick-add line reads its
+ * dates; `None` when it means none. With `month`, any day of the month a grid
+ * has on screen, a number alone is a day of it (`29`), a day and month are of
+ * its year (`29/8`), and the numbers may be apart by anything (`29.8`).
+ */
+public func readDay(text: String, month: NaiveDate?, today: NaiveDate) -> NaiveDate?  {
+    return try!  FfiConverterOptionTypeNaiveDate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_read_day(
+        FfiConverterString.lower(text),
+        FfiConverterOptionTypeNaiveDate.lower(month),
+        FfiConverterTypeNaiveDate_lower(today),uniffiCallStatus
     )
 })
 }
@@ -15046,6 +15075,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sparagne_core_checksum_func_loan_installment() != 16251) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_sparagne_core_checksum_func_match_name() != 4429) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_sparagne_core_checksum_func_new_envelope() != 37457) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -15053,6 +15085,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_parse_quick_add() != 22503) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_func_read_day() != 60395) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_resolve_date_spec() != 28711) {

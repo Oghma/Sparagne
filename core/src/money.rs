@@ -55,23 +55,25 @@ pub(crate) fn parse_typed(input: &str, currency: Currency) -> Result<i64> {
         Some((major, fraction)) => {
             parse_major(&format!("{},{fraction}", major.replace('.', "")), currency)
         }
-        None if grouped_in_thousands(trimmed) => parse_major(&trimmed.replace('.', ""), currency),
+        None if grouped_in_thousands(trimmed, '.') => {
+            parse_major(&trimmed.replace('.', ""), currency)
+        }
         None => parse_major(trimmed, currency),
     }
 }
 
 /// `1.400`, `12.500.000`, with a sign or not: one to three digits, then one
-/// or more dots each followed by exactly three.
-fn grouped_in_thousands(text: &str) -> bool {
+/// or more `mark`s each followed by exactly three.
+pub(crate) fn grouped_in_thousands(text: &str, mark: char) -> bool {
     let digits = |group: &str| group.bytes().all(|b| b.is_ascii_digit());
     let unsigned = text.strip_prefix(['-', '+']).unwrap_or(text);
-    let Some((first, rest)) = unsigned.split_once('.') else {
+    let Some((first, rest)) = unsigned.split_once(mark) else {
         return false;
     };
     (1..=3).contains(&first.len())
         && digits(first)
         && rest
-            .split('.')
+            .split(mark)
             .all(|group| group.len() == 3 && digits(group))
 }
 

@@ -306,6 +306,22 @@ struct AppStoreTests {
         #expect(!store.rows.contains { $0.note == "Hotel" })
     }
 
+    @Test("Choosing a name with spaces among the candidates writes the row on it, the note untouched")
+    func ambiguousNameWithSpaces() async throws {
+        let store = try await Self.onboarded()
+        await store.createWallet(name: "Conto corrente", openingBalance: 0)
+        await store.createWallet(name: "Conto corrente 2", openingBalance: 0)
+        store.quickAddText = "-5.00 hotel @conto"
+        await store.submit(quickAdd: store.quickAddText)
+        let error = try #require(store.presentedError)
+
+        await store.resolveAmbiguous(error, choosing: "Conto corrente")
+
+        #expect(store.presentedError == nil)
+        let row = try #require(store.rows.first { $0.note == "Hotel" })
+        #expect(row.walletId == store.wallets.first { $0.name == "Conto corrente" }?.id)
+    }
+
     @Test("A row exposes the ids of its wallet and envelope")
     func rowExposesItsIds() async throws {
         let store = try await Self.onboarded()
@@ -778,19 +794,16 @@ struct MonthKeyTests {
 
     @Test func aBareDayStaysInsideTheMonthOnScreen() throws {
         let month = MonthKey(year: 2026, month: 8)
-        let parsed = try #require(LedgerDate.parseDay("29", in: month, calendar: Self.calendar))
-        let parts = Self.calendar.dateComponents([.year, .month, .day], from: parsed)
-        #expect(parts.year == 2026)
-        #expect(parts.month == 8)
-        #expect(parts.day == 29)
+        let parsed = try #require(LedgerDate.parseDay("29", in: month))
+        #expect(CoreDate.day(parsed) == "2026-08-29")
 
         // A day the month does not have snaps back rather than rolling over.
-        #expect(LedgerDate.parseDay("31", in: MonthKey(year: 2026, month: 2), calendar: Self.calendar) == nil)
-        #expect(LedgerDate.parseDay("", in: month, calendar: Self.calendar) == nil)
+        #expect(LedgerDate.parseDay("31", in: MonthKey(year: 2026, month: 2)) == nil)
+        #expect(LedgerDate.parseDay("", in: month) == nil)
 
         // `29/9` moves to another month of the same year.
-        let other = try #require(LedgerDate.parseDay("29/9", in: month, calendar: Self.calendar))
-        #expect(Self.calendar.component(.month, from: other) == 9)
+        let other = try #require(LedgerDate.parseDay("29/9", in: month))
+        #expect(CoreDate.day(other) == "2026-09-29")
     }
 }
 

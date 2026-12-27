@@ -105,6 +105,35 @@ fn exact_beats_prefix_but_ambiguous_prefix_errors() {
 }
 
 #[test]
+fn names_that_share_every_word_with_a_longer_one_are_written_with_dashes() {
+    let mut f = build_fixture();
+    let account = f.fx.id(wallet_cmd("Conto corrente", 0));
+    let second = f.fx.id(wallet_cmd("Conto corrente 2", 0));
+    let home =
+        f.fx.id(flow_cmd("Spese casa", FlowMode::Unlimited, false, 0));
+    f.fx.id(flow_cmd("Spese casa mare", FlowMode::Unlimited, false, 0));
+
+    let line = "15 pizza @conto-corrente >spese-casa";
+    let resolved = f.resolve(line).unwrap();
+    assert_eq!(resolved.wallet_id, Some(account));
+    assert_eq!(resolved.flow_id, Some(home));
+    let moved = f
+        .resolve("tw> 15 @conto-corrente-2 @conto-corrente")
+        .unwrap();
+    assert_eq!((moved.from_id, moved.to_id), (Some(second), Some(account)));
+
+    let people = names(&["Anna Maria", "Anna Maria Rossi"]);
+    assert_eq!(
+        resolve_person(&f, "5 !anna-maria", &people).unwrap(),
+        "Anna Maria"
+    );
+    // The words after a marker stay in the note.
+    let resolved = f.resolve("15 @conto-corrente corrente 2").unwrap();
+    let note = expense(&resolved.command).note.as_deref();
+    assert_eq!(note, Some("corrente 2"));
+}
+
+#[test]
 fn unknown_wallet_name_is_an_error() {
     let f = build_fixture();
     assert_eq!(

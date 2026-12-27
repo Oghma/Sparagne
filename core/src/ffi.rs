@@ -501,6 +501,14 @@ pub fn parse_quick_add(input: String, currency: Currency) -> Result<QuickAdd, Qu
     quick_add::parse(&input, currency)
 }
 
+/// The one of `names` that `text`, the word after a quick-add marker, finds;
+/// `None` when it finds none or several.
+#[must_use]
+#[uniffi::export]
+pub fn match_name(text: String, names: Vec<String>) -> Option<String> {
+    quick_add::match_name(&text, &names)
+}
+
 /// Parses a major-unit amount into minor units. No grouping separators.
 #[uniffi::export]
 pub fn parse_money(text: String, currency: Currency) -> Result<i64, DomainError> {
@@ -540,6 +548,16 @@ pub fn resolve_date_spec(
     today: NaiveDate,
 ) -> Result<NaiveDate, QuickAddError> {
     spec.resolve(today)
+}
+
+/// The day a text typed on its own means, read as a quick-add line reads its
+/// dates; `None` when it means none. With `month`, any day of the month a grid
+/// has on screen, a number alone is a day of it (`29`), a day and month are of
+/// its year (`29/8`), and the numbers may be apart by anything (`29.8`).
+#[must_use]
+#[uniffi::export]
+pub fn read_day(text: String, month: Option<NaiveDate>, today: NaiveDate) -> Option<NaiveDate> {
+    quick_add::read_day(&text, month, today)
 }
 
 /// The built-in statement presets.

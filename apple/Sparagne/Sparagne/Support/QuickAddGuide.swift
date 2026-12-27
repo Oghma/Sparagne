@@ -79,6 +79,7 @@ enum QuickAddGuide {
         [
             String(localized: "Expense, income and refund can be a word instead of the sign, in English (expense, income, refund) or in Italian (uscita or spesa, entrata, rimborso): the word, a space, the amount."),
             String(localized: "Anything else on the line is the description. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."),
+            String(localized: "A name with spaces takes dashes in their place: #eating-out, @joint-account."),
             String(localized: "A > at the start of the line lists the commands, as \(AppShortcut.commandPalette.symbols) does."),
         ]
     }

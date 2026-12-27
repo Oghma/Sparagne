@@ -14,7 +14,7 @@ use jiff::{Timestamp, ToSpan as _};
 
 use super::StatementDateFormat;
 use super::strptime::{self, Local, WithOffset};
-use crate::when::scan::split_numeric;
+use crate::when::scan::{split_numeric, written_year};
 use crate::when::{OffsetDateTime, date_text, ymd};
 
 /// Offset date-times [`StatementDateFormat::IsoDateTime`] reads besides
@@ -91,12 +91,12 @@ pub(super) fn parse_date(
         StatementDateFormat::DateTimeUtc => utc(text),
         StatementDateFormat::IsoDate => strptime::parse_day(text, "%Y-%m-%d").map(Written::Day),
         StatementDateFormat::IsoDateTime => iso_date_time(text),
-        StatementDateFormat::DayMonthYear => {
-            numeric_date(text).and_then(|(day, month, year)| day_of(year, month, day))
-        }
-        StatementDateFormat::MonthDayYear => {
-            numeric_date(text).and_then(|(month, day, year)| day_of(year, month, day))
-        }
+        StatementDateFormat::DayMonthYear => numeric_date(text)
+            .and_then(|(day, month, year)| ymd(year, month, day))
+            .map(Written::Day),
+        StatementDateFormat::MonthDayYear => numeric_date(text)
+            .and_then(|(month, day, year)| ymd(year, month, day))
+            .map(Written::Day),
         StatementDateFormat::Custom { pattern } => custom(text, pattern),
     };
     let not_a_date = || format!("'{text}' is not a date in the chosen format");
@@ -187,10 +187,9 @@ fn with_offset(parsed: WithOffset) -> Written {
     }
 }
 
-/// Three numbers split by the same `/`, `.` or `-`, in file order. A year
-/// below 100 is in this century, also when written with four digits (`0024`),
-/// which quick-add reads as the year 24.
-fn numeric_date(text: &str) -> Option<(u32, u32, i32)> {
+/// Three numbers split by the same `/`, `.` or `-`, in file order, the last
+/// one the year ([`written_year`]).
+fn numeric_date(text: &str) -> Option<(i64, i64, i64)> {
     let separator = text.chars().find(|c| !c.is_ascii_digit())?;
     if !matches!(separator, '/' | '.' | '-') {
         return None;
@@ -199,16 +198,14 @@ fn numeric_date(text: &str) -> Option<(u32, u32, i32)> {
     let &[first, second, year] = parts.as_slice() else {
         return None;
     };
-    if first.len() > 2 || second.len() > 2 || !matches!(year.len(), 2 | 4) {
+    if first.len() > 2 || second.len() > 2 {
         return None;
     }
-    let year: i32 = year.parse().ok()?;
-    let year = if year < 100 { 2000 + year } else { year };
-    Some((first.parse().ok()?, second.parse().ok()?, year))
-}
-
-fn day_of(year: i32, month: u32, day: u32) -> Option<Written> {
-    ymd(year.into(), month.into(), day.into()).map(Written::Day)
+    Some((
+        first.parse().ok()?,
+        second.parse().ok()?,
+        written_year(year)?,
+    ))
 }
 
 /// `timestamp` at the offset `tz` has then.
