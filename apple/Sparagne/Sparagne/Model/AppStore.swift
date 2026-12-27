@@ -673,8 +673,15 @@ final class AppStore {
     }
 
     /// Everything on screen, read again in one visit to the core: one
-    /// consistent window. What it shows is worked out off the main actor too.
+    /// consistent window.
     func reload() async {
+        await load(keeping: nil)
+    }
+
+    /// The load on screen brought up to date after a write: only what may
+    /// have changed since is read again (`CoreActor.load`). What the window
+    /// shows is worked out from the whole of it, off the main actor.
+    private func load(keeping earlier: VaultLoad?) async {
         // Counted without a vault too: the load of one that has just gone
         // must not bring it back.
         loadGeneration += 1
@@ -688,9 +695,9 @@ final class AppStore {
             return
         }
         completionIsStale = true
-        let request = loadRequest(vaultId: vault.id)
+        let request = VaultLoadRequest(vaultId: vault.id, month: month, filter: filter, limit: Self.pageSize, person: person)
         await guarded {
-            let load = try await core.load(request)
+            let load = try await core.load(request, keeping: earlier)
             let data = await VaultData.build(load)
             // A newer month asked for its own load while this one was in the
             // air: the answer on the table is the stale one, so drop it.
@@ -732,31 +739,6 @@ final class AppStore {
         filtersChanged()
     }
 
-    /// The window on screen, as the core wants it.
-    private func loadRequest(vaultId: Uuid) -> VaultLoadRequest {
-        let bounds = month.bounds()
-        let trailing = month.trailingYear()
-        let epoch = CoreDate.utcString(Date(timeIntervalSince1970: 0))
-        let yearBounds = MonthKey.yearBounds(month.year)
-        return VaultLoadRequest(
-            vaultId: vaultId,
-            month: month,
-            filter: filter,
-            limit: Self.pageSize,
-            monthFrom: bounds.from,
-            monthTo: bounds.to,
-            previousStart: CoreDate.utcString(month.adding(months: -1).start()),
-            trailingBounds: trailing.bounds,
-            yearBounds: [epoch] + yearBounds,
-            previousYearBounds: MonthKey.yearBounds(month.year - 1),
-            yearFrom: yearBounds[0],
-            yearTo: bounds.to,
-            person: person,
-            today: CoreDate.day(Date()),
-            currentMonth: MonthKey(Date())
-        )
-    }
-
     /// The row `reveal` asked for, selected alone once its month is on
     /// screen. Left to the grid to scroll to and clear; a vault only read
     /// has no selection to make. Not private: `reveal` calls it straight
@@ -787,6 +769,7 @@ final class AppStore {
                 // this one would continue.
                 guard generation == loadGeneration, cursor == nextCursor else { return }
                 ledger.append(page, names: names)
+                loaded?.rows.page = Page(items: transactions, nextCursor: nextCursor)
             }
         }
         pageLoad = load
@@ -987,8 +970,8 @@ final class AppStore {
         return await written(in: vault.id) { try await core.execute(vaultId: vault.id, command) }
     }
 
-    /// `work` written to `vaultId`, then shown: by the reload when that vault
-    /// is on screen, or by `show`. Every write goes through here, so every
+    /// `work` written to `vaultId`, then shown: by reading again what it
+    /// changed when that vault is on screen, or by `show`. Every write goes through here, so every
     /// one that goes through moves "saved at". `nil` when the core refused
     /// it, with the alert up.
     @discardableResult
@@ -1004,7 +987,7 @@ final class AppStore {
             if let show {
                 try await show()
             } else if vaultId == currentVault?.id {
-                await reload()
+                await load(keeping: loaded)
             }
         }
         return result

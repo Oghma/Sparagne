@@ -1,3 +1,4 @@
+import Foundation
 import SparagneCore
 
 /// What `CoreActor.load` needs to know about the window on screen, in one value.
@@ -30,9 +31,27 @@ nonisolated struct VaultLoadRequest: Equatable, Sendable {
     let today: NaiveDate
     /// The month today falls in.
     let currentMonth: MonthKey
+
+    init(vaultId: Uuid, month: MonthKey, filter: TransactionFilter, limit: UInt32, person: String?, now: Date = Date()) {
+        self.vaultId = vaultId
+        self.month = month
+        self.filter = filter
+        self.limit = limit
+        self.person = person
+        (monthFrom, monthTo) = month.bounds()
+        previousStart = CoreDate.utcString(month.adding(months: -1).start())
+        trailingBounds = month.trailingYear().bounds
+        let year = MonthKey.yearBounds(month.year)
+        yearBounds = [CoreDate.utcString(Date(timeIntervalSince1970: 0))] + year
+        previousYearBounds = MonthKey.yearBounds(month.year - 1)
+        yearFrom = year[0]
+        yearTo = monthTo
+        today = CoreDate.day(now)
+        currentMonth = MonthKey(now)
+    }
 }
 
-/// Everything `AppStore` loads for the vault on screen, read in one visit to the core.
+/// Everything `AppStore` loads for the vault on screen, a part for each `VaultSection`.
 ///
 /// The month and the month before come from a single `bucket_totals` call
 /// with three boundaries, which is the only totals query that takes a
@@ -44,29 +63,35 @@ nonisolated struct VaultLoadRequest: Equatable, Sendable {
 /// of the month on screen, for the categories, the top expenses and the
 /// envelopes; the bucketed queries take the same `yearBounds` as the year
 /// breakdown, so bucket 0 is everything before January in all of them.
-nonisolated struct VaultLoad: Sendable {
+///
+/// A query added to a part has to read nothing its section's `reads` leaves
+/// out, or the part is kept when it is stale.
+nonisolated struct VaultLoad: Equatable, Sendable {
     let request: VaultLoadRequest
+    /// `VaultChanges.revision` when it was read.
+    let revision: Int
     let snapshot: VaultSnapshot
     let categories: CategoryManagement
-    let rows: Rows
+    /// `var`: the grid's next pages are added to it as they arrive.
+    var rows: Rows
     let figures: Figures
     let recurring: Recurring
     let allocation: Allocation
     let wealth: Wealth
 
-    struct Rows: Sendable {
-        let page: Page
+    struct Rows: Equatable, Sendable {
+        var page: Page
         /// The year's heaviest expenses, largest first, for the PERSONA filter.
         let yearTopExpenses: [TopExpense]
-    }
-
-    struct Figures: Sendable {
-        /// The persons of the live rows (`people()`), the PERSONA filter's segments.
-        let people: [String]
         /// The latest live entries of any month and person, transfers left out:
         /// whether the vault has more than its wallets' opening balances
         /// (`AppStore.hasActivity`).
         let latest: Page
+    }
+
+    struct Figures: Equatable, Sendable {
+        /// The persons of the live rows (`people()`), the PERSONA filter's segments.
+        let people: [String]
         let flowPerson: [FlowPersonTotals]
         /// The moves between envelopes of the month on screen, by envelope and
         /// person: with `flowPerson`, what the RIEPILOGO's flow cards say came in
@@ -101,14 +126,14 @@ nonisolated struct VaultLoad: Sendable {
         let yearFlowCategories: [FlowCategoryTotals]
     }
 
-    struct Recurring: Sendable {
+    struct Recurring: Equatable, Sendable {
         let pending: [PendingRecurring]
         /// Every template, archived included: the fixed costs card reads the
         /// enabled ones, the Ricorrenze tab the lot.
         let templates: [RecurringView]
     }
 
-    struct Allocation: Sendable {
+    struct Allocation: Equatable, Sendable {
         /// The vault's allocation plan, `nil` until one is made.
         let plan: AllocationPlanView?
         /// The plan's period waiting for a decision today, if any.
@@ -117,7 +142,7 @@ nonisolated struct VaultLoad: Sendable {
         let base: AllocationBase
     }
 
-    struct Wealth: Sendable {
+    struct Wealth: Equatable, Sendable {
         /// Every loan, archived included, by name: the Patrimonio tab.
         let loans: [LoanView]
         /// Every active loan as of `today`: residual, progress, next installment.
@@ -135,13 +160,13 @@ nonisolated struct VaultLoad: Sendable {
     /// How many of the year's heaviest expenses the RIEPILOGO lists.
     static let topExpensesLimit: UInt32 = 10
 
-    /// How many entries `Figures.latest` holds: more than a new vault has
+    /// How many entries `Rows.latest` holds: more than a new vault has
     /// wallets, each with one opening balance at most.
     private static let latestLimit: UInt32 = 20
 }
 
 /// The two lists the Categories table reads together.
-nonisolated struct CategoryManagement: Sendable {
+nonisolated struct CategoryManagement: Equatable, Sendable {
     /// Archived included.
     let categories: [CategoryView]
     let aliases: [AliasView]
@@ -171,6 +196,12 @@ nonisolated extension VaultLoad.Rows {
             person: request.person,
             limit: VaultLoad.topExpensesLimit
         )
+        latest = try core.listTransactions(
+            vaultId: request.vaultId,
+            filter: TransactionFilter(),
+            limit: VaultLoad.latestLimit,
+            cursor: nil
+        )
     }
 }
 
@@ -181,12 +212,6 @@ nonisolated extension VaultLoad.Figures {
         let (monthFrom, monthTo) = (request.monthFrom, request.monthTo)
         let (yearFrom, yearTo) = (request.yearFrom, request.yearTo)
         people = try core.people(vaultId: vaultId)
-        latest = try core.listTransactions(
-            vaultId: vaultId,
-            filter: TransactionFilter(),
-            limit: VaultLoad.latestLimit,
-            cursor: nil
-        )
         flowPerson = try core.flowPersonTotals(vaultId: vaultId, from: monthFrom, to: monthTo)
         flowTransfers = try core.flowTransferTotals(vaultId: vaultId, from: monthFrom, to: monthTo)
         categoryTotals = try core.categoryTotals(vaultId: vaultId, from: monthFrom, to: monthTo, person: person)

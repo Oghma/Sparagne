@@ -27,6 +27,9 @@ actor CoreActor {
     /// push; refusing here keeps it from ever entering the log.
     private var readOnlyVaults: Set<Uuid> = []
 
+    /// What the writes changed so far, for `load` to read again only that.
+    private var changes = VaultChanges()
+
     /// Awaited before every call into the core. `nil` in the app; the tests
     /// pass one to hold a call in flight and prove that a caller on the main
     /// actor is not blocked while the core works.
@@ -91,7 +94,9 @@ actor CoreActor {
 
     /// Any read the core answers in one call, such as
     /// `core.read { try $0.snapshot(vaultId: id) }`. Writes go through the
-    /// methods below, which refuse a read-only vault and tell the engine.
+    /// methods below, which refuse a read-only vault, tell the engine and
+    /// note what changed; one made here would leave a stale number on screen
+    /// until the next full load.
     @discardableResult
     func read<T: Sendable>(_ body: @Sendable (CoreHandle) throws -> T) async rethrows -> T {
         try await visit(body)
@@ -127,11 +132,19 @@ actor CoreActor {
     // MARK: - Writes
 
     /// Every write goes through here: refused on a read-only vault before
-    /// the core sees it, and the engine told once it went through. `vaultId`
-    /// is `nil` for a vault not there yet.
-    private func write<T: Sendable>(vaultId: Uuid?, _ body: (CoreHandle) throws -> T) async throws -> T {
+    /// the core sees it, what it changes noted, and the engine told once it
+    /// went through. `vaultId` is `nil` for a vault not there yet.
+    private func write<T: Sendable>(
+        vaultId: Uuid?,
+        changing facts: VaultFacts,
+        _ body: (CoreHandle) throws -> T
+    ) async throws -> T {
         if let vaultId { try ensureWritable(vaultId) }
-        let result = try await visit(body)
+        let result = try await visit { handle in
+            // Refused too: an import keeps the rows before the one it failed on.
+            defer { if let vaultId { changes.note(facts, in: vaultId) } }
+            return try body(handle)
+        }
         onExecuted?()
         return result
     }
@@ -139,7 +152,7 @@ actor CoreActor {
     /// Addresses a command to a vault and applies it.
     @discardableResult
     func execute(vaultId: Uuid, _ command: Command) async throws -> Receipt {
-        try await write(vaultId: vaultId) { handle in
+        try await write(vaultId: vaultId, changing: command.changes) { handle in
             try handle.execute(envelope: newEnvelope(vaultId: vaultId, author: author, command: command))
         }
     }
@@ -147,7 +160,7 @@ actor CoreActor {
     /// `CreateVault` lives outside any vault log, so it has its own envelope.
     @discardableResult
     func createVault(name: String, currency: Currency = .eur) async throws -> Receipt {
-        try await write(vaultId: nil) { handle in
+        try await write(vaultId: nil, changing: .everything) { handle in
             try handle.execute(envelope: createVaultEnvelope(author: author, name: name, currency: currency))
         }
     }
@@ -158,7 +171,7 @@ actor CoreActor {
     @discardableResult
     func executeBatch(vaultId: Uuid, _ commands: [Command]) async throws -> [Receipt] {
         guard !commands.isEmpty else { return [] }
-        return try await write(vaultId: vaultId) { handle in
+        return try await write(vaultId: vaultId, changing: VaultFacts(commands.map(\.changes))) { handle in
             try handle.executeBatch(
                 envelopes: commands.map { newEnvelope(vaultId: vaultId, author: author, command: $0) }
             )
@@ -175,7 +188,9 @@ actor CoreActor {
     /// Applies an envelope minted with `envelope(vaultId:_:)`.
     @discardableResult
     func execute(envelope: CommandEnvelope) async throws -> Receipt {
-        try await write(vaultId: envelope.vaultId) { try $0.execute(envelope: envelope) }
+        try await write(vaultId: envelope.vaultId, changing: envelope.command.changes) {
+            try $0.execute(envelope: envelope)
+        }
     }
 
     /// Envelopes minted with `envelope(vaultId:_:)`, as one batch like
@@ -185,7 +200,9 @@ actor CoreActor {
     @discardableResult
     func executeBatch(envelopes: [CommandEnvelope]) async throws -> [Receipt] {
         guard let first = envelopes.first else { return [] }
-        return try await write(vaultId: first.vaultId) { try $0.executeBatch(envelopes: envelopes) }
+        return try await write(vaultId: first.vaultId, changing: VaultFacts(envelopes.map(\.command.changes))) {
+            try $0.executeBatch(envelopes: envelopes)
+        }
     }
 
     /// Imports a bank or card statement, one command per row
@@ -198,7 +215,7 @@ actor CoreActor {
         options: StatementOptions,
         overrides: [StatementRowOverride]
     ) async throws -> StatementReport {
-        try await write(vaultId: vaultId) { handle in
+        try await write(vaultId: vaultId, changing: .everything) { handle in
             try handle.importStatement(
                 vaultId: vaultId,
                 author: author,
@@ -293,18 +310,34 @@ actor CoreActor {
     // await at a time would cost as many hops and let a sync land in the
     // middle; one visit answers them all from the same view of the log.
 
-    /// Everything `AppStore.reload()` draws (`VaultLoad`), read in one visit.
-    func load(_ request: VaultLoadRequest) async throws -> VaultLoad {
+    /// Everything `AppStore` draws of a vault (`VaultLoad`), read in one visit.
+    ///
+    /// `earlier` is a load to keep the parts of that no write has touched
+    /// since (`VaultSection.reads`); without one, or for another request (a
+    /// month, a filter, another day), everything is read.
+    func load(_ request: VaultLoadRequest, keeping earlier: VaultLoad? = nil) async throws -> VaultLoad {
         try await visit { handle in
-            VaultLoad(
+            let kept = earlier.flatMap { $0.request == request ? $0 : nil }
+            func part<Part>(
+                _ section: VaultSection,
+                _ path: KeyPath<VaultLoad, Part>,
+                _ read: (CoreHandle, VaultLoadRequest) throws -> Part
+            ) throws -> Part {
+                if let kept, changes.isUnchanged(section, of: request.vaultId, since: kept.revision) {
+                    return kept[keyPath: path]
+                }
+                return try read(handle, request)
+            }
+            return VaultLoad(
                 request: request,
-                snapshot: try handle.snapshot(vaultId: request.vaultId),
-                categories: try CategoryManagement(handle, request),
-                rows: try VaultLoad.Rows(handle, request),
-                figures: try VaultLoad.Figures(handle, request),
-                recurring: try VaultLoad.Recurring(handle, request),
-                allocation: try VaultLoad.Allocation(handle, request),
-                wealth: try VaultLoad.Wealth(handle, request)
+                revision: changes.revision,
+                snapshot: try part(.accounts, \.snapshot) { try $0.snapshot(vaultId: $1.vaultId) },
+                categories: try part(.categories, \.categories, CategoryManagement.init),
+                rows: try part(.rows, \.rows, VaultLoad.Rows.init),
+                figures: try part(.figures, \.figures, VaultLoad.Figures.init),
+                recurring: try part(.recurring, \.recurring, VaultLoad.Recurring.init),
+                allocation: try part(.allocation, \.allocation, VaultLoad.Allocation.init),
+                wealth: try part(.wealth, \.wealth, VaultLoad.Wealth.init)
             )
         }
     }
@@ -314,6 +347,18 @@ actor CoreActor {
     // The core writes and reads every sync body; `SyncEngine` only carries
     // the strings to the server and back.
 
+    /// A step of a sync that can change a vault: a page pulled, the answer to
+    /// a push, an outbox refused.
+    func integrate(vaultId: Uuid, _ step: @Sendable (CoreHandle) throws -> SyncReport) async throws -> SyncReport {
+        try await visit { handle in
+            var changed = true
+            defer { if changed { changes.note(.everything, in: vaultId) } }
+            let report = try step(handle)
+            changed = report.confirmed > 0 || report.received > 0 || report.rebased || !report.rejected.isEmpty
+            return report
+        }
+    }
+
     /// After a login: every vault's outbox is re-signed with the account's
     /// username, the deleted vaults' included, or
     /// their deletion would be refused as another author's for ever.
@@ -321,6 +366,7 @@ actor CoreActor {
         try await visit { handle in
             for vaultId in try handle.vaults().map(\.id) + handle.deletedVaults() {
                 try handle.relabelOutbox(vaultId: vaultId, author: name)
+                changes.note(.everything, in: vaultId)
             }
         }
     }

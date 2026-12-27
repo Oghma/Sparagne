@@ -276,7 +276,7 @@ final class SyncEngine {
         if role(forVault: vaultId) == .viewer {
             if state.outbox > 0 {
                 outcome.absorb(
-                    try await core.read { [message = Self.readOnlyMessage] in
+                    try await core.integrate(vaultId: vaultId) { [message = Self.readOnlyMessage] in
                         try $0.rejectOutbox(vaultId: vaultId, code: "forbidden", message: message)
                     }
                 )
@@ -290,7 +290,7 @@ final class SyncEngine {
                 // The role changed since `GET /vaults`, or the listing could
                 // not be read.
                 outcome.absorb(
-                    try await core.read { [message = Self.readOnlyMessage] in
+                    try await core.integrate(vaultId: vaultId) { [message = Self.readOnlyMessage] in
                         try $0.rejectOutbox(vaultId: vaultId, code: "forbidden", message: message)
                     }
                 )
@@ -337,7 +337,7 @@ final class SyncEngine {
         var outcome = Outcome()
         if try await core.read({ try $0.syncState(vaultId: vaultId) }).outbox > 0 {
             outcome.absorb(
-                try await core.read { [message = Self.noLongerSharedMessage] in
+                try await core.integrate(vaultId: vaultId) { [message = Self.noLongerSharedMessage] in
                     try $0.rejectOutbox(vaultId: vaultId, code: "not_found", message: message)
                 }
             )
@@ -363,7 +363,7 @@ final class SyncEngine {
             guard pending > 0 else { break }
             let body = try await core.read { [limit = Self.pushLimit] in try $0.pushRequestJson(vaultId: vaultId, limit: limit) }
             let response = try await session.api.push(token: session.token, vaultId: vaultId, body: body)
-            outcome.absorb(try await core.read { try $0.applyPushResponseJson(vaultId: vaultId, json: response) })
+            outcome.absorb(try await core.integrate(vaultId: vaultId) { try $0.applyPushResponseJson(vaultId: vaultId, json: response) })
             if try await core.read({ try $0.syncState(vaultId: vaultId) }).outbox >= pending { break }
         }
         return outcome
@@ -381,7 +381,7 @@ final class SyncEngine {
                 since: since,
                 limit: Self.pullLimit
             )
-            let report = try await core.read { try $0.integratePullJson(vaultId: vaultId, json: page) }
+            let report = try await core.integrate(vaultId: vaultId) { try $0.integratePullJson(vaultId: vaultId, json: page) }
             outcome.absorb(report)
             let reached = try await core.read { try $0.syncState(vaultId: vaultId) }.lastServerSeq
             if !report.hasMore || reached <= since { break }

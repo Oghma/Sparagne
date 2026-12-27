@@ -149,7 +149,8 @@ nonisolated private extension VaultData.Figures {
 
         people = loaded.people
         // More than a page of openings alone is no vault starting out.
-        hasActivity = loaded.latest.nextCursor != nil || loaded.latest.items.contains {
+        let latest = load.rows.latest
+        hasActivity = latest.nextCursor != nil || latest.items.contains {
             !TransactionRow.isOpening($0.category, isSystem: $0.categoryIsSystem)
         }
         month = LedgerSummary(load)
