@@ -17,6 +17,7 @@ struct SparagneApp: App {
             ContentView(store: $store, engine: $engine, launchFailure: $launchFailure)
                 .onChange(of: store.map(ObjectIdentifier.init)) {
                     appDelegate.store = store
+                    if let store { DueReminders.shared.start(store) }
                 }
         }
         // No system title bar and no toolbar: the window draws its own top

@@ -113,6 +113,11 @@ Increase Contrast brightens the lines and the secondary text, and
 Differentiate Without Color gives the sync states, the lines of the charts
 and a recurring entry with no wallet a shape or a mark besides their color.
 
+The Dock icon counts the recurring periods and the allocation waiting for a
+decision in the vault on screen. Notifications, off until turned on in
+Settings, say the same once a day at most, when something new falls due
+while the app is running behind other windows.
+
 ### Window
 
 The window narrows to 900 points at the default text size, about half a
