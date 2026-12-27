@@ -9041,6 +9041,22 @@
         }
       }
     },
+    "New: check the columns guessed below": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New: check the columns guessed below"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova: controlla le colonne proposte qui sotto"
+          }
+        }
+      }
+    },
     "New: choose the columns below": {
       "localizations": {
         "en": {
@@ -19109,6 +19125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» è archiviata: le sue rate non arrivano più"
+          }
+        }
+      }
+    },
+    "“%@” and “%@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” and “%2$@” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” e “%2$@” tengono separate uscite ed entrate, mentre l’importazione legge una sola colonna dell’importo: esporta l’estratto con un unico importo con segno, se la banca lo offre."
           }
         }
       }

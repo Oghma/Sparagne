@@ -19,7 +19,8 @@ final class StatementImportModel {
         case remembered
         /// A built-in preset recognised from the header; the name to show.
         case preset(String)
-        /// Nothing known: the user maps the columns.
+        /// Nothing known: the user maps the columns, starting from the ones
+        /// their names give away (`columnGuess`).
         case blank
     }
 
@@ -89,6 +90,9 @@ final class StatementImportModel {
     private(set) var text: String?
     private(set) var detection: StatementDetection?
     private(set) var source: MappingSource = .blank
+    /// The columns guessed for a mapping started blank; `nil` for a
+    /// remembered one or a preset, which already say.
+    private(set) var columnGuess: StatementColumnGuess?
 
     /// Any change re-plans every row, so what the user chose over a match
     /// may no longer be about the same match: those choices are forgotten.
@@ -334,10 +338,12 @@ final class StatementImportModel {
             let initial = initialMapping(for: read.detection)
             mapping = adopt(initial.mapping, headers: read.detection.headers, delimiter: read.detection.delimiter)
             source = initial.source
+            columnGuess = initial.guess
             listAccounts()
-            // Nothing to guess yet: a blank mapping has no column, and a
-            // remembered one or a preset says already.
+            // How the columns guessed are written; a remembered mapping or a
+            // preset says already.
             forgetGuess()
+            guessFormats()
             preview = nil
             previewProblem = nil
             editedCategories = [:]
@@ -482,15 +488,22 @@ final class StatementImportModel {
     }
 
     /// Remembered for this vault and header, else the preset the header
-    /// matches, else nothing.
-    private func initialMapping(for detection: StatementDetection) -> (mapping: StatementMapping, source: MappingSource) {
+    /// matches, else blank but for the columns their names give away.
+    private func initialMapping(
+        for detection: StatementDetection
+    ) -> (mapping: StatementMapping, source: MappingSource, guess: StatementColumnGuess?) {
         if let vaultId, let remembered = mappings.mapping(vaultId: vaultId, headers: detection.headers) {
-            return (remembered, .remembered)
+            return (remembered, .remembered, nil)
         }
         if let id = detection.presetId, let preset = statementPresets().first(where: { $0.id == id }) {
-            return (preset.mapping, .preset(Self.presetName(preset)))
+            return (preset.mapping, .preset(Self.presetName(preset)), nil)
         }
-        return (Self.blankMapping(delimiter: detection.delimiter), .blank)
+        let guess = StatementColumnGuess(headers: detection.headers, sample: detection.sample)
+        var mapping = Self.blankMapping(delimiter: detection.delimiter)
+        mapping.dateColumn = guess.date ?? ""
+        mapping.amountColumn = guess.amount ?? ""
+        mapping.descriptionColumns = [guess.description].compactMap(\.self)
+        return (mapping, .blank, guess)
     }
 
     /// A mapping made to fit this file: columns spelled as the header spells
@@ -595,6 +608,15 @@ final class StatementImportModel {
         }
     }
 
+    /// The money-out and money-in columns of a file with no single amount
+    /// column, while the mapping names no other: the core cannot read the
+    /// two together, which the mapping page says.
+    var splitAmounts: StatementColumnGuess.Split? {
+        guard let split = columnGuess?.split,
+              ["", split.moneyOut, split.moneyIn].contains(mapping.amountColumn) else { return nil }
+        return split
+    }
+
     /// Type values of the sample that no rule covers yet.
     var unruledTypeValues: [String] {
         let ruled = Set(mapping.typeRules.map { $0.value.trimmingCharacters(in: .whitespaces).lowercased() })
@@ -639,7 +661,7 @@ final class StatementImportModel {
 
     /// Asks the core how the values of the date and amount columns are
     /// written (`guess_statement_formats`), whenever either column of a
-    /// mapping started blank is picked or changed, and sets the format
+    /// mapping started blank is guessed, picked or changed, and sets the format
     /// pickers the user has not set by hand to what it finds. A remembered
     /// mapping or a preset already says, so they never guess. A format the
     /// core cannot tell, or one no format reads every value of, stays as it

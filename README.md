@@ -260,7 +260,11 @@ File › Import Statement… (⇧⌘I) reads a bank or card CSV (UTF-8, falling 
 to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
-exporting the same header share them, wallet included). Pick the
+exporting the same header share them, wallet included). For a bank it does
+not know it guesses the date, amount and description columns from their
+names, in Italian or English, and how they are written from their values:
+check them, and change what is wrong. A file with money out and money in
+under two columns has no single amount to read, and the page says so. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come

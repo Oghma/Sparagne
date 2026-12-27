@@ -62,7 +62,10 @@ struct StatementMappingEditor: View {
         switch model.source {
         case .remembered: String(localized: "Remembered from the last import")
         case .preset(let name): String(localized: "Preset: \(name)")
-        case .blank: String(localized: "New: choose the columns below")
+        case .blank:
+            model.columnGuess?.isUseful == true
+                ? String(localized: "New: check the columns guessed below")
+                : String(localized: "New: choose the columns below")
         }
     }
 
@@ -273,6 +276,12 @@ struct StatementMappingEditor: View {
             }
             FormRow(Self.required(String(localized: "Amount"))) {
                 requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
+            }
+            if let split = model.splitAmounts {
+                FormNote(
+                    String(localized: "“\(split.moneyOut)” and “\(split.moneyIn)” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."),
+                    tone: .warning
+                )
             }
             FormRow(String(localized: "Description")) { descriptionColumns }
             FormRow(String(localized: "Type")) {
