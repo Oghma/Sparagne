@@ -309,3 +309,41 @@ async fn a_person_travels_with_the_row() {
     assert_eq!(projection(&alice.core, vault), expected);
     assert_eq!(projection(&bob.core, vault), expected);
 }
+
+/// A row one member deletes and the other brings back is the same row on
+/// every side; both bringing it back leaves the second refused, and it live.
+#[tokio::test]
+async fn a_restored_row_is_the_same_row_for_everyone() {
+    let api = Api::new();
+    let (mut alice, mut bob, vault, wallet) = basics(&api).await;
+    let row = alice.exec(vault, expense_cmd(2_400, wallet, None, "cena", T0 + 60));
+    alice.sync(&api, vault).await;
+    bob.sync(&api, vault).await;
+    let before = projection(&api.state.core(), vault);
+
+    bob.exec(
+        vault,
+        Command::VoidTransaction {
+            transaction_id: row,
+        },
+    );
+    bob.sync(&api, vault).await;
+    alice.sync(&api, vault).await;
+    assert_ne!(projection(&alice.core, vault), before);
+
+    let restore = Command::RestoreTransaction {
+        transaction_id: row,
+    };
+    alice.exec(vault, restore.clone());
+    bob.exec(vault, restore);
+    alice.sync(&api, vault).await;
+    bob.sync(&api, vault).await;
+
+    assert_eq!(projection(&api.state.core(), vault), before);
+    assert_eq!(projection(&alice.core, vault), before);
+    assert_eq!(projection(&bob.core, vault), before);
+    let rejected = bob.core.rejected_commands(vault).unwrap();
+    assert_eq!(rejected.len(), 1);
+    assert_eq!(rejected[0].kind, "restore_transaction");
+    assert_eq!(rejected[0].code, "invalid_command");
+}

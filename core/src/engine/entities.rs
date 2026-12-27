@@ -53,7 +53,11 @@ pub(super) fn set_wallet_archived(
 }
 
 /// `(balance, archived)` of a wallet of the vault.
-fn load_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Uuid) -> Result<(i64, bool)> {
+pub(super) fn load_wallet(
+    tx: &Transaction<'_>,
+    vault_id: Uuid,
+    wallet_id: Uuid,
+) -> Result<(i64, bool)> {
     tx.query_row(
         "SELECT balance, archived FROM wallets WHERE id = ?1 AND vault_id = ?2",
         params![wallet_id, vault_id],

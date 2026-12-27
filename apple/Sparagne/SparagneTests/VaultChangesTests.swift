@@ -214,6 +214,10 @@ struct VaultChangesTests {
         try await vault.run(.updateTransaction(transactionId: recorded, patch: TransactionPatch(amount: 9_700)))
         #expect(vault.loads[0].wealth.overview.first?.registeredAmount == 9_700)
         try await vault.run(.voidTransaction(transactionId: recorded))
+        #expect(vault.loads[0].wealth.overview.first?.registeredAmount == 0)
+        try await vault.run(.restoreTransaction(transactionId: recorded))
+        #expect(vault.loads[0].wealth.overview.first?.registeredAmount == 9_700)
+        try await vault.run(.voidTransaction(transactionId: recorded))
         try await vault.run(.setLoanPayers(loanId: loan, payers: []))
         try await vault.run(
             .setLoanPayers(loanId: loan, payers: [LoanPayer(recurringId: installment, part: .share(bp: 10_000))])

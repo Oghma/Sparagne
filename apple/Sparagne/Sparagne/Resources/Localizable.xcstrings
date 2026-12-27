@@ -16009,6 +16009,22 @@
         }
       }
     },
+    "Restore transaction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore transaction"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina movimento"
+          }
+        }
+      }
+    },
     "Restore wallet": {
       "localizations": {
         "en": {

@@ -209,6 +209,20 @@ pub(super) fn reopen_allocation(
     Ok(())
 }
 
+/// Whether an `ExecuteAllocation` wrote the transaction and its run is gone:
+/// the period was reopened, its transfers undone as a whole, and it may have
+/// been decided again since.
+pub(super) fn was_reopened(tx: &Transaction<'_>, transaction_id: Uuid) -> Result<bool> {
+    Ok(tx.query_row(
+        "SELECT EXISTS(
+             SELECT 1 FROM transactions t JOIN commands c ON c.id = t.command_id
+             WHERE t.id = ?1 AND c.kind = 'execute_allocation'
+               AND NOT EXISTS(SELECT 1 FROM allocation_runs WHERE command_id = c.id))",
+        params![transaction_id],
+        |r| r.get(0),
+    )?)
+}
+
 impl Core {
     /// The vault's plan, if it has one.
     pub fn allocation_plan(&self, vault_id: Uuid) -> Result<Option<AllocationPlanView>> {

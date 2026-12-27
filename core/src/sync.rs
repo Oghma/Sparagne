@@ -12,7 +12,10 @@ use uuid::Uuid;
 
 use crate::{
     CommandEnvelope, CommandRecord, Core, Currency, DomainError, Receipt, Result,
-    engine::{LogRow, apply_envelope, existing_receipt, log_row, next_seq, try_apply_envelope},
+    engine::{
+        LogRow, apply_envelope, existing_receipt, in_savepoint, log_row, next_seq,
+        try_apply_envelope,
+    },
     query::{log_records, read_log},
     store::{parse_column, query_all, str_enum},
 };
@@ -371,7 +374,10 @@ impl Core {
     /// this database does not have, or already confirmed, is ignored. One or
     /// more `rejected` results mark those rows and rebuild the projection
     /// without them, which may in turn reject the commands that depended on
-    /// them.
+    /// them. When a confirmed command rests on one of another member's still to
+    /// be pulled (both restored a row, and this device voided it again after),
+    /// the rebuild waits for that pull, which fills the hole and so always
+    /// rebuilds; until then only the log says what was refused.
     pub fn apply_push_response(
         &mut self,
         vault_id: Uuid,
@@ -443,6 +449,10 @@ impl Core {
                 created_at: record.created_at,
             })
             .collect();
+        let marks: Vec<(Uuid, String)> = refused
+            .iter()
+            .map(|(record, reason)| (record.envelope.id, reason.stored()))
+            .collect();
         for (record, reason) in refused {
             keep.push(RejectedRow {
                 envelope: record.envelope.clone(),
@@ -454,10 +464,21 @@ impl Core {
                 .push(reason.rejected(record.envelope.id, record.envelope.command.kind_name()));
         }
 
-        report
-            .rejected
-            .extend(rebuild(&tx, vault_id, &ordered, &retry, keep)?);
-        report.rebased = true;
+        match in_savepoint(&tx, || rebuild(&tx, vault_id, &ordered, &retry, keep))? {
+            Ok(fresh) => {
+                report.rejected.extend(fresh);
+                report.rebased = true;
+            }
+            Err(_) if last_server_seq(&tx, vault_id)? < known_server_seq(&tx, vault_id)? => {
+                for (id, reason) in &marks {
+                    tx.execute(
+                        "UPDATE commands SET status = 'rejected', rejection = ?1 WHERE id = ?2",
+                        params![reason, id],
+                    )?;
+                }
+            }
+            Err(err) => return Err(err),
+        }
         tx.commit()?;
         self.stamp(vault_id, report, response.last_seq)
     }
