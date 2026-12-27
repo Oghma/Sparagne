@@ -3,23 +3,11 @@ import SparagneCore
 
 /// Changing a recurring template's kind (`RecurringKindChange`).
 extension AppStore {
-    /// Why the template with `templateId` cannot change kind now; `nil` when
-    /// it can. `target` is the kind asked for, the other of expense and income
-    /// when it is left out; a transfer also needs `toWalletId`.
-    func recurringKindRefusal(
-        _ templateId: Uuid,
-        to target: TransactionKind? = nil,
-        toWalletId: Uuid? = nil
-    ) async -> RecurringKindChange.Refusal? {
-        guard case .failure(let refusal) = await recurringKindStart(templateId, to: target, toWalletId: toWalletId)
-        else { return nil }
-        return refusal
-    }
-
     /// The day the copy of the template with `templateId` would start on, or
     /// why it cannot change kind now: the inspector's menu item and its
-    /// question. `nil` when the core could not say; the change itself puts
-    /// that error up.
+    /// question. `target` is the kind asked for, the other of expense and
+    /// income when it is left out; a transfer also needs `toWalletId`. `nil`
+    /// when the core could not say; the change itself puts that error up.
     func recurringKindStart(
         _ templateId: Uuid,
         to target: TransactionKind? = nil,

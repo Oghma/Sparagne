@@ -220,11 +220,6 @@ struct MonthKPIs: Hashable, Sendable {
     var rate: Double? {
         income > 0 ? Double(savings) / Double(income) : nil
     }
-
-    /// The last twelve months' rate, `nil` with no income in them.
-    var trailingRate: Double? {
-        trailingIncome > 0 ? Double(trailingSavings) / Double(trailingIncome) : nil
-    }
 }
 
 /// Everything the RIEPILOGO draws for one year, up to the month on screen.

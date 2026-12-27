@@ -318,7 +318,7 @@ struct YearModelTests {
         // With nothing in the year before, the last twelve months are the
         // year so far, counted the same way.
         #expect(kpis.trailingSavings == year.yearSavings)
-        #expect(kpis.trailingRate == Double(year.yearSavings) / Double(year.yearIncome))
+        #expect(kpis.trailingIncome == year.yearIncome)
     }
 
     @Test("January has no month before it to compare with")
@@ -338,19 +338,17 @@ struct YearModelTests {
         #expect(Self.build(year: 2027, rows: []).kpis == nil)
     }
 
-    @Test("The rates are over income, and absent without any")
-    func kpiRates() {
+    @Test("The rate is over income, and absent without any")
+    func kpiRate() {
         let kpis = MonthKPIs(
             income: 200_000, expenses: 50_000, previous: nil,
             trailingIncome: 1_000_000, trailingSavings: 290_000
         )
         #expect(kpis.rate == 0.75)
-        #expect(kpis.trailingRate == 0.29)
         let none = MonthKPIs(
             income: 0, expenses: 10, previous: nil, trailingIncome: 0, trailingSavings: 0
         )
         #expect(none.rate == nil)
-        #expect(none.trailingRate == nil)
     }
 
     // MARK: - The last twelve months

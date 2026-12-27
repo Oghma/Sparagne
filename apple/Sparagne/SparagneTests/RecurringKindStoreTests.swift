@@ -43,7 +43,6 @@ struct RecurringKindStoreTests {
         let gym = try await RecurringFixture.dailyExpense(store, until: try Self.day(30), owner: "elisa")
         await Self.decideAll(store, gym)
         #expect(await store.recurringKindStart(gym.id) == .success(try Self.day(1)))
-        #expect(await store.recurringKindRefusal(gym.id) == nil)
         let before = try await Self.outbox(store)
 
         let id = try #require(await store.changeRecurringKind(gym.id))
@@ -118,7 +117,7 @@ struct RecurringKindStoreTests {
         // paused: a copy from tomorrow would never bring those two back.
         await store.executeRecurring(gym.id, periodDate: Self.today)
         await store.setRecurringEnabled(gym.id, false)
-        #expect(await store.recurringKindRefusal(gym.id) == .periodsBehindPaused)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.periodsBehindPaused))
         let before = try await Self.outbox(store)
 
         #expect(await store.changeRecurringKind(gym.id) == nil)
@@ -131,7 +130,7 @@ struct RecurringKindStoreTests {
 
         // Resumed, they are waiting like any period; decided, the kind changes.
         await store.setRecurringEnabled(gym.id, true)
-        #expect(await store.recurringKindRefusal(gym.id) == .pendingPeriods)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
         await store.skipRecurring(gym.id, periodDate: try Self.day(-2))
         await store.skipRecurring(gym.id, periodDate: try Self.day(-1))
         #expect(await store.recurringKindStart(gym.id) == .success(try Self.day(1)))
@@ -143,7 +142,7 @@ struct RecurringKindStoreTests {
     func refusedWhilePending() async throws {
         let store = try await RecurringFixture.store()
         let gym = try await RecurringFixture.dailyExpense(store)
-        #expect(await store.recurringKindRefusal(gym.id) == .pendingPeriods)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
         let before = try await Self.outbox(store)
 
         #expect(await store.changeRecurringKind(gym.id) == nil)
@@ -156,7 +155,7 @@ struct RecurringKindStoreTests {
         store.presentedError = nil
         await store.skipRecurring(gym.id, periodDate: try Self.day(-2))
         await store.skipRecurring(gym.id, periodDate: try Self.day(-1))
-        #expect(await store.recurringKindRefusal(gym.id) == .pendingPeriods)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
     }
 
     @Test("An owner who left the vault keeps the kind")
@@ -166,7 +165,7 @@ struct RecurringKindStoreTests {
         await Self.decideAll(store, gym)
         store.setVaultMembers([try #require(store.currentVault).id: ["tester", "bob"]])
 
-        #expect(await store.recurringKindRefusal(gym.id) == .ownerLeft)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.ownerLeft))
         #expect(await store.changeRecurringKind(gym.id) == nil)
         #expect(!(try Self.template(store, gym.id).archived))
     }
@@ -176,14 +175,14 @@ struct RecurringKindStoreTests {
         let store = try await RecurringFixture.store()
         let gym = try await RecurringFixture.dailyExpense(store, until: try Self.day(-1))
         await Self.decideAll(store, gym)
-        #expect(await store.recurringKindRefusal(gym.id) == .noPeriodsLeft)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.noPeriodsLeft))
 
         let rent = try await RecurringFixture.dailyExpense(store, note: "Rent")
         await store.archiveRecurring(rent.id)
-        #expect(await store.recurringKindRefusal(rent.id) == .archived)
+        #expect(await store.recurringKindStart(rent.id) == .failure(.archived))
 
         store.setReadOnlyVaults([try #require(store.currentVault).id])
-        #expect(await store.recurringKindRefusal(gym.id) == .readOnly)
+        #expect(await store.recurringKindStart(gym.id) == .failure(.readOnly))
         #expect(await store.changeRecurringKind(gym.id) == nil)
         #expect(store.presentedError?.code == "forbidden")
     }
@@ -255,7 +254,6 @@ struct RecurringKindStoreTests {
     @Test("An expense becomes a refund: the same fields and owner, the other kind")
     func expenseBecomesRefund() async throws {
         let (store, gym, from, _) = try await Self.twoWallets()
-        #expect(await store.recurringKindRefusal(gym.id, to: .refund) == nil)
 
         let id = try #require(await store.changeRecurringKind(gym.id, to: .refund))
 
@@ -271,9 +269,8 @@ struct RecurringKindStoreTests {
     @Test("An expense becomes a transfer to another wallet, with no envelope, category or owner but the author's")
     func expenseBecomesTransfer() async throws {
         let (store, gym, from, to) = try await Self.twoWallets()
-        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet) == .needsDestination)
-        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: from) == .needsDestination)
-        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: to) == nil)
+        #expect(await store.recurringKindStart(gym.id, to: .transferWallet) == .failure(.needsDestination))
+        #expect(await store.recurringKindStart(gym.id, to: .transferWallet, toWalletId: from) == .failure(.needsDestination))
 
         let id = try #require(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to))
 
@@ -315,8 +312,8 @@ struct RecurringKindStoreTests {
         let to = try #require(store.wallets.first { $0.name == "Contanti" }).id
         let before = try await Self.outbox(store)
 
-        #expect(await store.recurringKindRefusal(gym.id, to: .expense) == .sameKind)
-        #expect(await store.recurringKindRefusal(gym.id, to: .transferWallet, toWalletId: to) == .needsSourceWallet)
+        #expect(await store.recurringKindStart(gym.id, to: .expense) == .failure(.sameKind))
+        #expect(await store.recurringKindStart(gym.id, to: .transferWallet, toWalletId: to) == .failure(.needsSourceWallet))
         #expect(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to) == nil)
         #expect(store.presentedError != nil)
         #expect(!(try Self.template(store, gym.id).archived))

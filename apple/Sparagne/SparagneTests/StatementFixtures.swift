@@ -189,3 +189,8 @@ enum StatementFixture {
         try #require(model.preview?.rows.first { $0.line == line }, sourceLocation: sourceLocation)
     }
 }
+
+extension StatementImportModel {
+    /// The choices of `matchDecisions`, by line.
+    var matchChoices: [UInt32: StatementMatchChoice] { matchDecisions.mapValues(\.choice) }
+}

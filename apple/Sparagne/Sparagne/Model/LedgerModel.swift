@@ -313,12 +313,4 @@ struct LedgerSummary: Sendable {
     func netExpense(flow: Uuid) -> Int64 {
         Self.netExpense(flowPerson.filter { $0.flowId == flow })
     }
-
-    /// Net expense by person, largest first: "chi ha speso cosa".
-    var spendByPerson: [(person: String, amount: Int64)] {
-        people
-            .map { (person: $0, amount: totals(for: $0).netExpense) }
-            .filter { $0.amount > 0 }
-            .sorted { $0.amount > $1.amount }
-    }
 }

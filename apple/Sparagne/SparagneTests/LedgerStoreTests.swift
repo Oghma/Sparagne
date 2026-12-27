@@ -179,8 +179,6 @@ struct LedgerStoreTests {
         #expect(summary.trailing.count == 12)
         #expect(summary.trailingMonths.last == store.month)
         #expect(summary.trailing.last?.income == 300_000)
-
-        #expect(summary.spendByPerson.first?.person == "matteo")
     }
 
     // MARK: - Writes from the grid

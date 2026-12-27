@@ -500,7 +500,7 @@ struct LoanStoreTests {
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store))))
         let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
 
-        #expect(await store.recurringKindRefusal(templateId) == .linkedToLoan)
+        #expect(await store.recurringKindStart(templateId) == .failure(.linkedToLoan))
         #expect(await store.changeRecurringKind(templateId) == nil)
         #expect(store.presentedError?.message == RecurringKindChange.Refusal.linkedToLoan.reason)
         #expect(try Self.template(store, templateId).kind == .expense)

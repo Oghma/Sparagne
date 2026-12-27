@@ -192,9 +192,6 @@ final class StatementImportModel {
         didSet { if matchDecisions != oldValue { noteEdit() } }
     }
 
-    /// The choices of `matchDecisions`, by line.
-    var matchChoices: [UInt32: StatementMatchChoice] { matchDecisions.mapValues(\.choice) }
-
     /// A choice over a row's match and the transaction it was made about.
     struct MatchDecision: Equatable {
         let choice: StatementMatchChoice
