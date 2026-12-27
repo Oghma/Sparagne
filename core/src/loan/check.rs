@@ -13,8 +13,8 @@ pub(crate) fn terms(terms: &LoanTerms) -> Result<()> {
     amount(terms.principal, "principal")?;
     rate(terms.annual_rate_ppm)?;
     months(terms.months)?;
-    fee(terms.upfront_fees, "upfront fees")?;
-    fee(terms.installment_fee, "installment fee")?;
+    not_negative(terms.upfront_fees, "upfront fees")?;
+    not_negative(terms.installment_fee, "installment fee")?;
     installment(terms.installment)
 }
 
@@ -36,7 +36,7 @@ pub(crate) fn event(event: &LoanEvent) -> Result<()> {
             ..
         } => {
             amount(repaid, "amount")?;
-            fee(penalty, "penalty")
+            not_negative(penalty, "penalty")
         }
     }
 }
@@ -72,7 +72,7 @@ pub(crate) fn amount(amount: i64, label: &str) -> Result<()> {
 }
 
 /// `0 <= fee <= MAX_LOAN_AMOUNT`.
-fn fee(fee: i64, label: &str) -> Result<()> {
+pub(crate) fn not_negative(fee: i64, label: &str) -> Result<()> {
     refuse_amount_if(fee < 0, format_args!("{label} must be >= 0"))?;
     ceiling(fee, label)
 }

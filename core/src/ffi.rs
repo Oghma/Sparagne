@@ -13,13 +13,14 @@ use crate::{
     AliasView, AllocationBase, AllocationLine, AllocationPlanView, AllocationPreview,
     AllocationRunView, BalanceRange, BucketCategoryTotals, BucketPersonTotals, BucketTargetTotals,
     CategorySuggestion, CategoryTotals, CategoryView, Command, CommandEnvelope, Core, Currency,
-    DomainError, FlowCategoryTotals, FlowPersonTotals, FlowTransferTotals, MergePreview, Page,
-    PendingAllocation, PendingRecurring, PeriodTotals, Receipt, RecentUsage, RecurringRunView,
-    RecurringView, RejectedCommand, Schedule, StatementColumnValue, StatementDetection,
-    StatementFormatGuess, StatementMapping, StatementOptions, StatementPreset, StatementPreview,
-    StatementReport, StatementRowOverride, SyncReport, SyncState, TargetKind, TopExpense,
-    TransactionFilter, VaultSnapshot, VaultView, WealthSummary,
+    DomainError, ExactDecimal, FlowCategoryTotals, FlowPersonTotals, FlowTransferTotals,
+    MergePreview, Page, PendingAllocation, PendingRecurring, PeriodTotals, Receipt, RecentUsage,
+    RecurringRunView, RecurringView, RejectedCommand, Schedule, StatementColumnValue,
+    StatementDetection, StatementFormatGuess, StatementMapping, StatementOptions, StatementPreset,
+    StatementPreview, StatementReport, StatementRowOverride, SyncReport, SyncState, TargetKind,
+    TopExpense, TransactionFilter, VaultSnapshot, VaultView, WealthSummary,
     asset::AssetView,
+    holding::HoldingView,
     loan::{
         LinkedInstallment, LoanEventView, LoanOverview, LoanSchedule, LoanTerms, LoanView, math,
     },
@@ -70,6 +71,11 @@ uniffi::custom_type!(NaiveDate, String, {
     remote,
     lower: |value| lower_naive_date(&value),
     try_lift: |value| Ok(lift_naive_date(&value)?),
+});
+
+uniffi::custom_type!(ExactDecimal, String, {
+    lower: |value| value.to_string(),
+    try_lift: |value| Ok(ExactDecimal::parse(&value)?),
 });
 
 /// What Swift receives for an [`OffsetDateTime`].
@@ -391,6 +397,9 @@ forward! {
 
     /// Every asset of the vault, archived included, by name.
     fn assets(vault_id: Uuid) -> Vec<AssetView>;
+
+    /// Every investment of the vault, archived included, by name.
+    fn holdings(vault_id: Uuid) -> Vec<HoldingView>;
 
     /// The household's and each person's net worth on `today`, which comes
     /// from the app in the system timezone.

@@ -103,6 +103,10 @@ id=01930000-0000-7000-8000-000000000006 vault_id=01930000-0000-7000-8000-0000000
 id=01930000-0000-7000-8000-000000000041 vault_id=01930000-0000-7000-8000-000000000001 name="Busta" system_kind=NULL balance=0 cap=NULL income_total=NULL allow_negative=0 archived=0 created_at=<clock>
 id=b57f2a45-d76e-5ec7-8322-16f371c0e009 vault_id=01930000-0000-7000-8000-000000000001 name="unallocated" system_kind="unallocated" balance=1456150 cap=NULL income_total=NULL allow_negative=1 archived=0 created_at=<clock>
 
+## holding_prices (0 rows)
+
+## holdings (0 rows)
+
 ## legs (40 rows)
 transaction_id=01930000-0000-7000-8000-000000000011 ordinal=0 target_kind="wallet" target_id=01930000-0000-7000-8000-000000000002 amount=250000
 transaction_id=01930000-0000-7000-8000-000000000011 ordinal=1 target_kind="flow" target_id=b57f2a45-d76e-5ec7-8322-16f371c0e009 amount=250000

@@ -232,6 +232,7 @@ fn check(fx: &Fx, today: Date) -> WealthSummary {
         other_debt: debt - house_debt,
         net_worth: liquidity + assets_value - debt,
         liquid_net_worth: liquidity - (debt - house_debt),
+        ..WealthTotals::default()
     };
     assert_eq!(summary.household, household);
     assert_eq!(household.net_worth, household.liquid_net_worth + equity);
@@ -349,6 +350,7 @@ fn check(fx: &Fx, today: Date) -> WealthSummary {
             other_debt: sum.other_debt + t.other_debt,
             net_worth: sum.net_worth + t.net_worth,
             liquid_net_worth: sum.liquid_net_worth + t.liquid_net_worth,
+            ..sum
         };
     }
     assert_eq!(sum, household, "the people do not sum to the household");
@@ -1114,6 +1116,7 @@ fn the_demo_household_on_a_day() {
             other_debt: car + 100_001,
             net_worth: liquidity + 25_000_000 - mortgage - car - 100_001,
             liquid_net_worth: liquidity - car - 100_001,
+            ..WealthTotals::default()
         }
     );
     assert_eq!(
@@ -1140,6 +1143,7 @@ fn the_demo_household_on_a_day() {
             other_debt: car + 50_000,
             net_worth: 5_300_000 + 12_500_000 - mortgage / 2 - car - 50_000,
             liquid_net_worth: 5_300_000 - car - 50_000,
+            ..WealthTotals::default()
         }
     );
     assert_eq!(
@@ -1152,6 +1156,7 @@ fn the_demo_household_on_a_day() {
             other_debt: 50_001,
             net_worth: 960_000 + 12_500_000 - mortgage / 2 - 50_001,
             liquid_net_worth: 960_000 - 50_001,
+            ..WealthTotals::default()
         }
     );
     let part = |person: &str, loan: Uuid| {
@@ -1358,6 +1363,7 @@ fn an_owner_without_rows_has_figures() {
             other_debt: 0,
             net_worth: 2_400_000,
             liquid_net_worth: 0,
+            ..WealthTotals::default()
         }
     );
     assert_eq!(totals_of(&summary, "alice").assets_value, 6_000_001);

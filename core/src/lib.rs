@@ -13,10 +13,12 @@ pub mod asset;
 mod category;
 mod command;
 mod currency;
+mod decimal;
 mod engine;
 mod error;
 mod ffi;
 mod flow;
+pub mod holding;
 pub mod loan;
 mod maintenance;
 mod money;
@@ -43,11 +45,15 @@ pub use command::{
     TransactionPatch,
 };
 pub use currency::Currency;
+pub use decimal::ExactDecimal;
 pub use engine::Writer;
 pub use engine::entities::{AliasView, MergeConflictKind};
 pub use error::DomainError;
 pub(crate) use error::{refuse_amount_if, refuse_if};
 pub use flow::{FlowMode, headroom};
+pub use holding::{
+    HoldingDetails, HoldingKind, HoldingPatch, HoldingPrice, HoldingSource, HoldingView,
+};
 pub use query::{
     BalanceRange, CategoryView, FlowView, TransactionFilter, TransactionView, VaultSnapshot,
     WalletView, replay,
@@ -63,7 +69,8 @@ pub use store::Core;
 pub use suggest::CategorySuggestion;
 pub use sync::{SyncReport, SyncState};
 pub use wealth::{
-    HouseOverview, PersonLoanPart, PersonPart, PersonWealth, WealthSummary, WealthTotals,
+    HouseOverview, PersonHoldingPart, PersonLoanPart, PersonPart, PersonWealth, WealthSummary,
+    WealthTotals,
 };
 pub use when::OffsetDateTime;
 

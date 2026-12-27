@@ -249,6 +249,24 @@ struct VaultChangesTests {
         try await vault.run(.archiveLoan(loanId: loan))
         try await vault.run(.restoreLoan(loanId: loan))
 
+        // An investment and its price.
+        let coin = try await vault.run(
+            .createHolding(
+                details: HoldingDetails(holdingKind: .crypto, name: "Bitcoin", symbol: "BTC", quantity: "0.5", source: .manual),
+                owners: [OwnerShare(person: "elisa", shareBp: 10_000)]
+            )
+        )
+        try await vault.run(
+            .setHoldingPrice(holdingId: coin, price: HoldingPrice(date: today, price: "80000", source: .manual))
+        )
+        #expect(vault.loads[0].wealth.summary?.household.investments == 4_000_000)
+        try await vault.run(.updateHolding(holdingId: coin, patch: HoldingPatch(quantity: "0.25")))
+        #expect(vault.loads[0].wealth.summary?.household.investments == 2_000_000)
+        try await vault.run(.removeHoldingPrice(holdingId: coin, date: today))
+        try await vault.run(.archiveHolding(holdingId: coin))
+        try await vault.run(.restoreHolding(holdingId: coin))
+        try await vault.run(.deleteHolding(holdingId: coin))
+
         // The three left change the vault list, which reloads everything.
         let vaultKinds: Set = ["create_vault", "rename_vault", "delete_vault"]
         #expect(Set(CommandKindNamesTests.kinds).subtracting(vault.kinds) == vaultKinds)

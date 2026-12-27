@@ -133,6 +133,30 @@ ALTER TABLE loans DROP COLUMN recurring_id;
 /// `restore_transaction`: an older one could not replay a log holding it, so
 /// it must refuse the file rather than fail at its next sync.
 const MIGRATION_V8: &str = "";
+/// Holdings and their prices. Before version 9 no command made a holding, so
+/// both tables start empty, as replaying the same log gives.
+const MIGRATION_V9: &str = "
+CREATE TABLE holdings (
+    id          BLOB PRIMARY KEY,
+    vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
+    details     TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    owners      TEXT NOT NULL,
+    archived_at INTEGER,
+    deleted_at  INTEGER,
+    created_by  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX ix_holdings_vault ON holdings(vault_id);
+CREATE TABLE holding_prices (
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    date       TEXT NOT NULL,
+    price      TEXT NOT NULL,
+    value      INTEGER NOT NULL,
+    source     TEXT NOT NULL,
+    PRIMARY KEY (holding_id, date)
+);
+";
 /// Every step, keyed by the version it leads to: a database at version `v`
 /// runs, in order, each step whose key is above `v`.
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -143,8 +167,9 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (6, MIGRATION_V6),
     (7, MIGRATION_V7),
     (8, MIGRATION_V8),
+    (9, MIGRATION_V9),
 ];
-const SCHEMA_VERSION: i64 = 8;
+const SCHEMA_VERSION: i64 = 9;
 
 /// Handle to one local database (one file per account, many vaults).
 pub struct Core {
@@ -362,6 +387,7 @@ mod tests {
     }
 
     /// A file as `version` left it, holding alice's vault "Casa": before
+    /// version 9 the holdings are gone, before
     /// version 7 the assets, the payers and the transfer destination are gone,
     /// at version 6 the
     /// loan tables are back as version 6 made them, before it they are gone
@@ -373,6 +399,10 @@ mod tests {
         let path = temp_database();
         let casa = create_vault(&mut Core::open(&path).unwrap(), "Casa");
         let conn = Connection::open(&path).unwrap();
+        if version < 9 {
+            conn.execute_batch("DROP TABLE holding_prices; DROP TABLE holdings;")
+                .unwrap();
+        }
         if version < 7 {
             conn.execute_batch(
                 "DROP TABLE loan_payers;
@@ -440,6 +470,8 @@ mod tests {
         assert!(has_column(&core.conn, "loans", "owners"));
         assert!(has_table(&core.conn, "assets"));
         assert!(has_table(&core.conn, "loan_payers"));
+        assert!(has_table(&core.conn, "holdings"));
+        assert!(has_table(&core.conn, "holding_prices"));
         assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
         assert!(has_column(
             &core.conn,
@@ -479,6 +511,8 @@ mod tests {
         assert!(has_column(&core.conn, "loans", "owners"));
         assert!(has_table(&core.conn, "assets"));
         assert!(has_table(&core.conn, "loan_payers"));
+        assert!(has_table(&core.conn, "holdings"));
+        assert!(has_table(&core.conn, "holding_prices"));
         assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
         assert!(has_column(
             &core.conn,
@@ -520,6 +554,11 @@ mod tests {
     #[test]
     fn a_version_7_database_migrates_to_the_current_version() {
         migrates_from(7);
+    }
+
+    #[test]
+    fn a_version_8_database_migrates_to_the_current_version() {
+        migrates_from(8);
     }
 
     /// A version 6 loan linked to a template gets that template as its only

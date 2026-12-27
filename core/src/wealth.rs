@@ -1,5 +1,5 @@
 //! Net worth on a day: the wallets, the homes at their deed price and the
-//! loans' residual debt, for the household and for each person at their
+//! loans' residual debt, the investments at their latest price, for the household and for each person at their
 //! owner shares. Every split is by largest remainder in `i128`, so each
 //! person's figures sum exactly to the household's on every device.
 
@@ -30,10 +30,21 @@ pub struct WealthTotals {
     pub house_debt: i64,
     /// `debt − house_debt`.
     pub other_debt: i64,
-    /// `liquidity + assets_value − debt`.
+    /// `liquidity + assets_value + investments − debt`.
     pub net_worth: i64,
-    /// `liquidity − other_debt`; `net_worth` is it plus every home's equity.
+    /// `liquidity − other_debt`; `net_worth` is it plus every home's equity
+    /// and the investments.
     pub liquid_net_worth: i64,
+    /// The active holdings at their latest price; one without a price is
+    /// left out.
+    #[uniffi(default = 0)]
+    pub investments: i64,
+    /// What was paid for the holdings in `investments` whose cost is known.
+    #[uniffi(default = 0)]
+    pub invested: i64,
+    /// The value of those same holdings less `invested`.
+    #[uniffi(default = 0)]
+    pub investment_gain: i64,
 }
 
 /// A home counted on the day, whole.
@@ -67,6 +78,16 @@ pub struct PersonLoanPart {
     pub next_payment_part: Option<i64>,
 }
 
+/// One person's part of a holding with a price, at their owner share.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct PersonHoldingPart {
+    pub holding_id: Uuid,
+    pub share_bp: u32,
+    pub value_part: i64,
+    /// `None` when the cost is unknown.
+    pub invested_part: Option<i64>,
+}
+
 /// One person's figures.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct PersonWealth {
@@ -74,6 +95,8 @@ pub struct PersonWealth {
     pub totals: WealthTotals,
     pub houses: Vec<PersonPart>,
     pub loans: Vec<PersonLoanPart>,
+    #[uniffi(default = [])]
+    pub holdings: Vec<PersonHoldingPart>,
 }
 
 /// The Patrimonio tab's figures on a day.
@@ -101,8 +124,11 @@ impl Core {
     /// - A person's part of a home's debt is the sum of their parts of its
     ///   loans, so their equity is their value part less exactly that.
     ///
+    /// - A holding counts when it is active and has a price, at the latest
+    ///   day's; its value and its cost are split by its owners.
+    ///
     /// `people` lists every person with live rows and every owner of a
-    /// counted home or an active loan, by name (case aside), then as
+    /// counted home, an active loan or a counted holding, by name (case aside), then as
     /// written; `houses`, and each person's, by name (case aside), then id;
     /// each person's `loans` in [`Core::loan_overview`]'s order.
     pub fn wealth_summary(&self, vault_id: Uuid, today: Date) -> Result<WealthSummary> {
@@ -178,9 +204,37 @@ impl Core {
             house.equity = house.value - house.debt;
         }
 
-        let assets_value = houses.iter().map(|house| house.value).sum();
+        let mut household = Acc {
+            liquidity,
+            assets_value: houses.iter().map(|house| house.value).sum(),
+            debt,
+            house_debt,
+            ..Acc::default()
+        };
+        for holding in self.holdings(vault_id)? {
+            let Some(value) = holding.value.filter(|_| !holding.archived) else {
+                continue;
+            };
+            let invested = holding.details.invested;
+            household.add_holding(value, invested);
+            let owners = merged(&holding.owners);
+            let costs = invested.map(|invested| split(invested, &owners));
+            for (index, value_part) in split(value, &owners).into_iter().enumerate() {
+                let owner = &owners[index];
+                let invested_part = costs.as_ref().map(|parts| parts[index]);
+                let acc = people.entry(owner.person.clone()).or_default();
+                acc.add_holding(value_part, invested_part);
+                acc.holdings.push(PersonHoldingPart {
+                    holding_id: holding.id,
+                    share_bp: owner.share_bp,
+                    value_part,
+                    invested_part,
+                });
+            }
+        }
+
         Ok(WealthSummary {
-            household: totals(liquidity, assets_value, debt, house_debt),
+            household: household.totals(),
             people: people_by_name(people),
             houses,
         })
@@ -196,6 +250,36 @@ struct Acc {
     house_debt: i64,
     houses: Vec<PersonPart>,
     loans: Vec<PersonLoanPart>,
+    investments: i64,
+    invested: i64,
+    investment_gain: i64,
+    holdings: Vec<PersonHoldingPart>,
+}
+
+impl Acc {
+    fn add_holding(&mut self, value: i64, invested: Option<i64>) {
+        self.investments += value;
+        if let Some(invested) = invested {
+            self.invested += invested;
+            self.investment_gain += value - invested;
+        }
+    }
+
+    fn totals(&self) -> WealthTotals {
+        let other_debt = self.debt - self.house_debt;
+        WealthTotals {
+            liquidity: self.liquidity,
+            assets_value: self.assets_value,
+            debt: self.debt,
+            house_debt: self.house_debt,
+            other_debt,
+            net_worth: self.liquidity + self.assets_value + self.investments - self.debt,
+            liquid_net_worth: self.liquidity - other_debt,
+            investments: self.investments,
+            invested: self.invested,
+            investment_gain: self.investment_gain,
+        }
+    }
 }
 
 /// The homes that count on `today`, their debt still to add, each split
@@ -241,27 +325,15 @@ fn people_by_name(people: BTreeMap<String, Acc>) -> Vec<PersonWealth> {
             }
             PersonWealth {
                 person,
-                totals: totals(acc.liquidity, acc.assets_value, acc.debt, acc.house_debt),
+                totals: acc.totals(),
                 houses: acc.houses,
                 loans: acc.loans,
+                holdings: acc.holdings,
             }
         })
         .collect();
     people.sort_by_cached_key(|p| (p.person.to_lowercase(), p.person.clone()));
     people
-}
-
-fn totals(liquidity: i64, assets_value: i64, debt: i64, house_debt: i64) -> WealthTotals {
-    let other_debt = debt - house_debt;
-    WealthTotals {
-        liquidity,
-        assets_value,
-        debt,
-        house_debt,
-        other_debt,
-        net_worth: liquidity + assets_value - debt,
-        liquid_net_worth: liquidity - other_debt,
-    }
 }
 
 /// A home as the summary reads it from `assets`.

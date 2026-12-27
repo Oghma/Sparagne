@@ -57,6 +57,14 @@ update_asset => {"kind":"update_asset","asset_id":"0192f0c8-0000-7000-8000-00000
 update_asset => {"kind":"update_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f","patch":{"name":null,"note":null,"value":1,"acquired_on":null,"owners":null}}
 archive_asset => {"kind":"archive_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
 restore_asset => {"kind":"restore_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
+create_holding => {"kind":"create_holding","details":{"holding_kind":"crypto","name":"Bitcoin","symbol":"BTC","coin_id":"bitcoin","quantity":"0.12345678","invested":500000,"note":"Ledger","source":"manual"},"owners":[{"person":"alice","share_bp":3333},{"person":"bob","share_bp":3333},{"person":"carol","share_bp":3334}]}
+update_holding => {"kind":"update_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010","patch":{"holding_kind":"etf","name":"All World","isin":"IE00BK5BQT80","symbol":"","coin_id":"","quantity":"10","invested":null,"note":"","source":"scalable","owners":[{"person":"alice","share_bp":3333},{"person":"bob","share_bp":3333},{"person":"carol","share_bp":3334}]}}
+update_holding => {"kind":"update_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010","patch":{"holding_kind":null,"name":null,"isin":null,"symbol":null,"coin_id":null,"quantity":null,"invested":1,"note":null,"source":null,"owners":null}}
+archive_holding => {"kind":"archive_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010"}
+restore_holding => {"kind":"restore_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010"}
+delete_holding => {"kind":"delete_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010"}
+set_holding_price => {"kind":"set_holding_price","holding_id":"0192f0c8-0000-7000-8000-000000000010","price":{"date":"2026-12-27","price":"81234.56","source":"price_service"}}
+remove_holding_price => {"kind":"remove_holding_price","holding_id":"0192f0c8-0000-7000-8000-000000000010","date":"2026-12-27"}
 envelope => {"id":"0192f0c8-0000-7000-8000-000000000014","vault_id":"0192f0c8-0000-7000-8000-000000000015","author":"alice","command":{"kind":"create_wallet","name":"Conto","opening_balance":150000,"occurred_at":"2026-09-16T10:54:40.250+02:00"}}
 
 # occurred_at
@@ -145,3 +153,4 @@ payer => {"recurring_id":"0192f0c8-0000-7000-8000-00000000000d","part":{"type":"
 payer => {"recurring_id":"0192f0c8-0000-7000-8000-00000000000e","part":{"type":"rest"}}
 owners => [{"person":"alice","share_bp":3333},{"person":"bob","share_bp":3333},{"person":"carol","share_bp":3334}]
 empty asset patch => {"name":null,"note":null,"value":null,"acquired_on":null,"owners":null}
+empty holding patch => {"holding_kind":null,"name":null,"isin":null,"symbol":null,"coin_id":null,"quantity":null,"note":null,"source":null,"owners":null}

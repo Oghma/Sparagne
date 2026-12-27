@@ -83,6 +83,7 @@ nonisolated struct VaultData: Equatable, Sendable {
         /// `installments` by template and month (`LinkedInstallment.key`).
         var installmentsByPeriod: [String: Int64] = [:]
         var assets: [AssetView] = []
+        var holdings: [HoldingView] = []
         var summary: WealthSummary?
     }
 }
@@ -136,6 +137,7 @@ nonisolated private extension VaultData.Wealth {
         installments = load.installments
         installmentsByPeriod = LinkedInstallment.index(load.installments)
         assets = load.assets
+        holdings = load.holdings
         summary = load.summary
     }
 }

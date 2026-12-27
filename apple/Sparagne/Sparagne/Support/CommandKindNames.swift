@@ -55,6 +55,13 @@ enum CommandKindNames {
         case "update_asset": String(localized: "Edit home")
         case "archive_asset": String(localized: "Archive home")
         case "restore_asset": String(localized: "Restore home")
+        case "create_holding": String(localized: "Create investment")
+        case "update_holding": String(localized: "Edit investment")
+        case "archive_holding": String(localized: "Archive investment")
+        case "restore_holding": String(localized: "Restore investment")
+        case "delete_holding": String(localized: "Delete investment")
+        case "set_holding_price": String(localized: "Set an investment's price")
+        case "remove_holding_price": String(localized: "Remove an investment's price")
         default: kind
         }
     }

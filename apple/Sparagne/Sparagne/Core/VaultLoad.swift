@@ -152,6 +152,8 @@ nonisolated struct VaultLoad: Equatable, Sendable {
         let installments: [LinkedInstallment]
         /// Every home, archived included, by name.
         let assets: [AssetView]
+        /// Every investment, archived included, by name.
+        let holdings: [HoldingView]
         /// The Patrimonio's figures as of `today`, the household's and each
         /// person's; `nil` when the core could not work them out.
         let summary: WealthSummary?
@@ -254,6 +256,7 @@ nonisolated extension VaultLoad.Wealth {
         overview = try core.loanOverview(vaultId: request.vaultId, today: request.today)
         installments = try core.linkedInstallments(vaultId: request.vaultId)
         assets = try core.assets(vaultId: request.vaultId)
+        holdings = try core.holdings(vaultId: request.vaultId)
         // The Patrimonio falls back to the loans' own figures
         // without it: a summary the core cannot work out must not
         // blank the whole window.

@@ -3195,6 +3195,16 @@
         }
       }
     },
+    "Archive investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivia investimento"
+          }
+        }
+      }
+    },
     "Archive loan": {
       "localizations": {
         "it": {
@@ -4411,6 +4421,16 @@
         }
       }
     },
+    "Create investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea investimento"
+          }
+        }
+      }
+    },
     "Create loan": {
       "localizations": {
         "it": {
@@ -4697,6 +4717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elimina vault…"
+          }
+        }
+      }
+    },
+    "Delete investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina investimento"
           }
         }
       }
@@ -5137,6 +5167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifica casa"
+          }
+        }
+      }
+    },
+    "Edit investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica investimento"
           }
         }
       }
@@ -10429,6 +10469,16 @@
         }
       }
     },
+    "Remove an investment's price": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli il prezzo di un investimento"
+          }
+        }
+      }
+    },
     "Remove from This Mac": {
       "localizations": {
         "it": {
@@ -10725,6 +10775,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ripristina casa"
+          }
+        }
+      }
+    },
+    "Restore investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina investimento"
           }
         }
       }
@@ -11325,6 +11385,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imposta intestatari del prestito"
+          }
+        }
+      }
+    },
+    "Set an investment's price": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta il prezzo di un investimento"
           }
         }
       }

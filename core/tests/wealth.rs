@@ -167,6 +167,7 @@ fn totals(liquidity: i64, assets_value: i64, debt: i64, house_debt: i64) -> Weal
         other_debt: debt - house_debt,
         net_worth: liquidity + assets_value - debt,
         liquid_net_worth: liquidity - (debt - house_debt),
+        ..WealthTotals::default()
     }
 }
 

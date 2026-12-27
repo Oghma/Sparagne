@@ -235,3 +235,28 @@ CREATE TABLE loan_events (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX ix_loan_events_loan ON loan_events(loan_id);
+
+-- Investments: ETFs, crypto and other securities, apart from the ledger.
+CREATE TABLE holdings (
+    id          BLOB PRIMARY KEY,     -- the CreateHolding command id
+    vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
+    details     TEXT NOT NULL,        -- JSON of HoldingDetails, quantity included
+    name        TEXT NOT NULL,        -- the details' name, to sort by
+    owners      TEXT NOT NULL,        -- JSON of [{person, share_bp}], summing to 10.000
+    archived_at INTEGER,
+    deleted_at  INTEGER,              -- deleted: not shown, RestoreHolding brings it back
+    created_by  TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX ix_holdings_vault ON holdings(vault_id);
+
+-- What one unit of a holding cost, at most one price a day; the latest day's
+-- is the one that counts, the others are its history.
+CREATE TABLE holding_prices (
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    date       TEXT NOT NULL,         -- ISO yyyy-mm-dd
+    price      TEXT NOT NULL,         -- exact decimal, euro
+    value      INTEGER NOT NULL,      -- the quantity held then at that price, minor units
+    source     TEXT NOT NULL,         -- manual|scalable|price_service
+    PRIMARY KEY (holding_id, date)
+);

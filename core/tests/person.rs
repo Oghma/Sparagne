@@ -421,6 +421,8 @@ fn a_version_3_database_migrates_to_what_its_log_replays_to() {
              DROP TABLE loan_events;
              DROP TABLE loans;
              DROP TABLE assets;
+             DROP TABLE holding_prices;
+             DROP TABLE holdings;
              PRAGMA user_version = 3;",
         )
         .unwrap();

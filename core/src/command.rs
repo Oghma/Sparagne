@@ -9,6 +9,7 @@ use crate::{
     Currency, FlowMode,
     allocation::{AllocationLine, AllocationMove, AllocationPlanPatch},
     asset::{AssetKind, AssetPatch, OwnerShare},
+    holding::{HoldingDetails, HoldingPatch, HoldingPrice},
     loan::{LoanEvent, LoanPatch, LoanPayer, LoanTerms},
     recurring::Schedule,
     store::str_enum,
@@ -430,6 +431,42 @@ pub enum Command {
     RestoreAsset {
         asset_id: Uuid,
     },
+
+    /// An ETF, a crypto or another security the vault's people hold; its id
+    /// is the command id. No movement: the ledger does not know it.
+    CreateHolding {
+        details: HoldingDetails,
+        owners: Vec<OwnerShare>,
+    },
+    /// Partial update of an active holding; the patch must carry at least one
+    /// field.
+    UpdateHolding {
+        holding_id: Uuid,
+        patch: HoldingPatch,
+    },
+    /// An archived holding counts nothing.
+    ArchiveHolding {
+        holding_id: Uuid,
+    },
+    /// Brings back a deleted holding as it was, or else an archived one.
+    RestoreHolding {
+        holding_id: Uuid,
+    },
+    /// Out of every list, with its prices, until `RestoreHolding`.
+    DeleteHolding {
+        holding_id: Uuid,
+    },
+    /// The price of one unit on a day, in place of that day's if any.
+    SetHoldingPrice {
+        holding_id: Uuid,
+        price: HoldingPrice,
+    },
+    /// Forgets the price of a day; the latest one left counts again.
+    RemoveHoldingPrice {
+        holding_id: Uuid,
+        #[serde(with = "crate::when::serde_date")]
+        date: Date,
+    },
 }
 
 /// The fields [`Command::UpdateTransaction`] can change.
@@ -572,6 +609,15 @@ macro_rules! person_slot {
                 ..
             } => PersonSlot::One(person),
             Self::CreateAsset { owners, .. }
+            | Self::CreateHolding { owners, .. }
+            | Self::UpdateHolding {
+                patch:
+                    HoldingPatch {
+                        owners: Some(owners),
+                        ..
+                    },
+                ..
+            }
             | Self::SetLoanOwners { owners, .. }
             | Self::UpdateAsset {
                 patch:
@@ -625,7 +671,16 @@ macro_rules! person_slot {
             | Self::SetLoanPayers { .. }
             | Self::SetLoanAsset { .. }
             | Self::ArchiveAsset { .. }
-            | Self::RestoreAsset { .. } => PersonSlot::Nobody,
+            | Self::RestoreAsset { .. }
+            | Self::UpdateHolding {
+                patch: HoldingPatch { owners: None, .. },
+                ..
+            }
+            | Self::ArchiveHolding { .. }
+            | Self::RestoreHolding { .. }
+            | Self::DeleteHolding { .. }
+            | Self::SetHoldingPrice { .. }
+            | Self::RemoveHoldingPrice { .. } => PersonSlot::Nobody,
         }
     };
 }
@@ -687,6 +742,13 @@ impl Command {
             Self::UpdateAsset { .. } => "update_asset",
             Self::ArchiveAsset { .. } => "archive_asset",
             Self::RestoreAsset { .. } => "restore_asset",
+            Self::CreateHolding { .. } => "create_holding",
+            Self::UpdateHolding { .. } => "update_holding",
+            Self::ArchiveHolding { .. } => "archive_holding",
+            Self::RestoreHolding { .. } => "restore_holding",
+            Self::DeleteHolding { .. } => "delete_holding",
+            Self::SetHoldingPrice { .. } => "set_holding_price",
+            Self::RemoveHoldingPrice { .. } => "remove_holding_price",
         }
     }
 
@@ -742,7 +804,14 @@ impl Command {
             | Self::CreateAsset { .. }
             | Self::UpdateAsset { .. }
             | Self::ArchiveAsset { .. }
-            | Self::RestoreAsset { .. } => None,
+            | Self::RestoreAsset { .. }
+            | Self::CreateHolding { .. }
+            | Self::UpdateHolding { .. }
+            | Self::ArchiveHolding { .. }
+            | Self::RestoreHolding { .. }
+            | Self::DeleteHolding { .. }
+            | Self::SetHoldingPrice { .. }
+            | Self::RemoveHoldingPrice { .. } => None,
         }
     }
 
@@ -794,6 +863,8 @@ impl Command {
             Self::UpdateRecurring { patch, .. } => &mut patch.note,
             Self::CreateAsset { note, .. } => note,
             Self::UpdateAsset { patch, .. } => &mut patch.note,
+            Self::CreateHolding { details, .. } => &mut details.note,
+            Self::UpdateHolding { patch, .. } => &mut patch.note,
             Self::CreateVault { .. }
             | Self::RenameVault { .. }
             | Self::DeleteVault
@@ -833,7 +904,12 @@ impl Command {
             | Self::SetLoanOwners { .. }
             | Self::SetLoanAsset { .. }
             | Self::ArchiveAsset { .. }
-            | Self::RestoreAsset { .. } => return,
+            | Self::RestoreAsset { .. }
+            | Self::ArchiveHolding { .. }
+            | Self::RestoreHolding { .. }
+            | Self::DeleteHolding { .. }
+            | Self::SetHoldingPrice { .. }
+            | Self::RemoveHoldingPrice { .. } => return,
         };
         if let Some(text) = note {
             capitalize_first_word(text);

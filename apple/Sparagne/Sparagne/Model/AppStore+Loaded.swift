@@ -102,7 +102,7 @@ extension AppStore {
     /// The plan's decided periods, most recent first (`loadAllocationRuns`).
     var allocationRuns: [AllocationRunView] { tabLists.allocationRuns }
 
-    // MARK: Loans, homes and net worth
+    // MARK: Loans, homes, investments and net worth
 
     /// Every loan of the vault, archived included, by name: the Patrimonio tab.
     var loans: [LoanView] { wealth.loans }
@@ -116,6 +116,8 @@ extension AppStore {
     var installmentsByPeriod: [String: Int64] { wealth.installmentsByPeriod }
     /// Every home of the vault, archived included, by name.
     var assets: [AssetView] { wealth.assets }
+    /// Every investment of the vault, archived included, by name.
+    var holdings: [HoldingView] { wealth.holdings }
     /// The Patrimonio figures as of today, for the household and each
     /// person; `nil` until loaded.
     var wealthSummary: WealthSummary? { wealth.summary }

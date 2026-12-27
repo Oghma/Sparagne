@@ -24,6 +24,7 @@ nonisolated struct VaultFacts: OptionSet, Sendable {
     static let plan = VaultFacts(rawValue: 1 << 9)
     /// The loans with their events, payers, owners and homes.
     static let loans = VaultFacts(rawValue: 1 << 10)
+    /// The homes, and the investments with their prices.
     static let assets = VaultFacts(rawValue: 1 << 11)
 
     /// What writing, editing or deleting a row can touch: it moves balances,
@@ -84,7 +85,9 @@ nonisolated extension Command {
         case .createLoan, .updateLoan, .setLoanRecurring, .archiveLoan, .restoreLoan,
              .addLoanEvent, .removeLoanEvent, .setLoanPayers, .setLoanOwners, .setLoanAsset:
             .loans
-        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset:
+        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset,
+             .createHolding, .updateHolding, .archiveHolding, .restoreHolding, .deleteHolding,
+             .setHoldingPrice, .removeHoldingPrice:
             .assets
         }
     }
@@ -111,7 +114,7 @@ nonisolated enum VaultSection: CaseIterable, Sendable {
     case figures
     case recurring
     case allocation
-    /// The Patrimonio: loans, homes and net worth.
+    /// The Patrimonio: loans, homes, investments and net worth.
     case wealth
 
     /// What the section's queries read (`VaultLoad`'s parts), so what it is

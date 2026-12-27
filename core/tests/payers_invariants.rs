@@ -1396,6 +1396,8 @@ fn a_version_6_file_migrates_to_what_its_log_replays_to() {
              DROP TABLE loan_events;
              DROP TABLE loans;
              DROP TABLE assets;
+             DROP TABLE holding_prices;
+             DROP TABLE holdings;
              {VERSION_6_LOANS}
              INSERT INTO loans
                  (id, vault_id, name, note, principal, annual_rate_ppm, months, first_due,

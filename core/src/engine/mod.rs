@@ -6,6 +6,7 @@
 mod allocation;
 mod asset;
 pub(crate) mod entities;
+mod holding;
 mod loan;
 mod recurring;
 mod update;
@@ -608,6 +609,27 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         }
         Command::RestoreAsset { asset_id } => {
             asset::set_asset_archived(cx, *asset_id, false).map(|()| None)
+        }
+        Command::CreateHolding { details, owners } => {
+            holding::create_holding(cx, details, owners).map(Some)
+        }
+        Command::UpdateHolding { holding_id, patch } => {
+            holding::update_holding(cx, *holding_id, patch).map(|()| None)
+        }
+        Command::ArchiveHolding { holding_id } => {
+            holding::archive_holding(cx, *holding_id).map(|()| None)
+        }
+        Command::RestoreHolding { holding_id } => {
+            holding::restore_holding(cx, *holding_id).map(|()| None)
+        }
+        Command::DeleteHolding { holding_id } => {
+            holding::delete_holding(cx, *holding_id).map(|()| None)
+        }
+        Command::SetHoldingPrice { holding_id, price } => {
+            holding::set_holding_price(cx, *holding_id, price).map(|()| None)
+        }
+        Command::RemoveHoldingPrice { holding_id, date } => {
+            holding::remove_holding_price(cx, *holding_id, *date).map(|()| None)
         }
     }
 }

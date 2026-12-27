@@ -27,7 +27,8 @@ use jiff::civil::Date;
 use serde::{Serialize, de::DeserializeOwned};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, AssetKind, AssetPatch,
-    Command, CommandEnvelope, Core, Currency, Entry, FlowMode, Frequency, OffsetDateTime,
+    Command, CommandEnvelope, Core, Currency, Entry, ExactDecimal, FlowMode, Frequency,
+    HoldingDetails, HoldingKind, HoldingPatch, HoldingPrice, HoldingSource, OffsetDateTime,
     OwnerShare, RecurringPatch, Schedule, TransactionFilter, TransactionKind, TransactionPatch,
     loan::{
         LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanPayer, LoanTerms, PayerPart,
@@ -576,7 +577,62 @@ fn every_command() -> Vec<Command> {
         },
         Command::ArchiveAsset { asset_id: id(15) },
         Command::RestoreAsset { asset_id: id(15) },
+        Command::CreateHolding {
+            details: HoldingDetails {
+                holding_kind: HoldingKind::Crypto,
+                name: "Bitcoin".to_string(),
+                isin: None,
+                symbol: Some("BTC".to_string()),
+                coin_id: Some("bitcoin".to_string()),
+                quantity: decimal("0.12345678"),
+                invested: Some(500_000),
+                note: Some("Ledger".to_string()),
+                source: HoldingSource::Manual,
+            },
+            owners: owner_shares(),
+        },
+        Command::UpdateHolding {
+            holding_id: id(16),
+            patch: HoldingPatch {
+                holding_kind: Some(HoldingKind::Etf),
+                name: Some("All World".to_string()),
+                isin: Some("IE00BK5BQT80".to_string()),
+                symbol: Some(String::new()),
+                coin_id: Some(String::new()),
+                quantity: Some(decimal("10")),
+                invested: Some(None),
+                note: Some(String::new()),
+                source: Some(HoldingSource::Scalable),
+                owners: Some(owner_shares()),
+            },
+        },
+        Command::UpdateHolding {
+            holding_id: id(16),
+            patch: HoldingPatch {
+                invested: Some(Some(1)),
+                ..HoldingPatch::default()
+            },
+        },
+        Command::ArchiveHolding { holding_id: id(16) },
+        Command::RestoreHolding { holding_id: id(16) },
+        Command::DeleteHolding { holding_id: id(16) },
+        Command::SetHoldingPrice {
+            holding_id: id(16),
+            price: HoldingPrice {
+                date: date("2026-12-27"),
+                price: decimal("81234.56"),
+                source: HoldingSource::PriceService,
+            },
+        },
+        Command::RemoveHoldingPrice {
+            holding_id: id(16),
+            date: date("2026-12-27"),
+        },
     ]
+}
+
+fn decimal(text: &str) -> ExactDecimal {
+    ExactDecimal::parse(text).unwrap()
 }
 
 /// A loan's payers with every part: a fixed amount, a share, the rest.
@@ -692,6 +748,12 @@ fn serialization_matches_the_golden_file() {
         out,
         "empty asset patch => {}",
         round_tripped(&AssetPatch::default())
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "empty holding patch => {}",
+        round_tripped(&HoldingPatch::default())
     )
     .unwrap();
 

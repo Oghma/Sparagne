@@ -18,7 +18,9 @@
 //! the variable-rate mortgage on «Casa», a home owned half by matteo and half
 //! by elisa, paid by two templates (matteo's a fixed 790,00 on the 16th,
 //! elisa's the rest on the 5th); a car loan with an early repayment, owned
-//! by elisa and paid by one template; and an archived kitchen loan.
+//! by elisa and paid by one template; and an archived kitchen loan. Beside them
+//! two investments, priced at the start of the month: an ETF held half and
+//! half and some Bitcoin of matteo's.
 //!
 //! For the last five months the household shares its money out with an
 //! allocation plan: the incomes land in Unallocated and, on the 2nd of every
@@ -49,8 +51,8 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationRule, AssetKind, Command, CommandEnvelope, Core,
-    Currency, Entry, FlowMode, Frequency, OffsetDateTime, OwnerShare, RecurringPatch, Schedule,
-    TransactionKind,
+    Currency, Entry, ExactDecimal, FlowMode, Frequency, HoldingDetails, HoldingKind, HoldingPrice,
+    HoldingSource, OffsetDateTime, OwnerShare, RecurringPatch, Schedule, TransactionKind,
     loan::{LoanEvent, LoanInstallment, LoanPayer, LoanTerms, PayerPart, PrepaymentMode},
 };
 use uuid::Uuid;
@@ -829,6 +831,45 @@ impl Seeder {
         }
     }
 
+    /// An ETF of both and matteo's Bitcoin, priced on the month's first day.
+    fn investments(&mut self, this_month: Date) {
+        let decimal = |text| ExactDecimal::parse(text).unwrap();
+        let etf = HoldingDetails {
+            holding_kind: HoldingKind::Etf,
+            name: "Vanguard FTSE All-World".to_string(),
+            isin: named("IE00BK5BQT80"),
+            symbol: named("VWCE"),
+            coin_id: None,
+            quantity: decimal("85.5"),
+            invested: Some(950_000),
+            note: None,
+            source: HoldingSource::Manual,
+        };
+        let bitcoin = HoldingDetails {
+            holding_kind: HoldingKind::Crypto,
+            name: "Bitcoin".to_string(),
+            isin: None,
+            symbol: named("BTC"),
+            coin_id: named("bitcoin"),
+            quantity: decimal("0.04215"),
+            invested: Some(210_000),
+            ..etf.clone()
+        };
+        let both = owners(&[("matteo", 5_000), ("elisa", 5_000)]);
+        for (details, owners, price) in [
+            (etf, both, "136.42"),
+            (bitcoin, owners(&[("matteo", 10_000)]), "74250"),
+        ] {
+            let holding_id = self.run("matteo", Command::CreateHolding { details, owners });
+            let price = HoldingPrice {
+                date: this_month,
+                price: decimal(price),
+                source: HoldingSource::Manual,
+            };
+            self.run("matteo", Command::SetHoldingPrice { holding_id, price });
+        }
+    }
+
     /// A car loan of elisa's with an early repayment. One template pays all of
     /// it, and has paid every installment of the year but this month's, whose
     /// amount it is brought to.
@@ -895,6 +936,7 @@ pub fn seed_vault(path: &str, now: OffsetDateTime) {
     let this_month = now.local_date().first_of_month();
     seed.mortgage(&templates, this_month);
     seed.car_loan(this_month);
+    seed.investments(this_month);
     // A paid-off kitchen loan, archived.
     let terms = (480_000, 0, 24, date(2024, 10, 5));
     let loan_id = seed.loan("matteo", "Rata cucina", terms);
