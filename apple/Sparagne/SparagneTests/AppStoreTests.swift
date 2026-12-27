@@ -279,9 +279,7 @@ struct AppStoreTests {
         #expect(amount == 1250)
         #expect(note == "pizza")
 
-        let tokens = QuickAddTokens.make(parsed, currency: .eur)
-        #expect(tokens.contains { $0.role == .category && $0.value == "food" })
-        #expect(tokens.contains { $0.role == .wallet && $0.value == "cash" })
+        #expect(QuickAddReading(parsed, currency: .eur).amount == "12,50 €")
 
         guard case .failure(let error) = store.preview(quickAdd: "pizza") else {
             Issue.record("expected a parse failure")

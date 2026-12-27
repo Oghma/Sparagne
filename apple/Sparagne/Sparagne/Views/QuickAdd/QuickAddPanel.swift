@@ -6,9 +6,11 @@ import SparagneCore
 ///
 /// The grid covers the common case; this covers the fast case, where the
 /// whole row is one line of text and the fingers never leave the keyboard.
-/// One field, two grammars: a transaction, or a command. Under the field the
-/// parsed line is laid out as chips (`QuickAddTokens`), one per field it will
-/// write, so a line read differently from what was meant shows before ↩.
+/// One field, two grammars: a transaction, or a command. Under the field are
+/// the kind and the fields of the line (`QuickAddLine`, `QuickAddVault`), as
+/// controls: each says what the line has for it, or what will be written
+/// without, and writes its symbol in the line when one is picked, so nobody
+/// has to know the grammar and whoever uses it sees how it is read before ↩.
 /// Opened with ⇧⌘P, or on a vault that is only read, the field is the
 /// palette alone (`commandsOnly`).
 struct QuickAddOverlay: View {
@@ -24,8 +26,10 @@ struct QuickAddOverlay: View {
     /// What the vault's history files the line's note under, when the line
     /// names no category: shown beside the chips, added only by ⇥.
     @State private var hint: NoteSuggestion?
-    /// The `?` beside the field is on: the grammar shows under the line.
-    @State private var showsGuide = false
+    /// Whether the `?` beside the field is on: the grammar shows under the line.
+    private let preferences = AppPreferences.shared
+    /// «Another day…» was picked: the calendar is open.
+    @State private var picksDay = false
 
     static var width: CGFloat { Metrics.scaled(600) }
 
@@ -52,17 +56,23 @@ struct QuickAddOverlay: View {
             if isCommand {
                 Hairline()
                 CommandPaletteList(model: palette, onRun: close)
-            } else if !trimmed.isEmpty {
+            } else {
                 Hairline()
-                parsed
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                VStack(alignment: .leading, spacing: 10) {
+                    kinds
+                    fields
+                    reading
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            if showsGuide, !isCommand {
+            if preferences.showsQuickAddGuide, !isCommand {
                 Hairline()
-                QuickAddGuideList()
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                // Scrolls where the window is too short for it.
+                ViewThatFits(in: .vertical) {
+                    guide
+                    ScrollView { guide }
+                }
             }
             footer
         }
@@ -120,25 +130,16 @@ struct QuickAddOverlay: View {
             .foregroundStyle(Ink.text)
             .focused($focused)
             .accessibilityLabel(commandsOnly ? String(localized: "Command Palette") : String(localized: "Quick Add"))
-            // The arrows belong to the list while the field is a palette; the
-            // caret gets them back as soon as the `>` is gone.
-            .onKeyPress(.upArrow) {
-                guard isCommand else { return .ignored }
-                palette.list.move(by: -1)
-                return .handled
-            }
-            .onKeyPress(.downArrow) {
-                guard isCommand else { return .ignored }
-                palette.list.move(by: 1)
-                return .handled
-            }
+            // The arrows belong to the list while the field is a palette, and
+            // to the kind of the line when it is not: one line has nowhere
+            // else to go up or down.
+            .onKeyPress(.upArrow) { move(by: -1) }
+            .onKeyPress(.downArrow) { move(by: 1) }
             // ⇥ takes the hint into the line, where the chips show it; without
             // one the key does what it always did.
             .onKeyPress(.tab) {
-                guard !isCommand, let category = categoryHint,
-                      let accepted = QuickAddSummary.accepting(category, into: store.quickAddText)
-                else { return .ignored }
-                store.quickAddText = accepted
+                guard !isCommand, let categoryHint else { return .ignored }
+                store.quickAddText = line.setting(.category, to: QuickAddLine.categoryWord(for: categoryHint))
                 return .handled
             }
             .onSubmit(submit)
@@ -151,25 +152,40 @@ struct QuickAddOverlay: View {
     /// Shows and hides the grammar; the field keeps the caret.
     private var guideButton: some View {
         Button {
-            showsGuide.toggle()
+            preferences.showsQuickAddGuide.toggle()
         } label: {
             Image(systemName: "questionmark.circle")
                 .font(.system(size: 14))
-                .foregroundStyle(showsGuide ? Ink.accent : Ink.text3)
+                .foregroundStyle(preferences.showsQuickAddGuide ? Ink.accent : Ink.text3)
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(String(localized: "How to write a line"))
+        .help(String(localized: "How to write a line: every symbol, with an example"))
         .accessibilityLabel(String(localized: "How to write a line"))
-        .accessibilityAddTraits(showsGuide ? .isSelected : [])
+        .accessibilityAddTraits(preferences.showsQuickAddGuide ? .isSelected : [])
     }
 
-    /// The grammar by example, or what the palette takes.
+    private var guide: some View {
+        QuickAddGuideList()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+    }
+
+    /// The grammar in words, or what the palette takes.
     private var placeholder: String {
         commandsOnly
             ? String(localized: "Type a command")
-            : String(localized: "-12.50 pizza #food @cash >groceries")
+            : String(localized: "amount description #category @wallet >flow")
+    }
+
+    private func move(by step: Int) -> KeyPress.Result {
+        if isCommand {
+            palette.list.move(by: step)
+        } else {
+            store.quickAddText = line.setting(line.kind.moved(by: step))
+        }
+        return .handled
     }
 
     private func submit() {
@@ -189,38 +205,130 @@ struct QuickAddOverlay: View {
         }
     }
 
-    // MARK: - The parsed line
+    // MARK: - The line's controls
 
-    /// The chips, or what is wrong with the line in red and how to write it.
-    /// The parser's own words are the tooltip.
-    @ViewBuilder
-    private var parsed: some View {
-        switch store.preview(quickAdd: trimmed) {
-        case .success(let line):
-            let tokens = QuickAddTokens.make(line, currency: store.currency, person: resolvedPerson(line))
-            FlowLayout(spacing: 6) {
-                ForEach(tokens) { token in
-                    TokenChip(token: token)
+    private var line: QuickAddLine { QuickAddLine(store.quickAddText) }
+
+    /// The line's kind, which picking another one writes before the amount.
+    private var kinds: some View {
+        SegmentedStrip(
+            options: QuickAddLine.Kind.allCases,
+            selection: Binding(
+                get: { line.kind },
+                set: { store.quickAddText = line.setting($0) }
+            ),
+            label: { $0.title },
+            name: String(localized: "Kind"),
+            tip: { $0.help }
+        )
+    }
+
+    /// Category, wallet, flow, person and day, or the ends of a transfer.
+    private var fields: some View {
+        let line = self.line
+        let today = CoreDate.day(Date())
+        return FlowLayout(spacing: 6) {
+            ForEach(QuickAddVault(store).fields(of: line, today: today)) { field in
+                // The amount comes first on the line, and the first end of a
+                // transfer before the second: picked earlier, a field would
+                // take its place.
+                let waits = !line.hasAmount || field.field == .to && line.value(of: .from) == nil
+                FieldMenu(
+                    field: field,
+                    pick: { store.quickAddText = self.line.setting(field.field, to: $0) },
+                    pickDay: { picksDay = true }
+                )
+                .disabled(waits)
+                .help(waits && !line.hasAmount ? String(localized: "First type the amount") : field.help)
+                .popover(isPresented: field.field == .date ? $picksDay : .constant(false), arrowEdge: .bottom) {
+                    calendar(today: today)
                 }
+            }
+        }
+    }
+
+    /// Any day, for the ones the menu does not list.
+    private func calendar(today: NaiveDate) -> some View {
+        DatePicker(
+            String(localized: "Day"),
+            selection: Binding(
+                get: {
+                    let day = line.value(of: .date).flatMap { QuickAddVault.date($0, today: today) }
+                    return CoreDate.localDay(day ?? today) ?? Date()
+                },
+                set: { new in
+                    let word = QuickAddLine.dateWord(for: CoreDate.day(new), today: today)
+                    store.quickAddText = line.setting(.date, to: word)
+                    picksDay = false
+                }
+            ),
+            displayedComponents: .date
+        )
+        .datePickerStyle(.graphical)
+        .labelsHidden()
+        .padding(10)
+    }
+
+    /// The amount and the description as they were read and what the line
+    /// still wants, or what is wrong with it in red and how to write it. The
+    /// parser's own words are the tooltip.
+    @ViewBuilder
+    private var reading: some View {
+        let result = store.preview(quickAdd: trimmed)
+        let expected = QuickAddExpectation.next(
+            in: line,
+            reading: result,
+            needsWallet: QuickAddVault(store).wallet == nil
+        )
+        switch result {
+        case .success(let parsed):
+            let read = QuickAddReading(parsed, currency: store.currency)
+            FlowLayout(spacing: 6) {
+                ReadChip(
+                    label: String(localized: "amount"),
+                    value: read.amount,
+                    tip: String(localized: "The amount as Sparagne reads it")
+                )
+                ReadChip(
+                    label: String(localized: "description"),
+                    value: read.description ?? String(localized: "quickAdd.noDescription", defaultValue: "none"),
+                    isDefault: read.description == nil,
+                    tip: String(localized: "Whatever on the line is not another field")
+                )
                 if let category = categoryHint {
                     HintChip(category: category)
                 }
             }
             .accessibilityElement(children: .combine)
+            if let expected { ExpectationLine(expected: expected) }
         case .failure(let error):
-            VStack(alignment: .leading, spacing: 3) {
-                Text(ErrorMessages.summary(for: error.code))
-                    .foregroundStyle(Ink.negative)
-                if let recovery = ErrorMessages.recovery(for: error) {
-                    Text(recovery)
-                        .foregroundStyle(Ink.text2)
+            if let expected {
+                ExpectationLine(expected: expected)
+                if trimmed.isEmpty {
+                    Text(String(localized: "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol."))
+                        .font(Face.row)
+                        .foregroundStyle(Ink.text3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+            } else {
+                failure(error)
             }
-            .font(Face.row)
-            .fixedSize(horizontal: false, vertical: true)
-            .help(error.message)
-            .accessibilityElement(children: .combine)
         }
+    }
+
+    private func failure(_ error: QuickAddError) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(ErrorMessages.summary(for: error.code))
+                .foregroundStyle(Ink.negative)
+            if let recovery = ErrorMessages.recovery(for: error) {
+                Text(recovery)
+                    .foregroundStyle(Ink.text2)
+            }
+        }
+        .font(Face.row)
+        .fixedSize(horizontal: false, vertical: true)
+        .help(error.message)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - The footer
@@ -233,6 +341,7 @@ struct QuickAddOverlay: View {
                 hint("\u{21A9}", String(localized: "run"))
             } else {
                 hint("\u{21A9}", String(localized: "add"))
+                hint("\u{2191}\u{2193}", String(localized: "kind"))
                 hint("\u{21E5}", String(localized: "suggested category"))
                 hint(">", String(localized: "commands"))
             }
@@ -263,14 +372,6 @@ struct QuickAddOverlay: View {
         palette.query = query
     }
 
-    /// The line's `!name` as the row will say it: `!eli` is Elisa when she is
-    /// the only one it can mean. A name that resolves to nobody, or to more
-    /// than one, stays as typed; ↩ then says why.
-    private func resolvedPerson(_ line: QuickAdd) -> String? {
-        guard case .entry(_, _, _, _, _, _, _, let person?) = line else { return nil }
-        return (try? store.resolvePerson(named: person)) ?? person
-    }
-
     /// The note of the line as typed, when the line parses and names no
     /// category.
     private var noteWithoutCategory: String? {
@@ -280,11 +381,9 @@ struct QuickAddOverlay: View {
         return QuickAddSummary.noteWithoutCategory(parsed)
     }
 
-    /// The hint, while it is about the note on the line and `#` can carry it.
+    /// The hint, while it is about the note on the line.
     private var categoryHint: String? {
-        guard let hint, hint.note == noteWithoutCategory,
-              QuickAddSummary.accepting(hint.category, into: store.quickAddText) != nil
-        else { return nil }
+        guard let hint, hint.note == noteWithoutCategory else { return nil }
         return hint.category
     }
 
@@ -316,25 +415,108 @@ struct QuickAddSave: Equatable {
     }
 }
 
-// MARK: - Chips
+// MARK: - Controls and chips
 
-/// One field of the parsed line (`.tok`): the small word naming it, then its
-/// value. A default the line did not say is drawn in `text3`.
-private struct TokenChip: View {
-    let token: QuickAddToken
+/// One field of the line as a menu: its name, what the line has for it or
+/// what will be written without (in `text3`), and the vault's own values.
+private struct FieldMenu: View {
+    let field: QuickAddField
+    /// The word to write for the field; `nil` takes it off the line.
+    let pick: (String?) -> Void
+    /// Opens the calendar.
+    let pickDay: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Menu {
+            ForEach(field.choices) { choice in
+                // A toggle for the menu's own checkmark.
+                Toggle(choice.label, isOn: Binding(
+                    get: { field.state == .said && choice.label == field.value },
+                    set: { _ in if let word = choice.word { pick(word) } }
+                ))
+                .disabled(choice.word == nil)
+            }
+            if field.field == .date {
+                Button(String(localized: "Another day\u{2026}"), action: pickDay)
+            }
+            if field.state == .said {
+                Divider()
+                Button(String(localized: "Take It off the Line")) { pick(nil) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(field.title).foregroundStyle(Ink.text3)
+                Text(field.value)
+                    .foregroundStyle(valueColor)
+                    .frame(maxWidth: Metrics.scaled(180))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Ink.text3)
+            }
+            .font(Face.row)
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(height: Metrics.scaled(24))
+            .background(Ink.raised, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .plainMenu()
+        .fixedSize()
+        .opacity(isEnabled ? 1 : 0.5)
+        .accessibilityLabel(field.title)
+        .accessibilityValue(field.value)
+        .accessibilityHint(field.help)
+    }
+
+    private var valueColor: Color {
+        switch field.state {
+        case .said: Ink.text
+        case .fallback: Ink.text3
+        case .missing: Ink.accent
+        }
+    }
+}
+
+/// A part of the line no control shows: the small word naming it, then its
+/// value.
+private struct ReadChip: View {
+    let label: String
+    let value: String
+    var isDefault = false
+    let tip: String
 
     var body: some View {
         HStack(spacing: 6) {
-            if let label = token.label {
-                Text(label).foregroundStyle(Ink.text3)
-            }
-            Text(token.value).foregroundStyle(token.isDefault ? Ink.text3 : Ink.text)
+            Text(label).foregroundStyle(Ink.text3)
+            Text(value)
+                .foregroundStyle(isDefault ? Ink.text3 : Ink.text)
+                .frame(maxWidth: Metrics.scaled(320))
         }
         .font(Face.row)
         .lineLimit(1)
-        .padding(.horizontal, 9)
         .frame(height: Metrics.scaled(24))
-        .background(Ink.raised, in: RoundedRectangle(cornerRadius: 6))
+        .padding(.trailing, 8)
+        .help(tip)
+    }
+}
+
+/// What the line still wants, in words.
+private struct ExpectationLine: View {
+    let expected: QuickAddExpectation
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "arrow.turn.down.right")
+                .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(expected.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Face.row)
+        .foregroundStyle(Ink.accent)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -354,6 +536,7 @@ private struct HintChip: View {
         .padding(.trailing, 9)
         .frame(height: Metrics.scaled(24))
         .background(Ink.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
+        .help(String(localized: "The category of your last entries like this one; Tab adds it"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Suggested category \(category), tab to add it"))
     }

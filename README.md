@@ -126,14 +126,26 @@ period, and it follows the person filter.
 
 ### Quick add, commands and shortcuts
 
-File › Quick Add… (⌘K) takes a whole transaction as one line, such as
-`-12.50 pizza #food @cash >groceries`; `+` makes it an income and `r` a
-refund, `!name` says who it is for, a day (`5/9`, `yesterday`, `-3d`) dates
-it, and `tw>` and `tf>` move money between two wallets or two flows. The `?`
-beside the field lists every marker with an example, and a line that cannot be
-read says how to write it. File › Command Palette… (⇧⌘P), or a `>` at the
-start of the line, lists the app's commands; a vault that is only read has the
-palette and no quick add.
+File › Quick Add… (⌘K) takes a whole transaction as one line, and no symbol
+has to be remembered: type the amount and what it was, and pick the rest.
+Under the line, Expense | Income | Refund | Transfer between wallets |
+Transfer between flows sets the kind (↑ and ↓ do too), and a control per field
+(category, wallet, flow, person and day, or the two ends of a transfer) shows
+what the line says, or in grey what will be written if it says nothing, and
+opens the vault's own names or the last days and a calendar. Each pick writes
+its symbol in the line, which is what ↩ records, and typing the symbol moves
+the control: `-12.50 pizza #food @cash >groceries` is the same row either way.
+`+` makes it an income and `r` a refund, `!name` says who it is for, a day
+(`5/9`, `yesterday`, `-3d`) dates it, and `tw>` and `tf>` move money between
+two wallets or two flows; the tooltip of each control names its symbol. A name
+with spaces is written with a word only it has (a category's with dashes); one
+that shares all of its words with another is greyed out.
+
+An unfinished line says what it is waiting for, one that cannot be read how to
+write it. The `?` beside the field lists every marker with an example, and
+stays open or closed as it was left. File › Command Palette… (⇧⌘P), or a `>`
+at the start of the line, lists the app's commands; a vault that is only read
+has the palette and no quick add.
 
 Help › Shortcuts and Syntax (⌘?) has the grammar and every shortcut. Show
 Deleted is ⌥⌘V, Export CSV ⌥⌘E and Show Wallet Column ⌥⌘C, so that ⇧⌘V, ⌘E

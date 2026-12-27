@@ -417,19 +417,23 @@ struct LedgerStoreTests {
         #expect(store.rows.first { $0.absoluteAmount == 400 }?.category == String(localized: "Uncategorized"))
 
         // Accepted: the line says it, and the row is filed there.
-        let accepted = try #require(QuickAddSummary.accepting(hint, into: "-3.00 coop "))
-        #expect(accepted == "-3.00 coop #Spesa")
+        let accepted = QuickAddLine("-3.00 coop #").setting(.category, to: QuickAddLine.categoryWord(for: hint))
+        #expect(accepted == "-3.00 coop #Spesa ")
         await store.submit(quickAdd: accepted)
         #expect(store.rows.first { $0.absoluteAmount == 300 }?.category == "Spesa")
 
-        // A line that names its category asks for nothing, and a name `#`
-        // cannot carry is not offered.
+        // A line that names its category asks for nothing, and one that has
+        // only typed its symbol still does.
         guard case .success(let named) = store.preview(quickAdd: "-4.00 coop #Casa") else {
             Issue.record("expected the line to parse")
             return
         }
         #expect(QuickAddSummary.noteWithoutCategory(named) == nil)
-        #expect(QuickAddSummary.accepting("Spesa casa", into: "-1.00 coop") == nil)
+        guard case .success(let started) = store.preview(quickAdd: "-4.00 coop #") else {
+            Issue.record("expected the line to parse")
+            return
+        }
+        #expect(QuickAddSummary.noteWithoutCategory(started) == "coop")
     }
 
     // MARK: - VoiceOver

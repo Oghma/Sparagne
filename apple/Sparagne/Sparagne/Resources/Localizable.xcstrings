@@ -2121,22 +2121,6 @@
         }
       }
     },
-    "-12.50 pizza #food @cash >groceries": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "-12.50 pizza #food @cash >groceries"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "-12,50 pizza #cibo @contanti >spesa"
-          }
-        }
-      }
-    },
     "-30 #food": {
       "localizations": {
         "en": {
@@ -3625,6 +3609,22 @@
         }
       }
     },
+    "Another day…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another day…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altro giorno…"
+          }
+        }
+      }
+    },
     "Another vault of the same owner is already called “%@”. The name is allowed, but the two will be hard to tell apart.": {
       "localizations": {
         "en": {
@@ -3673,18 +3673,18 @@
         }
       }
     },
-    "Anything else on the line is the note. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash.": {
+    "Anything else on the line is the description. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anything else on the line is the note. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."
+            "value": "Anything else on the line is the description. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto il resto della riga è la nota. Del nome di un conto, di un flusso o di una persona basta una parte: @con trova Contanti."
+            "value": "Tutto il resto della riga è la descrizione. Del nome di un conto, di un flusso o di una persona basta una parte: @con trova Contanti."
           }
         }
       }
@@ -7313,6 +7313,22 @@
         }
       }
     },
+    "First type the amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First type the amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima scrivi l'importo"
+          }
+        }
+      }
+    },
     "First wallet": {
       "localizations": {
         "en": {
@@ -7589,6 +7605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flussi"
+          }
+        }
+      }
+    },
+    "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example: -12.50 pizza #food @cash >groceries. The ? lists every symbol."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per esempio: -12,50 pizza #cibo @contanti >spesa. Il ? elenca tutti i simboli."
           }
         }
       }
@@ -8037,6 +8069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come si scrive una riga"
+          }
+        }
+      }
+    },
+    "How to write a line: every symbol, with an example": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to write a line: every symbol, with an example"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come si scrive una riga: tutti i simboli, con un esempio"
           }
         }
       }
@@ -9969,6 +10017,22 @@
         }
       }
     },
+    "Money back from an expense. Or type r before the amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money back from an expense. Or type r before the amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soldi che tornano da una spesa. Oppure scrivi r prima dell'importo"
+          }
+        }
+      }
+    },
     "Money in": {
       "localizations": {
         "en": {
@@ -9985,6 +10049,38 @@
         }
       }
     },
+    "Money moved from one flow to another. Or type tf> before the amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money moved from one flow to another. Or type tf> before the amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soldi spostati da un flusso a un altro. Oppure scrivi tf> prima dell'importo"
+          }
+        }
+      }
+    },
+    "Money moved from one of your wallets to another. Or type tw> before the amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money moved from one of your wallets to another. Or type tw> before the amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soldi spostati da un tuo conto a un altro. Oppure scrivi tw> prima dell'importo"
+          }
+        }
+      }
+    },
     "Money out": {
       "localizations": {
         "en": {
@@ -9997,6 +10093,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uscite"
+          }
+        }
+      }
+    },
+    "Money received. Or type + before the amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money received. Or type + before the amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soldi ricevuti. Oppure scrivi + prima dell'importo"
+          }
+        }
+      }
+    },
+    "Money spent. Or type the amount alone, or with - before it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money spent. Or type the amount alone, or with - before it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soldi spesi. Oppure scrivi l'importo da solo, o con - davanti"
           }
         }
       }
@@ -15697,6 +15825,22 @@
         }
       }
     },
+    "Take It off the Line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take It off the Line"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli dalla riga"
+          }
+        }
+      }
+    },
     "Takes every payer off the loan": {
       "localizations": {
         "en": {
@@ -15985,6 +16129,22 @@
         }
       }
     },
+    "The amount as Sparagne reads it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The amount as Sparagne reads it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'importo come lo legge Sparagne"
+          }
+        }
+      }
+    },
     "The amount comes first, after its sign if there is one: -12.50 pizza": {
       "localizations": {
         "en": {
@@ -16061,6 +16221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La categoria"
+          }
+        }
+      }
+    },
+    "The category of your last entries like this one; Tab adds it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The category of your last entries like this one; Tab adds it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La categoria degli ultimi movimenti come questo; Tab la aggiunge"
           }
         }
       }
@@ -16353,6 +16529,38 @@
         }
       }
     },
+    "The flow the money goes to. Or type a second > and its name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow the money goes to. Or type a second > and its name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso in cui arrivano i soldi. Oppure scrivi un secondo > e il nome"
+          }
+        }
+      }
+    },
+    "The flow the money leaves. Or type > and its name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow the money leaves. Or type > and its name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso da cui partono i soldi. Oppure scrivi > e il nome"
+          }
+        }
+      }
+    },
     "The flow to move from is no longer there": {
       "localizations": {
         "en": {
@@ -16605,6 +16813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+          }
+        }
+      }
+    },
+    "The part of the budget it counts in. Or type > and the flow's name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The part of the budget it counts in. Or type > and the flow's name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La parte del budget in cui conta. Oppure scrivi > e il nome del flusso"
           }
         }
       }
@@ -17189,6 +17413,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gli importi del vault sono tutti nella sua valuta."
+          }
+        }
+      }
+    },
+    "The wallet the money goes to. Or type a second @ and its name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallet the money goes to. Or type a second @ and its name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il conto in cui arrivano i soldi. Oppure scrivi un secondo @ e il nome"
+          }
+        }
+      }
+    },
+    "The wallet the money leaves. Or type @ and its name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallet the money leaves. Or type @ and its name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il conto da cui partono i soldi. Oppure scrivi @ e il nome"
           }
         }
       }
@@ -19169,6 +19425,22 @@
         }
       }
     },
+    "What the money was for. Or type # and the category's name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the money was for. Or type # and the category's name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per cosa sono i soldi. Oppure scrivi # e il nome della categoria"
+          }
+        }
+      }
+    },
     "What the others leave, to make 100%": {
       "localizations": {
         "en": {
@@ -19201,6 +19473,22 @@
         }
       }
     },
+    "Whatever on the line is not another field": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whatever on the line is not another field"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto quello che nella riga non è un altro campo"
+          }
+        }
+      }
+    },
     "When": {
       "localizations": {
         "en": {
@@ -19217,6 +19505,22 @@
         }
       }
     },
+    "When it happened. Or type the day: yesterday, 5/9 or -3d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When it happened. Or type the day: yesterday, 5/9 or -3d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando è successo. Oppure scrivi il giorno: ieri, 5/9 o -3d"
+          }
+        }
+      }
+    },
     "Where": {
       "localizations": {
         "en": {
@@ -19229,6 +19533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dove"
+          }
+        }
+      }
+    },
+    "Where the money leaves or arrives. Or type @ and the wallet's name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the money leaves or arrives. Or type @ and the wallet's name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da dove escono o dove arrivano i soldi. Oppure scrivi @ e il nome del conto"
           }
         }
       }
@@ -19341,6 +19661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi ha speso cosa; i trasferimenti tra flussi non compaiono"
+          }
+        }
+      }
+    },
+    "Who the entry is for. Or type ! and the person's name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who the entry is for. Or type ! and the person's name"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per chi è il movimento. Oppure scrivi ! e il nome della persona"
           }
         }
       }
@@ -20001,6 +20337,54 @@
         }
       }
     },
+    "amount": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amount"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "importo"
+          }
+        }
+      }
+    },
+    "amount description #category @wallet >flow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amount description #category @wallet >flow"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "importo descrizione #categoria @conto >flusso"
+          }
+        }
+      }
+    },
+    "amount: type a figure, such as 12.50": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amount: type a figure, such as 12.50"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "importo: scrivi una cifra, ad esempio 12,50"
+          }
+        }
+      }
+    },
     "and %lld more to confirm": {
       "localizations": {
         "en": {
@@ -20281,18 +20665,18 @@
         }
       }
     },
-    "category": {
+    "category: type a name after #, or pick one above": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "category"
+            "value": "category: type a name after #, or pick one above"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "categoria"
+            "value": "categoria: scrivi un nome dopo #, o scegline una qui sopra"
           }
         }
       }
@@ -20473,6 +20857,22 @@
         }
       }
     },
+    "day: type it as 5/9, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day: type it as 5/9, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "giorno: scrivilo come 5/9, o scegline uno qui sopra"
+          }
+        }
+      }
+    },
     "days": {
       "localizations": {
         "en": {
@@ -20533,6 +20933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "eliminato"
+          }
+        }
+      }
+    },
+    "description": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "description"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "descrizione"
           }
         }
       }
@@ -20697,22 +21113,6 @@
         }
       }
     },
-    "flow": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "flow"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "flusso"
-          }
-        }
-      }
-    },
     "flow %@": {
       "localizations": {
         "en": {
@@ -20725,6 +21125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "flusso %@"
+          }
+        }
+      }
+    },
+    "flow: type its name after >, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "flow: type its name after >, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "flusso: scrivi il nome dopo >, o scegline uno qui sopra"
           }
         }
       }
@@ -21013,6 +21429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "è archiviato, quindi la sua riga non riceve nulla."
+          }
+        }
+      }
+    },
+    "kind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kind"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tipo"
           }
         }
       }
@@ -21705,6 +22137,22 @@
         }
       }
     },
+    "person: type a name after !, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "person: type a name after !, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "persona: scrivi un nome dopo !, o scegline una qui sopra"
+          }
+        }
+      }
+    },
     "plus %@ of fees": {
       "localizations": {
         "en": {
@@ -21733,6 +22181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "fine anno prevista %@"
+          }
+        }
+      }
+    },
+    "quickAdd.noDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nessuna"
           }
         }
       }
@@ -22121,6 +22585,38 @@
         }
       }
     },
+    "the flow it goes to: type its name after >, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the flow it goes to: type its name after >, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il flusso in cui arrivano: scrivi il nome dopo >, o sceglilo qui sopra"
+          }
+        }
+      }
+    },
+    "the flow the money leaves: type its name after >, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the flow the money leaves: type its name after >, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il flusso da cui partono i soldi: scrivi il nome dopo >, o sceglilo qui sopra"
+          }
+        }
+      }
+    },
     "the loans they owe a share of · figures as of today, %@": {
       "localizations": {
         "en": {
@@ -22201,6 +22697,38 @@
         }
       }
     },
+    "the wallet it goes to: type its name after @, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the wallet it goes to: type its name after @, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il conto in cui arrivano: scrivi il nome dopo @, o sceglilo qui sopra"
+          }
+        }
+      }
+    },
+    "the wallet the money leaves: type its name after @, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the wallet the money leaves: type its name after @, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il conto da cui partono i soldi: scrivi il nome dopo @, o sceglilo qui sopra"
+          }
+        }
+      }
+    },
     "their part (%@)": {
       "localizations": {
         "en": {
@@ -22261,6 +22789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "spuntalo in Doppioni anche in"
+          }
+        }
+      }
+    },
+    "to choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to choose"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "da scegliere"
           }
         }
       }
@@ -22505,22 +23049,6 @@
         }
       }
     },
-    "wallet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wallet"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "conto"
-          }
-        }
-      }
-    },
     "wallet %@": {
       "localizations": {
         "en": {
@@ -22533,6 +23061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "conto %@"
+          }
+        }
+      }
+    },
+    "wallet: type its name after @, or pick one above": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wallet: type its name after @, or pick one above"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conto: scrivi il nome dopo @, o scegline uno qui sopra"
           }
         }
       }
@@ -22581,38 +23125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "settimane"
-          }
-        }
-      }
-    },
-    "when": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "when"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "quando"
-          }
-        }
-      }
-    },
-    "who": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "who"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chi"
           }
         }
       }
@@ -22709,6 +23221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "sì"
+          }
+        }
+      }
+    },
+    "yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yesterday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ieri"
           }
         }
       }

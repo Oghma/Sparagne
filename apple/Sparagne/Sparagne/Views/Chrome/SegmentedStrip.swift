@@ -14,6 +14,8 @@ struct SegmentedStrip<Option: Hashable>: View {
     /// At its own width whatever it is offered, for a strip in a table cell
     /// or a form row that would otherwise squeeze it.
     var fixed = false
+    /// What a segment is for, in a tooltip.
+    var tip: ((Option) -> String)?
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -56,6 +58,7 @@ struct SegmentedStrip<Option: Hashable>: View {
                 .accessibilityLabel(label(option))
                 .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { if isEnabled { selection = option } }
+                .help(ifAny: tip?(option))
             }
         }
         .padding(1)
