@@ -216,7 +216,10 @@ if wait_healthy; then
     # Settings the new release knows and /etc/sparagne.env does not mention.
     sed -n 's/^#* *\([A-Z_][A-Z0-9_]*\)=.*/\1/p' "$STATE_DIR/env.example" | sort -u |
         while read -r key; do
-            case "$key" in DOMAIN | SPARAGNE_VERSION) continue ;; esac
+            # Compose's own, which mean nothing to a host without Docker.
+            case "$key" in
+                DOMAIN | SPARAGNE_VERSION | COMPOSE_PROFILES | SPARAGNE_BACKUP_*) continue ;;
+            esac
             grep -q "^#* *$key=" "$ENV_FILE" 2>/dev/null ||
                 info "new setting in this release: $key (see $STATE_DIR/env.example)"
         done

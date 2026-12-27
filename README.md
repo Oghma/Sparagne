@@ -15,7 +15,7 @@ Version 1 (Rust engine, HTTP server, Telegram bot, terminal UI) lives at tag
 ## Install
 
 Server and app share one version: a release tag `vX.Y.Z` names both. Upgrade
-the server before the apps (`docs/DEPLOY.md` §6).
+the server before the apps (`docs/DEPLOY.md` §6 and, version by version, §8).
 
 ### Server
 
@@ -24,13 +24,13 @@ The release image, for linux/amd64 and linux/arm64, is
 
 ```sh
 cd server/deploy && cp .env.example .env   # set DOMAIN and SPARAGNE_VERSION
-docker compose up -d
+docker compose up -d                       # the server, Caddy, a daily backup
 ```
 
 `gh attestation verify oci://ghcr.io/oghma/sparagne-server:<version> --repo
 Oghma/Sparagne` checks that an image was built by this repository's release
-workflow. `docs/DEPLOY.md` has the full setup (TLS via Caddy, login
-limits, backups, upgrades, building the image from the sources).
+workflow. `docs/DEPLOY.md` starts with a quick start and has the full setup (TLS
+via Caddy, login limits, backups, upgrades, building the image from the sources).
 
 Accounts can also be managed from the command line, which is the way to add
 them once registration is closed: `sparagne-server user add <name>` and
@@ -169,7 +169,7 @@ flow), skip the period, or reopen the latest decision to undo it. The
 tabs are Riepilogo (⌘1), Mastro (⌘2), Ricorrenze (⌘3), Riparto (⌘4),
 Patrimonio (⌘5) and Setup (⌘6). The plan lives in the vault, so every member sees it and a
 period is decided once; before creating one, upgrade every Mac that syncs
-(`docs/DEPLOY.md` §6.3). An income counts in one period only: edited or
+(`docs/DEPLOY.md` §8.3). An income counts in one period only: edited or
 deleted after its period was shared out, it is not shared again; reopen the
 period to redo it.
 
@@ -209,7 +209,7 @@ typed, in the Ricorrenze tab or from the Mastro's due rows (a transfer there
 shows only with the Transfers chip on). The kind of a template can be changed
 with Change to… as before, now among the four; a template becomes a transfer
 from its own wallet. These kinds are new commands:
-upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §6.5).
+upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §8.5).
 
 ### Wealth
 
@@ -296,8 +296,8 @@ installments leave, the second whose debt it is. The progress is by date,
 since the bank debits by itself and installments from before Sparagne count;
 "recorded X of Y" next to it checks the ledger, counting by month, per payer.
 Because the commands are new, upgrade every Mac that syncs before creating a
-loan or recording a linked installment (`docs/DEPLOY.md` §6.4), and again
-before the homes, the owners and the payers (§6.5).
+loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
+before the homes, the owners and the payers (§8.5).
 
 ⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
 home, owners), an archiving and a restoring, each as a whole; if any of it was
