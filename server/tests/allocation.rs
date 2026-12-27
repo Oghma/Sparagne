@@ -7,7 +7,7 @@
 
 mod common;
 
-use common::{Api, Client, Projection, at, basics, flow_cmd, income_cmd, move_id, projection};
+use common::{Api, Client, Projection, at, basics, day, flow_cmd, income_cmd, move_id, projection};
 use jiff::civil::Date;
 use sparagne_core::{
     AllocationBase, AllocationLine, AllocationMove, AllocationPlanView, AllocationRule,
@@ -15,10 +15,6 @@ use sparagne_core::{
     TransactionKind,
 };
 use uuid::Uuid;
-
-fn day(y: i16, m: i8, d: i8) -> Date {
-    Date::new(y, m, d).unwrap()
-}
 
 /// Noon UTC of a day, in seconds.
 fn on(date: Date) -> i64 {

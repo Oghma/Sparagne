@@ -31,8 +31,10 @@ mod core_common;
 // Every test binary uses its own share of them.
 #[allow(unused_imports)]
 pub use core_common::{
-    T0, all as all_txns, at, entry, event_cmd, execute_recurring_cmd, flow_cmd, loan_cmd,
-    loan_terms, move_id, prepayment, rate_change, wallet_cmd,
+    T0, all as all_txns, at, day, entry, event_cmd, execute_recurring_cmd, flow_cmd, loan_cmd,
+    loan_terms, move_id, prepayment, rate_change,
+    sync::{Projection, projection},
+    wallet_cmd,
 };
 
 pub const PASSWORD: &str = "correct horse battery staple";
@@ -320,25 +322,6 @@ pub fn expense_cmd(
     secs: i64,
 ) -> Command {
     Command::Expense(entry(amount, Some(wallet), flow, Some(category), secs))
-}
-
-/// Everything a user can see of a vault, in one comparable value.
-pub type Projection = (
-    sparagne_core::VaultSnapshot,
-    Vec<sparagne_core::TransactionView>,
-    Vec<sparagne_core::CategoryView>,
-    Vec<sparagne_core::AliasView>,
-);
-
-pub fn projection(core: &Core, vault: Uuid) -> Projection {
-    (
-        core.snapshot(vault).unwrap(),
-        core.list_transactions(vault, &all_txns(), 100, None)
-            .unwrap()
-            .items,
-        core.categories(vault, true).unwrap(),
-        core.aliases(vault).unwrap(),
-    )
 }
 
 /// alice registers, creates "Casa" with a wallet holding 100.00 and an income
