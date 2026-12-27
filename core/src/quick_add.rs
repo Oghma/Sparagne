@@ -159,7 +159,7 @@ impl From<DomainError> for QuickAddError {
 
 impl From<QuickAddError> for DomainError {
     fn from(err: QuickAddError) -> Self {
-        DomainError::InvalidCommand(err.to_string())
+        DomainError::invalid_command(err.to_string())
     }
 }
 
@@ -634,8 +634,8 @@ impl Core {
                     TransactionKind::Expense => Command::Expense(entry),
                     TransactionKind::Refund => Command::Refund(entry),
                     TransactionKind::TransferWallet | TransactionKind::TransferFlow => {
-                        return Err(DomainError::InvalidCommand(
-                            "a quick-add entry cannot be a transfer".to_string(),
+                        return Err(DomainError::invalid_command(
+                            "a quick-add entry cannot be a transfer",
                         )
                         .into());
                     }

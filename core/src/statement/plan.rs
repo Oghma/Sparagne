@@ -354,7 +354,7 @@ fn row_id(key: &str) -> Uuid {
 /// read as a tab.
 pub(super) fn delimiter(value: &str) -> Result<char> {
     let bad = || {
-        DomainError::InvalidCommand(format!(
+        DomainError::invalid_command(format!(
             "the delimiter must be one character, not '{value}'"
         ))
     };
@@ -487,12 +487,12 @@ impl Columns {
         let find = |name: &str| -> Result<usize> {
             let name = name.trim();
             if name.is_empty() {
-                return Err(DomainError::InvalidCommand(
-                    "the mapping leaves a required column blank".to_string(),
+                return Err(DomainError::invalid_command(
+                    "the mapping leaves a required column blank",
                 ));
             }
             csv::column(headers, name).ok_or_else(|| {
-                DomainError::InvalidCommand(format!("column '{name}' is not in the statement"))
+                DomainError::invalid_command(format!("column '{name}' is not in the statement"))
             })
         };
         let optional = |name: &Option<String>| -> Result<Option<usize>> {
@@ -564,7 +564,7 @@ impl<'a> Context<'a> {
             .map(|w| (w.id, w.archived))
             .collect();
         if !wallets.contains_key(&options.wallet_id) {
-            return Err(DomainError::NotFound(format!(
+            return Err(DomainError::not_found(format!(
                 "wallet {}",
                 options.wallet_id
             )));
@@ -572,7 +572,7 @@ impl<'a> Context<'a> {
         if let Some(flow) = options.flow_id
             && !snapshot.flows.iter().any(|f| f.id == flow)
         {
-            return Err(DomainError::NotFound(format!("flow {flow}")));
+            return Err(DomainError::not_found(format!("flow {flow}")));
         }
         // An archived one is fine: an entry can be moved out of it.
         if let Some(other) = options
@@ -586,7 +586,7 @@ impl<'a> Context<'a> {
             )
             .find(|id| !wallets.contains_key(id))
         {
-            return Err(DomainError::NotFound(format!("wallet {other}")));
+            return Err(DomainError::not_found(format!("wallet {other}")));
         }
         // The last of an account listed twice wins, as an override's does.
         let accounts = options
@@ -608,12 +608,11 @@ impl<'a> Context<'a> {
             .chain([&mapping.default_action]);
         for other in actions.filter_map(counter_wallet) {
             if !wallets.contains_key(&other) {
-                return Err(DomainError::NotFound(format!("wallet {other}")));
+                return Err(DomainError::not_found(format!("wallet {other}")));
             }
             if other == options.wallet_id {
-                return Err(DomainError::InvalidCommand(
-                    "a transfer rule moves money between the imported wallet and itself"
-                        .to_string(),
+                return Err(DomainError::invalid_command(
+                    "a transfer rule moves money between the imported wallet and itself",
                 ));
             }
         }
@@ -623,8 +622,8 @@ impl<'a> Context<'a> {
         if let StatementDateFormat::Custom { pattern } = &mapping.date_format
             && pattern.trim().is_empty()
         {
-            return Err(DomainError::InvalidCommand(
-                "the custom date pattern is empty".to_string(),
+            return Err(DomainError::invalid_command(
+                "the custom date pattern is empty",
             ));
         }
         Ok(Self {

@@ -1029,7 +1029,7 @@ fn planned(records: Vec<CommandRecord>) -> Vec<Planned> {
 
 fn from_json<T: serde::de::DeserializeOwned>(json: &str, what: &str) -> Result<T> {
     serde_json::from_str(json)
-        .map_err(|err| DomainError::InvalidCommand(format!("malformed {what}: {err}")))
+        .map_err(|err| DomainError::invalid_command(format!("malformed {what}: {err}")))
 }
 
 /// Refuses a `push` or `pull` batch that carries a command of another vault.
@@ -1039,7 +1039,7 @@ fn check_vault<'a>(
     mut envelopes: impl Iterator<Item = &'a CommandEnvelope>,
 ) -> Result<()> {
     match envelopes.find(|envelope| envelope.vault_id != vault_id) {
-        Some(stray) => Err(DomainError::InvalidCommand(format!(
+        Some(stray) => Err(DomainError::invalid_command(format!(
             "{what}: command {} belongs to vault {}",
             stray.id, stray.vault_id
         ))),

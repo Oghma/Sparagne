@@ -45,10 +45,10 @@ pub(super) fn records(text: &str, delimiter: char) -> Records<'_> {
 pub(super) fn header(records: &mut Records<'_>) -> Result<Vec<String>> {
     let header = records
         .next()
-        .ok_or_else(|| DomainError::InvalidCommand("the statement is empty".to_string()))?;
+        .ok_or_else(|| DomainError::invalid_command("the statement is empty"))?;
     if header.unclosed_quote {
-        return Err(DomainError::InvalidCommand(
-            "the header of the statement never closes a quote".to_string(),
+        return Err(DomainError::invalid_command(
+            "the header of the statement never closes a quote",
         ));
     }
     Ok(header.fields)

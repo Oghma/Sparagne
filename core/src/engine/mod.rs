@@ -112,7 +112,7 @@ fn execute_all(tx: &Transaction<'_>, envelopes: &[CommandEnvelope]) -> Result<Ve
     };
     let vault_id = first.vault_id;
     if let Some(stray) = envelopes.iter().find(|env| env.vault_id != vault_id) {
-        return Err(DomainError::InvalidCommand(format!(
+        return Err(DomainError::invalid_command(format!(
             "batch: command {} belongs to vault {}, not {vault_id}",
             stray.id, stray.vault_id
         )));

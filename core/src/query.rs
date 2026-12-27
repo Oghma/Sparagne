@@ -238,7 +238,7 @@ impl Core {
     pub fn snapshot(&self, vault_id: Uuid) -> Result<VaultSnapshot> {
         let vault = self
             .vault(vault_id)?
-            .ok_or_else(|| DomainError::NotFound("vault".to_string()))?;
+            .ok_or_else(|| DomainError::not_found("vault"))?;
 
         let wallets = query_all(
             &self.conn,
@@ -399,9 +399,7 @@ impl Core {
             check_range(from, to)?;
         }
         if matches!(&filter.kinds, Some(k) if k.is_empty()) {
-            return Err(DomainError::InvalidCommand(
-                "kinds must not be empty".to_string(),
-            ));
+            return Err(DomainError::invalid_command("kinds must not be empty"));
         }
 
         let mut sql = format!(
