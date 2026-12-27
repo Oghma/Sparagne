@@ -647,6 +647,9 @@ schema is not involved, and nothing changes until the files are replaced.
 
 ### 8.7 Moving to schema v8 (restoring a deleted row, undoing a new loan or home)
 
+Coming from v7, do this one and §8.9 **as a single upgrade**: the version to
+install is the one with schema v9, and the order below is the same for both.
+
 This version takes the core's schema to version 8. No table changes: what is
 new is **four command kinds** in the log: `restore_transaction`, which brings
 a deleted row back as the same row, with its links to the recurring period, the
@@ -701,3 +704,40 @@ version 2 by itself at start: one new table, `vault_invites`.
 3. **Going back needs no restore**: an older binary opens the new
    `server.sqlite` and ignores the table. The links sent meanwhile stop
    working, until the new version is back.
+
+### 8.9 Moving to schema v9 (investments)
+
+This version takes the core's schema to version 9: two new tables, `holdings`
+and `holding_prices`, empty at first, and **seven command kinds** in the log:
+`create_holding`, `update_holding`, `archive_holding`, `restore_holding`,
+`delete_holding`, `set_holding_price` and `remove_holding_price`. Each database
+migrates by itself the first time it is opened, from v7 or from v8.
+
+**From v7 it is one upgrade, not two.** Install this version directly: it goes
+through v8 and v9 at once, and what §8.7 says of its four kinds holds from the
+same moment. The order is **the same as §8.2 to §8.7**:
+
+1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
+   or `backup.sh` without Docker, and/or a snapshot of the container.
+2. **The server first, then the apps.** An old server refuses with `400` the
+   whole push that carries one of the new kinds (`unknown variant
+   create_holding`): that Mac stops pushing until the server is upgraded, its
+   changes waiting in the outbox, and nothing is lost. The new server takes
+   everything an old app sends.
+3. **Then every Mac, right away.** An old app cannot pull a vault whose log
+   holds one of them: it stops with `malformed pull response: unknown variant …`
+   and asks to be updated, its own data as it was, until it is upgraded.
+4. **Nobody adds an investment until every Mac of the vault runs the new
+   app**, nor does what §8.7 point 4 lists when coming from v7. Until the first
+   investment there is nothing whose price would be written either.
+5. **Going back is a restore.** A v9 database does not open with a binary or
+   an app of the previous version (§6 point 2): going back means putting the
+   old binary back **and** restoring (§5) the backup of point 1, losing what
+   reached the server in the meantime. The same holds for the local database
+   of an app already upgraded.
+
+The server asks nobody for prices: each app does, straight from CoinGecko
+(`api.coingecko.com`, over HTTPS), and the price travels in the log like any
+other change. A network that filters outgoing traffic has to let the Macs reach
+it, or prices are typed by hand. Settings › General › Investments turns the
+daily request off on that Mac.

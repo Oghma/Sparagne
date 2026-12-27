@@ -64,10 +64,12 @@ when someone shared a vault with you, choose I Already Have an Account…
 instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
 
-Without a server the app keeps everything on this Mac. To sync later, open Settings
-(⌘,) › Account & Server, type the server's address (`https://…`; Test Connection asks its
-`/health`) and log in, or make a new account, whose password is typed twice.
-There is no recovery by mail: a lost password is replaced on the server with
+Without a server the app keeps everything on this Mac; the only thing it asks
+of others is the price of the coins among the investments (Wealth, below),
+which Settings turns off. To sync later, open Settings (⌘,) › Account & Server,
+type the server's address (`https://…`; Test Connection asks its `/health`) and
+log in, or make a new account, whose password is typed twice. There is no
+recovery by mail: a lost password is replaced on the server with
 `sparagne-server user passwd <name>` (above).
 
 A vault is shared by its owner (Share… in the vault's menu) with a username
@@ -276,15 +278,16 @@ upgrade every Mac that syncs before creating one (`docs/DEPLOY.md` §8.5).
 
 The Patrimonio tab (⌘5) sets the wallets' money against what the loans and
 mortgages still owe, as of today (it ignores the month on screen; the person
-control narrows it to one person's part). Three cards: the liquidity, the sum
-of the wallets' balances; the remaining debt, the residual of every running
-loan; and the net worth, which counts the homes: the liquidity minus the
-debts that are not on a home (the «liquido» line under the card), plus each
-home's equity. Below, the homes table, the loans table (name, installment,
-TAN, progress, remaining debt, end; the paid-off ones tagged, the archived
-ones last) and, for the selected loan, an inspector with its terms, TAEG,
-what has been repaid, the interest paid and still to pay, the total cost, the
-residual-debt chart, its events and the full amortization schedule.
+control narrows it to one person's part). The cards: the liquidity, the sum of
+the wallets' balances; the investments, when there are any, with what was paid
+and the gain or loss; the remaining debt, the residual of every running loan;
+and the net worth: the liquidity minus the debts that are not on a home (the
+«liquido» line under the card), plus each home's equity and the investments.
+Below, the homes table, the investments table, the loans table (name,
+installment, TAN, progress, remaining debt, end; the paid-off ones tagged, the
+archived ones last) and, for the selected loan, an inspector with its terms,
+TAEG, what has been repaid, the interest paid and still to pay, the total cost,
+the residual-debt chart, its events and the full amortization schedule.
 
 A **home** has a name, the deed price (the price on the deed and nothing else:
 no notary, agency or taxes), the deed date and who it belongs to. Its value
@@ -294,12 +297,32 @@ and may be negative, which is shown and not clamped. Several loans may be on
 one home; archiving the home takes it out of the net worth and its loans fall
 back to counting as plain debt, and restoring it puts it back.
 
-**Owners** are shares in percent that add up to 100, for a home and for a loan
-that is on no home («Intestato a»). A loan on a home takes the home's owners.
-A loan made before owners existed belongs to whoever created it, marked «da
-confermare» until someone sets it. Under the person control the cards, the
-homes and the loans show that person's part: the liquidity is their own
-(what the Riepilogo's totals give, transfers included), and their parts, in
+An **investment** is an ETF, a crypto or anything else held at a broker or in a
+wallet of one's own: a name, how many (exactly, up to twelve decimals), the price
+of one, optionally the ISIN or the symbol and what was paid, and who owns it. It
+counts in the net worth at the quantity times the last price; the gain or loss is
+that value less what was paid, for those where it is known. Archive one that was
+sold. Like a home, it lives in Patrimonio alone: **buying is no movement in the
+Mastro**. Money moved to the broker is still in the balance of its wallet until
+an expense takes it out, and until then it counts twice.
+
+The price of a crypto comes by itself: in the sheet, Look up (Cerca) finds the
+coins with that symbol on CoinGecko, and once the right one is chosen its price
+arrives the first time Patrimonio is opened each day, or with Update prices
+(Aggiorna prezzi). What leaves the Mac for it are the coins' ids, and the words
+typed in a search; never how many. Settings › General › Investments turns the
+daily request off. If CoinGecko does not answer the last price stays, with its
+date, marked once it is old. Every other price is typed by hand, and marked after
+a month. One price is kept per investment per day, the last one written; for one
+that comes by itself nothing is written on a day when the value did not move,
+unless the one kept is two days old.
+
+**Owners** are shares in percent that add up to 100, for a home, an investment
+and a loan that is on no home («Intestato a»). A loan on a home takes the
+home's owners. A loan made before owners existed belongs to whoever created it,
+marked «da confermare» until someone sets it. Under the person control the
+cards, the homes and the loans show that person's part: the liquidity is their
+own (what the Riepilogo's totals give, transfers included), and their parts, in
 whole cents with the leftover cents going by largest remainder, add up to the
 household's figures exactly.
 
@@ -361,26 +384,28 @@ Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
 before the homes, the owners and the payers (§8.5).
 
-⌘Z takes back whatever is done to a loan or a home, each as a whole: a new one,
-an edit (terms, payers and their templates, home, owners), an event added or
-removed (with the expense recorded for an early repayment), an archiving and a
-restoring. If any of it was changed again since, here or on another Mac, it says
-so and changes nothing; so it does for a new loan or an event once an installment
-was recorded or skipped after it. A template made with a loan is archived rather
-than deleted. Not taken back: letting go of an archived payer or an archived
-home, which cannot be linked again, and the owners given to a loan as it leaves
-its home. Every Mac must run the new version first (`docs/DEPLOY.md` §8.7).
+⌘Z takes back whatever is done to a loan, a home or an investment (deleting one
+included), each as a whole: a new one, an edit (terms, payers and their
+templates, home, owners), an event added or removed (with the expense recorded
+for an early repayment), an archiving and a restoring. If any of it was changed
+again since, here or on another Mac, it says so and changes nothing; so it does
+for a new loan or an event once an installment was recorded or skipped after
+it. A template made with a loan is archived rather than deleted. Not taken
+back: letting go of an archived payer or an archived home, which cannot be
+linked again, the owners given to a loan as it leaves its home, and the
+prices that come by themselves. Every Mac must run the new version first
+(`docs/DEPLOY.md` §8.7), and again before the first investment (§8.9).
 
-Limits: monthly installments only; French amortization only (no Italian
-or German schedules); the disbursement is not recorded (a mortgage goes to
-the seller, a loan to the shop); interest is not pro rata between due
-dates, so an early repayment takes effect at the next installment; and the
-only asset is a home, at its deed price. A loan
-change that records an expense or creates a template is sent as one batch,
-atomic on this Mac only: if the server refuses one command of it (another
-member archived the loan meanwhile), the others stay and the refused-changes
-list shows the refused one, so the expense or the template may need removing
-by hand.
+Limits: monthly installments only; French amortization only (no Italian or
+German schedules); the disbursement is not recorded (a mortgage goes to the
+seller, a loan to the shop); interest is not pro rata between due dates, so an
+early repayment takes effect at the next installment; a home stays at its deed
+price; an investment is in euros, has no purchases, sales or dividends of its
+own, no history to look at yet, and reads nothing from a broker. A loan change
+that records an expense or creates a template is sent as one batch, atomic on
+this Mac only: if the server refuses one command of it (another member archived
+the loan meanwhile), the others stay and the refused-changes list shows the
+refused one, so the expense or the template may need removing by hand.
 
 ### Statements, full export and backup
 
