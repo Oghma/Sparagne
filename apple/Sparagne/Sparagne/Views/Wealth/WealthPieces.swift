@@ -238,36 +238,8 @@ struct LoanTargetRows: View {
     var showsOwner = true
 
     var body: some View {
-        let names = store.names
-        FormRow(String(localized: "Wallet")) {
-            FormMenu(
-                label: String(localized: "Wallet"),
-                value: target.walletId.map { names.wallet($0) ?? TransactionRow.placeholder }
-                    ?? String(localized: "Any wallet")
-            ) {
-                if store.wallets.count <= 1 {
-                    Button(String(localized: "Any wallet")) { target.walletId = nil }
-                    Divider()
-                }
-                ForEach(store.wallets, id: \.id) { wallet in
-                    Button(wallet.name) { target.walletId = wallet.id }
-                }
-            }
-            .frame(width: Metrics.scaled(240))
-        }
-        FormRow(String(localized: "Flow")) {
-            FormMenu(
-                label: String(localized: "Flow"),
-                value: target.flowId.map { names.flow($0) ?? TransactionRow.placeholder } ?? NameBook.unallocatedLabel
-            ) {
-                Button(NameBook.unallocatedLabel) { target.flowId = nil }
-                Divider()
-                ForEach(store.flows.filter { !$0.isUnallocated }, id: \.id) { flow in
-                    Button(flow.name) { target.flowId = flow.id }
-                }
-            }
-            .frame(width: Metrics.scaled(240))
-        }
+        WalletMenuRow(store: store, walletId: $target.walletId, width: 240)
+        FlowMenuRow(store: store, flowId: $target.flowId, width: 240)
         FormRow(String(localized: "Category")) {
             CategoryFormField(label: String(localized: "Category"), text: $target.category, store: store, completion: completion)
                 .frame(width: Metrics.scaled(240))

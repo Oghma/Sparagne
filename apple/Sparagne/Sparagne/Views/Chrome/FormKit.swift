@@ -1,4 +1,5 @@
 import SwiftUI
+import SparagneCore
 
 // The pieces every form of the app is drawn with: the
 // Ricorrenze inspector, the modal sheets and the Settings window. One
@@ -358,6 +359,86 @@ struct FormSwitch: View {
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(isOn ? String(localized: "Enabled") : String(localized: "Disabled"))
         .accessibilityAction { set(!isOn) }
+    }
+}
+
+// MARK: - Where the money goes
+
+/// The Wallet row of a form: a wallet, or "Any wallet" (`nil`) while the
+/// vault offers it (`RecurringDraft.offersAnyWallet`), off when `mayClear`
+/// says the form cannot go back to it.
+struct WalletMenuRow: View {
+    let store: AppStore
+    @Binding var walletId: Uuid?
+    /// The menu's width as designed; `nil` fills the row.
+    var width: CGFloat?
+    var mayClear: () -> Bool = { true }
+
+    var body: some View {
+        FormRow(String(localized: "Wallet")) {
+            FormMenu(
+                label: String(localized: "Wallet"),
+                value: walletId.map { store.names.wallet($0) ?? TransactionRow.placeholder }
+                    ?? String(localized: "Any wallet")
+            ) {
+                if RecurringDraft.offersAnyWallet(wallets: store.wallets.count) {
+                    Button(String(localized: "Any wallet")) { walletId = nil }
+                        .disabled(!mayClear())
+                    Divider()
+                }
+                ForEach(store.wallets, id: \.id) { wallet in
+                    Button(wallet.name) { walletId = wallet.id }
+                }
+            }
+            .frame(width: width.map { Metrics.scaled($0) })
+        }
+    }
+}
+
+/// The Flow row of a form: a flow, or Unallocated (`nil`), off when
+/// `mayClear` says the form cannot go back to it.
+struct FlowMenuRow: View {
+    let store: AppStore
+    @Binding var flowId: Uuid?
+    /// The menu's width as designed; `nil` fills the row.
+    var width: CGFloat?
+    var mayClear: () -> Bool = { true }
+
+    var body: some View {
+        FormRow(String(localized: "Flow")) {
+            FormMenu(
+                label: String(localized: "Flow"),
+                value: flowId.map { store.names.flow($0) ?? TransactionRow.placeholder } ?? NameBook.unallocatedLabel
+            ) {
+                Button(NameBook.unallocatedLabel) { flowId = nil }
+                    .disabled(!mayClear())
+                Divider()
+                ForEach(store.flows.filter { !$0.isUnallocated }, id: \.id) { flow in
+                    Button(flow.name) { flowId = flow.id }
+                }
+            }
+            .frame(width: width.map { Metrics.scaled($0) })
+        }
+    }
+}
+
+/// One end of a transfer between wallets, "From" or "To": any wallet but
+/// `other`, the one at the other end. None is not on offer: a transfer
+/// names both.
+struct TransferEndMenuRow: View {
+    let label: String
+    let store: AppStore
+    @Binding var walletId: Uuid?
+    let other: Uuid?
+
+    var body: some View {
+        FormRow(label) {
+            FormMenu(label: label, value: walletId.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder) {
+                ForEach(store.wallets.filter { $0.id != other }, id: \.id) { wallet in
+                    Button(wallet.name) { walletId = wallet.id }
+                }
+            }
+        }
     }
 }
 
