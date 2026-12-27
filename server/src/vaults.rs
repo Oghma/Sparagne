@@ -101,23 +101,28 @@ pub async fn push(
                 .collect();
 
             let mut core = state.core();
-            for envelope in commands {
-                let command_id = envelope.id;
-                // A command the log already holds answers its seq again, even
-                // if the person it names has left the vault since.
-                let stray = match stranger(&envelope, &members) {
-                    Some(name) if core.receipt(command_id)?.is_none() => Some(name),
-                    _ => None,
-                };
-                let outcome = match stray {
-                    Some(name) => not_a_member(&name),
-                    None => PushOutcome::of(core.execute(envelope))?,
-                };
-                results.push(PushResult {
-                    command_id,
-                    outcome,
-                });
-            }
+            // One transaction for the whole push rather than a commit per
+            // command; a refused command still undoes only itself.
+            core.write_many(|writer| {
+                for envelope in &commands {
+                    let command_id = envelope.id;
+                    // A command the log already holds answers its seq again,
+                    // even if the person it names has left the vault since.
+                    let stray = match stranger(envelope, &members) {
+                        Some(name) if writer.receipt(command_id)?.is_none() => Some(name),
+                        _ => None,
+                    };
+                    let outcome = match stray {
+                        Some(name) => not_a_member(&name),
+                        None => PushOutcome::of(writer.execute(envelope))?,
+                    };
+                    results.push(PushResult {
+                        command_id,
+                        outcome,
+                    });
+                }
+                Ok(())
+            })?;
             Ok(PushResponse {
                 results,
                 last_seq: core.last_seq(vault_id)?,

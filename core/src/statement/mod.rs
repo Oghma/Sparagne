@@ -681,56 +681,61 @@ impl Core {
                 _ => report.skipped += 1,
             }
         }
-        // `Some(deduplicated)` once the batch is in, `None` when the core
-        // refused it; only a storage error stops the import.
-        let mut write = |line, commands: Vec<(Uuid, Command)>, report: &mut StatementReport| {
-            let batch = commands
-                .into_iter()
-                .map(|(id, command)| CommandEnvelope::with_id(id, vault_id, author, command))
-                .collect();
-            match self.execute_batch(batch) {
-                Ok(receipts) => Ok(Some(receipts.first().is_some_and(|r| r.deduplicated))),
-                Err(err @ DomainError::Storage(_)) => Err(err),
-                Err(err) => {
-                    report.rejected.push(StatementRejection {
-                        line,
-                        code: err.code().to_string(),
-                        message: err.to_string(),
-                    });
-                    Ok(None)
-                }
-            }
-        };
         // Oldest first, so the log reads in the order things happened; the
         // rows typed by hand move, and the matches are claimed, once the new
         // rows are in.
         new.sort_by_key(|(row, _)| (row.occurred_at, row.line));
         later.sort_by_key(|(row, _)| (row.occurred_at, row.line));
-        for (row, (batch, claim)) in new {
-            match write(row.line, batch, &mut report)? {
-                Some(true) => report.deduplicated += 1,
-                Some(false) => {
-                    report.executed += 1;
-                    report.rounded += u32::from(row.rounded);
+        // One transaction for all the rows rather than a commit per row; a
+        // refused row still undoes only itself.
+        self.write_many(|writer| {
+            // `Some(deduplicated)` once the batch is in, `None` when the core
+            // refused it; only a storage error stops the import.
+            let write = |line, commands: Vec<(Uuid, Command)>, report: &mut StatementReport| {
+                let batch: Vec<CommandEnvelope> = commands
+                    .into_iter()
+                    .map(|(id, command)| CommandEnvelope::with_id(id, vault_id, author, command))
+                    .collect();
+                match writer.execute_batch(&batch) {
+                    Ok(receipts) => Ok(Some(receipts.first().is_some_and(|r| r.deduplicated))),
+                    Err(err @ DomainError::Storage(_)) => Err(err),
+                    Err(err) => {
+                        report.rejected.push(StatementRejection {
+                            line,
+                            code: err.code().to_string(),
+                            message: err.to_string(),
+                        });
+                        Ok(None)
+                    }
                 }
-                None => continue,
-            }
-            if let Some(claim) = claim {
-                write(row.line, vec![claim], &mut report)?;
-            }
-        }
-        for (row, (id, command)) in later {
-            // A move counts; a claim changes nothing.
-            if let Some(deduplicated) = write(row.line, vec![(id, command)], &mut report)?
-                && id == plan::move_id(row.command_id)
-            {
-                if deduplicated {
-                    report.deduplicated += 1;
-                } else {
-                    report.moved += 1;
+            };
+            for (row, (batch, claim)) in new {
+                match write(row.line, batch, &mut report)? {
+                    Some(true) => report.deduplicated += 1,
+                    Some(false) => {
+                        report.executed += 1;
+                        report.rounded += u32::from(row.rounded);
+                    }
+                    None => continue,
+                }
+                if let Some(claim) = claim {
+                    write(row.line, vec![claim], &mut report)?;
                 }
             }
-        }
+            for (row, (id, command)) in later {
+                // A move counts; a claim changes nothing.
+                if let Some(deduplicated) = write(row.line, vec![(id, command)], &mut report)?
+                    && id == plan::move_id(row.command_id)
+                {
+                    if deduplicated {
+                        report.deduplicated += 1;
+                    } else {
+                        report.moved += 1;
+                    }
+                }
+            }
+            Ok(())
+        })?;
         Ok(report)
     }
 }

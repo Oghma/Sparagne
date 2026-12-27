@@ -233,25 +233,22 @@ impl Core {
     /// its original seq.
     pub fn serve_push(&mut self, vault_id: Uuid, request: &PushRequest) -> Result<PushResponse> {
         check_vault(vault_id, "push", request.commands.iter())?;
-        let mut results = Vec::with_capacity(request.commands.len());
-        for envelope in &request.commands {
-            results.push(PushResult {
-                command_id: envelope.id,
-                outcome: PushOutcome::of(self.execute(envelope.clone()))?,
-            });
-        }
+        let results = self.write_many(|writer| {
+            request
+                .commands
+                .iter()
+                .map(|envelope| {
+                    Ok(PushResult {
+                        command_id: envelope.id,
+                        outcome: PushOutcome::of(writer.execute(envelope))?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()
+        })?;
         Ok(PushResponse {
             results,
             last_seq: self.last_seq(vault_id)?,
         })
-    }
-
-    /// The receipt [`Core::execute`] answers for a command already in the log,
-    /// `None` for one the log does not hold. A server that refuses commands
-    /// for reasons the log does not record (who is a member) asks first, so
-    /// that pushing the same command twice keeps answering the same seq.
-    pub fn receipt(&self, command_id: Uuid) -> Result<Option<Receipt>> {
-        existing_receipt(&self.conn, command_id)
     }
 
     /// The server side of a pull: applied commands with `seq > since`, at

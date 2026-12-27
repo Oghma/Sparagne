@@ -43,6 +43,7 @@ pub use command::{
     TransactionPatch,
 };
 pub use currency::Currency;
+pub use engine::Writer;
 pub use engine::entities::{AliasView, MergeConflictKind};
 pub use error::DomainError;
 pub use flow::{FlowMode, headroom};
