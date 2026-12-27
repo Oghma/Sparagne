@@ -114,6 +114,7 @@ struct StatementColumnGuessTests {
         #expect(model.mapping.amountColumn == "Importo")
         #expect(model.mapping.descriptionColumns == ["Descrizione"])
         #expect(model.splitAmounts == nil)
+        #expect(model.optionalColumnsUsed == 0)
 
         // The vault's one wallet is chosen already.
         await model.refreshPreview()
@@ -127,6 +128,7 @@ struct StatementColumnGuessTests {
         // A preset says its columns itself.
         await model.load(data: Data(StatementFixture.card.utf8), fileName: "card.csv")
         #expect(model.columnGuess == nil)
+        #expect(model.optionalColumnsUsed > 0)
     }
 
     @Test("Two amount columns leave the amount to the user, and the page says so until another column is picked")

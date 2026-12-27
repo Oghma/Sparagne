@@ -264,7 +264,9 @@ exporting the same header share them, wallet included). For a bank it does
 not know it guesses the date, amount and description columns from their
 names, in Italian or English, and how they are written from their values:
 check them, and change what is wrong. A file with money out and money in
-under two columns has no single amount to read, and the page says so. Pick the
+under two columns has no single amount to read, and the page says so. The
+columns only some banks have (type, status, currency, account…) are under
+Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come

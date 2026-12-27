@@ -873,6 +873,34 @@
         }
       }
     },
+    "%lld in use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld in use"
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in uso"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld in uso"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld incomes reached Unallocated": {
       "localizations": {
         "en": {
@@ -2641,6 +2669,22 @@
         }
       }
     },
+    "Advanced columns": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced columns"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colonne avanzate"
+          }
+        }
+      }
+    },
     "Aliases": {
       "localizations": {
         "en": {
@@ -4085,6 +4129,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiudi"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compresso"
           }
         }
       }
@@ -5861,6 +5921,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto sincronizzato"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espanso"
           }
         }
       }

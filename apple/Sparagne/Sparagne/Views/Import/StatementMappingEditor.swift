@@ -15,6 +15,8 @@ struct StatementMappingEditor: View {
     let completion: CategoryCompletionModel
 
     @Environment(\.formMetrics) private var metrics
+    /// The optional columns are out under Advanced.
+    @State private var showsAdvanced = false
 
     /// A column of the sample: wide enough to tell a date from an amount,
     /// narrow enough for most headers to fit without scrolling.
@@ -269,6 +271,8 @@ struct StatementMappingEditor: View {
 
     // MARK: - Columns and format
 
+    /// The columns every statement has; the others, which most banks leave
+    /// out or nobody needs, fold under Advanced.
     private var columns: some View {
         FormGroup(String(localized: "Columns")) {
             FormRow(Self.required(String(localized: "Date"))) {
@@ -284,6 +288,41 @@ struct StatementMappingEditor: View {
                 )
             }
             FormRow(String(localized: "Description")) { descriptionColumns }
+            advancedToggle
+            if showsAdvanced { advancedColumns }
+        }
+    }
+
+    /// Folds the optional columns away, saying how many the mapping uses so
+    /// that a preset's or a remembered one's are never hidden silently.
+    private var advancedToggle: some View {
+        let used = model.optionalColumnsUsed
+        return Button {
+            showsAdvanced.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: showsAdvanced ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Ink.text3)
+                    .frame(width: 10)
+                Text(String(localized: "Advanced columns"))
+                    .foregroundStyle(Ink.text2)
+                if used > 0 {
+                    Text(String(localized: "\(used) in use"))
+                        .foregroundStyle(Ink.text3)
+                }
+                Spacer(minLength: 0)
+            }
+            .font(Face.ui(metrics.fontSize))
+            .frame(minHeight: metrics.controlHeight + 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsAdvanced ? String(localized: "Expanded") : String(localized: "Collapsed"))
+    }
+
+    private var advancedColumns: some View {
+        Group {
             FormRow(String(localized: "Type")) {
                 optionalColumn(String(localized: "Type"), $model.mapping.typeColumn)
             }

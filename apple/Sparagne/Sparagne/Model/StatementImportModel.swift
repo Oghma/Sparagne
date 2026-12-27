@@ -586,6 +586,15 @@ final class StatementImportModel {
         return true
     }
 
+    /// How many of the columns a statement can do without the mapping names.
+    var optionalColumnsUsed: Int {
+        [
+            mapping.typeColumn, mapping.statusColumn, mapping.currencyColumn, mapping.categoryColumn,
+            mapping.originalAmountColumn, mapping.originalCurrencyColumn, mapping.accountColumn, mapping.transferColumn,
+        ]
+        .compactMap(\.self).count
+    }
+
     /// The header without blank or repeated names, for the column pickers.
     var columns: [String] {
         var seen: Set<String> = []
