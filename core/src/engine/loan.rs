@@ -19,8 +19,8 @@ use crate::{
     asset::{FULL_SHARE_BP, OwnerShare, normalize_owners},
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
-        LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, LoanWarning,
-        MAX_LOAN_AMOUNT, MAX_MONTHS, MAX_RATE_PPM, PayerOverview, PayerPart, math, payers,
+        LoanPayer, LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, LoanWarning, PayerOverview,
+        PayerPart, check, math, payers,
     },
     recurring::{Frequency, RunOutcome, Schedule},
     store::{parse_column, query_all},
@@ -279,7 +279,7 @@ pub(super) fn add_loan_event(
     now: i64,
 ) -> Result<Uuid> {
     let loan = active_loan(tx, env.vault_id, loan_id)?;
-    check_event(event)?;
+    check::event(event)?;
     check_event_date(&loan.terms, event)?;
     let kind = match event {
         LoanEvent::RateChange { .. } => "rate_change",
@@ -408,9 +408,7 @@ impl Core {
     ) -> Result<LoanSchedule> {
         check_terms(terms)?;
         check_contract(terms)?;
-        for view in events {
-            check_event(&view.event)?;
-        }
+        // The schedule checks each event's values.
         math::schedule(terms, events)
     }
 }
@@ -608,18 +606,10 @@ fn check_link(
     Ok(())
 }
 
-/// The terms on their own: a principal, a rate and a length in range, fees
-/// never negative, a contract installment above zero, every amount at most
-/// [`MAX_LOAN_AMOUNT`], and a last due date the calendar has.
+/// The terms' values ([`check::terms`]), and a last due date the calendar
+/// has.
 fn check_terms(terms: &LoanTerms) -> Result<()> {
-    check_positive(terms.principal, "principal")?;
-    check_rate(terms.annual_rate_ppm)?;
-    if !(1..=MAX_MONTHS).contains(&terms.months) {
-        return Err(invalid(&format!("months must be 1..={MAX_MONTHS}")));
-    }
-    check_fee(terms.upfront_fees, "upfront fees")?;
-    check_fee(terms.installment_fee, "installment fee")?;
-    check_installment(terms.installment)?;
+    check::terms(terms)?;
     if last_nominal_due(terms).is_none() {
         return Err(invalid("the loan ends past the last date"));
     }
@@ -639,66 +629,6 @@ fn check_contract(terms: &LoanTerms) -> Result<()> {
         ));
     }
     Ok(())
-}
-
-fn check_rate(annual_rate_ppm: u32) -> Result<()> {
-    if annual_rate_ppm > MAX_RATE_PPM {
-        return Err(DomainError::InvalidAmount(format!(
-            "annual rate must be at most {MAX_RATE_PPM} ppm"
-        )));
-    }
-    Ok(())
-}
-
-/// `0 < amount <= MAX_LOAN_AMOUNT`.
-fn check_positive(amount: i64, label: &str) -> Result<()> {
-    if amount <= 0 {
-        return Err(DomainError::InvalidAmount(format!("{label} must be > 0")));
-    }
-    check_ceiling(amount, label)
-}
-
-/// `0 <= fee <= MAX_LOAN_AMOUNT`.
-fn check_fee(fee: i64, label: &str) -> Result<()> {
-    if fee < 0 {
-        return Err(DomainError::InvalidAmount(format!("{label} must be >= 0")));
-    }
-    check_ceiling(fee, label)
-}
-
-fn check_ceiling(amount: i64, label: &str) -> Result<()> {
-    if amount > MAX_LOAN_AMOUNT {
-        return Err(DomainError::InvalidAmount(format!(
-            "{label} must be at most {MAX_LOAN_AMOUNT}"
-        )));
-    }
-    Ok(())
-}
-
-fn check_installment(installment: LoanInstallment) -> Result<()> {
-    match installment {
-        LoanInstallment::Computed => Ok(()),
-        LoanInstallment::Contract { amount } => check_positive(amount, "amount"),
-    }
-}
-
-/// An event's own values: an amount above zero, a penalty never negative,
-/// both at most [`MAX_LOAN_AMOUNT`], a rate in range.
-fn check_event(event: &LoanEvent) -> Result<()> {
-    match *event {
-        LoanEvent::RateChange {
-            annual_rate_ppm,
-            installment,
-            ..
-        } => {
-            check_rate(annual_rate_ppm)?;
-            check_installment(installment)
-        }
-        LoanEvent::Prepayment { amount, fee, .. } => {
-            check_positive(amount, "amount")?;
-            check_fee(fee, "penalty")
-        }
-    }
 }
 
 /// An event dated inside the loan as `terms` draw it: from the first due
