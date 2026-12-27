@@ -437,7 +437,7 @@ struct AllocationPlanTable: View {
     }
 
     private func refuse(_ error: Error, at key: PlanFocus) {
-        store.report((error as? AllocationDraftError)?.underlying ?? error)
+        store.report(error.reported)
         focus = key
     }
 

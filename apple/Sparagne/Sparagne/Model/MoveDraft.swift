@@ -360,3 +360,53 @@ struct MoveCheck: Equatable {
         return b < 0 ? .max : .min
     }
 }
+
+/// `MoveCheck.blocker` in the footer's words: guidance while the draft is
+/// only incomplete, a mistake when something is wrong.
+struct MoveProblem: DraftError, Equatable {
+    let blocker: MoveCheck.Blocker
+    let side: TargetKind
+    /// The name of the line's flow or wallet, for a blocker about a line.
+    let name: String
+
+    /// The line at fault, by its flow or wallet.
+    var faultyField: Uuid? {
+        if case .line(let targetId, _) = blocker { targetId } else { nil }
+    }
+
+    var message: String {
+        switch blocker {
+        case .noLines:
+            side == .flow ? String(localized: "Add a flow to move money to") : String(localized: "Add a wallet to move money to")
+        case .line(_, .empty):
+            String(localized: "Type an amount for \(name)")
+        case .line(_, .gone):
+            String(localized: "Remove the line that is no longer there")
+        case .line:
+            String(localized: "Fix \(name) to move")
+        case .sourceShort:
+            String(localized: "Lower the amounts to move")
+        case .sourceGone:
+            side == .flow
+                ? String(localized: "The flow to move from is no longer there")
+                : String(localized: "The wallet to move from is no longer there")
+        }
+    }
+
+    var isGuidance: Bool {
+        switch blocker {
+        case .noLines, .line(_, .empty): true
+        case .line, .sourceShort, .sourceGone: false
+        }
+    }
+}
+
+extension MoveCheck {
+    /// What stops the move, worded for a draft of `side`.
+    func problem(side: TargetKind) -> MoveProblem? {
+        guard let blocker else { return nil }
+        var target: MoveTarget?
+        if case .line(let id, _) = blocker { target = rows.first { $0.targetId == id }?.target }
+        return MoveProblem(blocker: blocker, side: side, name: target?.name ?? TransactionRow.placeholder)
+    }
+}

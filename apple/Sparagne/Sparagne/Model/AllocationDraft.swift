@@ -28,7 +28,9 @@ enum AllocationField: Hashable {
     case value
 }
 
-struct AllocationDraftError: Error {
+struct AllocationDraftError: CellDraftError {
+    typealias Field = AllocationField
+
     let field: AllocationField
     let underlying: Error
 }

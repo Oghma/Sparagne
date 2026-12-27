@@ -66,7 +66,7 @@ struct LoanEventSheet: View {
             effectGroup
             if draft.kind == .prepayment { expenseGroup }
         } footer: {
-            footerNote
+            FormFooterNote(footerNote)
             FormCancelButton(shortcut: !completion.isOpen) { dismiss() }
                 .disabled(working)
             FormPrimaryButton(title: String(localized: "Add event"), shortcut: !completion.isOpen) { submit() }
@@ -293,28 +293,9 @@ struct LoanEventSheet: View {
     // MARK: - Footer
 
     /// What keeps «Aggiungi evento» off, at the footer's left.
-    private var footerNote: some View {
-        let words: (String, Bool)? = if case .failure(let error) = checked, !error.message.isEmpty {
-            (error.message, !isBlank(error.field))
-        } else {
-            nil
-        }
-        return Text(words?.0 ?? "")
-            .font(Face.ui(11.5))
-            .foregroundStyle(words?.1 == true ? Ink.negative : Ink.text3)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func isBlank(_ field: LoanDraftError.Field) -> Bool {
-        let text: String = switch field {
-        case .rate: draft.rate
-        case .installment: draft.installment
-        case .amount: draft.amount
-        case .fee: draft.fee
-        default: "x"
-        }
-        return text.trimmingCharacters(in: .whitespaces).isEmpty
+    private var footerNote: DraftNote? {
+        guard case .failure(let error) = checked else { return nil }
+        return draft.note(on: error)
     }
 
     private func submit() {

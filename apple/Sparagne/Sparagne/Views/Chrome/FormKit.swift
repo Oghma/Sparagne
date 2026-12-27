@@ -425,6 +425,25 @@ struct FormSheet<Content: View, Footer: View>: View {
     }
 }
 
+/// The line at the left of a sheet's footer, before its buttons: what is
+/// missing or what saving does, in `text3`, or what is wrong, in `negative`.
+/// It keeps its place without a note, so the buttons stay at the right.
+struct FormFooterNote: View {
+    let note: DraftNote?
+
+    init(_ note: DraftNote?) {
+        self.note = note
+    }
+
+    var body: some View {
+        Text(note?.text ?? "")
+            .font(Face.ui(11.5))
+            .foregroundStyle(note?.isMistake == true ? Ink.negative : Ink.text3)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Cancel: a ghost button, and esc. `shortcut: false` leaves esc to a field
 /// of the sheet that has a use for it, such as a list to close.
 struct FormCancelButton: View {

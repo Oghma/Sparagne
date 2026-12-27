@@ -2,11 +2,29 @@ import Foundation
 import SparagneCore
 
 /// Why a home cannot be saved.
-enum AssetDraftError: Error, Equatable, Sendable {
+enum AssetDraftError: DraftError, Equatable, Sendable {
+    enum Field: Equatable, Sendable { case name, value, owners }
+
     case name
     /// The deed price does not read, or is not above zero.
     case value
     case owners(OwnersDraftError)
+
+    var faultyField: Field? {
+        switch self {
+        case .name: .name
+        case .value: .value
+        case .owners: .owners
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .name: String(localized: "Name the home")
+        case .value: String(localized: "The deed price must be an amount above zero")
+        case .owners(let error): error.message
+        }
+    }
 }
 
 /// A home as the core takes it, read from the sheet.
@@ -93,6 +111,26 @@ struct AssetDraft: Equatable, Sendable {
             if fields.owners != asset.owners { patch.owners = fields.owners }
             return patch
         }
+    }
+}
+
+extension AssetDraft: TypedDraft {
+    typealias Failure = AssetDraftError
+
+    func typed(_ field: AssetDraftError.Field) -> String? {
+        switch field {
+        case .name: name
+        case .value: value
+        case .owners: nil
+        }
+    }
+
+    /// The first thing that stops the save, or `nil` when nothing does. A
+    /// price still empty asks for one rather than saying it is wrong.
+    func problem(currency: Currency = .eur) -> DraftNote? {
+        guard case .failure(let error) = fields(currency: currency) else { return nil }
+        if error == .value, value.isBlank { return DraftNote(String(localized: "Type the deed price")) }
+        return note(on: error)
     }
 }
 

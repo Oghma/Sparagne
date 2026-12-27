@@ -68,7 +68,9 @@ enum EnvelopeCapKind: String, CaseIterable, Identifiable {
 
 /// A cell that refused what was typed. The table reports `underlying`, which
 /// carries the core's own message, and puts the focus back on `field`.
-struct EnvelopeDraftError: Error {
+struct EnvelopeDraftError: CellDraftError {
+    typealias Field = EnvelopeField
+
     let field: EnvelopeField
     let underlying: Error
 }
