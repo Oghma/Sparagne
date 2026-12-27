@@ -11,8 +11,17 @@ import SparagneCore
 nonisolated struct DatabaseRestore: Sendable {
     /// Where the database is (`CoreActor.databaseURL()`).
     let folder: URL
+    /// Renames a file: the folders are on one volume, so nothing is copied.
+    /// The tests pass one that fails.
+    let move: @Sendable (_ from: URL, _ to: URL) throws -> Void
 
-    init(folder: URL) { self.folder = folder }
+    init(
+        folder: URL,
+        move: @escaping @Sendable (_ from: URL, _ to: URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) {
+        self.folder = folder
+        self.move = move
+    }
 
     /// The app's own database.
     static func ofTheApp() throws -> DatabaseRestore {
@@ -22,6 +31,9 @@ nonisolated struct DatabaseRestore: Sendable {
     var database: URL { file(CoreActor.databaseName) }
     /// The checked backup, from the confirmation to the next launch.
     var pending: URL { file("restore-pending.sqlite") }
+    /// There from before the first file moves until the last one has: a launch
+    /// that finds it takes the swap up where the one before stopped.
+    var marker: URL { file("restore-under-way.json") }
     /// Beside the database: the ones a restore replaced, and the automatic
     /// backups (`AutomaticBackups`).
     var backups: URL { folder.appending(path: "Backups", directoryHint: .isDirectory) }
@@ -149,7 +161,8 @@ nonisolated struct DatabaseRestore: Sendable {
         candidate.discard()
     }
 
-    var isScheduled: Bool { Self.exists(pending) }
+    /// Whether this launch has files to move, a swap left halfway included.
+    var isScheduled: Bool { Self.exists(pending) || Self.exists(marker) }
 
     /// The database a restore put in place.
     struct Applied: Identifiable, Sendable, Equatable {
@@ -158,40 +171,117 @@ nonisolated struct DatabaseRestore: Sendable {
         var id: String { kept?.path(percentEncoded: false) ?? "" }
     }
 
+    /// What the launch found itself with.
+    enum Outcome: Sendable, Equatable {
+        case restored(Applied)
+        /// The database from before is where it was, whole; `details` are the
+        /// system's words.
+        case notRestored(details: String?)
+        /// Neither database is in place: the one from before is at `kept`.
+        /// Opening the core now would make a new, empty one.
+        case stranded(kept: URL)
+    }
+
+    /// A swap under way, as `marker` keeps it.
+    struct Swap: Codable, Equatable {
+        /// The name in `backups` of the database replaced.
+        let kept: String
+        /// Whether there was one to replace.
+        let hadDatabase: Bool
+        /// It could not be finished: only putting things back is left.
+        var isGivenUp = false
+    }
+
+    func mark(_ swap: Swap) throws { try JSONEncoder().encode(swap).write(to: marker, options: .atomic) }
+
     /// Puts the scheduled backup in the database's place, moving the one there
     /// into `backups` rather than deleting it. Only before the core opens the
     /// database, with no other Sparagne running. `nil` when nothing is
     /// scheduled.
     ///
     /// When it cannot, everything goes back where it was and the backup is no
-    /// longer scheduled, so the next launch does not fail again.
-    func applyScheduled(now: Date = Date()) throws -> Applied? {
+    /// longer scheduled, so the next launch does not fail again. When that
+    /// fails too, the next launch tries again to put the database back.
+    func applyScheduled(now: Date = Date()) -> Outcome? {
         guard isScheduled else { return nil }
-        let manager = FileManager.default
-        let kept = keptDatabase(now: now)
-        var moved: [(from: URL, to: URL)] = []
+        let swap: Swap
         do {
-            try manager.createDirectory(at: backups, withIntermediateDirectories: true)
-            for suffix in [""] + Self.sideFiles {
-                let from = Self.side(database, suffix)
-                guard Self.exists(from) else { continue }
-                let to = Self.side(kept, suffix)
-                try manager.moveItem(at: from, to: to)
-                moved.append((from, to))
+            if Self.exists(marker) {
+                swap = try JSONDecoder().decode(Swap.self, from: Data(contentsOf: marker))
+            } else {
+                try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+                swap = Swap(kept: keptDatabase(now: now).lastPathComponent, hadDatabase: Self.exists(database))
+                try mark(swap)
             }
-            try manager.moveItem(at: pending, to: database)
         } catch {
-            for (from, to) in moved.reversed() {
-                CoreLog.attempt("put the database back", in: .files) { try manager.moveItem(at: to, to: from) }
-            }
-            CoreLog.attempt("drop the backup that could not be restored", in: .files) {
-                if Self.exists(pending) { try manager.removeItem(at: pending) }
-            }
-            throw error
+            CoreLog.failed("begin the restore", error, in: .files)
+            // Without a readable marker nobody knows where the database went.
+            guard !Self.exists(marker) || Self.exists(database) else { return .stranded(kept: backups) }
+            unschedule()
+            return .notRestored(details: error.localizedDescription)
         }
-        guard Self.exists(kept) else { return Applied(kept: nil) }
+        guard !swap.isGivenUp else { return putBack(swap, details: nil) }
+        do {
+            try finish(swap)
+        } catch {
+            CoreLog.failed("restore the backup", error, in: .files)
+            return putBack(swap, details: error.localizedDescription)
+        }
+        unschedule()
+        guard swap.hadDatabase else { return .restored(Applied(kept: nil)) }
+        let kept = kept(swap)
         Self.fold(kept)
-        return Applied(kept: kept)
+        return .restored(Applied(kept: kept))
+    }
+
+    private func kept(_ swap: Swap) -> URL { backups.appending(path: swap.kept, directoryHint: .notDirectory) }
+
+    /// The moves still to do. The database goes last, right before the backup
+    /// takes its place: between those two renames neither is there.
+    private func finish(_ swap: Swap) throws {
+        let kept = kept(swap)
+        if Self.exists(pending) {
+            for suffix in Self.sideFiles + [""] where Self.exists(Self.side(database, suffix)) {
+                try move(Self.side(database, suffix), Self.side(kept, suffix))
+            }
+            try move(pending, database)
+        }
+        // Without the backup to put there, it is done only if both are where
+        // they go.
+        guard Self.exists(database), !swap.hadDatabase || Self.exists(kept) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+    }
+
+    /// Undoes `finish`, however far it went. The database goes last again: it
+    /// is never in place without the changes in its `-wal`.
+    private func putBack(_ swap: Swap, details: String?) -> Outcome {
+        let kept = kept(swap)
+        if !swap.isGivenUp {
+            var givenUp = swap
+            givenUp.isGivenUp = true
+            CoreLog.attempt("note that the restore is given up", in: .files) { try mark(givenUp) }
+        }
+        do {
+            for suffix in Self.sideFiles + [""] {
+                let from = Self.side(kept, suffix), to = Self.side(database, suffix)
+                // Already there when the user put it back by hand.
+                if Self.exists(from), !Self.exists(to) { try move(from, to) }
+            }
+        } catch {
+            CoreLog.failed("put the database back", error, in: .files)
+            return .stranded(kept: kept)
+        }
+        guard !swap.hadDatabase || Self.exists(database) else { return .stranded(kept: kept) }
+        unschedule()
+        return .notRestored(details: details)
+    }
+
+    /// The marker last: with it gone, a backup still pending is a new restore.
+    private func unschedule() {
+        for url in [pending, marker] where Self.exists(url) {
+            CoreLog.attempt("clear the restore", in: .files) { try FileManager.default.removeItem(at: url) }
+        }
     }
 
     /// `Backups/Sparagne before restore 2026-12-27 10.30.15.sqlite`.
@@ -218,6 +308,20 @@ nonisolated struct DatabaseRestore: Sendable {
     }
 
     // MARK: - Words
+
+    /// Under "The backup was not restored", once the window is open.
+    static func notRestored(details: String?) -> String {
+        let text = String(localized: "The backup could not take the database's place, and nothing changed: your vaults are as they were. To try again, use File ▸ Restore from Backup…")
+        return ErrorMessages.explained(text, details: details) ?? text
+    }
+
+    /// In place of the window: the database from before is not where the app
+    /// opens it.
+    static func stranded(kept: URL) -> String {
+        String(localized: "The restore did not work, and the database from before was left in Backups as “\(kept.lastPathComponent)”. Do not add anything: quit and put it back in its place.")
+            + "\n\n"
+            + String(localized: "Its place is the folder that holds Backups, with the name “\(CoreActor.databaseName)”. Sparagne also tries by itself every time it opens.")
+    }
 
     /// What restoring `candidate` does, for the alert that asks. `syncs` with
     /// an account logged in.
