@@ -462,7 +462,12 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
         Fixed::TimezoneName => Ok(s.trim_start_matches(|c: char| !c.is_whitespace())),
         Fixed::TimezoneOffset | Fixed::TimezoneOffsetPermissive => {
             let permissive = matches!(fixed, Fixed::TimezoneOffsetPermissive);
-            let (s, offset) = timezone_offset(s.trim_start(), permissive, permissive)?;
+            let (s, offset) = scan::timezone_offset(
+                s.trim_start(),
+                scan::colon_or_space,
+                permissive,
+                permissive,
+            )?;
             set_consistent(&mut parsed.offset, offset)?;
             Ok(s)
         }
@@ -503,7 +508,7 @@ fn rfc3339_relaxed<'a>(parsed: &mut Parsed, s: &'a str) -> Res<&'a str> {
     let s = parse_items(parsed, s, &TIME)?.trim_start();
     let (s, offset) = match s.as_bytes() {
         [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
-        _ => timezone_offset(s, true, false)?,
+        _ => scan::timezone_offset(s, scan::colon_or_space, true, false)?,
     };
     set_consistent(&mut parsed.offset, offset)?;
     Ok(s)
@@ -577,42 +582,6 @@ fn short_or_long_weekday(s: &str) -> Scan<'_, Weekday> {
     let (s, weekday) = short_weekday(s)?;
     let index = usize::try_from(weekday.to_monday_zero_offset()).unwrap_or(0);
     Ok((skip_suffix(s, SUFFIXES[index]), weekday))
-}
-
-/// chrono's `scan::timezone_offset` with colons or spaces allowed between
-/// hours and minutes and U+2212 MINUS SIGN as a minus; `zulu` takes `Z`,
-/// `missing_minutes` takes `+HH` at the end of the text.
-fn timezone_offset(mut s: &str, zulu: bool, missing_minutes: bool) -> Scan<'_, i32> {
-    if zulu && let Some(b'Z' | b'z') = s.as_bytes().first() {
-        return Ok((&s[1..], 0));
-    }
-    let negative = match take(&mut s) {
-        Some('+') => false,
-        Some('-' | '\u{2212}') => true,
-        Some(_) => return Err(Error::Invalid),
-        None => return Err(Error::TooShort),
-    };
-    let hours = match s.as_bytes() {
-        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i32::from((h1 - b'0') * 10 + (h2 - b'0')),
-        [_, _, ..] => return Err(Error::Invalid),
-        _ => return Err(Error::TooShort),
-    };
-    s = s[2..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
-    let minutes = match s.as_bytes() {
-        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => i32::from((m1 - b'0') * 10 + (m2 - b'0')),
-        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(Error::OutOfRange),
-        [_, _, ..] => return Err(Error::Invalid),
-        _ if missing_minutes => 0,
-        _ => return Err(Error::TooShort),
-    };
-    s = match s.len() {
-        0 => s,
-        1 => return Err(Error::TooShort),
-        // Two digits were read above.
-        _ => &s[2..],
-    };
-    let secs = hours * 3600 + minutes * 60;
-    Ok((s, if negative { -secs } else { secs }))
 }
 
 // ---- the fields, chrono's `format/parsed.rs` -------------------------------

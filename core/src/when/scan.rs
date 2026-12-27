@@ -118,3 +118,46 @@ pub fn nanosecond_fixed(s: &str, digits: usize) -> Scan<'_, i64> {
     let (s, v) = number(s, digits, digits)?;
     Ok((s, v * SCALE[digits]))
 }
+
+/// chrono's `scan::colon_or_space`: any run of colons and whitespace, or none.
+pub fn colon_or_space(s: &str) -> Result<&str, ParseError> {
+    Ok(s.trim_start_matches(|c: char| c == ':' || c.is_whitespace()))
+}
+
+/// chrono's `scan::timezone_offset`, in seconds east of UTC: a sign (U+2212
+/// MINUS SIGN too), two-digit hours, what `separator` skips and two-digit
+/// minutes. `zulu` takes `Z`, `missing_minutes` takes `+HH` at the end of the
+/// text. Hours go up to 99: the caller checks the range it accepts.
+pub fn timezone_offset(
+    s: &str,
+    separator: impl FnOnce(&str) -> Result<&str, ParseError>,
+    zulu: bool,
+    missing_minutes: bool,
+) -> Scan<'_, i32> {
+    let mut chars = s.chars();
+    let negative = match chars.next() {
+        Some('Z' | 'z') if zulu => return Ok((chars.as_str(), 0)),
+        Some('+') => false,
+        Some('-' | '\u{2212}') => true,
+        Some(_) => return Err(ParseError::Invalid),
+        None => return Err(ParseError::TooShort),
+    };
+    let s = chars.as_str();
+    let hours = match s.as_bytes() {
+        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i32::from((h1 - b'0') * 10 + (h2 - b'0')),
+        [_, _, ..] => return Err(ParseError::Invalid),
+        _ => return Err(ParseError::TooShort),
+    };
+    let s = separator(&s[2..])?;
+    let (s, minutes) = match s.as_bytes() {
+        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => {
+            (&s[2..], i32::from((m1 - b'0') * 10 + (m2 - b'0')))
+        }
+        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(ParseError::OutOfRange),
+        [_, _, ..] => return Err(ParseError::Invalid),
+        [] if missing_minutes => (s, 0),
+        _ => return Err(ParseError::TooShort),
+    };
+    let secs = hours * 3600 + minutes * 60;
+    Ok((s, if negative { -secs } else { secs }))
+}

@@ -500,35 +500,6 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-/// chrono's `scan::timezone_offset` with colons or spaces between hours and
-/// minutes, `Z`, and U+2212 MINUS SIGN allowed; minutes are required.
-fn offset(mut s: &str) -> Scan<'_, i64> {
-    if let Some(b'Z' | b'z') = s.as_bytes().first() {
-        return Ok((&s[1..], 0));
-    }
-    let negative = match s.chars().next() {
-        Some('+') => false,
-        Some('-' | '\u{2212}') => true,
-        Some(_) => return Err(ParseError::Invalid),
-        None => return Err(ParseError::TooShort),
-    };
-    s = &s[s.chars().next().map_or(0, char::len_utf8)..];
-    let hours = match s.as_bytes() {
-        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i64::from((h1 - b'0') * 10 + (h2 - b'0')),
-        [_, _, ..] => return Err(ParseError::Invalid),
-        _ => return Err(ParseError::TooShort),
-    };
-    s = s[2..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
-    let minutes = match s.as_bytes() {
-        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => i64::from((m1 - b'0') * 10 + (m2 - b'0')),
-        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(ParseError::OutOfRange),
-        [_, _, ..] => return Err(ParseError::Invalid),
-        _ => return Err(ParseError::TooShort),
-    };
-    let secs = hours * 3600 + minutes * 60;
-    Ok((&s[2..], if negative { -secs } else { secs }))
-}
-
 /// A port of chrono's `parse_rfc3339_relaxed` plus the checks of its
 /// `FromStr` and `Parsed::to_datetime`, in the same order so that the same
 /// input fails with the same error.
@@ -555,7 +526,7 @@ fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
     let s = s.trim_start();
     let (s, offset_secs) = match s.as_bytes() {
         [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
-        _ => offset(s)?,
+        _ => scan::timezone_offset(s, scan::colon_or_space, true, false)?,
     };
     if !s.trim_start().is_empty() {
         return Err(ParseError::TooLong);
@@ -563,36 +534,15 @@ fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
     assemble([year, month, day, hour, minute, second, nano], offset_secs)
 }
 
-/// chrono's `scan::timezone_offset` as its `parse_rfc3339` calls it: `Z`, or
-/// a sign (U+2212 too), two-digit hours, one colon and two-digit minutes,
-/// within ±23:59.
-fn strict_offset(mut s: &str) -> Scan<'_, i64> {
-    const MAX_RFC3339_OFFSET: i64 = (23 * 60 + 59) * 60;
-    let negative = match s.chars().next() {
-        Some('Z' | 'z') => return Ok((&s[1..], 0)),
-        Some('+') => false,
-        Some('-' | '\u{2212}') => true,
-        Some(_) => return Err(ParseError::Invalid),
-        None => return Err(ParseError::TooShort),
-    };
-    s = &s[s.chars().next().map_or(0, char::len_utf8)..];
-    let hours = match s.as_bytes() {
-        [h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', ..] => i64::from((h1 - b'0') * 10 + (h2 - b'0')),
-        [_, _, ..] => return Err(ParseError::Invalid),
-        _ => return Err(ParseError::TooShort),
-    };
-    s = exactly(&s[2..], ':')?;
-    let minutes = match s.as_bytes() {
-        [m1 @ b'0'..=b'5', m2 @ b'0'..=b'9', ..] => i64::from((m1 - b'0') * 10 + (m2 - b'0')),
-        [b'6'..=b'9', b'0'..=b'9', ..] => return Err(ParseError::OutOfRange),
-        [_, _, ..] => return Err(ParseError::Invalid),
-        _ => return Err(ParseError::TooShort),
-    };
-    let secs = hours * 3600 + minutes * 60;
-    if secs > MAX_RFC3339_OFFSET {
+/// The offset as chrono's `parse_rfc3339` reads it: `Z`, or a sign, two-digit
+/// hours, one colon and two-digit minutes, within ±23:59.
+fn strict_offset(s: &str) -> Scan<'_, i32> {
+    const MAX_RFC3339_OFFSET: i32 = (23 * 60 + 59) * 60;
+    let (s, secs) = scan::timezone_offset(s, |s| exactly(s, ':'), true, false)?;
+    if secs.abs() > MAX_RFC3339_OFFSET {
         return Err(ParseError::OutOfRange);
     }
-    Ok((&s[2..], if negative { -secs } else { secs }))
+    Ok((s, secs))
 }
 
 /// A port of chrono's `parse_rfc3339` plus the checks of its
@@ -623,7 +573,7 @@ fn parse_strict(s: &str) -> Result<OffsetDateTime, ParseError> {
 }
 
 /// The value both parsers read, once every field passed its range check.
-fn assemble(fields: [i64; 7], offset_secs: i64) -> Result<OffsetDateTime, ParseError> {
+fn assemble(fields: [i64; 7], offset_secs: i32) -> Result<OffsetDateTime, ParseError> {
     let [year, month, day, hour, minute, second, nano] = fields;
     // Every field was range-checked by the parser, so these conversions
     // hold; a failure means a year or instant beyond jiff's range.
@@ -635,7 +585,6 @@ fn assemble(fields: [i64; 7], offset_secs: i64) -> Result<OffsetDateTime, ParseE
     let nano = i32::try_from(nano).map_err(|_| ParseError::OutOfRange)?;
     let time = Time::new(narrow(hour)?, narrow(minute)?, narrow(second)?, nano)
         .map_err(|_| ParseError::OutOfRange)?;
-    let offset_secs = i32::try_from(offset_secs).map_err(|_| ParseError::OutOfRange)?;
     if offset_secs.abs() > MAX_OFFSET_SECONDS {
         return Err(ParseError::OutOfRange);
     }
