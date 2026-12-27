@@ -163,6 +163,7 @@ struct QuickAddOverlay: View {
         .buttonStyle(.plain)
         .help(String(localized: "How to write a line: every symbol, with an example"))
         .accessibilityLabel(String(localized: "How to write a line"))
+        .accessibilityHint(String(localized: "How to write a line: every symbol, with an example"))
         .accessibilityAddTraits(preferences.showsQuickAddGuide ? .isSelected : [])
     }
 

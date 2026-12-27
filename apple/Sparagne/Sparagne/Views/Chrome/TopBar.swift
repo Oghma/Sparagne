@@ -44,19 +44,23 @@ struct TopBar: View {
             switch store.tab {
             case .ledger:
                 searchScope
+                    .explained(String(localized: "How far the search looks: this month, this year or every month"))
                 SearchField(text: $store.searchText, prompt: store.searchScope.prompt, focused: $searchFocused)
+                    .explained(String(localized: "Shows only the entries that contain what you type"), .find)
             case .recurring:
                 SearchField(
                     text: $store.tabFilter,
                     prompt: String(localized: "Search recurring entries"),
                     focused: $searchFocused
                 )
+                .explained(String(localized: "Shows only the recurring entries that contain what you type"), .find)
             case .setup:
                 SearchField(
                     text: $store.tabFilter,
                     prompt: String(localized: "Search Setup"),
                     focused: $searchFocused
                 )
+                .explained(String(localized: "Shows only the wallets, flows and categories that contain what you type"), .find)
             case .summary, .wealth, .allocation:
                 // Where the other tabs search: the Riepilogo and the
                 // Patrimonio have nothing to search, and the person they read
@@ -138,21 +142,24 @@ struct TopBar: View {
                 ) {
                     commands.send(.importStatement)
                 }
-                .help(String(localized: "Import Statement\u{2026}"))
+                .explained(String(localized: "Read the entries from a file your bank or card exports"), .importStatement)
                 .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
                 quickAddButton
             case .recurring:
                 TabActionButton(symbol: "plus", title: String(localized: "New recurring entry")) {
                     store.requestNewRecurring()
                 }
+                .explained(String(localized: "Create an entry that repeats, such as rent or salary"))
             case .allocation:
                 // Between flows to start with; the sheet switches to the
                 // wallets.
                 TabActionButton(symbol: "arrow.left.arrow.right", title: String(localized: "Move\u{2026}")) {
                     commands.send(.moveBetweenFlows)
                 }
+                .explained(String(localized: "Move money between flows or between wallets, just this once"))
             case .wealth:
                 NewWealthMenu()
+                    .explained(String(localized: "Add a loan or a home"))
             case .setup:
                 EmptyView()
             }
@@ -163,6 +170,7 @@ struct TopBar: View {
         TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
             commands.send(.focusQuickAdd)
         }
+        .explained(String(localized: "Add an entry on one line, typing it or picking its parts"), .quickAdd)
     }
 
     /// The ground, and over it the AppKit view that the bar's empty areas
@@ -198,6 +206,7 @@ struct MonthStepper: View {
                     // The page's title for VoiceOver: the month everything
                     // below is about.
                     .accessibilityAddTraits(.isHeader)
+                    .help(String(localized: "The month the figures and the entries are about"))
                 step("chevron.right", months: 1)
             }
             .frame(height: Metrics.control)
@@ -209,6 +218,7 @@ struct MonthStepper: View {
                     store.month = MonthKey(Date())
                 }
                 .buttonStyle(.chrome(.ghost))
+                .explained(String(localized: "Go back to this month"))
             }
         }
     }
@@ -216,7 +226,8 @@ struct MonthStepper: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 7) }
 
     private func step(_ symbol: String, months: Int) -> some View {
-        Button {
+        let item: AppShortcut = months < 0 ? .previousMonth : .nextMonth
+        return Button {
             store.month = store.month.adding(months: months)
         } label: {
             Image(systemName: symbol)
@@ -228,7 +239,8 @@ struct MonthStepper: View {
         .buttonStyle(.plain)
         // The chevron alone reads as "go back" / "forward"; the menu items'
         // names say what they step.
-        .accessibilityLabel(months < 0 ? String(localized: "Previous Month") : String(localized: "Next Month"))
+        .help(item.tip(item.title))
+        .accessibilityLabel(item.title)
     }
 }
 
@@ -284,6 +296,8 @@ struct DuePill: View {
     /// The number alone, the words in the tooltip.
     let brief: Bool
 
+    private var explanation: String { String(localized: "Recurring entries that fell due; click to record or skip them") }
+
     var body: some View {
         let count = store.actionableDueCount
         if count > 0 {
@@ -297,7 +311,8 @@ struct DuePill: View {
                 }
             }
             .buttonStyle(.pill(.accent))
-            .help(ifAny: brief ? CountText.toConfirm(count) : nil)
+            .help(Text(verbatim: "\(CountText.toConfirm(count)). \(explanation)"))
+            .accessibilityHint(explanation)
             .accessibilityLabel(CountText.toConfirm(count))
         }
     }

@@ -18,6 +18,21 @@ extension LedgerTab {
         }
     }
 
+    /// What the figures at the right of the tab bar are, on this tab.
+    func statusHelp(searching: Bool) -> String {
+        switch self {
+        case .summary: String(localized: "What you saved this year up to the month on screen, and the total you had at its end")
+        case .ledger:
+            searching
+                ? String(localized: "How many entries the search has found so far")
+                : String(localized: "Average, count and sum of the entries on screen, or of the ones selected")
+        case .recurring: String(localized: "How many recurring entries there are, and about how much they cost and bring in a month")
+        case .allocation: String(localized: "How many lines the plan has, what they ask for, and when money was last shared out")
+        case .wealth: String(localized: "How many loans are still running, and what their installments cost a month")
+        case .setup: String(localized: "How many wallets, flows and categories are in use, the archived ones left out")
+        }
+    }
+
     /// What to do there, the first thing first.
     var steps: [String] {
         switch self {

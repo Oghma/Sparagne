@@ -9,9 +9,16 @@ struct TabGuideTests {
         #expect(Set(LedgerTab.allCases.map(\.purpose)).count == LedgerTab.allCases.count)
         for tab in LedgerTab.allCases {
             #expect(!tab.purpose.isEmpty)
+            #expect(!tab.statusHelp(searching: false).isEmpty)
             #expect((2...3).contains(tab.steps.count), "\(tab)")
             #expect(Set(tab.steps).count == tab.steps.count)
         }
+    }
+
+    @Test("The status line's tooltip says when its figure is the search's")
+    func searching() {
+        #expect(LedgerTab.ledger.statusHelp(searching: true) != LedgerTab.ledger.statusHelp(searching: false))
+        #expect(LedgerTab.setup.statusHelp(searching: true) == LedgerTab.setup.statusHelp(searching: false))
     }
 
     @Test("A tooltip ends with the keys the menu has")

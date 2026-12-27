@@ -41,6 +41,7 @@ struct HelpSheet: View {
             .frame(height: 460)
         } footer: {
             FormPrimaryButton(title: String(localized: "Close"), role: .cancel) { dismiss() }
+                .explained(String(localized: "Close this page; it opens again from the ? at the top"), .help)
         }
     }
 }

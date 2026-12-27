@@ -18,6 +18,7 @@ struct PersonSegments: View {
                 label: { $0 ?? String(localized: "Everyone") },
                 name: String(localized: "Person")
             )
+            .explained(String(localized: "Whose entries and figures are shown"))
         }
     }
 }

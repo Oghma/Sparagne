@@ -59,6 +59,7 @@ struct SegmentedStrip<Option: Hashable>: View {
                 .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { if isEnabled { selection = option } }
                 .help(ifAny: tip?(option))
+                .accessibilityHint(tip?(option) ?? "")
             }
         }
         .padding(1)

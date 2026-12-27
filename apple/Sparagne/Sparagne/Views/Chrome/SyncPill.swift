@@ -16,6 +16,10 @@ struct SyncPill: View {
     /// Too narrow a window for the words: the state's shape stands for them.
     @Environment(\.isCompactWindow) private var compact
 
+    private var explanation: String {
+        String(localized: "Whether what you write has reached the server; click for the details")
+    }
+
     var body: some View {
         let state = SyncPillState(engine: engine)
         Button {
@@ -28,9 +32,10 @@ struct SyncPill: View {
             }
         }
         .buttonStyle(.pill(state.tone == .warning ? .warning : .neutral))
-        .help(ifAny: compact ? state.title : nil)
+        .help(Text(verbatim: "\(state.title). \(explanation)"))
         .accessibilityLabel(String(localized: "Sync"))
         .accessibilityValue(state.title)
+        .accessibilityHint(explanation)
         .popover(isPresented: $showsPopover, arrowEdge: .bottom) {
             SyncPopover(state: state, engine: engine) { action in
                 showsPopover = false
@@ -152,6 +157,7 @@ private struct SyncPopover: View {
                 finished(action)
             }
             .buttonStyle(.chrome(small: true))
+            .explained(String(localized: "Send and receive the changes without waiting"))
             // A round already running would ignore a second one.
             .disabled(state == .syncing)
         case .settings:
@@ -166,15 +172,18 @@ private struct SyncPopover: View {
                 }
             }
             .buttonStyle(.chrome(state == .sessionExpired ? .primary : .ghost, small: true))
+            .explained(String(localized: "Open Settings on the account"), .settings)
         case .review:
             Button(String(localized: "Review")) { finished(action) }
                 .buttonStyle(.chrome(.warning, small: true))
+                .explained(String(localized: "Show the changes the server did not accept, and why"))
         case .connect:
             Button(String(localized: "Connect a Server\u{2026}")) {
                 openSettings()
                 finished(action)
             }
             .buttonStyle(.chrome(.primary, small: true))
+            .explained(String(localized: "Open Settings to type the server's address and log in"), .settings)
         }
     }
 }

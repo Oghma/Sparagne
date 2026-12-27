@@ -22,7 +22,9 @@ struct SheetTabBar<Status: View>: View {
             Spacer(minLength: 14)
             // The status takes what the tabs leave, and says less when that
             // is little (`StatusLine`).
-            status().layoutPriority(1)
+            status()
+                .explained(store.tab.statusHelp(searching: store.showsSearchResults))
+                .layoutPriority(1)
         }
         .padding(.horizontal, 14)
         .frame(height: Metrics.tabBar)
@@ -85,6 +87,8 @@ private struct SheetTab: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, select)
+        .help(Text(verbatim: "\(tab.purpose) (\(tab.symbols))"))
+        .accessibilityHint(tab.purpose)
     }
 
     private var accessibilityLabel: String {

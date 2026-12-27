@@ -2857,6 +2857,22 @@
         }
       }
     },
+    "Add a loan or a home": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a loan or a home"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un prestito o una casa"
+          }
+        }
+      }
+    },
     "Add a loan or a mortgage to follow its debt: the bank charges the installments, Sparagne keeps count of what is left.": {
       "localizations": {
         "en": {
@@ -2933,6 +2949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi alias"
+          }
+        }
+      }
+    },
+    "Add an entry on one line, typing it or picking its parts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an entry on one line, typing it or picking its parts"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un movimento su una riga, scrivendolo o scegliendone le parti"
           }
         }
       }
@@ -4009,6 +4041,22 @@
         }
       }
     },
+    "Average, count and sum of the entries on screen, or of the ones selected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average, count and sum of the entries on screen, or of the ones selected"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media, conteggio e somma dei movimenti mostrati, o di quelli selezionati"
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "en": {
@@ -5009,6 +5057,22 @@
         }
       }
     },
+    "Close this page; it opens again from the ? at the top": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close this page; it opens again from the ? at the top"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi questa pagina; si riapre dal ? in alto"
+          }
+        }
+      }
+    },
     "Collapsed": {
       "localizations": {
         "en": {
@@ -5349,6 +5413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea piano di riparto"
+          }
+        }
+      }
+    },
+    "Create an entry that repeats, such as rent or salary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create an entry that repeats, such as rent or salary"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un movimento che si ripete, come l'affitto o lo stipendio"
           }
         }
       }
@@ -7801,6 +7881,22 @@
         }
       }
     },
+    "Go back to this month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to this month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torna al mese corrente"
+          }
+        }
+      }
+    },
     "Go to %@": {
       "localizations": {
         "en": {
@@ -8069,6 +8165,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "How far the search looks: this month, this year or every month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How far the search looks: this month, this year or every month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin dove cerca: nel mese, nell'anno o in tutti i mesi"
+          }
+        }
+      }
+    },
+    "How many entries the search has found so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many entries the search has found so far"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanti movimenti ha trovato finora la ricerca"
+          }
+        }
+      }
+    },
+    "How many lines the plan has, what they ask for, and when money was last shared out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many lines the plan has, what they ask for, and when money was last shared out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quante righe ha il piano, quanto chiedono, e quando è stato fatto l'ultimo riparto"
+          }
+        }
+      }
+    },
+    "How many loans are still running, and what their installments cost a month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many loans are still running, and what their installments cost a month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanti prestiti sono in corso, e quanto costano le rate al mese"
+          }
+        }
+      }
+    },
+    "How many recurring entries there are, and about how much they cost and bring in a month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many recurring entries there are, and about how much they cost and bring in a month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quante sono le ricorrenze, e all'incirca quanto costano e quanto portano al mese"
+          }
+        }
+      }
+    },
+    "How many wallets, flows and categories are in use, the archived ones left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many wallets, flows and categories are in use, the archived ones left out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanti conti, flussi e categorie sono in uso, esclusi quelli archiviati"
           }
         }
       }
@@ -10537,6 +10729,22 @@
         }
       }
     },
+    "Move money between flows or between wallets, just this once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move money between flows or between wallets, just this once"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta soldi tra flussi o tra conti, una volta sola"
+          }
+        }
+      }
+    },
     "Move the open line of the plan": {
       "localizations": {
         "en": {
@@ -12393,6 +12601,38 @@
         }
       }
     },
+    "Open Settings on the account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings on the account"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri le Impostazioni sull'account"
+          }
+        }
+      }
+    },
+    "Open Settings to type the server's address and log in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings to type the server's address and log in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri le Impostazioni per scrivere l'indirizzo del server e accedere"
+          }
+        }
+      }
+    },
     "Open Setup": {
       "localizations": {
         "en": {
@@ -13081,6 +13321,22 @@
         }
       }
     },
+    "Read the entries from a file your bank or card exports": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the entries from a file your bank or card exports"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legge i movimenti da un file esportato dalla banca o dalla carta"
+          }
+        }
+      }
+    },
     "Record": {
       "localizations": {
         "en": {
@@ -13205,6 +13461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ricorrenze"
+          }
+        }
+      }
+    },
+    "Recurring entries that fell due; click to record or skip them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recurring entries that fell due; click to record or skip them"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricorrenze scadute; fai clic per registrarle o saltarle"
           }
         }
       }
@@ -14593,6 +14865,22 @@
         }
       }
     },
+    "Send and receive the changes without waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send and receive the changes without waiting"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia e ricevi le modifiche senza aspettare"
+          }
+        }
+      }
+    },
     "Server": {
       "localizations": {
         "en": {
@@ -15169,6 +15457,22 @@
         }
       }
     },
+    "Show the changes the server did not accept, and why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the changes the server did not accept, and why"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra le modifiche che il server non ha accettato, e perché"
+          }
+        }
+      }
+    },
     "Show the side panel": {
       "localizations": {
         "en": {
@@ -15181,6 +15485,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra il pannello laterale"
+          }
+        }
+      }
+    },
+    "Shows only the entries that contain what you type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows only the entries that contain what you type"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra solo i movimenti che contengono quello che scrivi"
+          }
+        }
+      }
+    },
+    "Shows only the recurring entries that contain what you type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows only the recurring entries that contain what you type"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra solo le ricorrenze che contengono quello che scrivi"
+          }
+        }
+      }
+    },
+    "Shows only the wallets, flows and categories that contain what you type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows only the wallets, flows and categories that contain what you type"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra solo i conti, i flussi e le categorie che contengono quello che scrivi"
           }
         }
       }
@@ -16977,6 +17329,22 @@
         }
       }
     },
+    "The month the figures and the entries are about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month the figures and the entries are about"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mese a cui si riferiscono le cifre e i movimenti"
+          }
+        }
+      }
+    },
     "The name is empty, reserved, or that of an archived category. Choose another one, or restore the category in Setup.": {
       "localizations": {
         "en": {
@@ -17637,6 +18005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il vault vive solo su questo Mac. Collega un server per averlo su altri dispositivi o condividerlo."
+          }
+        }
+      }
+    },
+    "The vault on screen: open another one, create, rename or share it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault on screen: open another one, create, rename or share it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il vault mostrato: aprine un altro, creane uno, rinominalo o condividilo"
           }
         }
       }
@@ -19841,6 +20225,22 @@
         }
       }
     },
+    "What you saved this year up to the month on screen, and the total you had at its end": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you saved this year up to the month on screen, and the total you had at its end"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto hai risparmiato nell'anno fino al mese mostrato, e il totale che avevi alla sua fine"
+          }
+        }
+      }
+    },
     "Whatever on the line is not another field": {
       "localizations": {
         "en": {
@@ -19965,6 +20365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da dove escono o dove arrivano i soldi. Oppure scrivi @ e il nome del conto"
+          }
+        }
+      }
+    },
+    "Whether what you write has reached the server; click for the details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether what you write has reached the server; click for the details"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quello che scrivi è arrivato al server; fai clic per i dettagli"
           }
         }
       }
@@ -20125,6 +20541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto il file"
+          }
+        }
+      }
+    },
+    "Whose entries and figures are shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whose entries and figures are shown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi sono i movimenti e le cifre mostrati"
           }
         }
       }
