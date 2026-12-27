@@ -56,13 +56,7 @@ enum StatementText {
     /// The kind column: the same lowercase words the due-recurring sheet
     /// uses.
     static func kind(_ kind: TransactionKind?) -> String {
-        switch kind {
-        case .expense: String(localized: "expense")
-        case .income: String(localized: "income")
-        case .refund: String(localized: "refund")
-        case .transferWallet, .transferFlow: String(localized: "transfer")
-        case nil: TransactionRow.placeholder
-        }
+        kind?.lowercaseTitle ?? TransactionRow.placeholder
     }
 
     /// The review's KIND cell: what the row is taken for, in the kind

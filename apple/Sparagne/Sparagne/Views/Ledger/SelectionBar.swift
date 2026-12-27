@@ -52,7 +52,7 @@ struct SelectionBar: View {
 }
 
 /// "Cambia tipo ▸": the kinds in `targets`, each by its singular name
-/// (`QuickAddTokens.kindName`), as a submenu of a context menu or as one of
+/// (`TransactionKind.title`), as a submenu of a context menu or as one of
 /// the selection bar's buttons. Not there at all while there is nothing to
 /// change into: a transfer, a deleted row, an opening, a vault only read.
 struct ChangeKindMenu: View {
@@ -86,7 +86,7 @@ struct ChangeKindMenu: View {
 
     private var items: some View {
         ForEach(targets, id: \.self) { kind in
-            Button(QuickAddTokens.kindName(kind)) { change(kind) }
+            Button(kind.title) { change(kind) }
         }
     }
 }

@@ -74,7 +74,7 @@ nonisolated enum LedgerCSV {
     private static func allLine(for row: TransactionRow) -> String {
         [
             CoreDate.day(row.occurredAt),
-            kindText(row.kind),
+            row.kind.csvName,
             amountText(row),
             row.walletDisplay,
             row.envelopeDisplay,
@@ -98,7 +98,7 @@ nonisolated enum LedgerCSV {
         let envelope = row.isTransfer && row.kind == .transferWallet ? row.walletDisplay : row.envelopeDisplay
         var fields = [
             CoreDate.day(row.occurredAt),
-            kindText(row.kind),
+            row.kind.csvName,
             envelope,
             row.category,
             row.note,
@@ -110,16 +110,6 @@ nonisolated enum LedgerCSV {
             row.voided ? "true" : "false",
         ])
         return fields.map(quoted).joined(separator: ",")
-    }
-
-    private static func kindText(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .income: "income"
-        case .expense: "expense"
-        case .refund: "refund"
-        case .transferWallet: "transfer_wallet"
-        case .transferFlow: "transfer_flow"
-        }
     }
 
     /// Signed major units with a `.` decimal point (`LedgerMoney.editable`).

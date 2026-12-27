@@ -70,7 +70,7 @@ struct DueRecurringCard: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(RecurringAmount.color(template))
                 .frame(width: 100, alignment: .trailing)
-                .accessibilityLabel("\(amount), \(DueRecurringText.kind(template.kind))")
+                .accessibilityLabel("\(amount), \(template.kind.lowercaseTitle)")
             if store.canWrite {
                 let ownerLeft = store.ownerHasLeft(template)
                 HStack(spacing: 6) {

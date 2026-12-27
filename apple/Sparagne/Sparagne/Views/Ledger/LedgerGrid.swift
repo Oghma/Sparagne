@@ -709,7 +709,7 @@ struct LedgerGrid: View {
             }
             // Cambia tipo's kinds, an action each, named as ⌘K names them.
             ForEach(store.kindTargets(of: row.id), id: \.self) { kind in
-                Button(CommandPaletteModel.kindTitle(kind)) {
+                Button(kind.changeTitle) {
                     Task { await ChangeKindMenu.change(row.id, to: kind, in: store) }
                 }
             }

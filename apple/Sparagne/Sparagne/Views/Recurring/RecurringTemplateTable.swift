@@ -146,7 +146,7 @@ struct RecurringTemplateTable: View {
             Text(RecurringAmount.text(template, idle: idle))
                 .foregroundStyle(template.archived || idle.contains(template.id) ? Ink.text3 : template.kind == .expense ? ink : RecurringAmount.color(template))
                 .help(ifAny: idle.contains(template.id) ? RecurringAmount.zeroForNowHelp : nil)
-                .accessibilityLabel("\(RecurringAmount.text(template, idle: idle)), \(DueRecurringText.kind(template.kind))")
+                .accessibilityLabel("\(RecurringAmount.text(template, idle: idle)), \(template.kind.lowercaseTitle)")
                 .tableCell(width: TemplateColumn.amount, alignment: .trailing)
             Text(ScheduleFormatting.describe(template.schedule)).foregroundStyle(side)
                 .tableCell(minWidth: TemplateColumn.cadenceMinimum)

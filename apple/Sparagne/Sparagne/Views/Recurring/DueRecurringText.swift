@@ -1,20 +1,8 @@
 import Foundation
 import SparagneCore
 
-/// The words of a template on the Ricorrenze tab:
-/// where its money goes, and what kind it is.
+/// The words of a template on the Ricorrenze tab: where its money goes.
 enum DueRecurringText {
-    /// What VoiceOver says after an amount, since the color that tells an
-    /// income from an expense is not read.
-    static func kind(_ kind: TransactionKind) -> String {
-        switch kind {
-        case .expense: String(localized: "expense")
-        case .income: String(localized: "income")
-        case .refund: String(localized: "refund")
-        case .transferWallet, .transferFlow: String(localized: "transfer")
-        }
-    }
-
     /// The wallet's name, or "any wallet": a template without one takes the
     /// only active wallet when a period is recorded
     /// (`core/src/engine/recurring.rs`).
