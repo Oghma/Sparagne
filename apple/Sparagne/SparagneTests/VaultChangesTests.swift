@@ -301,6 +301,25 @@ struct VaultChangesTests {
         #expect(synced.figures.people == ["elisa", "matteo"])
     }
 
+    @Test("Nothing is kept of rows signed again, as after a login or a restored backup, or of a vault forgotten")
+    func signedAgainAndForgotten() async throws {
+        let vault = try await Checked()
+        let wallet = try await vault.run(.createWallet(name: "Conto", openingBalance: 1_000, occurredAt: CoreDate.offset(Date())))
+        try await vault.run(.expense(Self.entry(500, wallet: wallet, category: "Bar")))
+        let earlier = vault.loads[0]
+        #expect(earlier.figures.people == ["matteo"])
+
+        try await vault.core.relabelEveryOutbox(author: "alice")
+        let signed = try await vault.core.load(earlier.request, keeping: earlier)
+        #expect(signed == (try await vault.core.load(earlier.request)))
+        #expect(signed.figures.people == ["alice"])
+
+        try await vault.core.forget(vaultId: vault.vaultId)
+        await #expect(throws: DomainError.self) {
+            try await vault.core.load(signed.request, keeping: signed)
+        }
+    }
+
     @Test("A load that never reached the screen is made up for by the next one")
     func missedLoad() async throws {
         let vault = try await Checked()

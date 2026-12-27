@@ -360,6 +360,14 @@ actor CoreActor {
         }
     }
 
+    /// The vault leaves this device, its log included; nothing is sent.
+    func forget(vaultId: Uuid) async throws {
+        try await visit { handle in
+            _ = try handle.forgetVault(vaultId: vaultId)
+            changes.note(.everything, in: vaultId)
+        }
+    }
+
     /// After a login: every vault's outbox is re-signed with the account's
     /// username, the deleted vaults' included, or
     /// their deletion would be refused as another author's for ever.

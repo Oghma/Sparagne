@@ -334,7 +334,7 @@ final class SyncEngine {
         }
         let state = try await core.read { try $0.syncState(vaultId: vaultId) }
         if state.outbox == 0 && state.rejected == 0 {
-            try await core.read { try $0.forgetVault(vaultId: vaultId) }
+            try await core.forget(vaultId: vaultId)
             drop(vaultId)
         }
         return outcome
@@ -593,7 +593,7 @@ final class SyncEngine {
                 }
             }
             try await session.api.removeMember(token: session.token, vaultId: vaultId, username: username)
-            try await core.read { try $0.forgetVault(vaultId: vaultId) }
+            try await core.forget(vaultId: vaultId)
             drop(vaultId)
         }
         await publishAccess()
@@ -605,7 +605,7 @@ final class SyncEngine {
     /// sent: the server already let it go.
     func removeFromThisMac(_ vaultId: Uuid) async throws {
         try await exclusively {
-            try await core.read { try $0.forgetVault(vaultId: vaultId) }
+            try await core.forget(vaultId: vaultId)
             drop(vaultId)
         }
         await publishAccess()
