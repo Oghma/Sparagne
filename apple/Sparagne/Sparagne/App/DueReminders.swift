@@ -20,11 +20,13 @@ final class DueReminders {
 
     /// The Settings toggle, kept between launches.
     private(set) var isOn: Bool
-    /// The system said no when the toggle was last turned on.
+    /// The system does not let the app notify: it said no when the toggle was
+    /// turned on, or the permission was taken back in System Settings since.
     private(set) var isRefused = false
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let authorize: @MainActor () async -> Bool
+    @ObservationIgnored private let isDenied: @MainActor () async -> Bool
     @ObservationIgnored private let schedule: @MainActor ([DueNotice]) -> Void
     @ObservationIgnored private var memory: ReminderMemory
     /// What was last left with the system; `nil` before this launch's first.
@@ -32,15 +34,17 @@ final class DueReminders {
     @ObservationIgnored private var started = false
     @ObservationIgnored private var reading: Task<Void, Never>?
 
-    /// The tests pass their own `authorize` and `schedule`: the real ones ask
-    /// the user.
+    /// The tests pass their own `authorize`, `isDenied` and `schedule`: the
+    /// real ones ask the user and the system.
     init(
         defaults: UserDefaults = .standard,
         authorize: @escaping @MainActor () async -> Bool = { await DueNotification.authorize() },
+        isDenied: @escaping @MainActor () async -> Bool = { await DueNotification.isDenied() },
         schedule: @escaping @MainActor ([DueNotice]) -> Void = { DueNotification.schedule($0) }
     ) {
         self.defaults = defaults
         self.authorize = authorize
+        self.isDenied = isDenied
         self.schedule = schedule
         isOn = defaults.bool(forKey: Self.enabledKey)
         memory = ReminderMemory(
@@ -55,6 +59,17 @@ final class DueReminders {
         isOn = allowed
         isRefused = on && !allowed
         defaults.set(isOn, forKey: Self.enabledKey)
+    }
+
+    /// Reads the permission again: it changes in System Settings, with nobody
+    /// telling the app. The toggle stays as the user left it, so allowing the
+    /// notifications there is enough to have them back.
+    func checkPermission() async {
+        guard isOn || isRefused else { return }
+        let denied = await isDenied()
+        // Turned off meanwhile, there is nothing to warn about.
+        guard isOn || isRefused, denied != isRefused else { return }
+        isRefused = denied
     }
 
     /// Follows `store` for the rest of the launch, called once it is open.
@@ -88,7 +103,7 @@ final class DueReminders {
     /// made, deleted or no longer writable.
     private func follow(_ store: AppStore) {
         withObservationTracking {
-            _ = (store.recurring, store.allocation, store.vaults, store.readOnlyVaultIds, store.changesFromSync, isOn)
+            _ = (store.recurring, store.allocation, store.vaults, store.readOnlyVaultIds, store.changesFromSync, isOn, isRefused)
         } onChange: {
             // Called before the change lands: the next turn reads it.
             Task { @MainActor in self.follow(store) }
@@ -106,6 +121,8 @@ final class DueReminders {
             NSApp.dockTile.badgeLabel = outlook.badge
             // A demo database is not the user's money.
             guard LaunchOptions.database == nil else { return }
+            await checkPermission()
+            guard !Task.isCancelled else { return }
             remind(about: outlook, at: clock, isWatching: NSApp.isActive)
         }
     }
@@ -114,7 +131,7 @@ final class DueReminders {
     /// are not those it has already (`ReminderMemory`).
     func remind(about outlook: DueOutlook, at clock: ReminderClock, isWatching: Bool) {
         let before = memory
-        let notices = memory.plan(for: outlook, at: clock, enabled: isOn, isWatching: isWatching)
+        let notices = memory.plan(for: outlook, at: clock, enabled: isOn && !isRefused, isWatching: isWatching)
         if memory != before {
             defaults.set(memory.known.sorted(), forKey: Self.knownKey)
             defaults.set(memory.planned, forKey: Self.plannedKey)
@@ -139,6 +156,21 @@ nonisolated enum DueNotification {
                 continuation.resume(returning: granted)
             }
         }
+    }
+
+    /// Whether the user does not let the app notify, without asking.
+    static func isDenied() async -> Bool {
+        await withCheckedContinuation { continuation in
+            UNUserNotificationCenter.current().getNotificationSettings { @Sendable settings in
+                continuation.resume(returning: settings.authorizationStatus == .denied)
+            }
+        }
+    }
+
+    /// The app's own page in System Settings, under Notifications.
+    static var systemSettings: URL? {
+        let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+        return URL(string: Bundle.main.bundleIdentifier.map { "\(pane)?id=\($0)" } ?? pane)
     }
 
     /// `notices` in place of every notification not delivered yet: the app

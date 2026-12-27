@@ -218,6 +218,37 @@ struct DueReminderTests {
         #expect(left.notices.map(Self.told) == [["2026-10-06: 1 + 0"], []])
     }
 
+    @Test("Permission taken back in System Settings: a warning and nothing scheduled, until it is given again")
+    func permissionTakenBack() async throws {
+        let left = Left()
+        let system = Permission()
+        let reminders = DueReminders(
+            defaults: try TestStore.defaults(), authorize: { true }, isDenied: { system.isDenied },
+            schedule: { left.notices.append($0) }
+        )
+        let outlook = DueOutlook(ahead: [Self.rent("2026-10-06")])
+        // Never turned on, there is nothing to warn about.
+        system.isDenied = true
+        await reminders.checkPermission()
+        #expect(!reminders.isRefused)
+
+        await reminders.setOn(true)
+        reminders.remind(about: outlook, at: Self.noon, isWatching: true)
+        await reminders.checkPermission()
+        #expect(reminders.isRefused)
+        #expect(reminders.isOn)
+        reminders.remind(about: outlook, at: Self.noon, isWatching: true)
+        #expect(left.notices.map(Self.told) == [["2026-10-06: 1 + 0"], []])
+
+        system.isDenied = false
+        await reminders.checkPermission()
+        #expect(!reminders.isRefused)
+        reminders.remind(about: outlook, at: Self.noon, isWatching: true)
+        #expect(left.notices.map(Self.told) == [["2026-10-06: 1 + 0"], [], ["2026-10-06: 1 + 0"]])
+    }
+
+    private final class Permission { var isDenied = false }
+
     @Test("What was told with the app closed is remembered at the next launch")
     func remembered() async throws {
         let defaults = try TestStore.defaults()

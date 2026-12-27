@@ -428,9 +428,11 @@ actor CoreActor {
     /// longer has.
     static let deletedVaultName = String(localized: "Deleted vault")
 
-    /// Takes every rejected command out of the core, in one visit.
-    func dismissAllRejected(_ entries: [RejectedEntry]) async {
+    /// Takes every rejected command out of the core, in one visit. Returns
+    /// the ones it could not.
+    func dismissAllRejected(_ entries: [RejectedEntry]) async -> [RejectedEntry] {
         await visit { handle in
+            var left: [RejectedEntry] = []
             for entry in entries {
                 do {
                     try handle.dismissRejected(vaultId: entry.vaultId, commandId: entry.command.commandId)
@@ -438,8 +440,10 @@ actor CoreActor {
                     // One the core no longer holds has nothing left to dismiss.
                 } catch {
                     CoreLog.failed("dismissRejected", error)
+                    left.append(entry)
                 }
             }
+            return left
         }
     }
 }

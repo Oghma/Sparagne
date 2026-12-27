@@ -8,7 +8,7 @@ struct SparagneApp: App {
     /// Created with the store, and shared with the Settings scene so the
     /// account lives in one place.
     @State private var engine: SyncEngine?
-    @State private var launchFailure: String?
+    @State private var launchFailure: LaunchFailure?
     /// Quitting waits for the pending void to be applied (`AppDelegate`).
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

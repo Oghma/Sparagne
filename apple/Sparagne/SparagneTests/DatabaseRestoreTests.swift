@@ -138,6 +138,11 @@ struct DatabaseRestoreTests {
 
     // MARK: - Swapping
 
+    private static func kept(_ outcome: DatabaseRestore.Outcome?) -> URL? {
+        guard case .restored(let applied) = outcome else { return nil }
+        return applied.kept
+    }
+
     @Test("Nothing scheduled, nothing swapped")
     func nothingScheduled() async throws {
         let folder = try Self.folder()
@@ -145,7 +150,7 @@ struct DatabaseRestoreTests {
         let restore = DatabaseRestore(folder: folder)
         try await Self.backup(of: "Ora", at: restore.database)
         #expect(!restore.isScheduled)
-        #expect(try restore.applyScheduled() == nil)
+        #expect(restore.applyScheduled() == nil)
         #expect(try Self.files(in: folder) == [CoreActor.databaseName])
     }
 
@@ -175,8 +180,7 @@ struct DatabaseRestoreTests {
         let now = try #require(Calendar.current.date(from: DateComponents(
             year: 2026, month: 12, day: 27, hour: 10, minute: 30, second: 15
         )))
-        let applied = try #require(try restore.applyScheduled(now: now))
-        let kept = try #require(applied.kept)
+        let kept = try #require(Self.kept(restore.applyScheduled(now: now)))
         #expect(kept.lastPathComponent == "Sparagne before restore 2026-12-27 10.30.15.sqlite")
         // One file: the changes beside it went in.
         #expect(try Self.files(in: restore.backups) == [kept.lastPathComponent])
@@ -187,7 +191,7 @@ struct DatabaseRestoreTests {
 
         // And back again, in the same second: neither copy is overwritten.
         try restore.schedule(try await DatabaseRestore.check(kept))
-        let again = try #require(try restore.applyScheduled(now: now)?.kept)
+        let again = try #require(Self.kept(restore.applyScheduled(now: now)))
         #expect(again != kept)
         #expect(try Self.vaults(at: restore.database) == ["Ora"])
         #expect(try Self.vaults(at: again) == ["Casa"])
@@ -201,7 +205,7 @@ struct DatabaseRestoreTests {
         defer { [folder, source].forEach(Self.remove) }
         let restore = DatabaseRestore(folder: folder)
         try restore.schedule(try await DatabaseRestore.check(Self.backedUp(in: source)))
-        #expect(try restore.applyScheduled() == DatabaseRestore.Applied(kept: nil))
+        #expect(restore.applyScheduled() == .restored(DatabaseRestore.Applied(kept: nil)))
         #expect(try Self.vaults(at: restore.database) == ["Casa"])
     }
 
@@ -216,10 +220,121 @@ struct DatabaseRestoreTests {
         // A file where the folder of the copies has to be.
         try Data().write(to: folder.appending(path: "Backups", directoryHint: .notDirectory))
 
-        #expect(throws: (any Error).self) { try restore.applyScheduled() }
+        guard case .notRestored(let details?) = restore.applyScheduled() else {
+            Issue.record("not refused")
+            return
+        }
+        #expect(DatabaseRestore.notRestored(details: details).contains(details))
         #expect(try Self.vaults(at: restore.database) == ["Ora"])
         #expect(!restore.isScheduled)
-        #expect(try restore.applyScheduled() == nil)
+        #expect(restore.applyScheduled() == nil)
+    }
+
+    /// A folder with the database "Ora", its last changes still in its `-wal`,
+    /// and the backup "Casa" scheduled over it.
+    private static func scheduled(in folder: URL) async throws -> DatabaseRestore {
+        let source = try Self.folder()
+        defer { remove(source) }
+        let restore = DatabaseRestore(folder: folder)
+        let live = source.appending(path: "live.sqlite")
+        let core = CoreActor(handle: try CoreHandle.open(path: live.path(percentEncoded: false)))
+        try await core.createVault(name: "Ora")
+        for suffix in ["", "-wal", "-shm"] {
+            try FileManager.default.copyItem(
+                at: source.appending(path: "live.sqlite\(suffix)"),
+                to: folder.appending(path: CoreActor.databaseName + suffix)
+            )
+        }
+        try restore.schedule(try await DatabaseRestore.check(backedUp(in: source)))
+        return restore
+    }
+
+    /// What `restore` does when no file can take the database's place.
+    private static func blocked(_ restore: DatabaseRestore) -> DatabaseRestore {
+        let database = restore.database
+        return DatabaseRestore(folder: restore.folder) { from, to in
+            if to == database { throw CocoaError(.fileWriteNoPermission) }
+            try FileManager.default.moveItem(at: from, to: to)
+        }
+    }
+
+    @Test("With neither database movable into place, the launch is told to stop and where the old one is; the next puts it back")
+    func stranded() async throws {
+        let folder = try Self.folder()
+        defer { Self.remove(folder) }
+        let restore = try await Self.scheduled(in: folder)
+        guard case .stranded(let kept) = Self.blocked(restore).applyScheduled() else {
+            Issue.record("not stranded")
+            return
+        }
+        #expect(!FileManager.default.fileExists(atPath: restore.database.path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: kept.path(percentEncoded: false)))
+        #expect(DatabaseRestore.stranded(kept: kept).contains(kept.lastPathComponent))
+        // Still failing, still stopped.
+        #expect(Self.blocked(restore).applyScheduled() == .stranded(kept: kept))
+
+        // The restore was given up: the backup does not come in later.
+        #expect(restore.applyScheduled() == .notRestored(details: nil))
+        #expect(!restore.isScheduled)
+        #expect(try Self.vaults(at: restore.database) == ["Ora"])
+        #expect(try Self.files(in: restore.backups).isEmpty)
+    }
+
+    @Test("Put back by hand, moved or copied, the database opens as it was", arguments: [true, false])
+    func putBackByHand(moved: Bool) async throws {
+        let folder = try Self.folder()
+        defer { Self.remove(folder) }
+        let restore = try await Self.scheduled(in: folder)
+        guard case .stranded(let kept) = Self.blocked(restore).applyScheduled() else {
+            Issue.record("not stranded")
+            return
+        }
+        let manager = FileManager.default
+        if moved {
+            try manager.moveItem(at: kept, to: restore.database)
+        } else {
+            try manager.copyItem(at: kept, to: restore.database)
+        }
+        #expect(restore.applyScheduled() == .notRestored(details: nil))
+        #expect(!restore.isScheduled)
+        #expect(try Self.vaults(at: restore.database) == ["Ora"])
+    }
+
+    @Test("A launch cut off after any of the moves is finished by the next", arguments: 0...4)
+    func crashed(after moves: Int) async throws {
+        let folder = try Self.folder()
+        defer { Self.remove(folder) }
+        let restore = try await Self.scheduled(in: folder)
+        let kept = restore.backups.appending(path: "Prima.sqlite")
+        let manager = FileManager.default
+        try manager.createDirectory(at: restore.backups, withIntermediateDirectories: true)
+        try restore.mark(DatabaseRestore.Swap(kept: "Prima.sqlite", hadDatabase: true))
+        let steps = ["-wal", "-shm", ""].map {
+            (folder.appending(path: CoreActor.databaseName + $0), restore.backups.appending(path: "Prima.sqlite" + $0))
+        } + [(restore.pending, restore.database)]
+        for (from, to) in steps.prefix(moves) { try manager.moveItem(at: from, to: to) }
+
+        #expect(restore.isScheduled)
+        #expect(restore.applyScheduled() == .restored(DatabaseRestore.Applied(kept: kept)))
+        #expect(!restore.isScheduled)
+        #expect(try Self.vaults(at: restore.database) == ["Casa"])
+        #expect(try Self.vaults(at: kept) == ["Ora"])
+    }
+
+    @Test("A marker that cannot be read stops the launch only when the database is missing")
+    func unreadableMarker() async throws {
+        let folder = try Self.folder()
+        defer { Self.remove(folder) }
+        let restore = DatabaseRestore(folder: folder)
+        try Data("?".utf8).write(to: restore.marker)
+        #expect(restore.applyScheduled() == .stranded(kept: restore.backups))
+        try await Self.backup(of: "Ora", at: restore.database)
+        guard case .notRestored = restore.applyScheduled() else {
+            Issue.record("not opened")
+            return
+        }
+        #expect(!restore.isScheduled)
+        #expect(try Self.vaults(at: restore.database) == ["Ora"])
     }
 
     @Test("The question names what is in the backup, and says what a sync brings back only to who syncs")

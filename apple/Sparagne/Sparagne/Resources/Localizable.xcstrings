@@ -7437,6 +7437,16 @@
         }
       }
     },
+    "Its place is the folder that holds Backups, with the name “%@”. Sparagne also tries by itself every time it opens.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo posto è la cartella che contiene Backups, con il nome “%@”. Sparagne ci riprova anche da solo ogni volta che si apre."
+          }
+        }
+      }
+    },
     "Its rate has changed at least once: the events are in the panel on the right": {
       "localizations": {
         "it": {
@@ -9919,6 +9929,26 @@
         }
       }
     },
+    "Open Sparagne's page under Notifications": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la pagina di Sparagne in Notifiche"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Impostazioni di Sistema"
+          }
+        }
+      }
+    },
     "Open home": {
       "localizations": {
         "it": {
@@ -10465,6 +10495,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiunta rapida…"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esci"
           }
         }
       }
@@ -12881,6 +12921,16 @@
         }
       }
     },
+    "The backup could not take the database's place, and nothing changed: your vaults are as they were. To try again, use File ▸ Restore from Backup…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il backup non ha potuto prendere il posto del database e nulla è cambiato: i tuoi vault sono come prima. Per riprovare, usa File ▸ Ripristina da backup…"
+          }
+        }
+      }
+    },
     "The backup was not restored": {
       "localizations": {
         "it": {
@@ -12957,6 +13007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La categoria, completata mentre scrivi, un nome nuovo ne crea una; per un trasferimento, l'altro conto"
+          }
+        }
+      }
+    },
+    "The change could not be removed from the list. Try again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile rimuovere la modifica dall’elenco. Riprova."
           }
         }
       }
@@ -13979,6 +14039,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ricorrenza «%1$@» resta a %2$@ e finisce il %3$@."
+          }
+        }
+      }
+    },
+    "The restore did not work, and the database from before was left in Backups as “%@”. Do not add anything: quit and put it back in its place.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il ripristino non è riuscito e il database di prima è rimasto in Backups come “%@”. Non aggiungere nulla: esci e rimettilo al suo posto."
           }
         }
       }
@@ -17061,6 +17131,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "I tuoi dati"
+          }
+        }
+      }
+    },
+    "Your database is not in its place": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo database non è al suo posto"
           }
         }
       }
