@@ -141,7 +141,12 @@ struct MainWindow: View {
             }
             .animation(.default, value: store.kindMoveNotice)
             .onChange(of: store.needsOnboarding) { _, needed in
-                if needed { sheet = .vault }
+                if needed {
+                    sheet = .vault
+                } else if case .vault = sheet {
+                    // An account's vaults arrived under the first-run sheet.
+                    sheet = nil
+                }
             }
             .task {
                 if store.needsOnboarding { sheet = .vault }
@@ -255,7 +260,8 @@ struct MainWindow: View {
         case .vault:
             OnboardingSheet(
                 isFirstRun: store.needsOnboarding,
-                takenNames: VaultNaming.siblingNames(owner: store.currentAuthor, in: store.vaults)
+                takenNames: VaultNaming.siblingNames(owner: store.currentAuthor, in: store.vaults),
+                engine: engine
             ) { name, wallet, opening in
                 Task { await store.createVault(name: name, walletName: wallet, openingBalance: opening) }
             }

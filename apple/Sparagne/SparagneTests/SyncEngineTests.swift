@@ -511,6 +511,34 @@ struct SyncEngineTests {
         #expect(peer.engine.status == .idle)
     }
 
+    @Test("Logging in on a second Mac brings the account's vault, with none created here")
+    func loginOnASecondMac() async throws {
+        let server = FakeServerTransport(core: try CoreHandle.openInMemory())
+        let first = try await Self.alice(server)
+        let second = try await Peer(server: server)
+        #expect(second.store.needsOnboarding)
+
+        await second.engine.logIn(username: "alice", password: "supersecret")
+
+        #expect(second.engine.authMessage == nil)
+        #expect(!second.store.needsOnboarding)
+        #expect(second.vaultId == first.vaultId)
+        #expect(second.store.vaults.count == 1)
+    }
+
+    @Test("The first run's account page tells a login still fetching from an account with no vaults")
+    func vaultPickup() async throws {
+        #expect(VaultPickup.resolve(status: .idle, lastSyncAt: nil) == .fetching)
+        #expect(VaultPickup.resolve(status: .syncing, lastSyncAt: Date()) == .fetching)
+        #expect(VaultPickup.resolve(status: .offline, lastSyncAt: nil) == .failed(ErrorMessages.summary(for: "offline")))
+        #expect(VaultPickup.resolve(status: .error("no"), lastSyncAt: nil) == .failed("no"))
+
+        let peer = try await Peer(server: FakeServerTransport(core: try CoreHandle.openInMemory()))
+        await peer.engine.register(username: "alice", password: "supersecret")
+        #expect(peer.store.needsOnboarding)
+        #expect(VaultPickup.resolve(status: peer.engine.status, lastSyncAt: peer.engine.lastSyncAt) == .noVaults)
+    }
+
     @Test("An editor joins a shared vault and gets the same snapshot")
     func editorJoinsSharedVault() async throws {
         let server = FakeServerTransport(core: try CoreHandle.openInMemory())

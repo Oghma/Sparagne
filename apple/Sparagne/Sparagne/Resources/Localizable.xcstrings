@@ -2785,6 +2785,22 @@
         }
       }
     },
+    "Already using Sparagne on another Mac, or invited to someone's vault? Log in instead: there is no vault to create.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already using Sparagne on another Mac, or invited to someone's vault? Log in instead: there is no vault to create."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usi già Sparagne su un altro Mac, o ti hanno invitato in un vault? Accedi: non serve creare un vault."
+          }
+        }
+      }
+    },
     "Also look for duplicates in": {
       "localizations": {
         "en": {
@@ -3601,6 +3617,22 @@
         }
       }
     },
+    "Cash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contanti"
+          }
+        }
+      }
+    },
     "Cash flow": {
       "localizations": {
         "en": {
@@ -4349,6 +4381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea"
+          }
+        }
+      }
+    },
+    "Create a Vault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Vault"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un vault"
           }
         }
       }
@@ -6089,6 +6137,22 @@
         }
       }
     },
+    "Fetching your vaults…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching your vaults…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recupero i tuoi vault…"
+          }
+        }
+      }
+    },
     "Figures match the cards above unless someone's refunds in a month exceed their expenses.": {
       "localizations": {
         "en": {
@@ -6813,6 +6877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "I Already Have an Account…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Already Have an Account…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho già un account…"
           }
         }
       }
@@ -7961,6 +8041,22 @@
         }
       }
     },
+    "Log In to Your Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log In to Your Account"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi al tuo account"
+          }
+        }
+      }
+    },
     "Log Out": {
       "localizations": {
         "en": {
@@ -8037,6 +8133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimo il %@"
+          }
+        }
+      }
+    },
+    "Main": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Principale"
           }
         }
       }
@@ -14297,6 +14409,22 @@
         }
       }
     },
+    "This account has no vaults yet. Create the first one, or wait here: one shared with you opens by itself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account has no vaults yet. Create the first one, or wait here: one shared with you opens by itself."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo account non ha ancora vault. Crea il primo, o aspetta qui: uno condiviso con te si apre da solo."
+          }
+        }
+      }
+    },
     "This database is for trying the app: it never syncs.": {
       "localizations": {
         "en": {
@@ -15053,6 +15181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trasferimenti già presenti"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova"
           }
         }
       }
@@ -16381,6 +16525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tuo ruolo in questo vault ti permette solo di leggerlo."
+          }
+        }
+      }
+    },
+    "Your vaults arrive from the server as soon as you log in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your vaults arrive from the server as soon as you log in."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi vault arrivano dal server appena accedi."
           }
         }
       }
