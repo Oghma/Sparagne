@@ -480,14 +480,21 @@ final class SyncEngine {
         publishMembers()
     }
 
-    func dismiss(_ change: RejectedEntry) async {
-        await core.dismissAllRejected([change])
-        await refreshLocalState()
-    }
+    /// `false` when the core could not take it out: it stays in `rejected`.
+    @discardableResult
+    func dismiss(_ change: RejectedEntry) async -> Bool { await dismiss([change]) }
 
-    func dismissAllRejected() async {
-        await core.dismissAllRejected(rejected)
+    /// `false` when any is left.
+    @discardableResult
+    func dismissAllRejected() async -> Bool { await dismiss(rejected) }
+
+    private func dismiss(_ changes: [RejectedEntry]) async -> Bool {
+        let left = await core.dismissAllRejected(changes)
         await refreshLocalState()
+        // A core that cannot write may not read them either, and a row gone
+        // from the list would pass for dismissed.
+        rejected += left.filter { change in !rejected.contains { $0.id == change.id } }
+        return left.isEmpty
     }
 
     // MARK: - Account

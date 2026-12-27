@@ -886,6 +886,32 @@ struct SyncEngineTests {
         #expect(alice.engine.rejected.isEmpty)
     }
 
+    @Test("A refused change the core cannot dismiss stays listed, and the failure is told")
+    func failedDismissalKeepsTheRow() async throws {
+        let (_, alice, bob, _) = try await Self.shared()
+        await alice.store.submit(quickAdd: "-40.00 alice-dinner @Cash >Food")
+        await bob.store.submit(quickAdd: "-40.00 bob-dinner @Cash >Food")
+        await alice.engine.syncNow()
+        await bob.engine.syncNow()
+        let refused = try #require(bob.engine.rejected.first)
+
+        // An id the core cannot read stands for a database that does not
+        // write: the call fails and the row is not read back either.
+        var command = refused.command
+        command.commandId = "not-an-id"
+        let stuck = RejectedEntry(vaultId: refused.vaultId, vaultName: refused.vaultName, command: command)
+        #expect(await bob.engine.dismiss(stuck) == false)
+        #expect(bob.engine.rejected.map(\.id) == [refused.id, stuck.id])
+
+        // All at once, the others go.
+        #expect(await bob.engine.dismissAllRejected() == false)
+        #expect(bob.engine.rejected.map(\.id) == [stuck.id])
+        #expect(try await bob.syncState().rejected == 0)
+
+        await bob.engine.refreshLocalState()
+        #expect(await bob.engine.dismissAllRejected())
+    }
+
     @Test("An unreachable server shows as offline and the next sync recovers")
     func offlineThenRecovers() async throws {
         let server = FakeServerTransport(core: try CoreHandle.openInMemory())

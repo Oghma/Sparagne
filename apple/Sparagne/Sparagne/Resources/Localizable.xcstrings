@@ -13001,6 +13001,16 @@
         }
       }
     },
+    "The change could not be removed from the list. Try again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile rimuovere la modifica dall’elenco. Riprova."
+          }
+        }
+      }
+    },
     "The changes waiting here are signed with another name. Log out and log in again to sign them with this account.": {
       "localizations": {
         "it": {
