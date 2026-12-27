@@ -363,13 +363,7 @@ struct LoanInspector: View {
             .help(WealthText.event(view.event, previousRate: previousRate))
             Spacer(minLength: 4)
             if editable {
-                SetupIconButton(
-                    symbol: "xmark",
-                    help: String(localized: "Remove \(kind.lowercased())"),
-                    label: String(localized: "Remove \(kind.lowercased())"),
-                    symbolSize: 9,
-                    symbolWeight: .semibold
-                ) {
+                RemoveIconButton(label: String(localized: "Remove \(kind.lowercased())")) {
                     $working.run { await store.removeLoanEvent(view.id, from: loan) }
                 }
                 .disabled(working)

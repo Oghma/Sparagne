@@ -109,13 +109,7 @@ struct OwnersField: View {
                     ? String(localized: "The other share follows, to make 100%")
                     : String(localized: "The last share follows, to make 100%"))
             }
-            SetupIconButton(
-                symbol: "xmark",
-                help: String(localized: "Remove \(row.person)"),
-                label: String(localized: "Remove \(row.person)"),
-                symbolSize: 9,
-                symbolWeight: .semibold
-            ) {
+            RemoveIconButton(label: String(localized: "Remove \(row.person)")) {
                 remove(at: index)
             }
         }

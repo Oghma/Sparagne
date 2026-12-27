@@ -168,6 +168,19 @@ struct SetupIconButton: View {
     }
 }
 
+/// The small cross that takes a line off a list, said as `label`.
+struct RemoveIconButton: View {
+    let label: String
+    var help: String?
+    let action: () -> Void
+
+    var body: some View {
+        SetupIconButton(
+            symbol: "xmark", help: help ?? label, label: label, symbolSize: 9, symbolWeight: .semibold, action: action
+        )
+    }
+}
+
 /// The last column's archive or restore icon, `shown` on the row under the pointer of a vault that may change.
 struct SetupArchiveCell: View {
     let name: String
