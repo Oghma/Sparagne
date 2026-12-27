@@ -34,7 +34,7 @@ use rusqlite::{Connection, Row, params, params_from_iter, types::Value};
 use uuid::Uuid;
 
 use crate::{
-    Core, DomainError, PeriodTotals, Result,
+    Core, DomainError, PeriodTotals, Result, TransactionKind,
     category::OPENING_KEY,
     query::{blob, to_fixed},
     store::{query_all, str_enum},
@@ -214,12 +214,19 @@ fn totals(income: i64, expense: i64, refund: i64) -> PeriodTotals {
     }
 }
 
-fn accumulate(kind: &str, amount: i64, income: &mut i64, expense: &mut i64, refund: &mut i64) {
+/// Adds `amount` to the sum its `kind` counts in; a transfer counts in none.
+fn accumulate(
+    kind: TransactionKind,
+    amount: i64,
+    income: &mut i64,
+    expense: &mut i64,
+    refund: &mut i64,
+) {
     match kind {
-        "income" => *income += amount,
-        "expense" => *expense += amount,
-        "refund" => *refund += amount,
-        _ => {}
+        TransactionKind::Income => *income += amount,
+        TransactionKind::Expense => *expense += amount,
+        TransactionKind::Refund => *refund += amount,
+        TransactionKind::TransferWallet | TransactionKind::TransferFlow => {}
     }
 }
 
@@ -369,7 +376,7 @@ impl Core {
             Ok((
                 r.get::<_, Uuid>(0)?,
                 r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
+                r.get::<_, TransactionKind>(2)?,
                 r.get::<_, i64>(3)?,
             ))
         })?;
@@ -391,7 +398,7 @@ impl Core {
                 },
             );
             accumulate(
-                &kind,
+                kind,
                 amount,
                 &mut slot.income,
                 &mut slot.expense,
@@ -458,7 +465,7 @@ impl Core {
                 r.get::<_, Uuid>(0)?,
                 r.get::<_, String>(1)?,
                 r.get::<_, bool>(2)?,
-                r.get::<_, String>(3)?,
+                r.get::<_, TransactionKind>(3)?,
                 r.get::<_, i64>(4)?,
                 r.get::<_, u32>(5)?,
             ))
@@ -481,7 +488,7 @@ impl Core {
                 },
             );
             accumulate(
-                &kind,
+                kind,
                 amount,
                 &mut slot.income,
                 &mut slot.expense,
@@ -526,7 +533,7 @@ impl Core {
                 r.get::<_, Uuid>(1)?,
                 r.get::<_, String>(2)?,
                 r.get::<_, bool>(3)?,
-                r.get::<_, String>(4)?,
+                r.get::<_, TransactionKind>(4)?,
                 r.get::<_, i64>(5)?,
             ))
         })?;
@@ -548,7 +555,7 @@ impl Core {
             );
             let mut income = 0;
             accumulate(
-                &kind,
+                kind,
                 amount,
                 &mut income,
                 &mut slot.expense,
@@ -592,9 +599,9 @@ impl Core {
                 (sql, args)
             },
             |bucket, row| {
-                let kind: String = row.get(1)?;
+                let kind: TransactionKind = row.get(1)?;
                 if let Some((income, expense, refund)) = sums.get_mut(bucket) {
-                    accumulate(&kind, row.get(2)?, income, expense, refund);
+                    accumulate(kind, row.get(2)?, income, expense, refund);
                 }
                 Ok(())
             },
@@ -640,7 +647,7 @@ impl Core {
             },
             |bucket, row| {
                 let person: String = row.get(1)?;
-                let kind: String = row.get(2)?;
+                let kind: TransactionKind = row.get(2)?;
                 let is_system: bool = row.get(3)?;
                 let category: String = row.get(4)?;
                 let amount: i64 = row.get(5)?;
@@ -653,19 +660,20 @@ impl Core {
                 .1;
                 // An opening balance only ever feeds FONDO CASSA.
                 if is_system && category == OPENING_KEY {
-                    match kind.as_str() {
-                        "income" => slot.opening += amount,
-                        "expense" => slot.opening -= amount,
+                    match kind {
+                        TransactionKind::Income => slot.opening += amount,
+                        TransactionKind::Expense => slot.opening -= amount,
                         _ => {}
                     }
                     return Ok(());
                 }
-                match kind.as_str() {
-                    "income" => slot.income += amount,
-                    "expense" => slot.expense += amount,
-                    "refund" => slot.refund += amount,
-                    _ => {}
-                }
+                accumulate(
+                    kind,
+                    amount,
+                    &mut slot.income,
+                    &mut slot.expense,
+                    &mut slot.refund,
+                );
                 Ok(())
             },
         )?;
@@ -723,7 +731,7 @@ impl Core {
                 let category_id: Uuid = row.get(1)?;
                 let name: String = row.get(2)?;
                 let is_system: bool = row.get(3)?;
-                let kind: String = row.get(4)?;
+                let kind: TransactionKind = row.get(4)?;
                 let amount: i64 = row.get(5)?;
 
                 let slot = slots
@@ -733,9 +741,9 @@ impl Core {
                         is_system,
                         ..CategorySlot::default()
                     });
-                match kind.as_str() {
-                    "expense" => slot.expense += amount,
-                    "refund" => slot.refund += amount,
+                match kind {
+                    TransactionKind::Expense => slot.expense += amount,
+                    TransactionKind::Refund => slot.refund += amount,
                     _ => {}
                 }
                 slot.count += 1;
