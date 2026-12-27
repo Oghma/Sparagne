@@ -8,6 +8,7 @@ import SparagneCore
 /// and loans at their deed shares.
 struct WealthTab: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
 
     /// The user's pick in the table. `nil` until there is one, and then the
     /// inspector shows the first loan (`shown`), so the layout never jumps.
@@ -107,7 +108,7 @@ struct WealthTab: View {
             ) {
                 if store.canWrite {
                     Button(String(localized: "New loan\u{2026}")) {
-                        NotificationCenter.default.post(name: .newLoan, object: nil)
+                        commands.send(.newLoan)
                     }
                 }
             }

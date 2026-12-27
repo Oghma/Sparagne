@@ -6,9 +6,8 @@ import Foundation
 /// are not dates is none, and of two as well named the fuller one wins. What
 /// it finds prefills the mapping, which the user checks and changes.
 nonisolated struct StatementColumnGuess: Equatable, Sendable {
-    /// Money out and money in under two headers ("Dare" and "Avere"): the
-    /// core reads a single amount column, so nothing is prefilled for it and
-    /// the page says why.
+    /// Money out and money in under two headers ("Dare" and "Avere"), for a
+    /// file with no single amount column.
     nonisolated struct Split: Equatable, Sendable {
         let moneyOut: String
         let moneyIn: String
@@ -20,7 +19,7 @@ nonisolated struct StatementColumnGuess: Equatable, Sendable {
     private(set) var description: String?
 
     /// Something to prefill the mapping with.
-    var isUseful: Bool { date != nil || amount != nil || description != nil }
+    var isUseful: Bool { date != nil || amount != nil || split != nil || description != nil }
 
     init(headers: [String], sample: [[String]]) {
         let columns = Self.columns(headers: headers, sample: sample)

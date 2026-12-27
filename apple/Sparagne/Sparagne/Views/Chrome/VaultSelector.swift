@@ -5,7 +5,7 @@ import SparagneCore
 /// its initial in a small mark, its name, and a menu with the other vaults
 /// and the vault's life cycle.
 ///
-/// The life-cycle entries reuse the Vault menu's notifications, so
+/// The life-cycle entries reuse the Vault menu's commands, so
 /// `MainWindow` seeds every sheet in one place, and its rules
 /// (`VaultPermissions`), so an entry is greyed out here exactly when it is
 /// there.
@@ -13,6 +13,7 @@ struct VaultSelector: View {
     let store: AppStore
     let engine: SyncEngine?
     let present: (MainWindow.SheetKind) -> Void
+    @Environment(WindowCommands.self) private var commands
 
     private var name: String {
         store.currentVault?.name ?? String(localized: "Sparagne")
@@ -34,10 +35,10 @@ struct VaultSelector: View {
                 Divider()
             }
             Button(String(localized: "New Vault\u{2026}")) {
-                NotificationCenter.default.post(name: .newVault, object: nil)
+                commands.send(.newVault)
             }
             Button(String(localized: "Rename\u{2026}")) {
-                NotificationCenter.default.post(name: .renameVault, object: nil)
+                commands.send(.renameVault)
             }
             .disabled(!permissions.mayRename)
             Button(String(localized: "Share\u{2026}")) {
@@ -45,11 +46,11 @@ struct VaultSelector: View {
             }
             .disabled(!permissions.mayShare)
             Button(String(localized: "Delete\u{2026}")) {
-                NotificationCenter.default.post(name: .deleteVault, object: nil)
+                commands.send(.deleteVault)
             }
             .disabled(!permissions.mayDelete)
             Button(String(localized: "Leave Vault\u{2026}")) {
-                NotificationCenter.default.post(name: .leaveVault, object: nil)
+                commands.send(.leaveVault)
             }
             .disabled(!permissions.mayLeave)
         } label: {

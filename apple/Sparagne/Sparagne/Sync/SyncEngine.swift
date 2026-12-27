@@ -99,6 +99,19 @@ final class SyncEngine {
         await refreshLocalState()
     }
 
+    /// After `prepare()`, on a database put back from a backup: what waited to
+    /// be sent then may be signed with the name used before the login, and
+    /// the server refuses a push signed by anyone but the account.
+    func adoptRestoredDatabase() async {
+        guard let username = account.username else { return }
+        do {
+            try await core.relabelEveryOutbox(author: username)
+        } catch {
+            store.report(error)
+        }
+        await refreshLocalState()
+    }
+
     // MARK: - Derived
 
     var isLoggedIn: Bool { account.isLoggedIn }
@@ -621,14 +634,24 @@ final class SyncEngine {
 
     /// The new member can be named on a row from now on, not from the next
     /// round.
+    ///
+    /// The server answers the same `404` for a name nobody signed up with and
+    /// for a vault it does not have. The members it lists tell them apart:
+    /// with those the vault is there, so it is the name that is not
+    /// (`ServerError.unknownUser`).
     func setMember(vaultId: Uuid, username: String, role: MemberRole) async throws {
         let session = try authorized()
-        try await session.api.setMember(
-            token: session.token,
-            vaultId: vaultId,
-            username: AccountRules.normalize(username: username),
-            role: role
-        )
+        do {
+            try await session.api.setMember(
+                token: session.token,
+                vaultId: vaultId,
+                username: AccountRules.normalize(username: username),
+                role: role
+            )
+        } catch let error as ServerError where error.isNotFound {
+            guard (try? await session.api.members(token: session.token, vaultId: vaultId)) != nil else { throw error }
+            throw ServerError.unknownUser
+        }
         await refreshMembers(ofVault: vaultId)
     }
 

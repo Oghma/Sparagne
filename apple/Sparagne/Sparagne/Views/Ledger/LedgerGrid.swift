@@ -156,8 +156,8 @@ struct LedgerGrid: View {
             caretLanded($0)
         }
         .task(id: editor.newLineNote) { await suggestCategory() }
-        .onReceive(NotificationCenter.default.publisher(for: .duplicateLastRow)) { _ in
-            duplicateLast()
+        .onWindowCommand { command in
+            if command == .duplicateLastRow { duplicateLast() }
         }
     }
 

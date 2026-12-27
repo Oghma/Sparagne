@@ -6921,7 +6921,14 @@ public struct StatementMapping: Equatable, Hashable, Codable {
     public var delimiter: String
     public var dateColumn: String
     public var dateFormat: StatementDateFormat
+    /**
+     * The signed amount. Blank when [`Self::debit_column`] and
+     * [`Self::credit_column`] are named instead.
+     */
     public var amountColumn: String
+    /**
+     * Read with [`Self::amount_column`] only.
+     */
     public var amountSign: AmountSign
     /**
      * `true` when the decimal separator is a comma (`12,50`).
@@ -6971,13 +6978,32 @@ public struct StatementMapping: Equatable, Hashable, Codable {
      * the case).
      */
     public var transferColumn: String?
+    /**
+     * Money out, for a bank that splits the amount in two columns (`Dare`
+     * and `Avere`): named together with [`Self::credit_column`], in place of
+     * [`Self::amount_column`]. The money goes out whatever sign the bank
+     * prints here. Left out of the JSON when `None`, like the next one.
+     */
+    public var debitColumn: String?
+    /**
+     * Money in, never negative. A row holds its amount in one of the two
+     * columns, the other being empty or zero.
+     */
+    public var creditColumn: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(
         /**
          * One character: `,`, `;` or a tab.
-         */delimiter: String, dateColumn: String, dateFormat: StatementDateFormat, amountColumn: String, amountSign: AmountSign, 
+         */delimiter: String, dateColumn: String, dateFormat: StatementDateFormat, 
+        /**
+         * The signed amount. Blank when [`Self::debit_column`] and
+         * [`Self::credit_column`] are named instead.
+         */amountColumn: String, 
+        /**
+         * Read with [`Self::amount_column`] only.
+         */amountSign: AmountSign, 
         /**
          * `true` when the decimal separator is a comma (`12,50`).
          */decimalComma: Bool, 
@@ -7011,7 +7037,17 @@ public struct StatementMapping: Equatable, Hashable, Codable {
          * The column saying a row is one half of a move between two of the
          * user's accounts (`true`, `1`, `yes`, `y`, `si`, `sì` or `x`, whatever
          * the case).
-         */transferColumn: String? = nil) {
+         */transferColumn: String? = nil, 
+        /**
+         * Money out, for a bank that splits the amount in two columns (`Dare`
+         * and `Avere`): named together with [`Self::credit_column`], in place of
+         * [`Self::amount_column`]. The money goes out whatever sign the bank
+         * prints here. Left out of the JSON when `None`, like the next one.
+         */debitColumn: String? = nil, 
+        /**
+         * Money in, never negative. A row holds its amount in one of the two
+         * columns, the other being empty or zero.
+         */creditColumn: String? = nil) {
         self.delimiter = delimiter
         self.dateColumn = dateColumn
         self.dateFormat = dateFormat
@@ -7031,6 +7067,8 @@ public struct StatementMapping: Equatable, Hashable, Codable {
         self.descriptionRules = descriptionRules
         self.accountColumn = accountColumn
         self.transferColumn = transferColumn
+        self.debitColumn = debitColumn
+        self.creditColumn = creditColumn
     }
 
     
@@ -7067,7 +7105,9 @@ public struct FfiConverterTypeStatementMapping: FfiConverterRustBuffer {
                 originalCurrencyColumn: FfiConverterOptionString.read(from: &buf), 
                 descriptionRules: FfiConverterSequenceTypeStatementDescriptionRule.read(from: &buf), 
                 accountColumn: FfiConverterOptionString.read(from: &buf), 
-                transferColumn: FfiConverterOptionString.read(from: &buf)
+                transferColumn: FfiConverterOptionString.read(from: &buf), 
+                debitColumn: FfiConverterOptionString.read(from: &buf), 
+                creditColumn: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -7091,6 +7131,8 @@ public struct FfiConverterTypeStatementMapping: FfiConverterRustBuffer {
         FfiConverterSequenceTypeStatementDescriptionRule.write(value.descriptionRules, into: &buf)
         FfiConverterOptionString.write(value.accountColumn, into: &buf)
         FfiConverterOptionString.write(value.transferColumn, into: &buf)
+        FfiConverterOptionString.write(value.debitColumn, into: &buf)
+        FfiConverterOptionString.write(value.creditColumn, into: &buf)
     }
 }
 
@@ -14741,16 +14783,17 @@ public func encodeStatementMapping(mapping: StatementMapping) -> String  {
 }
 /**
  * The date format and decimal mark the values of a statement's date and
- * amount columns are written in, for a mapping that starts blank.
+ * amount columns (one, or money out and money in) are written in, for a
+ * mapping that starts blank.
  */
-public func guessStatementFormats(text: String, delimiter: String, dateColumn: String?, amountColumn: String?) -> StatementFormatGuess  {
+public func guessStatementFormats(text: String, delimiter: String, dateColumn: String?, amountColumns: [String]) -> StatementFormatGuess  {
     return try!  FfiConverterTypeStatementFormatGuess_lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_sparagne_core_fn_func_guess_statement_formats(
         FfiConverterString.lower(text),
         FfiConverterString.lower(delimiter),
         FfiConverterOptionString.lower(dateColumn),
-        FfiConverterOptionString.lower(amountColumn),uniffiCallStatus
+        FfiConverterSequenceString.lower(amountColumns),uniffiCallStatus
     )
 })
 }
@@ -14917,7 +14960,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sparagne_core_checksum_func_encode_statement_mapping() != 32871) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sparagne_core_checksum_func_guess_statement_formats() != 29516) {
+    if (uniffi_sparagne_core_checksum_func_guess_statement_formats() != 55114) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_loan_installment() != 16251) {

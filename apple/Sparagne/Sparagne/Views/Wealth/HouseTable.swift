@@ -19,6 +19,7 @@ private enum HouseColumn {
 /// top bar's «Nuovo» adds the first.
 struct HouseTable: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
     let shown: WealthShown
     let today: NaiveDate
 
@@ -145,7 +146,7 @@ struct HouseTable: View {
 
     private func edit(_ asset: AssetView) {
         guard store.canWrite, !asset.archived else { return }
-        NotificationCenter.default.post(name: .editHome, object: asset.id)
+        commands.send(.editHome(asset.id))
     }
 
     @ViewBuilder
@@ -195,12 +196,12 @@ struct HouseTable: View {
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .background(hovered == Self.newRowId ? Ink.raised : .clear, in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle())
-        .onTapGesture { NotificationCenter.default.post(name: .newHome, object: nil) }
+        .onTapGesture { commands.send(.newHome) }
         .hoverId($hovered, Self.newRowId)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "New home\u{2026}"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { NotificationCenter.default.post(name: .newHome, object: nil) }
+        .accessibilityAction { commands.send(.newHome) }
     }
 
     /// The hover key of «Nuova casa…», which no home's id can be.

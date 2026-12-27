@@ -8,6 +8,7 @@ struct FirstStepsCard: View {
     let engine: SyncEngine?
 
     @Environment(\.openSettings) private var openSettings
+    @Environment(WindowCommands.self) private var commands
 
     var body: some View {
         let steps = FirstStep.list(
@@ -53,7 +54,7 @@ struct FirstStepsCard: View {
         switch kind {
         case .addRow:
             Button {
-                NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
+                commands.send(.focusQuickAdd)
             } label: {
                 HStack(spacing: 6) {
                     Text(String(localized: "Add a row"))
@@ -65,7 +66,7 @@ struct FirstStepsCard: View {
             .buttonStyle(.chrome())
         case .importStatement:
             Button(String(localized: "Import Statement\u{2026}")) {
-                NotificationCenter.default.post(name: .importStatement, object: nil)
+                commands.send(.importStatement)
             }
             .buttonStyle(.chrome())
         case .createFlows:

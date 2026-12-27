@@ -7,7 +7,8 @@
 /// An amount of the statement in minor units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Amount {
-    /// Signed as the file wrote it.
+    /// Signed as the file wrote it; from two columns, negative for money out
+    /// ([`parse_split`]).
     pub minor: i64,
     /// The decimals past the currency's changed the value.
     pub rounded: bool,
@@ -75,6 +76,43 @@ pub(super) fn parse_amount(
     })
 }
 
+/// The amount of a row whose money out (`debit`) and money in (`credit`) are
+/// in two cells, negative when it goes out. One cell holds it and the other
+/// is empty or zero. Banks print money out both as `12.00` and as `-12.00`;
+/// money in with a minus could mean either way, so it is refused.
+pub(super) fn parse_split(
+    debit: &str,
+    credit: &str,
+    decimal_comma: bool,
+    minor_units: u8,
+) -> Result<Amount, String> {
+    let read = |text: &str| {
+        (!text.trim().is_empty())
+            .then(|| parse_amount(text, decimal_comma, minor_units))
+            .transpose()
+    };
+    let (out, into) = (read(debit)?, read(credit)?);
+    let moves = |amount: &Amount| amount.minor != 0;
+    match (out.filter(moves), into.filter(moves)) {
+        (Some(_), Some(_)) => Err(format!(
+            "money out '{}' and money in '{}' are both filled in",
+            debit.trim(),
+            credit.trim()
+        )),
+        (Some(out), None) => Ok(Amount {
+            minor: -out.minor.abs(),
+            ..out
+        }),
+        (None, Some(into)) if into.minor < 0 => {
+            Err(format!("money in '{}' is negative", credit.trim()))
+        }
+        (None, Some(into)) => Ok(into),
+        (None, None) => out
+            .or(into)
+            .ok_or_else(|| "money out and money in are both empty".to_string()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -131,6 +169,27 @@ mod tests {
             assert!(parse_amount(text, false, 2).is_err(), "{text:?}");
         }
         assert!(parse_amount("99999999999999999999", false, 2).is_err());
+    }
+
+    #[test]
+    fn two_cells_make_one_amount_negative_when_it_goes_out() {
+        let split = |debit, credit| parse_split(debit, credit, true, 2).map(|a| a.minor);
+        assert_eq!(split("12,00", ""), Ok(-1200));
+        assert_eq!(split("-12,00", " "), Ok(-1200));
+        assert_eq!(split("", "12,00"), Ok(1200));
+        assert_eq!(split("0,00", "+12,00"), Ok(1200));
+        assert_eq!(split("12,00", "0,00"), Ok(-1200));
+        assert_eq!(split("0,00", ""), Ok(0));
+        assert_eq!(split("0,00", "0,00"), Ok(0));
+        for (debit, credit) in [
+            ("", ""),
+            ("12,00", "3,00"),
+            ("", "-12,00"),
+            ("12,00", "n/a"),
+            ("1.200,00", ""),
+        ] {
+            assert!(split(debit, credit).is_err(), "{debit:?} {credit:?}");
+        }
     }
 
     #[test]

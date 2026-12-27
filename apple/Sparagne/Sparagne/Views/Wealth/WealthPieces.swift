@@ -7,7 +7,7 @@ import SparagneCore
 
 /// A sheet of the Patrimonio, asked of the window, which presents it
 /// (`MainWindow.SheetKind`): the tab cannot reach the window's sheet
-/// otherwise.
+/// otherwise. Sent as `WindowCommand.loanSheet`.
 enum LoanSheetRequest: Hashable, Sendable {
     case edit(Uuid)
     case addEvent(Uuid)
@@ -26,11 +26,6 @@ enum LoanSheetRequest: Hashable, Sendable {
     /// out.
     func stands(in loans: [LoanView]) -> Bool {
         loans.contains { $0.id == loanId }
-    }
-
-    @MainActor
-    func post() {
-        NotificationCenter.default.post(name: .loanSheet, object: self)
     }
 }
 

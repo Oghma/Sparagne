@@ -69,20 +69,6 @@ nonisolated enum VaultExporter {
         let names = NameBook(snapshot: try await core.read { try $0.snapshot(vaultId: vaultId) })
         return LedgerCSV.renderAll(views.map { TransactionRow(view: $0, names: names) })
     }
-
-    /// How to put a backup back, with the folder the database lives in (the
-    /// app container's Application Support under the sandbox). The core runs
-    /// SQLite in WAL mode, so the two side files have to go with the old
-    /// database or they would be replayed onto the backup.
-    static func restoreHint(databaseFolder: String) -> String {
-        String(localized: "To restore it, quit Sparagne, delete sparagne.sqlite-wal and sparagne.sqlite-shm if they are there, and replace sparagne.sqlite with this backup, renamed sparagne.sqlite. The database is in:\n\(databaseFolder)")
-    }
-
-    /// The folder `CoreActor.databaseURL()` points into.
-    static var databaseFolder: String {
-        guard let url = try? CoreActor.databaseURL() else { return "~/Library/Application Support/Sparagne" }
-        return url.deletingLastPathComponent().path(percentEncoded: false)
-    }
 }
 
 /// Back Up Database… and Export All Transactions…: asks where to save, then `VaultExporter` writes.
@@ -94,11 +80,12 @@ struct VaultExportHandlers: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .backupDatabase)) { _ in
-                Task { await backUp() }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .exportAllTransactions)) { _ in
-                Task { await exportAll() }
+            .onWindowCommand { command in
+                switch command {
+                case .backupDatabase: Task { await backUp() }
+                case .exportAllTransactions: Task { await exportAll() }
+                default: break
+                }
             }
             .alert(String(localized: "Backup saved"), item: $savedBackup) { url in
                 Button(String(localized: "Show in Finder")) {
@@ -106,7 +93,7 @@ struct VaultExportHandlers: ViewModifier {
                 }
                 Button(String(localized: "OK"), role: .cancel) {}
             } message: { _ in
-                Text(VaultExporter.restoreHint(databaseFolder: VaultExporter.databaseFolder))
+                Text(String(localized: "To go back to it: File \u{25B8} Restore from Backup\u{2026}"))
             }
     }
 

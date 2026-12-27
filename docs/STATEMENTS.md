@@ -38,6 +38,17 @@ A type or description rule naming a wallet not in the vault, or the
 imported one, is refused for the whole statement, as is a rule's category
 that cannot be a category's name.
 
+The amount is in one signed column (`amount_column`, with `amount_sign`
+saying which sign money out has) or, where the bank splits it in two (Dare
+and Avere, Uscite and Entrate), in `debit_column` and `credit_column`. A
+mapping names one form or the other: both, half of a pair, or the same column
+twice is refused for the whole statement. Of the two, a row holds its amount
+in one, and the other is empty or zero. Money out goes out whatever its sign,
+as banks print it both `12,00` and `-12,00`; `amount_sign` is not read. Both
+cells with an amount, both empty, either unreadable, or money in with a minus
+(which could mean either way) make the row `Invalid` (`invalid_amount`), the
+message saying which; zero alone is a zero amount.
+
 Amounts are read exactly from the text. More decimals than the currency
 keeps are rounded half away from zero; `rounded` is set only when that
 changed the value (`12.500` is not rounded). The original amount, when the
@@ -259,10 +270,14 @@ finds the same rows; the type column's value, or without a type column the
 kind the type rules and the default action give the row, never the one a
 description rule or the user give it (ids handed out before either existed
 stay what they were, and changing what a row is never makes it new again);
-the amount in minor units signed as
-the file wrote it; the payee lowercased; and `n` the number of rows with
-the same key earlier in the file, so two identical rows in the same second
-both import. The start day, the flow or a match never change an id.
+the amount in minor units signed as the file wrote it, or, from a money-out
+and a money-in column, negative for money out and positive for money in
+whatever sign the bank prints; the payee lowercased; and `n` the number of
+rows with the same key earlier in the file, so two identical rows in the
+same second both import. The start day, the flow or a match never change an id.
+So a row of a two-column export has the id it would have in the same bank's
+export with one amount, spending negative, and keeps it if the bank changes
+the sign it prints money out with.
 With an account column the wallet part is `acct:` and the row's account,
 trimmed and lowercased, never the wallet the account goes to. The namespace
 (`STATEMENT_NAMESPACE`) and the format are frozen: changing either would
@@ -334,6 +349,11 @@ first.
   imported as what its type says. The money is right in each wallet, as an
   expense and an income rather than one transfer. What to do: void the two
   and type the transfer, if it matters.
+- A two-column file once imported with its money-out column alone as the
+  amount (spending positive) had its rows' ids made from positive amounts:
+  read again with both columns, those rows have new ids and are matched as in
+  §4, skipped by default but for those near the file's edges. What to do: check
+  the flagged rows and choose `Skip` on them.
 - The transfer column is the export's word: a half it does not mark, or one
   it marks whose other half is not a day away, is imported as what its type
   says.

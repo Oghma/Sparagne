@@ -557,21 +557,18 @@ pub fn statement_column_values(
 }
 
 /// The date format and decimal mark the values of a statement's date and
-/// amount columns are written in, for a mapping that starts blank.
+/// amount columns (one, or money out and money in) are written in, for a
+/// mapping that starts blank.
 #[must_use]
 #[uniffi::export]
 pub fn guess_statement_formats(
     text: String,
     delimiter: String,
     date_column: Option<String>,
-    amount_column: Option<String>,
+    amount_columns: Vec<String>,
 ) -> StatementFormatGuess {
-    statement::guess_formats(
-        &text,
-        &delimiter,
-        date_column.as_deref(),
-        amount_column.as_deref(),
-    )
+    let amounts: Vec<&str> = amount_columns.iter().map(String::as_str).collect();
+    statement::guess_formats(&text, &delimiter, date_column.as_deref(), &amounts)
 }
 
 /// A statement mapping as JSON, for the app to remember.

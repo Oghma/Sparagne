@@ -257,18 +257,19 @@ actor CoreActor {
     }
 
     /// The date format and decimal mark a statement's date and amount
-    /// columns are written in, as far as their values tell. A free function
-    /// with no database behind it, run here all the same: it reads up to 50
-    /// rows of the whole text, which the main actor need not wait for.
+    /// columns (one, or money out and money in) are written in, as far as
+    /// their values tell. A free function with no database behind it, run
+    /// here all the same: it reads up to 50 rows of the whole text, which the
+    /// main actor need not wait for.
     func guessStatementFormats(
         text: String,
         delimiter: String,
         dateColumn: String?,
-        amountColumn: String?
+        amountColumns: [String]
     ) async -> StatementFormatGuess {
         await visit { _ in
             SparagneCore.guessStatementFormats(
-                text: text, delimiter: delimiter, dateColumn: dateColumn, amountColumn: amountColumn
+                text: text, delimiter: delimiter, dateColumn: dateColumn, amountColumns: amountColumns
             )
         }
     }

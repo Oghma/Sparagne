@@ -106,15 +106,15 @@ final class CommandPaletteModel {
 extension CommandPaletteModel {
     /// Everything the palette can do, in the order it lists them.
     ///
-    /// The entries that have a menu item post that item's notification, so
+    /// The entries that have a menu item send the window that item's command, so
     /// the two ways in share one implementation (`MainWindow` seeds the
     /// sheets); the rest write the same state the top bar and the tab bar
     /// write. The three view toggles write the store, which the menus'
     /// toggles bind to.
-    static func ledgerActions(store: AppStore, engine: SyncEngine?) -> [PaletteAction] {
-        func post(_ name: Notification.Name, _ id: String, _ title: String, _ keywords: [String]) -> PaletteAction {
+    static func ledgerActions(store: AppStore, engine: SyncEngine?, commands: WindowCommands) -> [PaletteAction] {
+        func ask(_ command: WindowCommand, _ id: String, _ title: String, _ keywords: [String]) -> PaletteAction {
             PaletteAction(id: id, title: title, keywords: keywords) {
-                NotificationCenter.default.post(name: name, object: nil)
+                commands.send(command)
             }
         }
 
@@ -170,32 +170,32 @@ extension CommandPaletteModel {
             )
         }
 
-        actions.append(post(.newVault, "vault.new", String(localized: "New Vault\u{2026}"), ["vault", "nuovo", "create"]))
+        actions.append(ask(.newVault, "vault.new", String(localized: "New Vault\u{2026}"), ["vault", "nuovo", "create"]))
         // The Vault menu's rules (`VaultPermissions`): no vault on screen,
         // none of these.
         let permissions = VaultPermissions(vault: store.currentVault, engine: engine)
         if permissions.mayRename {
             let keywords = ["vault", "rinomina", "name"]
-            actions.append(post(.renameVault, "vault.rename", String(localized: "Rename Vault\u{2026}"), keywords))
+            actions.append(ask(.renameVault, "vault.rename", String(localized: "Rename Vault\u{2026}"), keywords))
         }
         if permissions.mayLeave {
             let keywords = ["vault", "esci", "abbandona", "leave"]
-            actions.append(post(.leaveVault, "vault.leave", String(localized: "Leave Vault\u{2026}"), keywords))
+            actions.append(ask(.leaveVault, "vault.leave", String(localized: "Leave Vault\u{2026}"), keywords))
         }
         if permissions.mayDelete {
             let keywords = ["vault", "elimina", "cancella", "remove"]
-            actions.append(post(.deleteVault, "vault.delete", String(localized: "Delete Vault\u{2026}"), keywords))
+            actions.append(ask(.deleteVault, "vault.delete", String(localized: "Delete Vault\u{2026}"), keywords))
         }
 
         actions.append(contentsOf: [
             PaletteAction(
                 id: "open.setup",
                 title: String(localized: "Wallets, Flows & Categories\u{2026}"),
-                keywords: ["setup", "wallet", "flow", "buste", "categorie"]
+                keywords: ["setup", "wallet", "conto", "flow", "flusso", "buste", "categorie"]
             ) {
                 store.tab = .setup
             },
-            post(
+            ask(
                 .openManagement,
                 "open.management",
                 String(localized: "Manage\u{2026}"),
@@ -213,25 +213,25 @@ extension CommandPaletteModel {
                     store.requestNewRecurring()
                 }
             )
-            actions.append(post(
+            actions.append(ask(
                 .moveBetweenFlows,
                 "envelopes.move",
                 String(localized: "Move Between Flows\u{2026}"),
                 ["move", "transfer", "sposta", "trasferisci", "flussi", "flow", "buste", "envelope", "riparto", "allocation"]
             ))
-            actions.append(post(
+            actions.append(ask(
                 .moveBetweenWallets,
                 "wallets.move",
                 String(localized: "Move Between Wallets\u{2026}"),
                 ["move", "transfer", "sposta", "trasferisci", "wallet", "portafogli", "conto", "contanti", "prelievo"]
             ))
-            actions.append(post(
+            actions.append(ask(
                 .newLoan,
                 "loan.new",
                 String(localized: "New Loan\u{2026}"),
                 ["loan", "mortgage", "prestito", "mutuo", "finanziamento", "debito", "patrimonio", "wealth"]
             ))
-            actions.append(post(
+            actions.append(ask(
                 .newHome,
                 "home.new",
                 String(localized: "New Home\u{2026}"),
@@ -241,26 +241,35 @@ extension CommandPaletteModel {
         }
 
         actions.append(contentsOf: [
-            post(.exportCSV, "export.csv", String(localized: "Export CSV\u{2026}"), ["csv", "export", "esporta"]),
-            post(
+            ask(.exportCSV, "export.csv", String(localized: "Export CSV\u{2026}"), ["csv", "export", "esporta"]),
+            ask(
                 .exportAllTransactions,
                 "export.all",
                 String(localized: "Export All Transactions\u{2026}"),
                 ["csv", "export", "esporta", "tutto"]
             ),
-            post(
+            ask(
                 .importStatement,
                 "import.statement",
                 String(localized: "Import Statement\u{2026}"),
                 ["import", "importa", "estratto", "csv", "banca"]
             ),
-            post(
+            ask(
                 .backupDatabase,
                 "backup.database",
                 String(localized: "Back Up Database\u{2026}"),
                 ["backup", "copia", "salva"]
             ),
         ])
+        // A demo database is not the one a restore replaces.
+        if LaunchOptions.database == nil {
+            actions.append(ask(
+                .restoreBackup,
+                "backup.restore",
+                String(localized: "Restore from Backup\u{2026}"),
+                ["backup", "restore", "ripristina", "copia"]
+            ))
+        }
 
         if let engine {
             actions.append(
@@ -304,7 +313,7 @@ extension CommandPaletteModel {
             },
         ])
         actions.append(contentsOf: flowFilterActions(store: store))
-        actions.append(post(
+        actions.append(ask(
             .showHelp,
             "help",
             AppShortcut.help.title,

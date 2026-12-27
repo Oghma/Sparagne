@@ -41,7 +41,10 @@ pub struct StatementMapping {
     pub delimiter: String,
     pub date_column: String,
     pub date_format: StatementDateFormat,
+    /// The signed amount. Blank when [`Self::debit_column`] and
+    /// [`Self::credit_column`] are named instead.
     pub amount_column: String,
+    /// Read with [`Self::amount_column`] only.
     pub amount_sign: AmountSign,
     /// `true` when the decimal separator is a comma (`12,50`).
     pub decimal_comma: bool,
@@ -79,6 +82,18 @@ pub struct StatementMapping {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[uniffi(default = None)]
     pub transfer_column: Option<String>,
+    /// Money out, for a bank that splits the amount in two columns (`Dare`
+    /// and `Avere`): named together with [`Self::credit_column`], in place of
+    /// [`Self::amount_column`]. The money goes out whatever sign the bank
+    /// prints here. Left out of the JSON when `None`, like the next one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[uniffi(default = None)]
+    pub debit_column: Option<String>,
+    /// Money in, never negative. A row holds its amount in one of the two
+    /// columns, the other being empty or zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[uniffi(default = None)]
+    pub credit_column: Option<String>,
 }
 
 /// Where the rows of one account of the file go.
