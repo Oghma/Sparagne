@@ -64,7 +64,7 @@ instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
 
 Without a server the app keeps everything on this Mac. To sync later, open Settings
-(⌘,), type the server's address (`https://…`; Test Connection asks its
+(⌘,) › Account & Server, type the server's address (`https://…`; Test Connection asks its
 `/health`) and log in, or make a new account, whose password is typed twice.
 There is no recovery by mail: a lost password is replaced on the server with
 `sparagne-server user passwd <name>` (above).
