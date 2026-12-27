@@ -8,14 +8,17 @@ import UniformTypeIdentifiers
 struct RestoreFromBackup: ViewModifier {
     let store: AppStore?
     let engine: SyncEngine?
+    /// The database is still to be put back: no other may take its place.
+    let isBlocked: Bool
     /// What this launch put in place, told once.
     @Binding var applied: DatabaseRestore.Applied?
+    /// Why a backup was not restored, now or by this launch.
+    @Binding var failure: Failure?
 
     /// The backup checked, while the alert asks.
     @State private var candidate: DatabaseRestore.Candidate?
-    @State private var failure: Failure?
 
-    private struct Failure: Identifiable {
+    struct Failure: Identifiable {
         let id = UUID()
         let text: String
     }
@@ -54,7 +57,7 @@ struct RestoreFromBackup: ViewModifier {
 
     private func choose() async {
         // A demo database is not the one a restore replaces.
-        guard LaunchOptions.database == nil else { return }
+        guard LaunchOptions.database == nil, !isBlocked else { return }
         let panel = NSOpenPanel()
         panel.message = String(localized: "Choose a backup of Sparagne")
         panel.prompt = String(localized: "Choose")

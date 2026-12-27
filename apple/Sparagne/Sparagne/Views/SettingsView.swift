@@ -248,9 +248,15 @@ private struct ReminderSettings: View {
                         String(localized: "macOS does not let Sparagne notify you: allow it in System Settings, under Notifications."),
                         tone: .warning
                     )
+                    if let url = DueNotification.systemSettings {
+                        Button(String(localized: "Open System Settings")) { NSWorkspace.shared.open(url) }
+                            .buttonStyle(.chrome(.bordered, small: true))
+                            .explained(String(localized: "Open Sparagne's page under Notifications"))
+                    }
                 }
             }
         }
+        .task { await reminders.checkPermission() }
     }
 }
 

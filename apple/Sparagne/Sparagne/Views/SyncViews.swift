@@ -5,6 +5,8 @@ import SparagneCore
 struct RejectedChangesSheet: View {
     let engine: SyncEngine
     @Environment(\.dismiss) private var dismiss
+    /// The last dismissal left something in the list.
+    @State private var dismissalFailed = false
 
     var body: some View {
         FormSheet(
@@ -32,15 +34,25 @@ struct RejectedChangesSheet: View {
                         VStack(spacing: 0) {
                             ForEach(Array(engine.rejected.enumerated()), id: \.element.id) { index, change in
                                 if index > 0 { Hairline() }
-                                RejectedRow(change: change) { Task { await engine.dismiss(change) } }
+                                RejectedRow(change: change) {
+                                    Task { dismissalFailed = await !engine.dismiss(change) }
+                                }
                             }
                         }
                     }
                     .frame(height: 220)
                 }
             }
+            if dismissalFailed {
+                FormNote(
+                    String(localized: "The change could not be removed from the list. Try again."),
+                    tone: .negative, indented: false
+                )
+            }
         } footer: {
-            Button(String(localized: "Dismiss All")) { Task { await engine.dismissAllRejected() } }
+            Button(String(localized: "Dismiss All")) {
+                Task { dismissalFailed = await !engine.dismissAllRejected() }
+            }
                 .buttonStyle(.chrome(.bordered))
                 .disabled(engine.rejected.isEmpty)
             FormPrimaryButton(title: String(localized: "Close"), role: .cancel) { dismiss() }

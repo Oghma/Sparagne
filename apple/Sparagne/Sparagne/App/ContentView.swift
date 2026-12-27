@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import SparagneCore
 
@@ -5,39 +6,71 @@ import SparagneCore
 struct ContentView: View {
     @Binding var store: AppStore?
     @Binding var engine: SyncEngine?
-    @Binding var launchFailure: String?
+    @Binding var launchFailure: LaunchFailure?
     /// This window's own; the menus act on the key window's.
     @State private var commands = WindowCommands()
     /// The backup this launch put in the database's place.
     @State private var restored: DatabaseRestore.Applied?
+    /// Why it could not put it there, told once.
+    @State private var notRestored: RestoreFromBackup.Failure?
 
     var body: some View {
         Group {
             if let store {
                 MainWindow(store: store, engine: engine)
             } else if let launchFailure {
-                ContentUnavailableView {
-                    Label(
-                        String(localized: "Sparagne could not open its database"),
-                        systemImage: "externaldrive.badge.exclamationmark"
-                    )
-                } description: {
-                    Text(launchFailure)
-                } actions: {
-                    if LaunchOptions.database == nil {
-                        Button(String(localized: "Restore from Backup\u{2026}")) { commands.send(.restoreBackup) }
-                            .buttonStyle(.chrome(.bordered))
-                    }
+                switch launchFailure {
+                case .notOpened(let reason): notOpened(reason)
+                case .stranded(let kept): stranded(kept)
                 }
             } else {
                 ProgressView()
             }
         }
         .followsSystemContrast()
-        .modifier(RestoreFromBackup(store: store, engine: engine, applied: $restored))
+        .modifier(RestoreFromBackup(store: store, engine: engine, isBlocked: launchFailure?.isStranded == true, applied: $restored, failure: $notRestored))
         .environment(commands)
         .focusedSceneValue(commands)
         .task { await open() }
+    }
+
+    private func notOpened(_ reason: String) -> some View {
+        ContentUnavailableView {
+            Label(
+                String(localized: "Sparagne could not open its database"),
+                systemImage: "externaldrive.badge.exclamationmark"
+            )
+        } description: {
+            Text(reason)
+        } actions: {
+            if LaunchOptions.database == nil {
+                Button(String(localized: "Restore from Backup\u{2026}")) { commands.send(.restoreBackup) }
+                    .buttonStyle(.chrome(.bordered))
+            }
+        }
+    }
+
+    /// Takes the whole window, with no way on: an entry added now would go
+    /// into a new, empty database.
+    private func stranded(_ kept: URL) -> some View {
+        ContentUnavailableView {
+            Label(
+                String(localized: "Your database is not in its place"),
+                systemImage: "externaldrive.badge.exclamationmark"
+            )
+        } description: {
+            Text(DatabaseRestore.stranded(kept: kept))
+                .textSelection(.enabled)
+        } actions: {
+            HStack(spacing: 8) {
+                Button(String(localized: "Show in Finder")) {
+                    NSWorkspace.shared.activateFileViewerSelecting([kept])
+                }
+                .buttonStyle(.chrome(.bordered))
+                Button(String(localized: "Quit")) { NSApp.terminate(nil) }
+                    .buttonStyle(.chrome(.bordered))
+            }
+        }
     }
 
     private func open() async {
@@ -47,20 +80,25 @@ struct ContentView: View {
             // the window has no account or sharing to offer. Its new rows are
             // signed with the name chosen for rows written offline.
             let other = LaunchOptions.database
-            var restoreFailure: Error?
+            var failure: RestoreFromBackup.Failure?
             var applied: DatabaseRestore.Applied?
             if other == nil {
                 let restore = try DatabaseRestore.ofTheApp()
                 // The Sparagne that asked for the restore is still quitting.
                 if restore.isScheduled, await !Relaunch.waitForOthers() {
-                    launchFailure = String(localized: "Another Sparagne is still open, and the backup can only be restored without it. Quit both, then open Sparagne again.")
+                    launchFailure = .notOpened(String(localized: "Another Sparagne is still open, and the backup can only be restored without it. Quit both, then open Sparagne again."))
                     return
                 }
-                do {
-                    applied = try restore.applyScheduled()
-                } catch {
+                switch restore.applyScheduled() {
+                case .restored(let done): applied = done
+                case .notRestored(let details):
                     // The database is back as it was: it opens, and says so.
-                    restoreFailure = error
+                    failure = RestoreFromBackup.Failure(text: DatabaseRestore.notRestored(details: details))
+                case .stranded(let kept):
+                    // Before the core, which would make an empty one.
+                    launchFailure = .stranded(kept)
+                    return
+                case nil: break
                 }
             }
             let core = try other.map { try CoreActor.onDisk(named: $0, author: AccountStore.loggedOutAuthor()) }
@@ -79,10 +117,23 @@ struct ContentView: View {
             await opened.bootstrap()
             sync?.start()
             restored = applied
-            if let restoreFailure { opened.report(restoreFailure) }
+            notRestored = failure
         } catch {
-            launchFailure = ErrorMessages.launchFailure(error)
+            launchFailure = .notOpened(ErrorMessages.launchFailure(error))
         }
+    }
+}
+
+/// Why there is no store after a launch.
+enum LaunchFailure {
+    /// The reason, in words.
+    case notOpened(String)
+    /// The database from before a failed restore is still here, not in its
+    /// place.
+    case stranded(URL)
+
+    var isStranded: Bool {
+        if case .stranded = self { true } else { false }
     }
 }
 

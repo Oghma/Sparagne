@@ -204,7 +204,8 @@ until turned on in Settings, arrive at 9 on the days something falls due, one
 a day with how many. Sparagne leaves the next 60 days' with macOS, which
 delivers them with the app closed too, and redoes the list whenever what is
 due changes; left closed for longer than that, it has none left until it is
-opened again.
+opened again. If macOS no longer lets Sparagne notify, it leaves none and
+Settings says so, with a button to that page of System Settings.
 
 ### Window
 
@@ -510,6 +511,13 @@ and opens again on the backup, and the database replaced is moved to
 `Backups/Sparagne before restore <date> <time>.sqlite`, beside the new one: it
 is a backup like any other, to go back to or to delete by hand. When the
 database does not open at all, the window that says so has the same command.
+
+If the backup cannot take the database's place, the old one is put back and
+Sparagne opens on it and says so. If that fails too, it does not open at all
+(the core would make a new, empty database): the window says where the old one
+is, with buttons to see it in the Finder and to quit, and the next launch tries
+again. A launch cut off in the middle of the swap is finished by the next one:
+`restore-under-way.json`, beside the database, says how far it was meant to go.
 
 A restore does not undo what a server has. The server keeps the whole history
 of a synced vault, so at the next sync the restored copy sends what was still
