@@ -27,7 +27,7 @@ extension StatementText {
         case .skipped(let code, let reason):
             lines = [whySkipped(code, reason: reason, row: row)]
         case .invalid(let code, let message):
-            lines = [whyInvalid(code), message].filter { !$0.isEmpty }
+            lines = [whyInvalid(code, in: model), message].filter { !$0.isEmpty }
         }
         if StatementImportModel.takesAction(row), let rule = decidingRule(of: row, in: model) {
             lines.append(String(localized: "The description rule “\(rule)” decides this row."))
@@ -124,10 +124,12 @@ extension StatementText {
         }
     }
 
-    private static func whyInvalid(_ code: String) -> String {
+    private static func whyInvalid(_ code: String, in model: StatementImportModel) -> String {
         switch code {
         case "invalid_row": String(localized: "It does not have the same columns as the file’s header.")
         case "invalid_date": String(localized: "Its date does not read in the format chosen on the Columns page.")
+        case "invalid_amount" where model.mapping.splitsAmount:
+            String(localized: "Its amount does not read: check the money out and money in columns and the decimal comma on the Columns page. A row holds an amount in one of the two, with the other empty or zero.")
         case "invalid_amount":
             String(localized: "Its amount does not read: check the amount column and the decimal comma on the Columns page.")
         case "currency_mismatch": String(localized: "It is in a currency other than the vault’s.")

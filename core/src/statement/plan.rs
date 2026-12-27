@@ -12,7 +12,7 @@ use jiff::tz::TimeZone;
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
 
-use super::amount::{Amount, parse_amount};
+use super::amount::{Amount, parse_amount, parse_split};
 use super::csv::{self, Record};
 use super::dates::{StatementDate, parse_date, time_zone};
 use super::matching;
@@ -462,13 +462,23 @@ impl<'a> Rule<'a> {
     }
 }
 
+/// Where a row's amount is, as indices in the header.
+enum AmountColumns {
+    Signed(usize),
+    /// Money out and money in apart.
+    Split {
+        debit: usize,
+        credit: usize,
+    },
+}
+
 /// The indices of the mapped columns in the header.
 struct Columns {
     /// Columns in the header; a row with fewer, or with more that are not
     /// empty, is invalid.
     count: usize,
     date: usize,
-    amount: usize,
+    amount: AmountColumns,
     description: Vec<usize>,
     kind: Option<usize>,
     status: Option<usize>,
@@ -501,10 +511,32 @@ impl Columns {
                 None => Ok(None),
             }
         };
+        let amount = match (
+            optional(&mapping.debit_column)?,
+            optional(&mapping.credit_column)?,
+        ) {
+            (None, None) => AmountColumns::Signed(find(&mapping.amount_column)?),
+            _ if !mapping.amount_column.trim().is_empty() => {
+                return Err(DomainError::invalid_command(
+                    "the mapping names both an amount column and money-out or money-in ones",
+                ));
+            }
+            (Some(debit), Some(credit)) if debit == credit => {
+                return Err(DomainError::invalid_command(
+                    "money out and money in are mapped to the same column",
+                ));
+            }
+            (Some(debit), Some(credit)) => AmountColumns::Split { debit, credit },
+            _ => {
+                return Err(DomainError::invalid_command(
+                    "the mapping names only one of the money-out and money-in columns",
+                ));
+            }
+        };
         Ok(Self {
             count: headers.len(),
             date: find(&mapping.date_column)?,
-            amount: find(&mapping.amount_column)?,
+            amount,
             description: mapping
                 .description_columns
                 .iter()
@@ -727,11 +759,13 @@ impl<'a> Context<'a> {
             &self.mapping.date_format,
             &self.tz,
         );
-        let amount = parse_amount(
-            field(self.columns.amount),
-            self.mapping.decimal_comma,
-            self.currency.minor_units(),
-        );
+        let (comma, decimals) = (self.mapping.decimal_comma, self.currency.minor_units());
+        let amount = match self.columns.amount {
+            AmountColumns::Signed(amount) => parse_amount(field(amount), comma, decimals),
+            AmountColumns::Split { debit, credit } => {
+                parse_split(field(debit), field(credit), comma, decimals)
+            }
+        };
         let base = self.action(type_value);
         let outflow = amount.as_ref().ok().map(|amount| self.outflow(amount));
 
@@ -823,9 +857,10 @@ impl<'a> Context<'a> {
     }
 
     fn outflow(&self, amount: &Amount) -> bool {
-        match self.mapping.amount_sign {
-            AmountSign::OutflowPositive => amount.minor > 0,
-            AmountSign::OutflowNegative => amount.minor < 0,
+        match (&self.columns.amount, self.mapping.amount_sign) {
+            (AmountColumns::Signed(_), AmountSign::OutflowPositive) => amount.minor > 0,
+            // Two columns give money out as negative.
+            (AmountColumns::Split { .. }, _) | (_, AmountSign::OutflowNegative) => amount.minor < 0,
         }
     }
 
@@ -1052,7 +1087,9 @@ impl<'a> Context<'a> {
     /// is the type column's value, or else `base_kind`, the kind the type
     /// rules and the default action give the row (`skip` for none), never a
     /// description rule's nor the user's; the amount is signed as the file
-    /// wrote it; the payee is lowercased. The status is left out on purpose.
+    /// wrote it, or negative for money out and positive for money in when
+    /// they have a column each, whatever sign the bank prints; the payee is
+    /// lowercased. The status is left out on purpose.
     /// With an account column, the wallet is `acct:` and the row's account
     /// trimmed and lowercased instead, never the wallet the account goes to:
     /// an account mapped to another wallet later finds its rows imported.
