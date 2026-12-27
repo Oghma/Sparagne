@@ -25,7 +25,7 @@ struct KindMoveToast: View {
         }
     }
 
-    /// "Spostata in Entrate", or for a selection "3 righe spostate in Uscite":
+    /// "Spostato in Entrate", or for a selection "3 movimenti spostati in Uscite":
     /// the list the rows went to, named as the filter bar's switch names it.
     static func text(
         _ direction: LedgerDirection,

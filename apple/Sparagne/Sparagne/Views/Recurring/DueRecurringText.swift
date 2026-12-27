@@ -27,7 +27,7 @@ enum DueRecurringText {
         "\(wallet(template, names: names)) \u{2192} \(toWallet(template, names: names))"
     }
 
-    /// The line under a due period's title: `"Casa · da Conto, busta Casa"`,
+    /// The line under a due period's title: `"Casa · da Conto, flusso Casa"`,
     /// and for a transfer `"da Conto a Contanti"`.
     /// The category leads unless it is the title already (a template with no
     /// note is called by its category, `RecurringTitle`).

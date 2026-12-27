@@ -182,7 +182,7 @@ private enum ReviewColumn {
         check + line + date + 6 * GridColumn.padding + (accounts ? account + 2 * GridColumn.padding : 0)
     }
     /// The second line's menu spans the status and category columns, room
-    /// for "Tieni quella già presente".
+    /// for "Tieni quello già presente".
     static var choice: CGFloat { status + category + 2 * GridColumn.padding }
     /// The envelope column, padding included, which the second line leaves
     /// empty.

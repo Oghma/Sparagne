@@ -1443,13 +1443,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld riga somiglia anche a una voce in"
+                  "value": "%lld riga somiglia anche a un movimento in"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe somigliano anche a voci in"
+                  "value": "%lld righe somigliano anche a movimenti in"
                 }
               }
             }
@@ -1483,13 +1483,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld riga somigliava a una transazione già nel vault e non è stata importata."
+                  "value": "%lld riga somigliava a un movimento già nel vault e non è stata importata."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe somigliavano a transazioni già nel vault e non sono state importate."
+                  "value": "%lld righe somigliavano a movimenti già nel vault e non sono state importate."
                 }
               }
             }
@@ -1523,13 +1523,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Spostata in Uscite"
+                  "value": "Spostato in Uscite"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe spostate in Uscite"
+                  "value": "%lld movimenti spostati in Uscite"
                 }
               }
             }
@@ -1563,13 +1563,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Spostata in Entrate"
+                  "value": "Spostato in Entrate"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe spostate in Entrate"
+                  "value": "%lld movimenti spostati in Entrate"
                 }
               }
             }
@@ -1643,13 +1643,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld riga selezionata"
+                  "value": "%lld movimento selezionato"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe selezionate"
+                  "value": "%lld movimenti selezionati"
                 }
               }
             }
@@ -1723,13 +1723,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld riga senza categoria"
+                  "value": "%lld movimento senza categoria"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld righe senza categoria"
+                  "value": "%lld movimenti senza categoria"
                 }
               }
             }
@@ -1843,13 +1843,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Transazione eliminata"
+                  "value": "Movimento eliminato"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld transazioni eliminate"
+                  "value": "%lld movimenti eliminati"
                 }
               }
             }
@@ -1883,13 +1883,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld transazione inserita a mano è stata spostata nel wallet dell’estratto conto."
+                  "value": "%lld movimento inserito a mano è stato spostato nel conto in cui importi."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld transazioni inserite a mano sono state spostate nel wallet dell’estratto conto."
+                  "value": "%lld movimenti inseriti a mano sono stati spostati nel conto in cui importi."
                 }
               }
             }
@@ -1923,13 +1923,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld transazione è stata eliminata e sostituita dal trasferimento che rappresentava."
+                  "value": "%lld movimento è stato eliminato e sostituito dal trasferimento che rappresentava."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld transazioni sono state eliminate e sostituite dai trasferimenti che rappresentavano."
+                  "value": "%lld movimenti sono stati eliminati e sostituiti dai trasferimenti che rappresentavano."
                 }
               }
             }
@@ -2003,13 +2003,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld trasferimento era già presente dal lato dell’altro wallet e non è stato importato di nuovo."
+                  "value": "%lld trasferimento era già presente dal lato dell’altro conto e non è stato importato di nuovo."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld trasferimenti erano già presenti dal lato dell’altro wallet e non sono stati importati di nuovo."
+                  "value": "%lld trasferimenti erano già presenti dal lato dell’altro conto e non sono stati importati di nuovo."
                 }
               }
             }
@@ -2260,7 +2260,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una riga eliminata non cambia tipo"
+            "value": "Un movimento eliminato non cambia tipo"
           }
         }
       }
@@ -2324,7 +2324,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una riga ha una sola categoria #, un solo wallet @, un solo flusso > e una sola persona !; un trasferimento ha due @ o due >."
+            "value": "Una riga ha una sola categoria #, un solo conto @, un solo flusso > e una sola persona !; un trasferimento ha due @ o due >."
           }
         }
       }
@@ -2484,7 +2484,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una riga inserita a mano in uno di questi wallet che somiglia a una riga dell’estratto conto viene spostata nel wallet dell’estratto conto invece di essere importata due volte. Si sceglie di nuovo per ogni file."
+            "value": "Un movimento inserito a mano in uno di questi conti che somiglia a una riga dell’estratto conto viene spostato nel conto in cui importi invece di essere importato due volte. Si sceglie di nuovo per ogni file."
           }
         }
       }
@@ -2500,7 +2500,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una riga può essere per %@"
+            "value": "Un movimento può essere per %@"
           }
         }
       }
@@ -2564,7 +2564,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un modello il cui titolare non è più membro di questo vault non registra nulla finché non ne ha un altro. I suoi periodi si possono comunque saltare."
+            "value": "Una ricorrenza il cui titolare non è più membro di questo vault non registra nulla finché non ne ha un altro. I suoi periodi si possono comunque saltare."
           }
         }
       }
@@ -2612,7 +2612,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un trasferimento dal primo wallet al secondo"
+            "value": "Un trasferimento dal primo conto al secondo"
           }
         }
       }
@@ -2660,7 +2660,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un vault contiene i tuoi wallet, i tuoi flussi e le transazioni. Il wallet è dove i soldi stanno, il flusso è a cosa sono destinati."
+            "value": "Un vault contiene i tuoi conti, i tuoi flussi e i movimenti. Il conto è dove i soldi stanno, il flusso è a cosa sono destinati."
           }
         }
       }
@@ -2724,7 +2724,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conto escluso"
+            "value": "Conto banca escluso"
           }
         }
       }
@@ -2788,7 +2788,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nuova riga"
+            "value": "nuovo movimento"
           }
         }
       }
@@ -2852,7 +2852,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi una riga"
+            "value": "Aggiungi un movimento"
           }
         }
       }
@@ -2868,7 +2868,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunge una riga alla selezione, o la toglie"
+            "value": "Aggiunge un movimento alla selezione, o lo toglie"
           }
         }
       }
@@ -2884,7 +2884,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi un wallet a cui spostare i soldi"
+            "value": "Aggiungi un conto a cui spostare i soldi"
           }
         }
       }
@@ -3044,7 +3044,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi wallet…"
+            "value": "Aggiungi conto…"
           }
         }
       }
@@ -3412,7 +3412,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un’importazione precedente ha già scritto questa riga, o ha trovato la transazione che vale per lei. Non viene mai importata due volte."
+            "value": "Un’importazione precedente ha già scritto questa riga, o ha trovato il movimento che vale per lei. Non viene mai importata due volte."
           }
         }
       }
@@ -3572,7 +3572,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qualsiasi wallet"
+            "value": "Qualsiasi conto"
           }
         }
       }
@@ -3588,7 +3588,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutto il resto della riga è la nota. Del nome di un wallet, di un flusso o di una persona basta una parte: @con trova Contanti."
+            "value": "Tutto il resto della riga è la nota. Del nome di un conto, di un flusso o di una persona basta una parte: @con trova Contanti."
           }
         }
       }
@@ -3732,7 +3732,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archivia wallet"
+            "value": "Archivia conto"
           }
         }
       }
@@ -4164,7 +4164,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transazioni della carta"
+            "value": "Movimenti della carta"
           }
         }
       }
@@ -4307,13 +4307,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Categoria di %lld riga"
+                  "value": "Categoria di %lld movimento"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Categoria di %lld righe"
+                  "value": "Categoria di %lld movimenti"
                 }
               }
             }
@@ -4764,7 +4764,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli il wallet a cui appartiene l’estratto conto"
+            "value": "Scegli il conto a cui appartiene l’estratto conto"
           }
         }
       }
@@ -5284,7 +5284,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea wallet"
+            "value": "Crea conto"
           }
         }
       }
@@ -5555,13 +5555,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Elimina %lld riga"
+                  "value": "Elimina %lld movimento"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Elimina %lld righe"
+                  "value": "Elimina %lld movimenti"
                 }
               }
             }
@@ -5580,7 +5580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina transazione"
+            "value": "Elimina movimento"
           }
         }
       }
@@ -5596,7 +5596,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "eliminazione transazioni"
+            "value": "eliminazione movimenti"
           }
         }
       }
@@ -5644,7 +5644,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina le righe selezionate"
+            "value": "Elimina i movimenti selezionati"
           }
         }
       }
@@ -5660,7 +5660,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina le righe selezionate, o la riga della cella selezionata"
+            "value": "Elimina i movimenti selezionati, o quello della cella selezionata"
           }
         }
       }
@@ -5708,7 +5708,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminate"
+            "value": "Eliminati"
           }
         }
       }
@@ -6028,7 +6028,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duplica ultima riga"
+            "value": "Duplica ultimo movimento"
           }
         }
       }
@@ -6156,7 +6156,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "modifica riga"
+            "value": "modifica movimento"
           }
         }
       }
@@ -6252,7 +6252,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifica transazione"
+            "value": "Modifica movimento"
           }
         }
       }
@@ -6348,7 +6348,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le voci si abbinano fino a 3 giorni di distanza."
+            "value": "I movimenti si abbinano fino a 3 giorni di distanza."
           }
         }
       }
@@ -6876,7 +6876,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esporta tutte le transazioni…"
+            "value": "Esporta tutti i movimenti…"
           }
         }
       }
@@ -6908,7 +6908,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estende la selezione fino a una riga"
+            "value": "Estende la selezione fino a un movimento"
           }
         }
       }
@@ -7036,7 +7036,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet del file (%@)"
+            "value": "Come il file (%@)"
           }
         }
       }
@@ -7116,7 +7116,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primo wallet"
+            "value": "Primo conto"
           }
         }
       }
@@ -7323,13 +7323,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Flusso di %lld riga"
+                  "value": "Flusso di %lld movimento"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Flusso di %lld righe"
+                  "value": "Flusso di %lld movimenti"
                 }
               }
             }
@@ -7556,7 +7556,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dagli prima un portafoglio: un trasferimento prende i soldi da uno"
+            "value": "Dalle prima un conto: un trasferimento prende i soldi da un conto"
           }
         }
       }
@@ -7652,7 +7652,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nascondi eliminate"
+            "value": "Nascondi eliminati"
           }
         }
       }
@@ -7684,7 +7684,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nascondi colonna wallet"
+            "value": "Nascondi colonna conto"
           }
         }
       }
@@ -8028,7 +8028,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importate ora, ci saranno due volte, e importare di nuovo il file non rimedia. Spuntando i wallet in Doppioni anche in, le loro voci vengono prima abbinate alle righe."
+            "value": "Importate ora, ci saranno due volte, e importare di nuovo il file non rimedia. Spuntando i conti in Doppioni anche in, i loro movimenti vengono prima abbinati alle righe."
           }
         }
       }
@@ -8060,7 +8060,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In un export con più conti, la colonna che dice di quale conto è ogni riga."
+            "value": "In un export con più conti della banca, la colonna che dice di quale è ogni riga."
           }
         }
       }
@@ -8444,7 +8444,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È un movimento tra due conti che vanno nello stesso wallet, dove non cambia nulla."
+            "value": "È uno spostamento tra due conti della banca che vanno nello stesso conto di Sparagne, dove non cambia nulla."
           }
         }
       }
@@ -8460,7 +8460,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È un trasferimento il cui altro wallet non è stato scelto, o non si può usare. Sceglilo nella colonna Categoria, o cambia il tipo della riga."
+            "value": "È un trasferimento il cui altro conto non è stato scelto, o non si può usare. Sceglilo nella colonna Categoria, o cambia il tipo della riga."
           }
         }
       }
@@ -8524,7 +8524,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è certo che sia l’altro lato. Se lo è, scegli «Sostituiscila», altrimenti il denaro viene contato due volte."
+            "value": "Non è certo che sia l’altro lato. Se lo è, scegli «Sostituiscilo», altrimenti il denaro viene contato due volte."
           }
         }
       }
@@ -8540,7 +8540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È il saldo con cui è partito un wallet o un flusso: scrivi l’importo senza segno."
+            "value": "È il saldo con cui è partito un conto o un flusso: scrivi l’importo senza segno."
           }
         }
       }
@@ -8572,7 +8572,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sposta denaro tra due wallet o due flussi: scrivi l’importo senza segno."
+            "value": "Sposta denaro tra due conti o due flussi: scrivi l’importo senza segno."
           }
         }
       }
@@ -8604,7 +8604,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È stata eliminata, su questo Mac o su un altro, prima che arrivasse il cambio."
+            "value": "È stato eliminato, su questo Mac o su un altro, prima che arrivasse il cambio."
           }
         }
       }
@@ -8620,7 +8620,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È stata trovata in %@, spuntato in Doppioni anche in."
+            "value": "È stato trovato in %@, spuntato in Doppioni anche in."
           }
         }
       }
@@ -8636,7 +8636,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il suo conto è escluso nella pagina Colonne."
+            "value": "Il suo conto della banca è escluso nella pagina Colonne."
           }
         }
       }
@@ -8780,7 +8780,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con lui se ne vanno i wallet, i flussi, le transazioni e le ricorrenze che contiene. Sparisce da ogni dispositivo di ogni membro man mano che si sincronizzano; il server ne conserva la cronologia solo per portare loro la cancellazione. Non si può annullare."
+            "value": "Con lui se ne vanno i conti, i flussi, i movimenti e le ricorrenze che contiene. Sparisce da ogni dispositivo di ogni membro man mano che si sincronizzano; il server ne conserva la cronologia solo per portare loro l’eliminazione. Non si può annullare."
           }
         }
       }
@@ -8812,7 +8812,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni quella già presente"
+            "value": "Tieni quello già presente"
           }
         }
       }
@@ -9548,7 +9548,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transazione corrispondente"
+            "value": "Movimento corrispondente"
           }
         }
       }
@@ -9580,7 +9580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forse è l’altro lato del trasferimento: in tal caso scegli «Sostituiscila»"
+            "value": "Forse è l’altro lato del trasferimento: in tal caso scegli «Sostituiscilo»"
           }
         }
       }
@@ -9804,7 +9804,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Più di un wallet corrisponde a “%@”"
+            "value": "Più di un conto corrisponde a “%@”"
           }
         }
       }
@@ -9899,13 +9899,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Sposta %lld riga"
+                  "value": "Sposta %lld movimento"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Sposta %lld righe"
+                  "value": "Sposta %lld movimenti"
                 }
               }
             }
@@ -9940,7 +9940,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sposta tra wallet…"
+            "value": "Sposta tra conti…"
           }
         }
       }
@@ -10036,7 +10036,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sposta tra wallet"
+            "value": "Sposta tra conti"
           }
         }
       }
@@ -10052,7 +10052,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spostala qui"
+            "value": "Spostalo qui"
           }
         }
       }
@@ -10084,7 +10084,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spostate"
+            "value": "Spostati"
           }
         }
       }
@@ -10148,7 +10148,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nome nel mastro"
+            "value": "Nome nel Mastro"
           }
         }
       }
@@ -10196,7 +10196,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manca l’altro wallet"
+            "value": "Manca l’altro conto"
           }
         }
       }
@@ -10596,7 +10596,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuova riga"
+            "value": "Nuovo movimento"
           }
         }
       }
@@ -10612,7 +10612,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuovo wallet…"
+            "value": "Nuovo conto…"
           }
         }
       }
@@ -10724,7 +10724,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun conto in questa colonna."
+            "value": "Nessun conto della banca in questa colonna."
           }
         }
       }
@@ -10740,7 +10740,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna attività questo mese"
+            "value": "Nessun movimento questo mese"
           }
         }
       }
@@ -10996,7 +10996,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun altro wallet"
+            "value": "Nessun altro conto"
           }
         }
       }
@@ -11156,7 +11156,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun wallet può contenere tanto."
+            "value": "Nessun conto può contenere tanto."
           }
         }
       }
@@ -11172,7 +11172,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun wallet corrisponde a “%@”"
+            "value": "Nessun conto corrisponde a “%@”"
           }
         }
       }
@@ -11188,7 +11188,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun wallet chiamato “%@”"
+            "value": "Nessun conto chiamato “%@”"
           }
         }
       }
@@ -11844,7 +11844,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo wallet tenuti a mano, come Cash mentre passi agli estratti; mai uno in cui importi un estratto."
+            "value": "Solo conti tenuti a mano, come Contanti mentre passi agli estratti; mai uno in cui importi un estratto."
           }
         }
       }
@@ -12356,7 +12356,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli il portafoglio di destinazione, diverso da quello di partenza"
+            "value": "Scegli il conto di destinazione, diverso da quello di partenza"
           }
         }
       }
@@ -12644,7 +12644,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registrata da %@"
+            "value": "Registrato da %@"
           }
         }
       }
@@ -13108,7 +13108,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rinomina wallet"
+            "value": "Rinomina conto"
           }
         }
       }
@@ -13140,7 +13140,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affitto, stipendio, abbonamenti: un modello propone ogni periodo alla scadenza, e tu lo registri con un clic."
+            "value": "Affitto, stipendio, abbonamenti: una ricorrenza propone ogni periodo alla scadenza, e tu lo registri con un clic."
           }
         }
       }
@@ -13204,7 +13204,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sostituiscila con il trasferimento"
+            "value": "Sostituiscilo con il trasferimento"
           }
         }
       }
@@ -13220,7 +13220,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sostituite"
+            "value": "Sostituiti"
           }
         }
       }
@@ -13316,7 +13316,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ripristino riga"
+            "value": "ripristino movimento"
           }
         }
       }
@@ -13412,7 +13412,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prima ripristina il modello"
+            "value": "Prima ripristina la ricorrenza"
           }
         }
       }
@@ -13428,7 +13428,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ripristina wallet"
+            "value": "Ripristina conto"
           }
         }
       }
@@ -13459,13 +13459,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Se lo ripristini, il periodo mancato torna da confermare"
+                  "value": "Se la ripristini, il periodo mancato torna da confermare"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Se lo ripristini, i %lld periodi mancati tornano da confermare"
+                  "value": "Se la ripristini, i %lld periodi mancati tornano da confermare"
                 }
               }
             }
@@ -13500,7 +13500,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riattiva il modello, poi registra o salta i periodi in attesa"
+            "value": "Riattiva la ricorrenza, poi registra o salta i periodi in attesa"
           }
         }
       }
@@ -13612,7 +13612,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Righe 12 mesi"
+            "value": "Mov. 12 mesi"
           }
         }
       }
@@ -13996,7 +13996,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleziona tutte le righe"
+            "value": "Seleziona tutti i movimenti"
           }
         }
       }
@@ -14284,7 +14284,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Condividi prima il vault con questa persona, oppure intesta la riga a chi ne fa parte."
+            "value": "Condividi prima il vault con questa persona, oppure intesta il movimento a chi ne fa parte."
           }
         }
       }
@@ -14396,7 +14396,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra eliminate"
+            "value": "Mostra eliminati"
           }
         }
       }
@@ -14428,7 +14428,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra colonna wallet"
+            "value": "Mostra colonna conto"
           }
         }
       }
@@ -14508,7 +14508,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra in Ricorrenze. Solo i modelli di questa persona, al netto dei rimborsi, senza i trasferimenti"
+            "value": "Mostra in Ricorrenze. Solo quelle di questa persona, al netto dei rimborsi, senza i trasferimenti"
           }
         }
       }
@@ -14604,7 +14604,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Firma le righe che aggiungi finché non accedi; da loggato vale il nome dell'account."
+            "value": "Firma i movimenti che aggiungi finché non accedi; da loggato vale il nome dell'account."
           }
         }
       }
@@ -14780,7 +14780,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alcune righe potrebbero essere già in un altro wallet"
+            "value": "Alcune righe potrebbero essere già in un altro conto"
           }
         }
       }
@@ -15036,7 +15036,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conto"
+            "value": "Conto banca"
           }
         }
       }
@@ -15052,7 +15052,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conti"
+            "value": "Conti della banca"
           }
         }
       }
@@ -15340,7 +15340,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelli"
+            "value": "Ricorrenze"
           }
         }
       }
@@ -15676,7 +15676,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La colonna che segna le due metà di un movimento tra due tuoi conti."
+            "value": "La colonna che segna le due metà di uno spostamento tra due tuoi conti della banca."
           }
         }
       }
@@ -15820,7 +15820,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il file contiene entrambe le metà di questo movimento tra tuoi conti, l’altra alla riga %lld: diventano un solo trasferimento."
+            "value": "Il file contiene entrambe le metà di questo spostamento tra tuoi conti della banca, l’altra alla riga %lld: diventano un solo trasferimento."
           }
         }
       }
@@ -15836,7 +15836,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il file contiene entrambe le metà di questo movimento tra tuoi conti. Il trasferimento lo scrive la riga dell’altra metà."
+            "value": "Il file contiene entrambe le metà di questo spostamento tra tuoi conti della banca. Il trasferimento lo scrive la riga dell’altra metà."
           }
         }
       }
@@ -15852,7 +15852,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il file la segna come metà di un trasferimento tra tuoi conti, ma non contiene l’altra metà: viene importata come dice il suo tipo."
+            "value": "Il file la segna come metà di un trasferimento tra tuoi conti della banca, ma non contiene l’altra metà: viene importata come dice il suo tipo."
           }
         }
       }
@@ -16060,7 +16060,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I soldi cambiano wallet, non flusso: i flussi restano come sono."
+            "value": "I soldi cambiano conto, non flusso: i flussi restano come sono."
           }
         }
       }
@@ -16108,7 +16108,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il saldo di apertura di un wallet nuovo va in Non allocato"
+            "value": "Il saldo di apertura di un conto nuovo va in Non allocato"
           }
         }
       }
@@ -16492,7 +16492,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Si può annullare finché non ne registri o salti un periodo."
+            "value": "La ricorrenza viene archiviata e ne parte una nuova dal %@. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }
@@ -16508,7 +16508,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. Si può annullare finché non ne registri o salti un periodo."
+            "value": "La ricorrenza viene archiviata e un trasferimento parte il %@. Non ha flusso, categoria né titolare. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }
@@ -16524,7 +16524,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello non cambia tipo"
+            "value": "La ricorrenza non cambia tipo"
           }
         }
       }
@@ -16540,7 +16540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La transazione già nel vault vale d’ora in poi per questa riga, che non viene importata."
+            "value": "Il movimento già nel vault vale d’ora in poi per questa riga, che non viene importata."
           }
         }
       }
@@ -16556,7 +16556,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La transazione inserita a mano passa nel wallet di questo estratto conto, e questa riga non viene importata."
+            "value": "Il movimento inserito a mano passa nel conto in cui importi, e questa riga non viene importata."
           }
         }
       }
@@ -16660,7 +16660,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nel vault c’è già una transazione dello stesso importo, nella stessa direzione di questa riga:"
+            "value": "Nel vault c’è già un movimento dello stesso importo, nella stessa direzione di questa riga:"
           }
         }
       }
@@ -16676,7 +16676,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nel vault c’è già un trasferimento dello stesso importo tra i tuoi wallet, nella stessa direzione di questa riga:"
+            "value": "Nel vault c’è già un trasferimento dello stesso importo tra i tuoi conti, nella stessa direzione di questa riga:"
           }
         }
       }
@@ -16724,7 +16724,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il wallet di partenza non c'è più"
+            "value": "Il conto di partenza non c'è più"
           }
         }
       }
@@ -16740,7 +16740,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il wallet; senza, l'ultimo usato"
+            "value": "Il conto; senza, l'ultimo usato"
           }
         }
       }
@@ -16900,7 +16900,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa riga è un trasferimento, e nel vault c’è una voce dello stesso importo che può esserne l’altro lato:"
+            "value": "Questa riga è un trasferimento, e nel vault c’è un movimento dello stesso importo che può esserne l’altro lato:"
           }
         }
       }
@@ -16932,7 +16932,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anche questa riga viene importata, accanto alla transazione già nel vault."
+            "value": "Anche questa riga viene importata, accanto al movimento già nel vault."
           }
         }
       }
@@ -17236,7 +17236,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Per ripristinarlo, esci da Sparagne, cancella sparagne.sqlite-wal e sparagne.sqlite-shm se ci sono, e sostituisci sparagne.sqlite con questo backup, rinominato sparagne.sqlite. Il database è in:\n%@"
+            "value": "Per ripristinarlo, esci da Sparagne, elimina sparagne.sqlite-wal e sparagne.sqlite-shm se ci sono, e sostituisci sparagne.sqlite con questo backup, rinominato sparagne.sqlite. Il database è in:\n%@"
           }
         }
       }
@@ -17452,7 +17452,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Totale da ripartire"
+            "value": "Totale da distribuire"
           }
         }
       }
@@ -17516,7 +17516,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trasferimento tra wallet"
+            "value": "Trasferimento tra conti"
           }
         }
       }
@@ -17580,7 +17580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trasferimento nello stesso wallet"
+            "value": "Trasferimento nello stesso conto"
           }
         }
       }
@@ -17964,7 +17964,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scritta prima della data di inizio"
+            "value": "Scritto prima della data di inizio"
           }
         }
       }
@@ -18476,7 +18476,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet"
+            "value": "Conto"
           }
         }
       }
@@ -18508,7 +18508,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colonna wallet"
+            "value": "Colonna conto"
           }
         }
       }
@@ -18524,7 +18524,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet"
+            "value": "Conti"
           }
         }
       }
@@ -18540,7 +18540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet, flussi e categorie…"
+            "value": "Conti, flussi e categorie…"
           }
         }
       }
@@ -18556,7 +18556,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet, flussi e categorie"
+            "value": "Conti, flussi e categorie"
           }
         }
       }
@@ -18780,7 +18780,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tra quali portafogli si muove?"
+            "value": "Tra quali conti si muove?"
           }
         }
       }
@@ -18924,7 +18924,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con più wallet serve un wallet per registrarla"
+            "value": "Con più conti, per registrarla serve sceglierne uno"
           }
         }
       }
@@ -19468,7 +19468,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "già piena"
+            "value": "già pieno"
           }
         }
       }
@@ -20036,7 +20036,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "eliminata"
+            "value": "eliminato"
           }
         }
       }
@@ -20276,7 +20276,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "da qualsiasi wallet, flusso %@"
+            "value": "da qualsiasi conto, flusso %@"
           }
         }
       }
@@ -21060,7 +21060,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "una per ogni scopo: la casa, le vacanze, …"
+            "value": "uno per ogni scopo: la casa, le vacanze, …"
           }
         }
       }
@@ -21284,7 +21284,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "registrata da %@"
+            "value": "registrato da %@"
           }
         }
       }
@@ -21908,7 +21908,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tw> vuole due wallet @, tf> vuole due flussi >, e nessuno dei due ha una categoria o una persona."
+            "value": "tw> vuole due conti @, tf> vuole due flussi >, e nessuno dei due ha una categoria o una persona."
           }
         }
       }
@@ -22020,7 +22020,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "wallet"
+            "value": "conto"
           }
         }
       }
@@ -22036,7 +22036,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "wallet %@"
+            "value": "conto %@"
           }
         }
       }

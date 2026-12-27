@@ -98,7 +98,7 @@ enum AllocationText {
         String(localized: "\(count) earlier periods included", bundle: bundle, locale: locale)
     }
 
-    /// `"5 buste"`.
+    /// `"5 flussi"`.
     static func envelopes(_ count: Int, bundle: Bundle = .main, locale: Locale = .autoupdatingCurrent) -> String {
         String(localized: "\(count) flows", bundle: bundle, locale: locale)
     }
@@ -122,7 +122,7 @@ enum AllocationText {
         run.moves.filter { !$0.voided }.reduce(0) { $0 + $1.amount }
     }
 
-    /// `"5 buste su 4.250,00 · Matteo"`, `"entrate gestite a mano · Elisa"`.
+    /// `"5 flussi su 4.250,00 · Matteo"`, `"entrate gestite a mano · Elisa"`.
     static func detail(_ run: AllocationRunView) -> String {
         let what = switch run.outcome {
         case .executed:

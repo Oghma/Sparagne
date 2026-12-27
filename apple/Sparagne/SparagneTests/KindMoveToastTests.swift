@@ -10,8 +10,8 @@ struct KindMoveToastTests {
         try CatalogBundle.make(
             language: "it",
             plurals: [
-                "%lld rows moved to Income": ("Spostata in Entrate", "%lld righe spostate in Entrate"),
-                "%lld rows moved to Expenses": ("Spostata in Uscite", "%lld righe spostate in Uscite"),
+                "%lld rows moved to Income": ("Spostato in Entrate", "%lld movimenti spostati in Entrate"),
+                "%lld rows moved to Expenses": ("Spostato in Uscite", "%lld movimenti spostati in Uscite"),
             ],
             name: "kind-move"
         )
@@ -22,9 +22,9 @@ struct KindMoveToastTests {
     @Test("One row says where it went; several say how many")
     func text() throws {
         let bundle = try Self.italian()
-        #expect(KindMoveToast.text(.income, count: 1, bundle: bundle, locale: Self.locale) == "Spostata in Entrate")
-        #expect(KindMoveToast.text(.expenses, count: 1, bundle: bundle, locale: Self.locale) == "Spostata in Uscite")
-        #expect(KindMoveToast.text(.income, count: 3, bundle: bundle, locale: Self.locale) == "3 righe spostate in Entrate")
-        #expect(KindMoveToast.text(.expenses, count: 2, bundle: bundle, locale: Self.locale) == "2 righe spostate in Uscite")
+        #expect(KindMoveToast.text(.income, count: 1, bundle: bundle, locale: Self.locale) == "Spostato in Entrate")
+        #expect(KindMoveToast.text(.expenses, count: 1, bundle: bundle, locale: Self.locale) == "Spostato in Uscite")
+        #expect(KindMoveToast.text(.income, count: 3, bundle: bundle, locale: Self.locale) == "3 movimenti spostati in Entrate")
+        #expect(KindMoveToast.text(.expenses, count: 2, bundle: bundle, locale: Self.locale) == "2 movimenti spostati in Uscite")
     }
 }
