@@ -31,10 +31,10 @@ extension AppStore {
     /// confirm. Redo adds it again as a new row, under a new id, since a voided
     /// row cannot come back; the step follows it there. The toast that shows
     /// where a signed row went goes with the row.
-    func recordAddedRow(_ command: Command, id: Uuid, vaultId: Uuid) {
+    func recordAddedRow(_ command: Command, id: Uuid, vaultId: Uuid, name: String = String(localized: "Add Row")) {
         history.record(rows: [id]) { target in
             LedgerStep(
-                name: String(localized: "Add Row"),
+                name: name,
                 undo: { [weak self] in
                     guard let self, let id = target.rows.first else { return }
                     guard await apply([.voidTransaction(transactionId: id)], in: vaultId) else { return }

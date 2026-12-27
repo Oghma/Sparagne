@@ -11473,6 +11473,22 @@
         }
       }
     },
+    "Restore Row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino riga"
+          }
+        }
+      }
+    },
     "Restore category": {
       "localizations": {
         "en": {

@@ -62,9 +62,7 @@ nonisolated enum KindChange {
     }
 
     /// The batch that turns `view` into `kind`: its void, then the same entry
-    /// as `kind`, at `amount` when given, else at its own. The date keeps its
-    /// offset, the category is the stored name (blank for Uncategorized), and
-    /// the person is named unless it is `author`, who the core falls back to.
+    /// as `kind`, at `amount` when given, else at its own (`RowCopy`).
     static func commands(
         from view: TransactionView,
         to kind: TransactionKind,
@@ -72,25 +70,7 @@ nonisolated enum KindChange {
         author: String
     ) -> Result<[Command], Refusal> {
         if let refusal = refusal(of: view, to: kind) { return .failure(refusal) }
-        // The author compared as `AppStore.explicitPerson` compares it: the
-        // local name and the synced username of one person differ in case.
-        let person = view.person.lowercased() == author.lowercased() ? nil : view.person
-        let entry = Entry(
-            amount: amount ?? view.amount,
-            walletId: view.walletId,
-            flowId: view.flowId,
-            category: AppStore.storedCategory(view),
-            note: view.note.flatMap { $0.isEmpty ? nil : $0 },
-            occurredAt: view.occurredAt,
-            person: person
-        )
-        let create: Command
-        switch kind {
-        case .expense: create = .expense(entry)
-        case .income: create = .income(entry)
-        case .refund: create = .refund(entry)
-        case .transferWallet, .transferFlow: return .failure(.transfer)
-        }
+        guard let create = RowCopy.command(of: view, as: kind, amount: amount, author: author) else { return .failure(.transfer) }
         return .success([.voidTransaction(transactionId: view.id), create])
     }
 

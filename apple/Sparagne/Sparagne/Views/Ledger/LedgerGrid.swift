@@ -640,7 +640,8 @@ struct LedgerGrid: View {
     /// append-only and synced, so nothing is removed: the row stays in the
     /// history, struck through when the chip shows it and out of every total.
     /// "Annulla", the old Italian word for it, was also Cancel and the
-    /// system's Undo.
+    /// system's Undo. A row deleted already has Restore in its place, which
+    /// writes it again as a new row (`AppStore.restoreRow`).
     ///
     /// The menu greys out what `rowActions` says cannot be done now.
     @ViewBuilder
@@ -655,8 +656,8 @@ struct LedgerGrid: View {
             }
         }
         if !actions.edits.isEmpty { Divider() }
-        Button(actions.delete.title, role: .destructive, action: actions.delete.perform)
-            .disabled(!actions.delete.enabled)
+        Button(actions.last.title, role: row.voided ? nil : .destructive, action: actions.last.perform)
+            .disabled(!actions.last.enabled)
     }
 
     /// What the context menu lists and VoiceOver offers on a row, in that
@@ -666,7 +667,7 @@ struct LedgerGrid: View {
     /// its Duplicate writes the copy at once, and its ends are picked in the
     /// "Da → A" popover. Neither is there in a vault only read, and neither
     /// works on a deleted transfer.
-    private func rowActions(_ row: TransactionRow) -> (edits: [RowAction], delete: RowAction) {
+    private func rowActions(_ row: TransactionRow) -> (edits: [RowAction], last: RowAction) {
         var edits: [RowAction] = []
         if !row.isTransfer {
             edits.append(RowAction(title: String(localized: "Duplicate"), enabled: !store.isReadOnly) { duplicate(row) })
@@ -676,7 +677,13 @@ struct LedgerGrid: View {
             })
             edits.append(RowAction(title: String(localized: "Duplicate"), enabled: !row.voided) { duplicateTransfer(row) })
         }
-        let delete = RowAction(title: String(localized: "Delete"), enabled: !store.isReadOnly && !row.voided) {
+        if row.voided {
+            let restore = RowAction(title: String(localized: "Restore"), enabled: store.canRestore(row)) {
+                Task { await store.restoreRow(row.id) }
+            }
+            return (edits, restore)
+        }
+        let delete = RowAction(title: String(localized: "Delete"), enabled: !store.isReadOnly) {
             Task { await store.void(transactionId: row.id) }
         }
         return (edits, delete)
@@ -713,8 +720,8 @@ struct LedgerGrid: View {
                     Task { await ChangeKindMenu.change(row.id, to: kind, in: store) }
                 }
             }
-            if actions.delete.enabled {
-                Button(actions.delete.title, action: actions.delete.perform)
+            if actions.last.enabled {
+                Button(actions.last.title, action: actions.last.perform)
             }
             Button(selected ? String(localized: "Deselect") : String(localized: "Select")) {
                 store.toggleSelection(row.id)

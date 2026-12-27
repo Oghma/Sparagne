@@ -100,6 +100,9 @@ struct PendingUndo: Identifiable, Equatable, Sendable, UndoCountdown {
     /// The vault the rows live in. Not necessarily the one on screen by the
     /// time the window elapses: the user can switch, and a pull can delete it.
     let vaultId: Uuid
+    /// From the first of the rows to the last: where the core is asked for
+    /// them once they are deleted. `nil` when one was not loaded.
+    let span: DateInterval?
     let startedAt: Date
     let duration: Duration
 }
@@ -1807,10 +1810,11 @@ final class AppStore {
     func void(transactionIds ids: [Uuid]) async {
         guard let vault = currentVault, !isReadOnly, !ids.isEmpty else { return }
         await flushPendingUndo()
-        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, startedAt: Date(), duration: undoWindow)
+        pendingUndo = PendingUndo(ids: ids, vaultId: vault.id, span: span(of: ids), startedAt: Date(), duration: undoWindow)
         // The rows are hidden now, the cursor with them if it was on one.
         ledgerEditor.rowsChanged()
-        // ⌘Z while the toast is up is the toast's own Undo.
+        // ⌘Z while the toast is up is the toast's own Undo; afterwards it
+        // writes the rows again (`recordDeletion`).
         history.recordPendingVoid(name: String(localized: "Delete Transactions")) { [weak self] in self?.undo() }
         let window = undoWindow
         let sleep = sleeper
@@ -1819,6 +1823,15 @@ final class AppStore {
             guard !Task.isCancelled else { return }
             await self?.flushPendingUndo()
         }
+    }
+
+    /// When the rows with `ids` happened, first to last; `nil` unless all of
+    /// them are loaded.
+    private func span(of ids: [Uuid]) -> DateInterval? {
+        let wanted = Set(ids)
+        let dates = transactions.filter { wanted.contains($0.id) }.compactMap { CoreDate.date($0.occurredAt) }
+        guard dates.count == wanted.count, let first = dates.min(), let last = dates.max() else { return nil }
+        return DateInterval(start: first, end: last)
     }
 
     /// Cancels the pending void; nothing was ever executed. Edit ▸ Undo has
@@ -1838,14 +1851,16 @@ final class AppStore {
     /// A vault that no longer exists takes its rows with it, so the void is
     /// dropped without a word rather than refused with a "Not found".
     ///
-    /// A void written is never undoable: there is no un-void. ⌘Z loses it, and
-    /// every earlier step about its rows, which could only be refused now.
+    /// There is no un-void, so ⌘Z loses every earlier step about the rows,
+    /// which could only be refused now; the delete stays on the stack, and
+    /// undoing it writes the rows again as new ones (`recordDeletion`).
     func flushPendingUndo() async {
         guard let pending = pendingUndo else { return }
         pendingUndo = nil
         undoTask?.cancel()
         undoTask = nil
-        history.forgetPendingVoid()
+        let waiting = history.takePendingVoid()
+        var deleted = false
         await guarded {
             guard try await core.read({ try $0.vaults() }).contains(where: { $0.id == pending.vaultId }) else { return }
             // Another vault's void changes nothing on screen: after a switch
@@ -1855,9 +1870,12 @@ final class AppStore {
                     vaultId: pending.vaultId,
                     pending.ids.map { .voidTransaction(transactionId: $0) }
                 )
+                deleted = true
                 history.forget(rows: Set(pending.ids))
+                await recordDeletion(pending, waiting: waiting)
             }
         }
+        if !deleted { history.drop(waiting) }
     }
 
     // MARK: - Editing

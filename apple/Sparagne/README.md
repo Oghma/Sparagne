@@ -86,6 +86,13 @@ with an amount in it.
 With no cell selected, `⌫` deletes the rows picked with `⌘`-click and
 `⇧`-click (`⌘A` picks them all), or the row under the pointer.
 
+A delete shows a toast that takes it back for five seconds; after that `⌘Z`
+still does, and so does Restore in the menu of a deleted row (View ▸ Show
+Deleted). The core cannot un-delete: the row comes back as a new one with the
+same fields, "recorded by" whoever brings it back, and no longer tied to the
+recurring period or the statement line that recorded it. An opening balance
+cannot be restored.
+
 ### Changing an entry's kind
 
 A sign in the IMPORTO cell names the kind, by ⌘K's grammar: `+` income, `-` or
