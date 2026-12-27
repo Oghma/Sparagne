@@ -54,7 +54,7 @@ struct DueRecurringCard: View {
                     .font(Face.footnote)
                     .foregroundStyle(Ink.text3)
             }
-            .frame(width: 84, alignment: .leading)
+            .frame(width: Metrics.scaled(84), alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text(RecurringTitle.of(template))
                     .foregroundStyle(Ink.text)
@@ -69,7 +69,7 @@ struct DueRecurringCard: View {
             Text(amount)
                 .fontWeight(.semibold)
                 .foregroundStyle(RecurringAmount.color(template))
-                .frame(width: 100, alignment: .trailing)
+                .frame(width: Metrics.scaled(100), alignment: .trailing)
                 .accessibilityLabel("\(amount), \(template.kind.lowercaseTitle)")
             if store.canWrite {
                 let ownerLeft = store.ownerHasLeft(template)

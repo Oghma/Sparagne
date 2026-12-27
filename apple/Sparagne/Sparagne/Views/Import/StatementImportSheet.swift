@@ -31,8 +31,7 @@ struct StatementImportSheet: View {
 
     /// Wider and taller than the other sheets: the review has nine columns,
     /// ten for an export holding several accounts, an editable note among
-    /// them. Still narrower than the window's narrowest (`ContentView`,
-    /// 1176).
+    /// them. It hangs over the sides of a compact window (`WindowWidth`).
     private static let size = CGSize(width: 1140, height: 640)
 
     /// `engine` syncs the vault before a file is planned and before it is
@@ -64,7 +63,7 @@ struct StatementImportSheet: View {
         } footer: {
             buttons
         }
-        .frame(height: Self.size.height)
+        .frame(height: Metrics.scaled(Self.size.height))
         .preferredColorScheme(.dark)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: Self.fileTypes) { result in
             switch result {

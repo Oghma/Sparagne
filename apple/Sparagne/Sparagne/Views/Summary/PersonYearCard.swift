@@ -9,8 +9,8 @@ import SwiftUI
 struct PersonYearCard: View {
     let year: YearSummary
 
-    private static let labelWidth: CGFloat = 92
-    private static let figureWidth: CGFloat = 92
+    private static var labelWidth: CGFloat { Metrics.scaled(92) }
+    private static var figureWidth: CGFloat { Metrics.scaled(92) }
 
     /// One line of the card: its name, and how one person's figure is
     /// written and tinted.

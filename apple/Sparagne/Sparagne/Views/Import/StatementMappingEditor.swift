@@ -18,7 +18,7 @@ struct StatementMappingEditor: View {
 
     /// A column of the sample: wide enough to tell a date from an amount,
     /// narrow enough for most headers to fit without scrolling.
-    private static let sampleColumn: CGFloat = 118
+    private static var sampleColumn: CGFloat { Metrics.scaled(118) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -126,7 +126,7 @@ struct StatementMappingEditor: View {
                     label: String(localized: "Start day"),
                     day: Binding(get: { model.since ?? since }, set: { model.since = $0 })
                 )
-                .frame(width: 150)
+                .frame(width: Metrics.scaled(150))
             } else {
                 Text(String(localized: "Whole file"))
                     .font(Face.ui(metrics.fontSize))
@@ -176,9 +176,9 @@ struct StatementMappingEditor: View {
 
     /// An account's name, its rows and its picker: "Conto Corrente Arancio"
     /// whole, "12 righe", and the wallet names.
-    private static let accountColumn: CGFloat = 200
-    private static let rowsColumn: CGFloat = 80
-    private static let pickerWidth: CGFloat = 300
+    private static var accountColumn: CGFloat { Metrics.scaled(200) }
+    private static var rowsColumn: CGFloat { Metrics.scaled(80) }
+    private static var pickerWidth: CGFloat { Metrics.scaled(300) }
 
     /// What an account's picker offers: the file's wallet, any active
     /// wallet, or leaving its rows out.
@@ -460,7 +460,7 @@ struct StatementMappingEditor: View {
         .font(Face.label)
         .foregroundStyle(Ink.text2)
         .padding(.horizontal, 8)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .contentShape(Rectangle())
     }
 
@@ -542,7 +542,7 @@ struct StatementMappingEditor: View {
             }
             HStack(spacing: 6) {
                 StatusField { model.addSkipStatus($0) }
-                    .frame(width: 140)
+                    .frame(width: Metrics.scaled(140))
                 ForEach(offered, id: \.self) { value in
                     Button {
                         model.addSkipStatus(value)
@@ -608,7 +608,7 @@ struct LookalikeNotes: View {
                 ForEach(lookalikes, id: \.wallet.id) { lookalike in
                     HStack(spacing: 8) {
                         Image(systemName: "info.circle")
-                            .font(.system(size: metrics.fontSize - 2))
+                            .font(.system(size: (metrics.fontSize - 2) * Metrics.textScale))
                             .foregroundStyle(Ink.text3)
                             .accessibilityHidden(true)
                         // The wallet's name sits after "in" in both
@@ -662,7 +662,7 @@ struct DescriptionRuleEditor: View {
     /// The remove button's track, as the type rules have it.
     private static let removeWidth: CGFloat = 20
     /// "12 righe" with room to spare.
-    private static let countWidth: CGFloat = 60
+    private static var countWidth: CGFloat { Metrics.scaled(60) }
 
     var body: some View {
         if model.mapping.descriptionRules.indices.contains(index) {
@@ -853,7 +853,7 @@ private struct StatusChips: View {
                     }
                     .font(Face.ui(11.5))
                     .padding(.horizontal, 7)
-                    .frame(height: 20)
+                    .frame(height: Metrics.scaled(20))
                     .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
                     .fixedSize()
                 }

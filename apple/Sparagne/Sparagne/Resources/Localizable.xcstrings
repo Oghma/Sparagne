@@ -3377,6 +3377,22 @@
         }
       }
     },
+    "Appearance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetto"
+          }
+        }
+      }
+    },
     "Archive": {
       "localizations": {
         "en": {
@@ -7393,6 +7409,22 @@
         }
       }
     },
+    "Hide the side panel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the side panel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi il pannello laterale"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "en": {
@@ -10865,6 +10897,22 @@
         }
       }
     },
+    "Notifications": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifiche"
+          }
+        }
+      }
+    },
     "Number": {
       "localizations": {
         "en": {
@@ -10973,6 +11021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su una riga da qualsiasi scheda con ⌘K, o nella riga vuota del Mastro."
+          }
+        }
+      }
+    },
+    "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al massimo una al giorno, quando scade una ricorrenza o un riparto mentre Sparagne è aperto in secondo piano. L’icona nel Dock mostra sempre quanti sono in attesa."
           }
         }
       }
@@ -12045,6 +12109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ricordata dall’ultimo import"
+          }
+        }
+      }
+    },
+    "Reminders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promemoria"
           }
         }
       }
@@ -13609,6 +13689,22 @@
         }
       }
     },
+    "Show the side panel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the side panel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il pannello laterale"
+          }
+        }
+      }
+    },
     "Signed in as": {
       "localizations": {
         "en": {
@@ -14405,6 +14501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prova connessione"
+          }
+        }
+      }
+    },
+    "Text size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text size"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dimensione testo"
           }
         }
       }
@@ -17217,6 +17329,22 @@
         }
       }
     },
+    "Waiting for a decision": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a decision"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa di una decisione"
+          }
+        }
+      }
+    },
     "Waiting to sync": {
       "localizations": {
         "en": {
@@ -19449,6 +19577,22 @@
         }
       }
     },
+    "macOS does not let Sparagne notify you: allow it in System Settings, under Notifications.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS does not let Sparagne notify you: allow it in System Settings, under Notifications."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS non permette a Sparagne di inviarti notifiche: autorizzalo in Impostazioni di Sistema, alla voce Notifiche."
+          }
+        }
+      }
+    },
     "month": {
       "localizations": {
         "en": {
@@ -20213,6 +20357,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "sistema"
+          }
+        }
+      }
+    },
+    "textSize.large": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        }
+      }
+    },
+    "textSize.larger": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molto grande"
+          }
+        }
+      }
+    },
+    "textSize.small": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piccolo"
+          }
+        }
+      }
+    },
+    "textSize.standard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predefinito"
           }
         }
       }

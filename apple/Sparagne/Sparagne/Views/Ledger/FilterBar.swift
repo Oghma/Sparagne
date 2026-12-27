@@ -58,7 +58,7 @@ struct FilterChip: View {
                 .foregroundStyle(isOn ? Ink.text : Ink.text3)
                 .lineLimit(1)
                 .padding(.horizontal, 9)
-                .frame(height: 22)
+                .frame(height: Metrics.scaled(22))
                 .background(Capsule().fill(isOn ? Ink.raised : Color.clear))
                 .overlay(
                     Capsule().strokeBorder(

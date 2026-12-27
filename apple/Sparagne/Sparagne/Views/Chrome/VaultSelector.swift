@@ -101,7 +101,7 @@ struct DemoBadge: View {
             .tracking(0.4)
             .foregroundStyle(Ink.text2)
             .padding(.horizontal, 5)
-            .frame(height: 16)
+            .frame(height: Metrics.scaled(16))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Ink.line2, lineWidth: 1))
             .help(String(localized: "Demo database \(file): it never syncs"))
             .accessibilityLabel(String(localized: "Demo database \(file): it never syncs"))

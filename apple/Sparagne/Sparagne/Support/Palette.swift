@@ -7,7 +7,16 @@ import SwiftUI
 /// finance terminal) rather than a document that should follow the system
 /// tint. Grounds step up in lightness from `bg` to `hi`; amber (`accent`) is
 /// reserved for interaction, so a number never looks clickable by color alone.
-enum Ink {
+///
+/// Under Increase Contrast the quiet ones, the lines and the secondary text,
+/// come up in lightness; the grounds stay, and the rest already stands out on
+/// them.
+nonisolated enum Ink {
+    /// A color meant to recede, and what it is under Increase Contrast.
+    private static func dim(_ standard: UInt32, increased: UInt32) -> Color {
+        Color(hex: DisplaySettings.shared.increasesContrast ? increased : standard)
+    }
+
     /// The window chrome bars (toolbar, tab bar, status bar).
     static let bg = Color(hex: 0x0A0A0B)
     /// The main content ground, one step above the chrome.
@@ -17,23 +26,23 @@ enum Ink {
     /// One step above `card`, for a hovered or focused row.
     static let raised = Color(hex: 0x1B1B20)
     /// The selected segment of a segmented control.
-    static let hi = Color(hex: 0x2A2A31)
+    static var hi: Color { dim(0x2A2A31, increased: 0x3C3C46) }
     /// Hairlines and card borders.
-    static let line = Color(hex: 0x1E1E23)
+    static var line: Color { dim(0x1E1E23, increased: 0x4A4A54) }
     /// Stronger borders: control outlines, key caps.
-    static let line2 = Color(hex: 0x2B2B32)
+    static var line2: Color { dim(0x2B2B32, increased: 0x6E6E7A) }
     /// The hairline between table rows, fainter than `line`.
-    static let rowLine = Color(hex: 0x18181C)
+    static var rowLine: Color { dim(0x18181C, increased: 0x34343C) }
     /// The faint track under a category's share bar.
-    static let track = Color(hex: 0x222228)
+    static var track: Color { dim(0x222228, increased: 0x44444E) }
     /// A panel floating over the window, ⌘K's and the sync popover's: a
     /// step above the cards.
     static let float = Color(hex: 0x17171B)
     static let text = Color(hex: 0xEDEDEF)
     /// Secondary text: values that support a heading.
-    static let text2 = Color(hex: 0xA3A3AB)
+    static var text2: Color { dim(0xA3A3AB, increased: 0xCFCFD6) }
     /// Column headings, placeholders and zero amounts.
-    static let text3 = Color(hex: 0x80808A)
+    static var text3: Color { dim(0x80808A, increased: 0xB4B4BE) }
     /// Amber: interaction, selection, focus and active states only. Expenses
     /// and errors have their own colors, so amber never means "bad".
     static let accent = Color(hex: 0xFF9A2E)
@@ -52,7 +61,7 @@ enum Ink {
     static let chartSavings = Color(hex: 0x25A26C)
 }
 
-extension Color {
+nonisolated extension Color {
     /// `0xFF5A3C` -> the color. Opaque; the palette has no alpha.
     init(hex: UInt32) {
         self.init(
@@ -67,41 +76,53 @@ extension Color {
 
 /// Type scale. SF Pro with tabular figures, so columns of numbers line up
 /// without per-column formatting tricks; the one monospaced face left is the
-/// key cap.
-enum Face {
+/// key cap. The sizes are the default text size's: every one is multiplied by
+/// the size picked in Settings (`DisplaySettings`).
+nonisolated enum Face {
     /// SF Pro at `size`, digits monospaced.
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight).monospacedDigit()
+        .system(size: size * Metrics.textScale, weight: weight).monospacedDigit()
     }
 
     /// Table rows and most body text.
-    static let row = ui(12)
+    static var row: Font { ui(12) }
     /// Column headings and section titles: small, sentence case.
-    static let label = ui(11, .medium)
+    static var label: Font { ui(11, .medium) }
     /// The status bar and the keyboard hints.
-    static let footnote = ui(11)
+    static var footnote: Font { ui(11) }
     /// Captions under a figure, chart axes.
-    static let small = ui(10.5)
+    static var small: Font { ui(10.5) }
     /// A KPI card's number.
-    static let display = ui(22, .semibold)
+    static var display: Font { ui(22, .semibold) }
     /// The savings figure in the summary panel.
-    static let headline = ui(24, .semibold)
+    static var headline: Font { ui(24, .semibold) }
     /// Key caps: the only monospaced face.
-    static let key = Font.system(size: 10.5, design: .monospaced)
+    static var key: Font { .system(size: 10.5 * Metrics.textScale, design: .monospaced) }
 }
 
 /// Fixed metrics, so the grid, its header and the footer totals all agree on
-/// column widths without a layout pass.
-enum Metrics {
-    static let rowHeight: CGFloat = 24
+/// column widths without a layout pass. The ones that hold text grow with it
+/// (`scaled`); the paddings and the top bar, which has room to spare, do not.
+nonisolated enum Metrics {
+    /// The text size picked in Settings, 1 at the default one.
+    static var textScale: CGFloat { DisplaySettings.shared.textSize.scale }
+
+    /// A length that has to hold text, `length` at the default text size:
+    /// a row's height, a column's width. Whole points, so hairlines stay
+    /// sharp.
+    static func scaled(_ length: CGFloat) -> CGFloat {
+        (length * textScale).rounded()
+    }
+
+    static var rowHeight: CGFloat { scaled(24) }
     /// A table's column-heading row.
-    static let headerHeight: CGFloat = 26
+    static var headerHeight: CGFloat { scaled(26) }
     static let topBar: CGFloat = 44
-    static let tabBar: CGFloat = 27
+    static var tabBar: CGFloat { scaled(27) }
     /// A text field or segmented control.
-    static let control: CGFloat = 26
+    static var control: CGFloat { scaled(26) }
     /// A pill button.
-    static let pill: CGFloat = 24
+    static var pill: CGFloat { scaled(24) }
     /// Horizontal padding inside a table cell.
     static let cellPad: CGFloat = 8
     static let cardPad: CGFloat = 12

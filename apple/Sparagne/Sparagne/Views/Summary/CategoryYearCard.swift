@@ -58,7 +58,7 @@ struct CategoryShareLine: View {
                 Text(share)
                     .font(Face.footnote)
                     .foregroundStyle(Ink.text3)
-                    .frame(width: 32, alignment: .trailing)
+                    .frame(width: Metrics.scaled(32), alignment: .trailing)
             }
             .font(Face.row)
             MeterBar(fraction: fraction, track: Ink.track, height: 4, rounded: true)

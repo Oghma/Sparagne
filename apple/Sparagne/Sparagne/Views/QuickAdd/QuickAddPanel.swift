@@ -26,7 +26,7 @@ struct QuickAddOverlay: View {
     /// The `?` beside the field is on: the grammar shows under the line.
     @State private var showsGuide = false
 
-    static let width: CGFloat = 600
+    static var width: CGFloat { Metrics.scaled(600) }
 
     /// The panel is the palette and nothing else: the list shows from the
     /// start, whatever is typed filters it, and the `>` may be typed or not.
@@ -144,7 +144,7 @@ struct QuickAddOverlay: View {
             if !isCommand { guideButton }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(height: Metrics.scaled(52))
     }
 
     /// Shows and hides the grammar; the field keeps the caret.
@@ -332,7 +332,7 @@ private struct TokenChip: View {
         .font(Face.row)
         .lineLimit(1)
         .padding(.horizontal, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.raised, in: RoundedRectangle(cornerRadius: 6))
     }
 }
@@ -351,7 +351,7 @@ private struct HintChip: View {
         .lineLimit(1)
         .padding(.leading, 4)
         .padding(.trailing, 9)
-        .frame(height: 24)
+        .frame(height: Metrics.scaled(24))
         .background(Ink.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Suggested category \(category), tab to add it"))

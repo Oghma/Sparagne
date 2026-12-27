@@ -119,7 +119,7 @@ struct ShareVaultSheet: View {
                     options: [MemberRole.editor, .viewer],
                     title: \.label
                 )
-                .frame(width: 120)
+                .frame(width: Metrics.scaled(120))
                 Button(String(localized: "Add")) {
                     let username = trimmedUsername
                     act {
@@ -257,7 +257,7 @@ struct AccountSettingsView: View {
             }
         }
         .padding(20)
-        .frame(width: 460, alignment: .topLeading)
+        .frame(width: Metrics.scaled(460), alignment: .topLeading)
         .environment(\.formMetrics, .sheet)
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(engine: engine) }
     }

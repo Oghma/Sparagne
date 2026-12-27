@@ -11,7 +11,7 @@ import SparagneCore
 enum GridColumn {
     /// A cell's horizontal padding, on each side (`Metrics.cellPad`).
     static let padding: CGFloat = Metrics.cellPad
-    static let ordinal: CGFloat = 34 - 2 * padding
+    static var ordinal: CGFloat { Metrics.scaled(34) - 2 * padding }
     // The other columns are dragged wider or narrower in the header: their
     // widths are `AppStore.ledgerColumns` (`LedgerColumn`).
     /// The track after IMPORTO for the trash icon of the row under the
@@ -222,7 +222,7 @@ struct RowTag: View {
             .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, 5)
-            .frame(height: 16)
+            .frame(height: Metrics.scaled(16))
             .background(tint.opacity(opacity), in: RoundedRectangle(cornerRadius: 4))
             // Its whole width before the text beside it gets any, and "…"
             // only once that text is gone: in a narrow cell it shortens
@@ -260,7 +260,7 @@ extension View {
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 7)
-            .frame(height: 18)
+            .frame(height: Metrics.scaled(18))
             .background(tone == .ghost ? Color.clear : Ink.card, in: shape)
             .overlay(shape.strokeBorder(border, lineWidth: 1))
             .contentShape(shape)
@@ -301,7 +301,7 @@ extension View {
     /// cell's padding so the text does not move when the ring appears.
     func cellFocusRing(_ active: Bool) -> some View {
         padding(.horizontal, 5)
-            .frame(height: 20)
+            .frame(height: Metrics.scaled(20))
             .background {
                 if active { RoundedRectangle(cornerRadius: 4).fill(Ink.raised) }
             }
@@ -316,7 +316,7 @@ extension View {
     /// fill is what says the caret is in it.
     func cellSelectionRing(_ active: Bool) -> some View {
         padding(.horizontal, 5)
-            .frame(height: 20)
+            .frame(height: Metrics.scaled(20))
             .overlay {
                 if active { RoundedRectangle(cornerRadius: 4).strokeBorder(Ink.accent, lineWidth: 1.5) }
             }
@@ -344,11 +344,14 @@ extension View {
 /// that ran out.
 struct EmptyRowLines: View {
     var body: some View {
+        // Read here rather than while drawing, so the lines follow the text
+        // size.
+        let pitch = Metrics.rowHeight
         Canvas { context, size in
-            var y = Metrics.rowHeight - 1
+            var y = pitch - 1
             while y < size.height {
                 context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(Ink.rowLine))
-                y += Metrics.rowHeight
+                y += pitch
             }
         }
         .allowsHitTesting(false)

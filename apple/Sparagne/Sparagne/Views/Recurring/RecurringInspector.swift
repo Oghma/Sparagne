@@ -288,7 +288,7 @@ struct RecurringInspector: View {
             }
         }
         .padding(12)
-        .frame(width: 260)
+        .frame(width: Metrics.scaled(260))
     }
 
     // MARK: - Amount and kind
@@ -322,7 +322,7 @@ struct RecurringInspector: View {
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 40)
+            .frame(height: Metrics.scaled(40))
             .background(Ink.card, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.accent, lineWidth: 1))
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.14)).padding(-3))
@@ -524,7 +524,7 @@ struct RecurringInspector: View {
             }
         }
         .font(Face.row)
-        .frame(height: 22)
+        .frame(height: Metrics.scaled(22))
         .overlay(alignment: .bottom) { DashedRule() }
         .accessibilityElement(children: .combine)
     }

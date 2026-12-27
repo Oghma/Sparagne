@@ -56,7 +56,7 @@ struct LoanEventSheet: View {
             )
             FormGroup {
                 FormRow(String(localized: "Date")) {
-                    LoanDayField(label: String(localized: "Date"), date: $draft.date).frame(width: 200)
+                    LoanDayField(label: String(localized: "Date"), date: $draft.date).frame(width: Metrics.scaled(200))
                 }
                 switch draft.kind {
                 case .rateChange: rateRows
@@ -119,7 +119,7 @@ struct LoanEventSheet: View {
     @ViewBuilder
     private var rateRows: some View {
         FormRow(String(localized: "New rate")) {
-            UnitField(label: String(localized: "New rate"), text: $draft.rate, unit: "%").frame(width: 100)
+            UnitField(label: String(localized: "New rate"), text: $draft.rate, unit: "%").frame(width: Metrics.scaled(100))
         }
         FormRow(String(localized: "Installment")) {
             HStack(spacing: 10) {
@@ -132,7 +132,7 @@ struct LoanEventSheet: View {
                 )
                 if draft.installmentMode == .contract {
                     UnitField(label: String(localized: "Installment"), text: $draft.installment, unit: "\u{20AC}")
-                        .frame(width: 130)
+                        .frame(width: Metrics.scaled(130))
                     // The loan's own fee per installment comes on top.
                     Text(String(localized: "without the fee per installment"))
                         .font(Face.ui(12))
@@ -147,7 +147,7 @@ struct LoanEventSheet: View {
     private var prepaymentRows: some View {
         FormRow(String(localized: "Amount")) {
             HStack(spacing: 10) {
-                UnitField(label: String(localized: "Amount"), text: $draft.amount, unit: "\u{20AC}").frame(width: 140)
+                UnitField(label: String(localized: "Amount"), text: $draft.amount, unit: "\u{20AC}").frame(width: Metrics.scaled(140))
                 // The whole debt left: the loan paid off, its penalty on top.
                 if let residual {
                     if residual > 0 {
@@ -171,7 +171,7 @@ struct LoanEventSheet: View {
         FormRow(String(localized: "Penalty")) {
             HStack(spacing: 10) {
                 UnitField(label: String(localized: "Penalty"), text: $draft.fee, unit: "\u{20AC}", prompt: "0,00")
-                    .frame(width: 140)
+                    .frame(width: Metrics.scaled(140))
                 if case .prepayment(_, let amount, _, let fee)? = event, fee > 0,
                    let share = LedgerMoney.percent(fee, of: amount) {
                     Text(String(localized: "\(share) of the amount"))

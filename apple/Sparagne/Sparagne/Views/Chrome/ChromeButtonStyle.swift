@@ -29,7 +29,7 @@ private struct ChromeButtonBody: View {
             .font(Face.ui(small ? 11 : 12, kind == .primary ? .semibold : .medium))
             .foregroundStyle(text)
             .padding(.horizontal, small ? 8 : 10)
-            .frame(height: small ? 22 : Metrics.control)
+            .frame(height: small ? Metrics.scaled(22) : Metrics.control)
             .background(fill, in: shape)
             .overlay(shape.strokeBorder(border, lineWidth: 1))
             .contentShape(shape)

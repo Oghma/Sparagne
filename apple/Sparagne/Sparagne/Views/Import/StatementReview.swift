@@ -88,16 +88,16 @@ struct StatementReview: View {
 /// or account is cut, its whole text on hover.
 private enum ReviewColumn {
     static let check: CGFloat = 14
-    static let line: CGFloat = 28
-    static let date: CGFloat = 76
+    static var line: CGFloat { Metrics.scaled(28) }
+    static var date: CGFloat { Metrics.scaled(76) }
     /// An export holding several accounts: the row's account, and the
     /// wallet it goes to when that is not the file's.
-    static let account: CGFloat = 100
-    static let amount: CGFloat = 76
-    static let kind: CGFloat = 118
-    static let status: CGFloat = 140
-    static let category: CGFloat = 136
-    static let envelope: CGFloat = 102
+    static var account: CGFloat { Metrics.scaled(100) }
+    static var amount: CGFloat { Metrics.scaled(76) }
+    static var kind: CGFloat { Metrics.scaled(118) }
+    static var status: CGFloat { Metrics.scaled(140) }
+    static var category: CGFloat { Metrics.scaled(136) }
+    static var envelope: CGFloat { Metrics.scaled(102) }
 
     /// The columns before the description, padding included: where the
     /// second line of a flagged row starts.
@@ -106,10 +106,10 @@ private enum ReviewColumn {
     }
     /// The second line's menu spans the status and category columns, room
     /// for "Tieni quella già presente".
-    static let choice = status + category + 2 * GridColumn.padding
+    static var choice: CGFloat { status + category + 2 * GridColumn.padding }
     /// The envelope column, padding included, which the second line leaves
     /// empty.
-    static let trail = envelope + 2 * GridColumn.padding
+    static var trail: CGFloat { envelope + 2 * GridColumn.padding }
 }
 
 /// One previewed row. Rows that will not be imported are drawn in the dim
@@ -480,14 +480,14 @@ private struct StatementReviewRow: View {
                 }
                 Color.clear.frame(width: ReviewColumn.trail, height: 1)
             }
-            .frame(height: 20)
+            .frame(height: Metrics.scaled(20))
             // Why the row is imported by default, on a line of its own so
             // the match above it is never cut for it.
             if let hint, included {
                 // VoiceOver already hears it as the match's hint.
                 hintRow(hint)
                     .accessibilityHidden(true)
-                    .frame(height: 16)
+                    .frame(height: Metrics.scaled(16))
                     .padding(.bottom, 2)
             }
         }
@@ -500,7 +500,7 @@ private struct StatementReviewRow: View {
     private func hintLine(_ hint: String) -> some View {
         hintRow(hint)
             .font(Face.footnote)
-            .frame(height: 18)
+            .frame(height: Metrics.scaled(18))
             .overlay(alignment: .bottom) { Rectangle().fill(Ink.rowLine).frame(height: 1) }
     }
 
@@ -548,7 +548,7 @@ private struct DescriptionRulePopover: View {
             }
         }
         .padding(14)
-        .frame(width: 400)
+        .frame(width: Metrics.scaled(400))
         .background(Ink.card)
         .environment(\.formMetrics, .inspector)
         .preferredColorScheme(.dark)
@@ -579,7 +579,7 @@ private struct OutcomeTag: View {
                 .foregroundStyle(Ink.warning)
                 .lineLimit(1)
                 .padding(.horizontal, 5)
-                .frame(height: 16)
+                .frame(height: Metrics.scaled(16))
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Ink.warning.opacity(0.7), lineWidth: 1))
         case .quiet: SetupTag(text: text, fixed: false)
         case .invalid: RowTag(text: text, tint: Ink.negative)
@@ -723,7 +723,7 @@ struct StatementReportView: View {
     }
 
     /// "Riga 1234" with room to spare.
-    private static let lineColumn: CGFloat = 70
+    private static var lineColumn: CGFloat { Metrics.scaled(70) }
 
     /// A figure of the report, as the summary's cards show one: the label
     /// over the number, the number dimmed at zero. With all eight figures

@@ -37,7 +37,7 @@ struct SummaryTodoStrip: View {
             .font(Face.ui(11.5, .medium))
             .foregroundStyle(Ink.text)
             .padding(.horizontal, 7)
-            .frame(height: 20)
+            .frame(height: Metrics.scaled(20))
             .background(hovered == item.id ? Ink.hi : Ink.raised, in: RoundedRectangle(cornerRadius: 4))
             .contentShape(RoundedRectangle(cornerRadius: 4))
         }

@@ -71,7 +71,7 @@ struct PayersField: View {
                     Button(title(template.id)) { draft.rows[index].recurringId = template.id }
                 }
             }
-            .frame(width: 250)
+            .frame(width: Metrics.scaled(250))
             SegmentedStrip(
                 options: [PayersDraft.PartKind.share, .fixed, .rest],
                 selection: Binding(
@@ -87,7 +87,7 @@ struct PayersField: View {
                 fixed: true
             )
             if row.kind == .rest {
-                Spacer().frame(width: 96)
+                Spacer().frame(width: Metrics.scaled(96))
             } else {
                 UnitField(
                     label: String(localized: "Part of payer \(index + 1)"),
@@ -97,12 +97,12 @@ struct PayersField: View {
                     ),
                     unit: row.kind == .share ? "%" : "\u{20AC}"
                 )
-                .frame(width: 96)
+                .frame(width: Metrics.scaled(96))
             }
             Text(part.map(LedgerMoney.bare) ?? TransactionRow.placeholder)
                 .font(Face.ui(12.5, .semibold))
                 .foregroundStyle(part == nil ? Ink.text3 : Ink.text)
-                .frame(width: 80, alignment: .trailing)
+                .frame(width: Metrics.scaled(80), alignment: .trailing)
                 .help(String(localized: "Their part of the next installment"))
             SetupIconButton(
                 symbol: "xmark",

@@ -101,7 +101,7 @@ struct TransferEndsPopover: View {
             .accessibilityLabel(label)
             .accessibilityValue(value)
         }
-        .frame(width: 160)
+        .frame(width: Metrics.scaled(160))
     }
 
     /// A pick with the pointer also puts the keyboard on that menu.

@@ -130,7 +130,7 @@ struct SetupTag: View {
             .foregroundStyle(Ink.text3)
             .lineLimit(1)
             .padding(.horizontal, 5)
-            .frame(height: 16)
+            .frame(height: Metrics.scaled(16))
             .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize(horizontal: fixed, vertical: fixed)
     }
@@ -145,7 +145,7 @@ struct AliasChip: View {
             .font(Face.footnote)
             .foregroundStyle(Ink.text2)
             .padding(.horizontal, 5)
-            .frame(height: 16)
+            .frame(height: Metrics.scaled(16))
             .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize()
     }
@@ -386,7 +386,7 @@ struct CapBar: View {
 
     var body: some View {
         MeterBar(fraction: fraction, tint: Ink.chartIncome, track: Ink.line2, height: 2, rounded: true)
-            .frame(width: 72)
+            .frame(width: Metrics.scaled(72))
             .accessibilityElement()
             .accessibilityLabel(String(localized: "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of the cap"))
     }

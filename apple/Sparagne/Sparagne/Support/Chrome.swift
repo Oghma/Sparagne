@@ -82,10 +82,23 @@ struct HatchedFill: View {
 }
 
 /// A status light: green for synced, accent for pending, red for an error.
+/// With `symbol`, the state has a shape of its own too, drawn in the dot's
+/// place under Differentiate Without Color.
 struct StatusDot: View {
     let color: Color
+    var symbol: String?
+    /// The shape whatever the system says: a dot with no words beside it.
+    var alwaysSymbol = false
+
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     var body: some View {
-        Circle().fill(color).frame(width: 7, height: 7)
+        if withoutColor || alwaysSymbol, let symbol {
+            Image(systemName: symbol)
+                .font(.system(size: 9 * Metrics.textScale, weight: .bold))
+                .foregroundStyle(color)
+        } else {
+            Circle().fill(color).frame(width: 7, height: 7)
+        }
     }
 }

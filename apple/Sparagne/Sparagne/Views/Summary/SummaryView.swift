@@ -109,17 +109,28 @@ struct SummaryView: View {
 /// Two cards on one line, the leading one two fifths of the page's width
 /// and the trailing one the rest, as tall as the taller one so they end on
 /// the same line. Two fifths of the window, not of the line: the window's
-/// gutter is inside the difference, and at the narrowest window the table
-/// still has the room its six columns and two people need.
+/// gutter is inside the difference, and at the narrowest window that is not
+/// compact the table still has the room its six columns and two people need.
+/// In a compact one the cards go one over the other.
 private struct SideBySide<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
+    @Environment(\.isCompactWindow) private var compact
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            leading.containerRelativeFrame(.horizontal, count: 5, span: 2, spacing: 8)
-            trailing.frame(maxWidth: .infinity)
+        if compact {
+            VStack(spacing: 8) {
+                leading
+                trailing
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                leading.containerRelativeFrame(.horizontal, count: 5, span: 2, spacing: 8)
+                trailing.frame(maxWidth: .infinity)
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

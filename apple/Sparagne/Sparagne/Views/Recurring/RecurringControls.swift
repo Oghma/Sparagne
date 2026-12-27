@@ -235,7 +235,7 @@ private struct AccentOutlineBody: View {
             .font(Face.label)
             .foregroundStyle(Ink.accent)
             .padding(.horizontal, 8)
-            .frame(height: 22)
+            .frame(height: Metrics.scaled(22))
             .background(Ink.card, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.accent.opacity(0.4), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 5))
