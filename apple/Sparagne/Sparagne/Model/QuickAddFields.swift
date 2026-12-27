@@ -189,7 +189,7 @@ extension QuickAddVault {
         wallets = store.wallets.map(\.name)
         flows = store.flows.map { Flow(name: $0.name, label: store.flowName($0)) }
         people = AppStore.folded(store.assignablePeople)
-        wallet = store.wallets.first { $0.id == store.lastWalletId }?.name ?? (wallets.count == 1 ? wallets.first : nil)
+        wallet = store.defaultWalletName
         let sticky = store.flows.first { $0.id == store.lastFlowId } ?? store.flows.first(where: \.isUnallocated)
         flow = sticky.map(store.flowName)
         person = store.currentAuthor
