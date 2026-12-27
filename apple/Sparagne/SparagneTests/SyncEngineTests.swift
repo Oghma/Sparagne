@@ -677,6 +677,43 @@ struct SyncEngineTests {
         #expect(serverBalances == alice.balances())
     }
 
+    @Test("A round that only confirms what was written here does not load the window again; one that brings a row does")
+    func confirmationsDoNotReload() async throws {
+        let (_, alice, bob, vaultId) = try await Self.shared()
+        await alice.engine.syncNow()
+
+        await alice.store.submit(quickAdd: "-12.50 pizza @Cash >Food")
+        await alice.engine.scheduleSync()
+        #expect(alice.engine.pendingCount == 1)
+        let written = alice.store.loadGeneration
+        let earlier = try await alice.core.load(Self.request(of: vaultId))
+        let before = try #require(alice.engine.lastSyncAt)
+        await alice.engine.syncNow()
+
+        #expect(alice.store.loadGeneration == written)
+        // The core's own parts are kept as well, for the next write's load.
+        #expect(try await alice.core.load(Self.request(of: vaultId)).revision == earlier.revision)
+        // What the sync itself shows moved on all the same.
+        #expect(alice.engine.pendingCount == 0)
+        #expect(alice.engine.status == .idle)
+        #expect(try #require(alice.engine.lastSyncAt) > before)
+
+        // A round with nothing in it loads nothing either.
+        await alice.engine.syncNow()
+        #expect(alice.store.loadGeneration == written)
+
+        await bob.engine.syncNow()
+        await bob.store.submit(quickAdd: "-3.00 milk @Cash >Food")
+        await bob.engine.syncNow()
+        await alice.engine.syncNow()
+        #expect(alice.store.loadGeneration == written + 1)
+        #expect(alice.notes().contains("Milk"))
+    }
+
+    private static func request(of vaultId: Uuid) -> VaultLoadRequest {
+        VaultLoadRequest(vaultId: vaultId, month: MonthKey(Date()), filter: TransactionFilter(), limit: 100, person: nil)
+    }
+
     @Test("A command the server refuses is listed, dropped from the table, and can be dismissed")
     func rejectedCommandSurfacesAndDismisses() async throws {
         let (_, alice, bob, vaultId) = try await Self.shared()

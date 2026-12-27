@@ -608,7 +608,7 @@ final class AppStore {
     }
 
     /// Re-reads everything after the log changed underneath the window: a
-    /// sync that rebased the projection, a vault joined from the server, or
+    /// sync that brought or refused something, a vault joined from the server, or
     /// a login that relabelled the outbox.
     func refreshAfterSync() async {
         await guarded { try await adoptVaultList() }

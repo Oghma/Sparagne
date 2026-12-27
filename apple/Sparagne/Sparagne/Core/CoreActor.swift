@@ -364,7 +364,7 @@ actor CoreActor {
             var changed = true
             defer { if changed { changes.note(.everything, in: vaultId) } }
             let report = try step(handle)
-            changed = report.confirmed > 0 || report.received > 0 || report.rebased || !report.rejected.isEmpty
+            changed = report.movesTheVault
             return report
         }
     }

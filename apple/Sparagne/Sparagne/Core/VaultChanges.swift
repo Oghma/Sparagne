@@ -90,6 +90,13 @@ nonisolated extension Command {
     }
 }
 
+nonisolated extension SyncReport {
+    /// Whether a query over the vault may answer otherwise after the step
+    /// reported. Commands the server only confirmed get their place in its
+    /// log, which no query reads.
+    var movesTheVault: Bool { received > 0 || rebased || !rejected.isEmpty }
+}
+
 nonisolated private extension TransactionPatch {
     var changesOnlyTheNote: Bool {
         var rest = self
