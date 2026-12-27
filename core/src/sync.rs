@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::{
     CommandEnvelope, CommandRecord, Core, Currency, DomainError, Receipt, Result,
     engine::{LogRow, apply_envelope, existing_receipt, log_row, next_seq, try_apply_envelope},
-    query::log_records,
+    query::{log_records, read_log},
     store::{parse_column, query_all, str_enum},
 };
 
@@ -359,13 +359,10 @@ impl Core {
     /// A batch is capped because the server refuses an oversized body; the
     /// caller pushes again until [`Self::sync_state`] reports an empty outbox.
     pub fn push_request(&self, vault_id: Uuid, limit: usize) -> Result<PushRequest> {
-        let mut commands: Vec<CommandEnvelope> = self
-            .outbox(vault_id)?
-            .into_iter()
-            .map(|record| record.envelope)
-            .collect();
-        commands.truncate(limit);
-        Ok(PushRequest { commands })
+        let records = outbox_page(&self.conn, vault_id, limit)?;
+        Ok(PushRequest {
+            commands: records.into_iter().map(|record| record.envelope).collect(),
+        })
     }
 
     /// Records what the server did with a push.
@@ -955,10 +952,16 @@ fn local_log(conn: &Connection, vault_id: Uuid) -> Result<LocalLog> {
 }
 
 fn outbox_records(conn: &Connection, vault_id: Uuid) -> Result<Vec<CommandRecord>> {
-    log_records(
+    outbox_page(conn, vault_id, usize::MAX)
+}
+
+/// The first `limit` of [`outbox_records`]. The limit is SQLite's to apply, so
+/// a push costs its own batch and not the whole outbox.
+fn outbox_page(conn: &Connection, vault_id: Uuid, limit: usize) -> Result<Vec<CommandRecord>> {
+    read_log(
         conn,
-        "vault_id = ?1 AND status = 'applied' AND server_seq IS NULL",
-        params![vault_id],
+        "WHERE vault_id = ?1 AND status = 'applied' AND server_seq IS NULL ORDER BY seq LIMIT ?2",
+        params![vault_id, i64::try_from(limit).unwrap_or(i64::MAX)],
     )
 }
 

@@ -540,7 +540,7 @@ pub(crate) fn log_records(
 }
 
 /// Log rows decoded; `clauses` is everything after the `FROM`.
-fn read_log(
+pub(crate) fn read_log(
     conn: &rusqlite::Connection,
     clauses: &str,
     args: impl rusqlite::Params,
