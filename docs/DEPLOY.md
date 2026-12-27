@@ -21,9 +21,12 @@ docker compose up -d                 # the server, Caddy with HTTPS, a daily bac
 curl https://your-domain/health      # {"status":"ok"}
 ```
 
-Sign up from the app at `https://your-domain`, then close registration: set
-`SPARAGNE_ALLOW_REGISTRATION=false` in `.env` and run `docker compose up -d`
-again.
+Registration is closed in `.env.example`, so the first account is made on
+the host, then logged in from the app at `https://your-domain`:
+
+```sh
+printf '%s\n' "$PW" | docker compose exec -T sparagne sparagne-server user add alice
+```
 
 - Each step explained, and accounts from the command line: §3.
 - No Docker, or a local network without a domain: §3.3.
@@ -109,13 +112,14 @@ With both set the list wins, and the log says so at start.
    version in `.env` and starts `sparagne` + `caddy`). The host only needs
    `server/deploy/` and Docker: no sources, no Rust.
 3. Check `curl https://your-domain/health` → `{"status":"ok"}`.
-4. Create the accounts you need: with `SPARAGNE_ALLOW_REGISTRATION=true`
-   (the default) from the app's sign-up screen or `POST /auth/register`; in
-   any case with the CLI (§3.1).
-5. Close registration: set `SPARAGNE_ALLOW_REGISTRATION=false` in `.env`,
-   then `docker compose up -d` again (it recreates only the `sparagne`
-   container with the new variable). From then on, new accounts are created
-   with the CLI only (§3.1). **Sharing a vault does not create accounts**:
+4. Create the accounts you need with the CLI (§3.1). `.env.example` keeps
+   registration closed; the server's own default, for an `.env` without the
+   variable, is still open.
+5. To let people sign up from the app instead, set
+   `SPARAGNE_ALLOW_REGISTRATION=true` in `.env`, then `docker compose up -d`
+   again (it recreates only the `sparagne` container with the new
+   variable), and close it again once they have: anyone who can reach the
+   server can sign up while it is open. **Sharing a vault does not create accounts**:
    `PUT /vaults/{id}/members` with a username that does not exist answers
    `404 not_found`, so the account has to exist first.
 
