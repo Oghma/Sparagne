@@ -322,7 +322,6 @@ fn value_text(value: OffsetDateTime) -> String {
 /// `input` through the relaxed parser (`FromStr`, serde) and the strict one.
 fn parse_line(input: &str) -> String {
     let relaxed = input.parse::<OffsetDateTime>();
-    assert_eq!(OffsetDateTime::parse_rfc3339(input), relaxed, "{input:?}");
     let relaxed = match relaxed {
         Ok(value) => format!("ok {} {}", value_text(value), json(value)),
         Err(e) => format!("err {e}"),

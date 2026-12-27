@@ -36,7 +36,10 @@ pub fn number(s: &str, min: usize, max: usize) -> Scan<'_, i64> {
 /// A field of at most `width` digits after optional whitespace, checked
 /// against `range` as soon as it is read (chrono's `Parsed::set_*`).
 pub fn field(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
-    let (s, v) = number(s.trim_start(), 1, width)?;
+    in_range(number(s.trim_start(), 1, width)?, range)
+}
+
+fn in_range((s, v): (&str, i64), range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
     if !range.contains(&v) {
         return Err(ParseError::OutOfRange);
     }
@@ -45,18 +48,13 @@ pub fn field(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Sca
 
 /// Optional whitespace, then `c`.
 pub fn literal(s: &str, c: char) -> Result<&str, ParseError> {
-    let s = s.trim_start();
-    match s.strip_prefix(c) {
-        Some(rest) => Ok(rest),
-        None if s.is_empty() => Err(ParseError::TooShort),
-        None => Err(ParseError::Invalid),
-    }
+    exactly(s.trim_start(), c)
 }
 
 /// A year with an optional sign; without one, at most four digits.
 pub fn year(s: &str) -> Scan<'_, i64> {
     let s = s.trim_start();
-    let (s, v) = if let Some(rest) = s.strip_prefix('-') {
+    let year = if let Some(rest) = s.strip_prefix('-') {
         let (s, v) = number(rest, 1, usize::MAX)?;
         (s, -v)
     } else if let Some(rest) = s.strip_prefix('+') {
@@ -64,10 +62,7 @@ pub fn year(s: &str) -> Scan<'_, i64> {
     } else {
         number(s, 1, 4)?
     };
-    if i32::try_from(v).is_err() {
-        return Err(ParseError::OutOfRange);
-    }
-    Ok((s, v))
+    in_range(year, i32::MIN.into()..=i32::MAX.into())
 }
 
 /// chrono's `scan::char`: exactly `c`, nothing skipped.
@@ -81,11 +76,7 @@ pub fn exactly(s: &str, c: char) -> Result<&str, ParseError> {
 
 /// Exactly `width` digits, checked against `range`.
 pub fn fixed(s: &str, width: usize, range: std::ops::RangeInclusive<i64>) -> Scan<'_, i64> {
-    let (s, v) = number(s, width, width)?;
-    if !range.contains(&v) {
-        return Err(ParseError::OutOfRange);
-    }
-    Ok((s, v))
+    in_range(number(s, width, width)?, range)
 }
 
 /// What a fraction of that many digits is multiplied by to get nanoseconds.
@@ -222,16 +213,8 @@ pub fn rfc3339_relaxed(s: &str) -> Scan<'_, Rfc3339> {
 /// Splits `text` on `sep`; `Some` only when every part is non-empty and
 /// all-digit.
 pub fn split_numeric(text: &str, sep: char) -> Option<Vec<&str>> {
-    if text.is_empty() {
-        return None;
-    }
-    let parts: Vec<&str> = text.split(sep).collect();
-    if parts
-        .iter()
-        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-    {
-        Some(parts)
-    } else {
-        None
-    }
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    text.split(sep)
+        .map(|part| digits(part).then_some(part))
+        .collect()
 }

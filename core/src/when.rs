@@ -112,17 +112,37 @@ impl OffsetDateTime {
         self.local().time()
     }
 
-    /// chrono's relaxed RFC 3339, the parser behind its `FromStr` and serde.
-    pub fn parse_rfc3339(s: &str) -> Result<Self, ParseError> {
-        parse_relaxed(s)
-    }
-
-    /// chrono's `DateTime::parse_from_rfc3339`, stricter than
-    /// [`Self::parse_rfc3339`]: a four-digit year, two-digit fields, `Z` or
-    /// `+HH:MM` with its colon, no surrounding spaces; `T`, `t` or a space
-    /// still separates date and time. The FFI reads Swift's strings with it.
+    /// A port of chrono's `DateTime::parse_from_rfc3339`, stricter than
+    /// `FromStr`: a four-digit year, two-digit fields, `Z` or `+HH:MM` with
+    /// its colon, no surrounding spaces; `T`, `t` or a space still separates
+    /// date and time. The FFI reads Swift's strings with it.
     pub fn parse_rfc3339_strict(s: &str) -> Result<Self, ParseError> {
-        parse_strict(s)
+        let (s, year) = number(s, 4, 4)?;
+        let s = exactly(s, '-')?;
+        let (s, month) = fixed(s, 2, 1..=12)?;
+        let s = exactly(s, '-')?;
+        let (s, day) = fixed(s, 2, 1..=31)?;
+        let s = scan::date_time_separator(s)?;
+        let (s, hour) = fixed(s, 2, 0..=23)?;
+        let s = exactly(s, ':')?;
+        let (s, minute) = fixed(s, 2, 0..=59)?;
+        let s = exactly(s, ':')?;
+        let (s, second) = fixed(s, 2, 0..=60)?;
+        let (s, nano) = fraction(s)?;
+        let (s, offset_secs) = strict_offset(s)?;
+        if !s.is_empty() {
+            return Err(ParseError::TooLong);
+        }
+        assemble(Rfc3339 {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+            nano,
+            offset_secs,
+        })
     }
 
     /// chrono's `to_rfc3339()`: the serde form, but a zero offset is `+00:00`.
@@ -207,6 +227,13 @@ fn to_date(year: i64, month: i64, day: i64) -> Result<Date, ParseError> {
     Date::new(year, narrow(month)?, narrow(day)?).map_err(|_| ParseError::OutOfRange)
 }
 
+/// The time of day, `None` when a field is out of its range.
+pub fn hms(hour: i64, minute: i64, second: i64, nano: i64) -> Option<Time> {
+    let narrow = |v: i64| i8::try_from(v).ok();
+    let nano = i32::try_from(nano).ok()?;
+    Time::new(narrow(hour)?, narrow(minute)?, narrow(second)?, nano).ok()
+}
+
 /// `date + days`, `None` past either end of the calendar.
 pub fn add_days(date: Date, days: i64) -> Option<Date> {
     let span = jiff::Span::new().try_days(days).ok()?;
@@ -235,7 +262,7 @@ pub mod serde_date {
         deserializer.deserialize_str(Visitor)
     }
 
-    pub(super) struct Visitor;
+    struct Visitor;
 
     impl<'de> de::Visitor<'de> for Visitor {
         type Value = Date;
@@ -252,49 +279,22 @@ pub mod serde_date {
     /// The same for an `Option<Date>`, `null` for `None`. Pair it with
     /// `#[serde(default)]` so a missing field still reads as `None`.
     pub mod option {
-        use super::{Date, Visitor, date_text};
-        use serde::{Deserializer, Serializer, de};
-        use std::fmt;
+        use super::{Date, date_text};
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
         pub fn serialize<S: Serializer>(
             date: &Option<Date>,
             serializer: S,
         ) -> Result<S::Ok, S::Error> {
-            match date {
-                Some(date) => serializer.serialize_some(&date_text(*date)),
-                None => serializer.serialize_none(),
-            }
+            date.map(date_text).serialize(serializer)
         }
 
         pub fn deserialize<'de, D: Deserializer<'de>>(
             deserializer: D,
         ) -> Result<Option<Date>, D::Error> {
-            struct OptionVisitor;
-
-            impl<'de> de::Visitor<'de> for OptionVisitor {
-                type Value = Option<Date>;
-
-                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                    f.write_str("a formatted date string or null")
-                }
-
-                fn visit_none<E: de::Error>(self) -> Result<Option<Date>, E> {
-                    Ok(None)
-                }
-
-                fn visit_unit<E: de::Error>(self) -> Result<Option<Date>, E> {
-                    Ok(None)
-                }
-
-                fn visit_some<D: Deserializer<'de>>(
-                    self,
-                    deserializer: D,
-                ) -> Result<Option<Date>, D::Error> {
-                    deserializer.deserialize_str(Visitor).map(Some)
-                }
-            }
-
-            deserializer.deserialize_option(OptionVisitor)
+            #[derive(Deserialize)]
+            struct Day(#[serde(with = "super")] Date);
+            Ok(Option::<Day>::deserialize(deserializer)?.map(|Day(date)| date))
         }
     }
 }
@@ -362,11 +362,18 @@ impl fmt::Debug for OffsetDateTime {
     }
 }
 
+/// chrono's relaxed RFC 3339 plus the checks of its `FromStr` and
+/// `Parsed::to_datetime`, in the same order so that the same input fails with
+/// the same error.
 impl FromStr for OffsetDateTime {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, ParseError> {
-        parse_relaxed(s)
+        let (s, fields) = scan::rfc3339_relaxed(s)?;
+        if !s.trim_start().is_empty() {
+            return Err(ParseError::TooLong);
+        }
+        assemble(fields)
     }
 }
 
@@ -406,10 +413,6 @@ impl<'de> Deserialize<'de> for OffsetDateTime {
 // Writes into a `String` or a `Formatter` cannot fail on our side, so their
 // results are dropped.
 
-fn write_two(w: &mut impl fmt::Write, n: i32) {
-    let _ = write!(w, "{n:02}");
-}
-
 /// Four digits for years 0..=9999, otherwise a sign and at least four.
 fn write_date(w: &mut impl fmt::Write, date: Date) {
     let year = i32::from(date.year());
@@ -418,18 +421,12 @@ fn write_date(w: &mut impl fmt::Write, date: Date) {
     } else {
         let _ = write!(w, "{year:+05}");
     }
-    let _ = w.write_char('-');
-    write_two(w, i32::from(date.month()));
-    let _ = w.write_char('-');
-    write_two(w, i32::from(date.day()));
+    let _ = write!(w, "-{:02}-{:02}", date.month(), date.day());
 }
 
 fn write_hms(w: &mut impl fmt::Write, time: Time) {
-    write_two(w, i32::from(time.hour()));
-    let _ = w.write_char(':');
-    write_two(w, i32::from(time.minute()));
-    let _ = w.write_char(':');
-    write_two(w, i32::from(time.second()));
+    let (hour, minute, second) = (time.hour(), time.minute(), time.second());
+    let _ = write!(w, "{hour:02}:{minute:02}:{second:02}");
 }
 
 /// `HH:MM:SS` and the fraction in the fewest of 3, 6 or 9 digits.
@@ -456,23 +453,16 @@ fn write_rfc3339_offset(w: &mut impl fmt::Write, secs: i32, use_z: bool) {
     }
     let sign = if secs < 0 { '-' } else { '+' };
     let minutes = (secs.abs() + 30) / 60;
-    let _ = w.write_char(sign);
-    write_two(w, minutes / 60);
-    let _ = w.write_char(':');
-    write_two(w, minutes % 60);
+    let _ = write!(w, "{sign}{:02}:{:02}", minutes / 60, minutes % 60);
 }
 
 /// `+HH:MM`, or `+HH:MM:SS` when the offset has seconds.
 fn write_plain_offset(w: &mut impl fmt::Write, secs: i32) {
     let sign = if secs < 0 { '-' } else { '+' };
     let abs = secs.abs();
-    let _ = w.write_char(sign);
-    write_two(w, abs / 3600);
-    let _ = w.write_char(':');
-    write_two(w, abs / 60 % 60);
+    let _ = write!(w, "{sign}{:02}:{:02}", abs / 3600, abs / 60 % 60);
     if abs % 60 != 0 {
-        let _ = w.write_char(':');
-        write_two(w, abs % 60);
+        let _ = write!(w, ":{:02}", abs % 60);
     }
 }
 
@@ -500,17 +490,6 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-/// chrono's relaxed RFC 3339 plus the checks of its `FromStr` and
-/// `Parsed::to_datetime`, in the same order so that the same input fails with
-/// the same error.
-fn parse_relaxed(s: &str) -> Result<OffsetDateTime, ParseError> {
-    let (s, fields) = scan::rfc3339_relaxed(s)?;
-    if !s.trim_start().is_empty() {
-        return Err(ParseError::TooLong);
-    }
-    assemble(fields)
-}
-
 /// The offset as chrono's `parse_rfc3339` reads it: `Z`, or a sign, two-digit
 /// hours, one colon and two-digit minutes, within ±23:59.
 fn strict_offset(s: &str) -> Scan<'_, i32> {
@@ -522,53 +501,14 @@ fn strict_offset(s: &str) -> Scan<'_, i32> {
     Ok((s, secs))
 }
 
-/// A port of chrono's `parse_rfc3339` plus the checks of its
-/// `DateTime::parse_from_rfc3339`.
-fn parse_strict(s: &str) -> Result<OffsetDateTime, ParseError> {
-    let (s, year) = number(s, 4, 4)?;
-    let s = exactly(s, '-')?;
-    let (s, month) = fixed(s, 2, 1..=12)?;
-    let s = exactly(s, '-')?;
-    let (s, day) = fixed(s, 2, 1..=31)?;
-    let s = scan::date_time_separator(s)?;
-    let (s, hour) = fixed(s, 2, 0..=23)?;
-    let s = exactly(s, ':')?;
-    let (s, minute) = fixed(s, 2, 0..=59)?;
-    let s = exactly(s, ':')?;
-    let (s, second) = fixed(s, 2, 0..=60)?;
-    let (s, nano) = fraction(s)?;
-    let (s, offset_secs) = strict_offset(s)?;
-    if !s.is_empty() {
-        return Err(ParseError::TooLong);
-    }
-    assemble(Rfc3339 {
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        second,
-        nano,
-        offset_secs,
-    })
-}
-
 /// The value both parsers read, once every field passed its range check.
 fn assemble(fields: Rfc3339) -> Result<OffsetDateTime, ParseError> {
-    // Every field was range-checked by the parser, so these conversions
-    // hold; a failure means a year or instant beyond jiff's range.
-    let narrow = |v: i64| i8::try_from(v).map_err(|_| ParseError::OutOfRange);
     let date = to_date(fields.year, fields.month, fields.day)?;
-    // A leap second becomes the second before it.
+    // Every field was range-checked by the parser; a leap second becomes the
+    // second before it.
     let second = fields.second.min(59);
-    let nano = i32::try_from(fields.nano.unwrap_or(0)).map_err(|_| ParseError::OutOfRange)?;
-    let time = Time::new(
-        narrow(fields.hour)?,
-        narrow(fields.minute)?,
-        narrow(second)?,
-        nano,
-    )
-    .map_err(|_| ParseError::OutOfRange)?;
+    let nano = fields.nano.unwrap_or(0);
+    let time = hms(fields.hour, fields.minute, second, nano).ok_or(ParseError::OutOfRange)?;
     if fields.offset_secs.abs() > MAX_OFFSET_SECONDS {
         return Err(ParseError::OutOfRange);
     }

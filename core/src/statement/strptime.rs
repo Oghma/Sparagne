@@ -20,7 +20,7 @@
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime, ISOWeekDate, Time, Weekday};
 
-use crate::when::{ParseError, add_days, days_between, scan, ymd};
+use crate::when::{ParseError, add_days, days_between, hms, scan, ymd};
 
 /// A wall-clock date and time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,35 +68,15 @@ fn parse(text: &str, pattern: &str) -> Option<Parsed> {
 // ---- the pattern -----------------------------------------------------------
 
 #[derive(Clone, Copy, Debug)]
-enum Numeric {
-    Year,
-    YearDiv100,
-    YearMod100,
-    IsoYear,
-    IsoYearMod100,
-    Quarter,
-    Month,
-    Day,
-    WeekFromSun,
-    WeekFromMon,
-    IsoWeek,
-    NumDaysFromSun,
-    WeekdayFromMon,
-    Ordinal,
-    Hour,
-    Hour12,
-    Minute,
-    Second,
-    Nanosecond,
-    Timestamp,
-}
-
-#[derive(Clone, Copy, Debug)]
 enum Fixed {
-    ShortMonthName,
-    LongMonthName,
-    ShortWeekdayName,
-    LongWeekdayName,
+    /// `%b`, or `%B`, which also takes the long name.
+    MonthName {
+        long: bool,
+    },
+    /// `%a`, or `%A`, which also takes the long name.
+    WeekdayName {
+        long: bool,
+    },
     AmPm,
     /// `%.f`: a dot and one to nine digits, or nothing.
     Fraction,
@@ -106,10 +86,11 @@ enum Fixed {
     FractionNoDot(usize),
     /// `%Z`: skipped up to the next whitespace.
     TimezoneName,
-    /// `%z`, `%:z`, `%::z`, `%:::z`: all read `+HH:MM` and `+HHMM` alike.
-    TimezoneOffset,
-    /// `%#z`: also `Z` and `+HH`.
-    TimezoneOffsetPermissive,
+    /// `%z`, `%:z`, `%::z`, `%:::z`: all read `+HH:MM` and `+HHMM` alike;
+    /// `permissive`, `%#z`, also `Z` and `+HH`.
+    TimezoneOffset {
+        permissive: bool,
+    },
     /// `%+`: chrono's relaxed RFC 3339.
     Rfc3339,
 }
@@ -119,7 +100,8 @@ enum Item<'a> {
     Literal(&'a str),
     /// Whitespace in the pattern: any whitespace, or none, in the text.
     Space,
-    Numeric(Numeric),
+    /// A number, by the letter of its specifier: see [`parse_number`].
+    Number(char),
     Fixed(Fixed),
 }
 
@@ -153,12 +135,6 @@ fn take(s: &mut &str) -> Option<char> {
 
 /// One specifier after its `%`, pushed to `out`; what follows it.
 fn specifier<'a>(mut rest: &'a str, out: &mut Vec<Item<'a>>) -> Option<&'a str> {
-    use Fixed as F;
-    use Item::{Literal, Space};
-    use Numeric as N;
-    let num = Item::Numeric;
-    let fixed = Item::Fixed;
-
     let mut spec = take(&mut rest)?;
     // `%-d`, `%_d`, `%0d` change only how a number is written.
     let padded = matches!(spec, '-' | '0' | '_');
@@ -169,131 +145,67 @@ fn specifier<'a>(mut rest: &'a str, out: &mut Vec<Item<'a>>) -> Option<&'a str> 
     if alternate && spec != 'z' {
         return None;
     }
-    let time = [
-        num(N::Hour),
-        Literal(":"),
-        num(N::Minute),
-        Literal(":"),
-        num(N::Second),
-    ];
-    let expanded: Vec<Item<'a>> = match spec {
-        'A' => vec![fixed(F::LongWeekdayName)],
-        'B' => vec![fixed(F::LongMonthName)],
-        'C' => vec![num(N::YearDiv100)],
-        'D' | 'x' => vec![
-            num(N::Month),
-            Literal("/"),
-            num(N::Day),
-            Literal("/"),
-            num(N::YearMod100),
-        ],
-        'F' => vec![
-            num(N::Year),
-            Literal("-"),
-            num(N::Month),
-            Literal("-"),
-            num(N::Day),
-        ],
-        'G' => vec![num(N::IsoYear)],
-        'H' | 'k' => vec![num(N::Hour)],
-        'I' | 'l' => vec![num(N::Hour12)],
-        'M' => vec![num(N::Minute)],
-        'P' | 'p' => vec![fixed(F::AmPm)],
-        'R' => vec![num(N::Hour), Literal(":"), num(N::Minute)],
-        'S' => vec![num(N::Second)],
-        'T' | 'X' => time.to_vec(),
-        'U' => vec![num(N::WeekFromSun)],
-        'V' => vec![num(N::IsoWeek)],
-        'W' => vec![num(N::WeekFromMon)],
-        'Y' => vec![num(N::Year)],
-        'Z' => vec![fixed(F::TimezoneName)],
-        'a' => vec![fixed(F::ShortWeekdayName)],
-        'b' | 'h' => vec![fixed(F::ShortMonthName)],
-        'c' => vec![
-            fixed(F::ShortWeekdayName),
-            Space,
-            fixed(F::ShortMonthName),
-            Space,
-            num(N::Day),
-            Space,
-            num(N::Hour),
-            Literal(":"),
-            num(N::Minute),
-            Literal(":"),
-            num(N::Second),
-            Space,
-            num(N::Year),
-        ],
-        'd' | 'e' => vec![num(N::Day)],
-        'f' => vec![num(N::Nanosecond)],
-        'g' => vec![num(N::IsoYearMod100)],
-        'j' => vec![num(N::Ordinal)],
-        'm' => vec![num(N::Month)],
-        'n' | 't' => vec![Space],
-        'q' => vec![num(N::Quarter)],
-        'r' => vec![
-            num(N::Hour12),
-            Literal(":"),
-            num(N::Minute),
-            Literal(":"),
-            num(N::Second),
-            Space,
-            fixed(F::AmPm),
-        ],
-        's' => vec![num(N::Timestamp)],
-        'u' => vec![num(N::WeekdayFromMon)],
-        'v' => vec![
-            num(N::Day),
-            Literal("-"),
-            fixed(F::ShortMonthName),
-            Literal("-"),
-            num(N::Year),
-        ],
-        'w' => vec![num(N::NumDaysFromSun)],
-        'y' => vec![num(N::YearMod100)],
-        'z' if alternate => vec![fixed(F::TimezoneOffsetPermissive)],
-        'z' => vec![fixed(F::TimezoneOffset)],
-        '+' => vec![fixed(F::Rfc3339)],
+    let item = match spec {
+        // Shorthands for a whole pattern, which take no padding flag.
+        'D' | 'F' | 'R' | 'T' | 'X' | 'c' | 'r' | 'v' | 'x' if padded => return None,
+        'D' | 'x' => return expand("%m/%d/%y", rest, out),
+        'F' => return expand("%Y-%m-%d", rest, out),
+        'R' => return expand("%H:%M", rest, out),
+        'T' | 'X' => return expand("%H:%M:%S", rest, out),
+        'c' => return expand("%a %b %d %H:%M:%S %Y", rest, out),
+        'r' => return expand("%I:%M:%S %p", rest, out),
+        'v' => return expand("%d-%b-%Y", rest, out),
+        'C' | 'G' | 'H' | 'I' | 'M' | 'S' | 'U' | 'V' | 'W' | 'Y' | 'd' | 'f' | 'g' | 'j' | 'm'
+        | 'q' | 's' | 'u' | 'w' | 'y' => Item::Number(spec),
+        'e' => Item::Number('d'),
+        'k' => Item::Number('H'),
+        'l' => Item::Number('I'),
+        'A' | 'a' => Item::Fixed(Fixed::WeekdayName { long: spec == 'A' }),
+        'B' | 'b' | 'h' => Item::Fixed(Fixed::MonthName { long: spec == 'B' }),
+        'P' | 'p' => Item::Fixed(Fixed::AmPm),
+        'Z' => Item::Fixed(Fixed::TimezoneName),
+        'z' => Item::Fixed(Fixed::TimezoneOffset {
+            permissive: alternate,
+        }),
         ':' => {
-            let colons = ["::z", ":z", "z"]
-                .into_iter()
-                .find(|tail| rest.starts_with(tail))?;
-            rest = &rest[colons.len()..];
-            vec![fixed(F::TimezoneOffset)]
+            rest = ["::z", ":z", "z"]
+                .iter()
+                .find_map(|tail| rest.strip_prefix(tail))?;
+            Item::Fixed(Fixed::TimezoneOffset { permissive: false })
         }
+        '+' => Item::Fixed(Fixed::Rfc3339),
         '.' => match take(&mut rest)? {
-            'f' => vec![fixed(F::Fraction)],
-            digits @ ('3' | '6' | '9') => {
-                if take(&mut rest)? != 'f' {
-                    return None;
-                }
-                vec![fixed(F::FractionDigits(digit_count(digits)))]
-            }
-            _ => return None,
+            'f' => Item::Fixed(Fixed::Fraction),
+            digit => Item::Fixed(Fixed::FractionDigits(digit_count(digit, &mut rest)?)),
         },
-        digits @ ('3' | '6' | '9') => {
-            if take(&mut rest)? != 'f' {
-                return None;
-            }
-            vec![fixed(F::FractionNoDot(digit_count(digits)))]
-        }
-        '%' => vec![Literal("%")],
+        '3' | '6' | '9' => Item::Fixed(Fixed::FractionNoDot(digit_count(spec, &mut rest)?)),
+        'n' | 't' => Item::Space,
+        '%' => Item::Literal("%"),
         _ => return None,
     };
     // A padding flag fits only a specifier that is a single number.
-    if padded && !matches!(expanded.as_slice(), [Item::Numeric(_)]) {
+    if padded && !matches!(item, Item::Number(_)) {
         return None;
     }
-    out.extend(expanded);
+    out.push(item);
     Some(rest)
 }
 
-fn digit_count(digit: char) -> usize {
-    match digit {
+/// The items of the `shorthand` a specifier stands for, pushed to `out`.
+fn expand<'a>(shorthand: &'a str, rest: &'a str, out: &mut Vec<Item<'a>>) -> Option<&'a str> {
+    out.extend(items(shorthand)?);
+    Some(rest)
+}
+
+/// The count `digit` gives before the `f` that must follow: 3, 6 or 9.
+fn digit_count(digit: char, rest: &mut &str) -> Option<usize> {
+    let count = match digit {
         '3' => 3,
         '6' => 6,
-        _ => 9,
-    }
+        '9' => 9,
+        _ => return None,
+    };
+    (take(rest)? == 'f').then_some(count)
 }
 
 // ---- reading the text ------------------------------------------------------
@@ -302,8 +214,8 @@ fn digit_count(digit: char) -> usize {
 /// timestamp fallback which kind, changes what the caller gets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Error {
+    /// The text does not follow the pattern.
     Invalid,
-    TooShort,
     OutOfRange,
     Impossible,
     NotEnough,
@@ -312,156 +224,108 @@ enum Error {
 impl From<ParseError> for Error {
     fn from(error: ParseError) -> Self {
         match error {
-            // Scanners hand back what they do not read, so they never find
-            // the text too long.
-            ParseError::Invalid | ParseError::TooLong => Self::Invalid,
-            ParseError::TooShort => Self::TooShort,
             ParseError::OutOfRange => Self::OutOfRange,
+            _ => Self::Invalid,
         }
     }
 }
 
 type Res<T> = Result<T, Error>;
-type Scan<'a, T> = Res<(&'a str, T)>;
 
 /// chrono's `parse_internal`: the items in order; what is left of `s`.
 fn parse_items<'a>(parsed: &mut Parsed, mut s: &'a str, items: &[Item<'_>]) -> Res<&'a str> {
     for item in items {
-        match *item {
-            Item::Literal(prefix) => {
-                if s.len() < prefix.len() {
-                    return Err(Error::TooShort);
-                }
-                s = s.strip_prefix(prefix).ok_or(Error::Invalid)?;
-            }
-            Item::Space => s = s.trim_start(),
-            Item::Numeric(numeric) => s = parse_numeric(parsed, s, numeric)?,
-            Item::Fixed(fixed) => s = parse_fixed(parsed, s, fixed)?,
+        s = match *item {
+            Item::Literal(prefix) => s.strip_prefix(prefix).ok_or(Error::Invalid)?,
+            Item::Space => s.trim_start(),
+            Item::Number(spec) => parse_number(parsed, s, spec)?,
+            Item::Fixed(fixed) => parse_fixed(parsed, s, fixed)?,
         }
     }
     Ok(s)
 }
 
-fn parse_numeric<'a>(parsed: &mut Parsed, s: &'a str, numeric: Numeric) -> Res<&'a str> {
-    use Numeric as N;
-    // A year has its own scanner, for its sign.
-    let width = match numeric {
-        N::Year | N::IsoYear => None,
-        N::YearDiv100
-        | N::YearMod100
-        | N::IsoYearMod100
-        | N::Month
-        | N::Day
-        | N::WeekFromSun
-        | N::WeekFromMon
-        | N::IsoWeek
-        | N::Hour
-        | N::Hour12
-        | N::Minute
-        | N::Second => Some(2),
-        N::Quarter | N::NumDaysFromSun | N::WeekdayFromMon => Some(1),
-        N::Ordinal => Some(3),
-        N::Nanosecond => Some(9),
-        N::Timestamp => Some(usize::MAX),
+fn parse_number<'a>(parsed: &mut Parsed, s: &'a str, spec: char) -> Res<&'a str> {
+    let width = match spec {
+        'q' | 'u' | 'w' => 1,
+        'j' => 3,
+        'f' => 9,
+        's' => usize::MAX,
+        _ => 2,
     };
-    let (s, v) = match width {
-        Some(width) => scan::number(s.trim_start(), 1, width)?,
-        None => scan::year(s)?,
+    let (s, v) = match spec {
+        // A year has its own scanner, for its sign.
+        'Y' | 'G' => scan::year(s)?,
+        _ => scan::number(s.trim_start(), 1, width)?,
     };
-    match numeric {
-        N::Year => parsed.set_year(v)?,
-        N::YearDiv100 => parsed.set_year_div_100(v)?,
-        N::YearMod100 => parsed.set_year_mod_100(v)?,
-        N::IsoYear => parsed.set_isoyear(v)?,
-        N::IsoYearMod100 => parsed.set_isoyear_mod_100(v)?,
-        N::Quarter => set_in(&mut parsed.quarter, v, 1..=4)?,
-        N::Month => set_in(&mut parsed.month, v, 1..=12)?,
-        N::Day => set_in(&mut parsed.day, v, 1..=31)?,
-        N::WeekFromSun => set_in(&mut parsed.week_from_sun, v, 0..=53)?,
-        N::WeekFromMon => set_in(&mut parsed.week_from_mon, v, 0..=53)?,
-        N::IsoWeek => set_in(&mut parsed.isoweek, v, 1..=53)?,
-        N::NumDaysFromSun => {
-            let day = i8::try_from(v).map_err(|_| Error::OutOfRange)?;
-            let weekday = Weekday::from_sunday_zero_offset(day).map_err(|_| Error::OutOfRange)?;
-            set_consistent(&mut parsed.weekday, weekday)?;
-        }
-        N::WeekdayFromMon => {
-            let day = i8::try_from(v).map_err(|_| Error::OutOfRange)?;
-            let weekday = Weekday::from_monday_one_offset(day).map_err(|_| Error::OutOfRange)?;
-            set_consistent(&mut parsed.weekday, weekday)?;
-        }
-        N::Ordinal => set_in(&mut parsed.ordinal, v, 1..=366)?,
-        N::Hour => parsed.set_hour(v)?,
-        N::Hour12 => parsed.set_hour12(v)?,
-        N::Minute => set_in(&mut parsed.minute, v, 0..=59)?,
-        N::Second => set_in(&mut parsed.second, v, 0..=60)?,
-        N::Nanosecond => set_in(&mut parsed.nanosecond, v, 0..=999_999_999)?,
-        N::Timestamp => set_consistent(&mut parsed.timestamp, v)?,
+    match spec {
+        'Y' => set_consistent(&mut parsed.year, v)?,
+        'C' => set_in(&mut parsed.year_div_100, v, 0..=99)?,
+        'y' => set_in(&mut parsed.year_mod_100, v, 0..=99)?,
+        'G' => set_consistent(&mut parsed.isoyear, v)?,
+        'g' => set_in(&mut parsed.isoyear_mod_100, v, 0..=99)?,
+        'q' => set_in(&mut parsed.quarter, v, 1..=4)?,
+        'm' => set_in(&mut parsed.month, v, 1..=12)?,
+        'd' => set_in(&mut parsed.day, v, 1..=31)?,
+        'U' => set_in(&mut parsed.week_from_sun, v, 0..=53)?,
+        'W' => set_in(&mut parsed.week_from_mon, v, 0..=53)?,
+        'V' => set_in(&mut parsed.isoweek, v, 1..=53)?,
+        // Monday is 1 in both; Sunday is 0 in `%w` and 7 in `%u`.
+        'w' if v <= 6 => set_consistent(&mut parsed.weekday, (v + 6) % 7)?,
+        'u' if v >= 1 => set_in(&mut parsed.weekday, v - 1, 0..=6)?,
+        'j' => set_in(&mut parsed.ordinal, v, 1..=366)?,
+        'H' => parsed.set_hour(v)?,
+        // Twelve o'clock is the hour zero of its half day.
+        'I' if v == 12 => set_consistent(&mut parsed.hour_mod_12, 0)?,
+        'I' => set_in(&mut parsed.hour_mod_12, v, 1..=11)?,
+        'M' => set_in(&mut parsed.minute, v, 0..=59)?,
+        'S' => set_in(&mut parsed.second, v, 0..=60)?,
+        'f' => set_consistent(&mut parsed.nanosecond, v)?,
+        's' => set_consistent(&mut parsed.timestamp, v)?,
+        _ => return Err(Error::OutOfRange),
     }
     Ok(s)
 }
 
 fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str> {
-    match fixed {
-        Fixed::ShortMonthName => {
-            let (s, month0) = short_month0(s)?;
-            set_in(&mut parsed.month, i64::from(month0) + 1, 1..=12)?;
-            Ok(s)
+    Ok(match fixed {
+        Fixed::MonthName { long } => {
+            let (s, month0) = name(s, &MONTHS, long)?;
+            set_consistent(&mut parsed.month, month0 + 1)?;
+            s
         }
-        Fixed::LongMonthName => {
-            let (s, month0) = short_or_long_month0(s)?;
-            set_in(&mut parsed.month, i64::from(month0) + 1, 1..=12)?;
-            Ok(s)
-        }
-        Fixed::ShortWeekdayName => {
-            let (s, weekday) = short_weekday(s)?;
+        Fixed::WeekdayName { long } => {
+            let (s, weekday) = name(s, &WEEKDAYS, long)?;
             set_consistent(&mut parsed.weekday, weekday)?;
-            Ok(s)
-        }
-        Fixed::LongWeekdayName => {
-            let (s, weekday) = short_or_long_weekday(s)?;
-            set_consistent(&mut parsed.weekday, weekday)?;
-            Ok(s)
+            s
         }
         Fixed::AmPm => {
-            let bytes = s.as_bytes();
-            if bytes.len() < 2 {
-                return Err(Error::TooShort);
+            let half = s.get(..2).ok_or(Error::Invalid)?;
+            let pm = half.eq_ignore_ascii_case("pm");
+            if !pm && !half.eq_ignore_ascii_case("am") {
+                return Err(Error::Invalid);
             }
-            let pm = match (bytes[0] | 32, bytes[1] | 32) {
-                (b'a', b'm') => false,
-                (b'p', b'm') => true,
-                _ => return Err(Error::Invalid),
-            };
-            set_consistent(&mut parsed.hour_div_12, u32::from(pm))?;
-            Ok(&s[2..])
+            set_consistent(&mut parsed.hour_div_12, pm.into())?;
+            &s[2..]
         }
         Fixed::Fraction => {
             let (s, nano) = scan::fraction(s)?;
             if let Some(nano) = nano {
-                set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
+                set_consistent(&mut parsed.nanosecond, nano)?;
             }
-            Ok(s)
+            s
         }
         Fixed::FractionDigits(count) => match s.strip_prefix('.') {
-            Some(digits) => {
-                let (s, nano) = scan::nanosecond_fixed(digits, count)?;
-                set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
-                Ok(s)
-            }
-            None => Ok(s),
+            Some(digits) => parse_fixed(parsed, digits, Fixed::FractionNoDot(count))?,
+            None => s,
         },
         Fixed::FractionNoDot(count) => {
-            if s.len() < count {
-                return Err(Error::TooShort);
-            }
             let (s, nano) = scan::nanosecond_fixed(s, count)?;
-            set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
-            Ok(s)
+            set_consistent(&mut parsed.nanosecond, nano)?;
+            s
         }
-        Fixed::TimezoneName => Ok(s.trim_start_matches(|c: char| !c.is_whitespace())),
-        Fixed::TimezoneOffset | Fixed::TimezoneOffsetPermissive => {
-            let permissive = matches!(fixed, Fixed::TimezoneOffsetPermissive);
+        Fixed::TimezoneName => s.trim_start_matches(|c: char| !c.is_whitespace()),
+        Fixed::TimezoneOffset { permissive } => {
             let (s, offset) = scan::timezone_offset(
                 s.trim_start(),
                 scan::colon_or_space,
@@ -469,120 +333,96 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
                 permissive,
             )?;
             set_consistent(&mut parsed.offset, offset)?;
-            Ok(s)
+            s
         }
-        Fixed::Rfc3339 => rfc3339_relaxed(parsed, s),
-    }
-}
-
-/// chrono's `parse_rfc3339_relaxed`, behind `%+`.
-fn rfc3339_relaxed<'a>(parsed: &mut Parsed, s: &'a str) -> Res<&'a str> {
-    let (s, fields) = scan::rfc3339_relaxed(s)?;
-    parsed.set_year(fields.year)?;
-    set_in(&mut parsed.month, fields.month, 1..=12)?;
-    set_in(&mut parsed.day, fields.day, 1..=31)?;
-    parsed.set_hour(fields.hour)?;
-    set_in(&mut parsed.minute, fields.minute, 0..=59)?;
-    set_in(&mut parsed.second, fields.second, 0..=60)?;
-    if let Some(nano) = fields.nano {
-        set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
-    }
-    set_consistent(&mut parsed.offset, fields.offset_secs)?;
-    Ok(s)
+        Fixed::Rfc3339 => {
+            // The scanner has checked each field's range.
+            let (s, fields) = scan::rfc3339_relaxed(s)?;
+            set_consistent(&mut parsed.year, fields.year)?;
+            set_consistent(&mut parsed.month, fields.month)?;
+            set_consistent(&mut parsed.day, fields.day)?;
+            parsed.set_hour(fields.hour)?;
+            set_consistent(&mut parsed.minute, fields.minute)?;
+            set_consistent(&mut parsed.second, fields.second)?;
+            if let Some(nano) = fields.nano {
+                set_consistent(&mut parsed.nanosecond, nano)?;
+            }
+            set_consistent(&mut parsed.offset, fields.offset_secs)?;
+            s
+        }
+    })
 }
 
 // ---- names, chrono's `format/scan.rs` --------------------------------------
 
-/// Months by their first three letters, any case.
-fn short_month0(s: &str) -> Scan<'_, u8> {
-    let bytes = s.as_bytes();
-    if bytes.len() < 3 {
-        return Err(Error::TooShort);
-    }
-    let month0 = match [bytes[0] | 32, bytes[1] | 32, bytes[2] | 32] {
-        [b'j', b'a', b'n'] => 0,
-        [b'f', b'e', b'b'] => 1,
-        [b'm', b'a', b'r'] => 2,
-        [b'a', b'p', b'r'] => 3,
-        [b'm', b'a', b'y'] => 4,
-        [b'j', b'u', b'n'] => 5,
-        [b'j', b'u', b'l'] => 6,
-        [b'a', b'u', b'g'] => 7,
-        [b's', b'e', b'p'] => 8,
-        [b'o', b'c', b't'] => 9,
-        [b'n', b'o', b'v'] => 10,
-        [b'd', b'e', b'c'] => 11,
-        _ => return Err(Error::Invalid),
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+const WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
+/// The place in `names` of the one `s` starts with, by its first three
+/// letters, any case; with `long` the rest of the name is skipped when it
+/// follows.
+fn name<'a>(s: &'a str, names: &[&str], long: bool) -> Res<(&'a str, i64)> {
+    let starts = |with: &str| {
+        s.get(..with.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(with))
     };
-    Ok((&s[3..], month0))
-}
-
-/// Weekdays by their first three letters, any case.
-fn short_weekday(s: &str) -> Scan<'_, Weekday> {
-    let bytes = s.as_bytes();
-    if bytes.len() < 3 {
-        return Err(Error::TooShort);
-    }
-    let weekday = match [bytes[0] | 32, bytes[1] | 32, bytes[2] | 32] {
-        [b'm', b'o', b'n'] => Weekday::Monday,
-        [b't', b'u', b'e'] => Weekday::Tuesday,
-        [b'w', b'e', b'd'] => Weekday::Wednesday,
-        [b't', b'h', b'u'] => Weekday::Thursday,
-        [b'f', b'r', b'i'] => Weekday::Friday,
-        [b's', b'a', b't'] => Weekday::Saturday,
-        [b's', b'u', b'n'] => Weekday::Sunday,
-        _ => return Err(Error::Invalid),
+    let (index, found) = (0..)
+        .zip(names)
+        .find(|(_, name)| starts(&name[..3]))
+        .ok_or(Error::Invalid)?;
+    let read = if long && starts(found) {
+        found.len()
+    } else {
+        3
     };
-    Ok((&s[3..], weekday))
-}
-
-/// The rest of `name` after its first three letters, skipped when it follows.
-fn skip_suffix<'a>(s: &'a str, suffix: &str) -> &'a str {
-    match s.get(..suffix.len()) {
-        Some(head) if head.eq_ignore_ascii_case(suffix) => &s[suffix.len()..],
-        _ => s,
-    }
-}
-
-/// A short month name, or a long one, which wins when both fit.
-fn short_or_long_month0(s: &str) -> Scan<'_, u8> {
-    const SUFFIXES: [&str; 12] = [
-        "uary", "ruary", "ch", "il", "", "e", "y", "ust", "tember", "ober", "ember", "ember",
-    ];
-    let (s, month0) = short_month0(s)?;
-    Ok((skip_suffix(s, SUFFIXES[usize::from(month0)]), month0))
-}
-
-/// A short weekday name, or a long one, which wins when both fit.
-fn short_or_long_weekday(s: &str) -> Scan<'_, Weekday> {
-    const SUFFIXES: [&str; 7] = ["day", "sday", "nesday", "rsday", "day", "urday", "day"];
-    let (s, weekday) = short_weekday(s)?;
-    let index = usize::try_from(weekday.to_monday_zero_offset()).unwrap_or(0);
-    Ok((skip_suffix(s, SUFFIXES[index]), weekday))
+    Ok((&s[read..], index))
 }
 
 // ---- the fields, chrono's `format/parsed.rs` -------------------------------
 
+/// What the text gave, each field within its own range.
 #[derive(Clone, Debug, Default)]
 struct Parsed {
-    year: Option<i32>,
-    year_div_100: Option<i32>,
-    year_mod_100: Option<i32>,
-    isoyear: Option<i32>,
-    isoyear_mod_100: Option<i32>,
-    quarter: Option<u32>,
-    month: Option<u32>,
-    week_from_sun: Option<u32>,
-    week_from_mon: Option<u32>,
-    isoweek: Option<u32>,
-    weekday: Option<Weekday>,
-    ordinal: Option<u32>,
-    day: Option<u32>,
-    hour_div_12: Option<u32>,
-    hour_mod_12: Option<u32>,
-    minute: Option<u32>,
-    second: Option<u32>,
-    nanosecond: Option<u32>,
+    year: Option<i64>,
+    year_div_100: Option<i64>,
+    year_mod_100: Option<i64>,
+    isoyear: Option<i64>,
+    isoyear_mod_100: Option<i64>,
+    quarter: Option<i64>,
+    month: Option<i64>,
+    week_from_sun: Option<i64>,
+    week_from_mon: Option<i64>,
+    isoweek: Option<i64>,
+    /// Days from Monday, `0..=6`.
+    weekday: Option<i64>,
+    ordinal: Option<i64>,
+    day: Option<i64>,
+    hour_div_12: Option<i64>,
+    hour_mod_12: Option<i64>,
+    minute: Option<i64>,
+    second: Option<i64>,
+    nanosecond: Option<i64>,
     timestamp: Option<i64>,
     offset: Option<i32>,
 }
@@ -598,58 +438,15 @@ fn set_consistent<T: PartialEq>(old: &mut Option<T>, new: T) -> Res<()> {
     }
 }
 
-fn set_in(field: &mut Option<u32>, v: i64, range: std::ops::RangeInclusive<i64>) -> Res<()> {
+fn set_in(field: &mut Option<i64>, v: i64, range: std::ops::RangeInclusive<i64>) -> Res<()> {
     if !range.contains(&v) {
         return Err(Error::OutOfRange);
     }
-    set_consistent(field, u32::try_from(v).map_err(|_| Error::OutOfRange)?)
-}
-
-fn to_i32(v: i64) -> Res<i32> {
-    i32::try_from(v).map_err(|_| Error::OutOfRange)
+    set_consistent(field, v)
 }
 
 impl Parsed {
-    fn set_year(&mut self, v: i64) -> Res<()> {
-        set_consistent(&mut self.year, to_i32(v)?)
-    }
-
-    fn set_year_div_100(&mut self, v: i64) -> Res<()> {
-        if v < 0 {
-            return Err(Error::OutOfRange);
-        }
-        set_consistent(&mut self.year_div_100, to_i32(v)?)
-    }
-
-    fn set_year_mod_100(&mut self, v: i64) -> Res<()> {
-        if !(0..100).contains(&v) {
-            return Err(Error::OutOfRange);
-        }
-        set_consistent(&mut self.year_mod_100, to_i32(v)?)
-    }
-
-    fn set_isoyear(&mut self, v: i64) -> Res<()> {
-        set_consistent(&mut self.isoyear, to_i32(v)?)
-    }
-
-    fn set_isoyear_mod_100(&mut self, v: i64) -> Res<()> {
-        if !(0..100).contains(&v) {
-            return Err(Error::OutOfRange);
-        }
-        set_consistent(&mut self.isoyear_mod_100, to_i32(v)?)
-    }
-
-    fn set_hour12(&mut self, v: i64) -> Res<()> {
-        if !(1..=12).contains(&v) {
-            return Err(Error::OutOfRange);
-        }
-        set_in(&mut self.hour_mod_12, v % 12, 0..=11)
-    }
-
     fn set_hour(&mut self, v: i64) -> Res<()> {
-        if !(0..=23).contains(&v) {
-            return Err(Error::OutOfRange);
-        }
         set_in(&mut self.hour_div_12, v / 12, 0..=1)?;
         set_in(&mut self.hour_mod_12, v % 12, 0..=11)
     }
@@ -658,161 +455,75 @@ impl Parsed {
     /// week and weekday; or ISO year, week and weekday. Every other field
     /// given must agree with it.
     fn to_naive_date(&self) -> Res<Date> {
-        let given_year = resolve_year(self.year, self.year_div_100, self.year_mod_100)?;
-        let given_isoyear = resolve_year(self.isoyear, None, self.isoyear_mod_100)?;
-
-        let verify_ymd = |date: Date| {
-            let year = i32::from(date.year());
-            let (div, rem) = if year >= 0 {
-                (Some(year / 100), Some(year % 100))
-            } else {
-                (None, None)
-            };
-            self.year.unwrap_or(year) == year
-                && self.year_div_100.or(div) == div
-                && self.year_mod_100.or(rem) == rem
-                && self.month.unwrap_or(month_of(date)) == month_of(date)
-                && self.day.unwrap_or(day_of(date)) == day_of(date)
-        };
-        let verify_isoweekdate = |date: Date| {
-            let week = date.iso_week_date();
-            let isoyear = i32::from(week.year());
-            let rem = (isoyear >= 0).then_some(isoyear % 100);
-            let isoweek = u32::try_from(week.week()).unwrap_or(0);
-            self.isoyear.unwrap_or(isoyear) == isoyear
-                && self.isoyear_mod_100.or(rem) == rem
-                && self.isoweek.unwrap_or(isoweek) == isoweek
-                && self.weekday.unwrap_or(date.weekday()) == date.weekday()
-        };
-        let verify_ordinal = |date: Date| {
-            let ordinal = u32::try_from(date.day_of_year()).unwrap_or(0);
-            let from_sun = weeks_from(date, Weekday::Sunday);
-            let from_mon = weeks_from(date, Weekday::Monday);
-            self.ordinal.unwrap_or(ordinal) == ordinal
-                && self.week_from_sun.map_or(from_sun, as_i32) == from_sun
-                && self.week_from_mon.map_or(from_mon, as_i32) == from_mon
-        };
-
-        let (verified, date) = match (given_year, given_isoyear, self) {
-            (
-                Some(year),
-                _,
-                Parsed {
-                    month: Some(month),
-                    day: Some(day),
-                    ..
-                },
-            ) => {
-                let date =
-                    ymd(year.into(), (*month).into(), (*day).into()).ok_or(Error::OutOfRange)?;
-                (verify_isoweekdate(date) && verify_ordinal(date), date)
-            }
-            (
-                Some(year),
-                _,
-                Parsed {
-                    ordinal: Some(ordinal),
-                    ..
-                },
-            ) => {
-                let date = from_ordinal(year, *ordinal).ok_or(Error::OutOfRange)?;
-                let ok = verify_ymd(date) && verify_isoweekdate(date) && verify_ordinal(date);
-                (ok, date)
-            }
-            (
-                Some(year),
-                _,
-                Parsed {
-                    week_from_sun: Some(week),
-                    weekday: Some(weekday),
-                    ..
-                },
-            ) => {
-                let date = resolve_week_date(year, *week, *weekday, Weekday::Sunday)?;
-                let ok = verify_ymd(date) && verify_isoweekdate(date) && verify_ordinal(date);
-                (ok, date)
-            }
-            (
-                Some(year),
-                _,
-                Parsed {
-                    week_from_mon: Some(week),
-                    weekday: Some(weekday),
-                    ..
-                },
-            ) => {
-                let date = resolve_week_date(year, *week, *weekday, Weekday::Monday)?;
-                let ok = verify_ymd(date) && verify_isoweekdate(date) && verify_ordinal(date);
-                (ok, date)
-            }
-            (
-                _,
-                Some(isoyear),
-                Parsed {
-                    isoweek: Some(isoweek),
-                    weekday: Some(weekday),
-                    ..
-                },
-            ) => {
-                let year = i16::try_from(isoyear).map_err(|_| Error::OutOfRange)?;
-                let week = i8::try_from(*isoweek).map_err(|_| Error::OutOfRange)?;
-                let date = ISOWeekDate::new(year, week, *weekday)
-                    .map_err(|_| Error::OutOfRange)?
-                    .date();
-                (verify_ymd(date) && verify_ordinal(date), date)
-            }
-            _ => return Err(Error::NotEnough),
-        };
-
-        if !verified {
-            return Err(Error::Impossible);
-        }
-        if let Some(quarter) = self.quarter
-            && quarter != (month_of(date) - 1) / 3 + 1
+        let year = resolve_year(self.year, self.year_div_100, self.year_mod_100)?;
+        let isoyear = resolve_year(self.isoyear, None, self.isoyear_mod_100)?;
+        let date = if let (Some(year), Some(month), Some(day)) = (year, self.month, self.day) {
+            ymd(year, month, day).ok_or(Error::OutOfRange)?
+        } else if let (Some(year), Some(ordinal)) = (year, self.ordinal) {
+            from_ordinal(year, ordinal).ok_or(Error::OutOfRange)?
+        } else if let (Some(year), Some(week), Some(weekday)) =
+            (year, self.week_from_sun, self.weekday)
         {
+            // Sunday, six days after Monday, comes first in its week.
+            resolve_week_date(year, week, (weekday + 1) % 7, 6)?
+        } else if let (Some(year), Some(week), Some(weekday)) =
+            (year, self.week_from_mon, self.weekday)
+        {
+            resolve_week_date(year, week, weekday, 0)?
+        } else if let (Some(isoyear), Some(week), Some(weekday)) =
+            (isoyear, self.isoweek, self.weekday)
+        {
+            iso_date(isoyear, week, weekday).ok_or(Error::OutOfRange)?
+        } else {
+            return Err(Error::NotEnough);
+        };
+        if !self.agrees_with(date) {
             return Err(Error::Impossible);
         }
         Ok(date)
     }
 
+    /// Whether every field about the day that was given is `date`'s.
+    fn agrees_with(&self, date: Date) -> bool {
+        let is = |given: Option<i64>, actual: i64| given.is_none_or(|given| given == actual);
+        let (year, month) = (i64::from(date.year()), i64::from(date.month()));
+        let iso = date.iso_week_date();
+        let isoyear = i64::from(iso.year());
+        // A year before 0 has neither a century nor two last digits.
+        let century = year >= 0 || (self.year_div_100, self.year_mod_100) == (None, None);
+        let isocentury = isoyear >= 0 || self.isoyear_mod_100.is_none();
+        is(self.year, year)
+            && century
+            && is(self.year_div_100, year / 100)
+            && is(self.year_mod_100, year % 100)
+            && is(self.quarter, (month - 1) / 3 + 1)
+            && is(self.month, month)
+            && is(self.day, date.day().into())
+            && is(self.isoyear, isoyear)
+            && isocentury
+            && is(self.isoyear_mod_100, isoyear % 100)
+            && is(self.isoweek, iso.week().into())
+            && is(self.weekday, days_from_monday(date))
+            && is(self.ordinal, date.day_of_year().into())
+            && is(self.week_from_sun, weeks_from(date, 6))
+            && is(self.week_from_mon, weeks_from(date, 0))
+    }
+
     /// The time of day: hour and minute at least; seconds default to zero,
     /// a fraction needs the seconds. A leap second reads as `:59`.
     fn to_naive_time(&self) -> Res<(Time, bool)> {
-        let hour_div_12 = match self.hour_div_12 {
-            Some(v @ 0..=1) => v,
-            Some(_) => return Err(Error::OutOfRange),
-            None => return Err(Error::NotEnough),
+        let (Some(half), Some(hour), Some(minute)) =
+            (self.hour_div_12, self.hour_mod_12, self.minute)
+        else {
+            return Err(Error::NotEnough);
         };
-        let hour_mod_12 = match self.hour_mod_12 {
-            Some(v @ 0..=11) => v,
-            Some(_) => return Err(Error::OutOfRange),
-            None => return Err(Error::NotEnough),
-        };
-        let minute = match self.minute {
-            Some(v @ 0..=59) => v,
-            Some(_) => return Err(Error::OutOfRange),
-            None => return Err(Error::NotEnough),
-        };
-        let (second, leap) = match self.second.unwrap_or(0) {
-            v @ 0..=59 => (v, false),
-            60 => (59, true),
-            _ => return Err(Error::OutOfRange),
-        };
-        let nano = match self.nanosecond {
-            Some(v @ 0..=999_999_999) if self.second.is_some() => v,
-            Some(0..=999_999_999) => return Err(Error::NotEnough),
-            Some(_) => return Err(Error::OutOfRange),
-            None => 0,
-        };
-        let narrow = |v: u32| i8::try_from(v).map_err(|_| Error::OutOfRange);
-        let time = Time::new(
-            narrow(hour_div_12 * 12 + hour_mod_12)?,
-            narrow(minute)?,
-            narrow(second)?,
-            i32::try_from(nano).map_err(|_| Error::OutOfRange)?,
-        )
-        .map_err(|_| Error::OutOfRange)?;
-        Ok((time, leap))
+        if self.nanosecond.is_some() && self.second.is_none() {
+            return Err(Error::NotEnough);
+        }
+        let second = self.second.unwrap_or(0);
+        let nano = self.nanosecond.unwrap_or(0);
+        let time = hms(half * 12 + hour, minute, second.min(59), nano).ok_or(Error::OutOfRange)?;
+        Ok((time, second == 60))
     }
 
     /// Date and time, from their fields or from a Unix timestamp read at
@@ -838,14 +549,10 @@ impl Parsed {
             return Err(Error::NotEnough);
         };
         // A date or time that is wrong already stays wrong.
-        match (date, time) {
-            (Err(Error::OutOfRange), _) | (_, Err(Error::OutOfRange)) => {
-                return Err(Error::OutOfRange);
+        for wrong in [Error::OutOfRange, Error::Impossible] {
+            if date == Err(wrong) || time == Err(wrong) {
+                return Err(wrong);
             }
-            (Err(Error::Impossible), _) | (_, Err(Error::Impossible)) => {
-                return Err(Error::Impossible);
-            }
-            _ => {}
         }
         // Fill year, day of the year, hour, minute and second from the
         // timestamp, so the fields given are checked against it.
@@ -861,12 +568,12 @@ impl Parsed {
                 _ => return Err(Error::Impossible),
             }
         } else {
-            set_in(&mut parsed.second, dt.second().into(), 0..=60)?;
+            set_consistent(&mut parsed.second, dt.second().into())?;
         }
-        parsed.set_year(dt.year().into())?;
-        set_in(&mut parsed.ordinal, dt.day_of_year().into(), 1..=366)?;
+        set_consistent(&mut parsed.year, dt.year().into())?;
+        set_consistent(&mut parsed.ordinal, dt.day_of_year().into())?;
         parsed.set_hour(dt.hour().into())?;
-        set_in(&mut parsed.minute, dt.minute().into(), 0..=59)?;
+        set_consistent(&mut parsed.minute, dt.minute().into())?;
         let date = parsed.to_naive_date()?;
         let (time, leap) = parsed.to_naive_time()?;
         Ok(Local {
@@ -893,70 +600,52 @@ impl Parsed {
 
 /// The year from a full year and/or its century and two last digits; two
 /// digits alone are 1970..=2069.
-fn resolve_year(y: Option<i32>, q: Option<i32>, r: Option<i32>) -> Res<Option<i32>> {
+fn resolve_year(y: Option<i64>, q: Option<i64>, r: Option<i64>) -> Res<Option<i64>> {
     match (y, q, r) {
         (y, None, None) => Ok(y),
-        (Some(y), q, r @ (Some(0..=99) | None)) => {
-            if y < 0 {
-                return Err(Error::Impossible);
-            }
-            let (q_, r_) = (y / 100, y % 100);
-            if q.unwrap_or(q_) == q_ && r.unwrap_or(r_) == r_ {
+        (Some(y), q, r) => {
+            let agree = y >= 0 && q.is_none_or(|q| q == y / 100) && r.is_none_or(|r| r == y % 100);
+            if agree {
                 Ok(Some(y))
             } else {
                 Err(Error::Impossible)
             }
         }
-        (None, Some(q), Some(r @ 0..=99)) => {
-            if q < 0 {
-                return Err(Error::Impossible);
-            }
-            let y = q.checked_mul(100).and_then(|v| v.checked_add(r));
-            Ok(Some(y.ok_or(Error::OutOfRange)?))
-        }
-        (None, None, Some(r @ 0..=99)) => Ok(Some(r + if r < 70 { 2000 } else { 1900 })),
+        (None, Some(q), Some(r)) => Ok(Some(q * 100 + r)),
+        (None, None, Some(r)) => Ok(Some(r + if r < 70 { 2000 } else { 1900 })),
         (None, Some(_), None) => Err(Error::NotEnough),
-        (_, _, Some(_)) => Err(Error::OutOfRange),
     }
 }
 
-fn month_of(date: Date) -> u32 {
-    u32::try_from(date.month()).unwrap_or(0)
+/// Monday is 0, Sunday 6.
+fn days_from_monday(date: Date) -> i64 {
+    date.weekday().to_monday_zero_offset().into()
 }
 
-fn day_of(date: Date) -> u32 {
-    u32::try_from(date.day()).unwrap_or(0)
-}
-
-fn as_i32(v: u32) -> i32 {
-    i32::try_from(v).unwrap_or(i32::MAX)
-}
-
-/// The number of the week holding `date`, weeks starting on `day` and week 1
-/// starting on the year's first `day`.
-fn weeks_from(date: Date, day: Weekday) -> i32 {
-    (i32::from(date.day_of_year()) - i32::from(date.weekday().since(day)) + 6) / 7
+/// The number of the week holding `date`, weeks starting `start` days after
+/// Monday and week 1 starting on the year's first such day.
+fn weeks_from(date: Date, start: i64) -> i64 {
+    (i64::from(date.day_of_year()) - (days_from_monday(date) - start).rem_euclid(7) + 6) / 7
 }
 
 /// Day `ordinal` of `year`, 1-based.
-fn from_ordinal(year: i32, ordinal: u32) -> Option<Date> {
-    let first = ymd(year.into(), 1, 1)?;
+fn from_ordinal(year: i64, ordinal: i64) -> Option<Date> {
     let day = i16::try_from(ordinal).ok()?;
-    first.with().day_of_year(day).build().ok()
+    ymd(year, 1, 1)?.with().day_of_year(day).build().ok()
 }
 
-/// chrono's `resolve_week_date`.
-fn resolve_week_date(year: i32, week: u32, weekday: Weekday, start: Weekday) -> Res<Date> {
-    if week > 53 {
-        return Err(Error::OutOfRange);
-    }
-    let first = from_ordinal(year, 1).ok_or(Error::OutOfRange)?;
-    let first_week_start = 1 + i32::from(start.since(first.weekday()));
-    let ordinal = first_week_start + (as_i32(week) - 1) * 7 + i32::from(weekday.since(start));
-    let ordinal = u32::try_from(ordinal).map_err(|_| Error::Impossible)?;
-    if ordinal == 0 {
-        return Err(Error::Impossible);
-    }
+fn iso_date(year: i64, week: i64, weekday: i64) -> Option<Date> {
+    let weekday = Weekday::from_monday_zero_offset(i8::try_from(weekday).ok()?).ok()?;
+    let (year, week) = (i16::try_from(year).ok()?, i8::try_from(week).ok()?);
+    Some(ISOWeekDate::new(year, week, weekday).ok()?.date())
+}
+
+/// chrono's `resolve_week_date`: the day `offset` days into the week, weeks
+/// starting `start` days after Monday.
+fn resolve_week_date(year: i64, week: i64, offset: i64, start: i64) -> Res<Date> {
+    let first = ymd(year, 1, 1).ok_or(Error::OutOfRange)?;
+    let first_week_start = 1 + (start - days_from_monday(first)).rem_euclid(7);
+    let ordinal = first_week_start + (week - 1) * 7 + offset;
     from_ordinal(year, ordinal).ok_or(Error::Impossible)
 }
 
@@ -976,13 +665,5 @@ fn unix_of(dt: DateTime) -> i64 {
 fn civil_of_unix(ts: i64) -> Option<DateTime> {
     let date = add_days(EPOCH, ts.div_euclid(SECONDS_PER_DAY))?;
     let secs = ts.rem_euclid(SECONDS_PER_DAY);
-    let narrow = |v: i64| i8::try_from(v).ok();
-    let time = Time::new(
-        narrow(secs / 3600)?,
-        narrow(secs / 60 % 60)?,
-        narrow(secs % 60)?,
-        0,
-    )
-    .ok()?;
-    Some(date.to_datetime(time))
+    Some(date.to_datetime(hms(secs / 3600, secs / 60 % 60, secs % 60, 0)?))
 }
