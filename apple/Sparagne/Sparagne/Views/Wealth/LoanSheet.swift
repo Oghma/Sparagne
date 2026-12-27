@@ -67,21 +67,24 @@ struct LoanSheet: View {
                     FormNote(String(localized: "Estimate: the nominal rate is worked out without fees. If the bank states it, choose Nominal for the exact installment."))
                 }
                 durationRow
-                FormRow(String(localized: "First installment")) {
+                FormRow(
+                    String(localized: "First installment"),
+                    help: String(localized: "The first one ever due, also when it is years ago: the ones since then count as paid")
+                ) {
                     HStack(spacing: 10) {
                         LoanDayField(label: String(localized: "First installment"), date: $draft.firstDue).frame(width: Metrics.scaled(200))
                         hint(String(localized: "then every month, on day \(Calendar.current.component(.day, from: draft.firstDue))"))
                     }
                 }
                 installmentRow
-                FormRow(String(localized: "Upfront fees")) {
+                FormRow(String(localized: "Upfront fees"), help: WealthHint.upfrontFees) {
                     HStack(spacing: 10) {
                         UnitField(label: String(localized: "Upfront fees"), text: $draft.upfrontFees, unit: "\u{20AC}", prompt: "0,00")
                             .frame(width: Metrics.scaled(130))
                         hint(String(localized: "application, survey, substitute tax"))
                     }
                 }
-                FormRow(String(localized: "Fee per installment")) {
+                FormRow(String(localized: "Fee per installment"), help: WealthHint.installmentFee) {
                     HStack(spacing: 10) {
                         UnitField(label: String(localized: "Fee per installment"), text: $draft.installmentFee, unit: "\u{20AC}", prompt: "0,00")
                             .frame(width: Metrics.scaled(130))
@@ -167,7 +170,8 @@ struct LoanSheet: View {
                     selection: $draft.rateKind,
                     label: { $0 == .tan ? Self.tanLabel : Self.taegLabel },
                     name: String(localized: "Rate"),
-                    fixed: true
+                    fixed: true,
+                    explain: { $0 == .tan ? WealthHint.nominalRate : WealthHint.apr }
                 )
                 UnitField(label: draft.rateKind == .tan ? Self.tanLabel : Self.taegLabel, text: $draft.rate, unit: "%")
                     .frame(width: Metrics.scaled(100))
@@ -206,7 +210,8 @@ struct LoanSheet: View {
                     selection: $draft.installmentMode,
                     label: { $0 == .computed ? String(localized: "Computed") : String(localized: "As in the contract") },
                     name: String(localized: "Installment"),
-                    fixed: true
+                    fixed: true,
+                    explain: { $0 == .computed ? WealthHint.computedInstallment : WealthHint.contractInstallment }
                 )
                 switch draft.installmentMode {
                 case .computed:
@@ -331,7 +336,10 @@ struct LoanSheet: View {
     private var homeGroup: some View {
         let home = draft.assetId.flatMap { id in store.assets.first { $0.id == id } }
         return FormGroup {
-            FormRow(String(localized: "loan.group.home", defaultValue: "Home")) {
+            FormRow(
+                String(localized: "loan.group.home", defaultValue: "Home"),
+                help: String(localized: "On a home the loan takes the home's owners, and its debt lowers what the home is worth; homes are added in the Patrimonio tab")
+            ) {
                 FormMenu(
                     label: String(localized: "loan.group.home", defaultValue: "Home"),
                     value: home?.name ?? String(localized: "home.mortgage.none", defaultValue: "None")
@@ -350,7 +358,11 @@ struct LoanSheet: View {
                     hint("\(String(localized: "as the home")) \u{00B7} \(OwnersText.list(home.owners))")
                 }
             } else {
-                FormRow(String(localized: "Owned by"), alignment: .top) {
+                FormRow(
+                    String(localized: "Owned by"),
+                    alignment: .top,
+                    help: String(localized: "Whose the debt is, not who pays the installments")
+                ) {
                     OwnersField(draft: $draft.owners, people: store.assignablePeople)
                 }
                 if let loan, !loan.ownersSet, draft.owners == initial.owners {
@@ -395,7 +407,8 @@ struct LoanSheet: View {
                         value: preview.taegPpm.map { WealthText.rate($0) } ?? TransactionRow.placeholder,
                         caption: (terms?.upfrontFees ?? 0) > 0 || (terms?.installmentFee ?? 0) > 0
                             ? String(localized: "with the fees")
-                            : nil
+                            : nil,
+                        help: WealthHint.apr
                     ),
                     PreviewFigure(
                         label: String(localized: "Total cost of credit"),

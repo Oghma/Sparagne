@@ -57,13 +57,20 @@ struct LoanTable: View {
         SetupHeaderRow(accessibilityHeader: true) {
             Text(String(localized: "Name")).tableCell(minWidth: LoanColumn.nameMinimum)
             Text(String(localized: "Installment")).tableCell(width: LoanColumn.installment, alignment: .trailing)
+                .explained(String(localized: "The next installment, its fee included"))
             Text(String(localized: "loan.column.rate", defaultValue: "Rate"))
                 .tableCell(width: LoanColumn.rate, alignment: .trailing)
+                .explained(WealthHint.nominalRate)
             Text(String(localized: "Progress")).tableCell(width: LoanColumn.progress)
+                .explained(String(localized: "Installments fallen due out of all of them: it goes by the date, not by what the Ledger recorded"))
             Text(String(localized: "Remaining debt")).tableCell(width: LoanColumn.residual, alignment: .trailing)
+                .explained(WealthHint.remainingDebt)
             Text(String(localized: "loan.column.home", defaultValue: "Home")).tableCell(width: LoanColumn.home)
+                .explained(String(localized: "The home the loan is a mortgage on, if any"))
             Text(String(localized: "Owned by")).tableCell(minWidth: LoanColumn.ownersMinimum)
+                .explained(String(localized: "Whose the debt is, in shares: not who pays the installments, which the panel on the right shows"))
             Text(String(localized: "End")).tableCell(width: LoanColumn.end)
+                .explained(String(localized: "The month of the last installment, the events counted"))
             Text(verbatim: "").tableCell(width: LoanColumn.warning)
             Text(verbatim: "").tableCell(width: SetupColumn.action)
         }
@@ -86,7 +93,7 @@ struct LoanTable: View {
             HStack(spacing: 5) {
                 Text(installment(row).map(LedgerMoney.bare) ?? TransactionRow.placeholder)
                     .foregroundStyle(ink)
-                if let share = part(row)?.shareBp { SetupTag(text: OwnersText.percent(share)) }
+                if let share = part(row)?.shareBp { SetupTag(text: OwnersText.percent(share)).help(ControlHint.personShare) }
             }
             .tableCell(width: LoanColumn.installment, alignment: .trailing, hitTestable: true)
             Text(WealthText.rate(row.rate))
@@ -164,7 +171,7 @@ struct LoanTable: View {
             } else {
                 HStack(spacing: 5) {
                     Text(OwnersText.list(loan.owners)).foregroundStyle(side).lineLimit(1)
-                    if !loan.ownersSet, !loan.archived { SetupTag(text: String(localized: "to confirm")) }
+                    if !loan.ownersSet, !loan.archived { SetupTag(text: String(localized: "to confirm")).help(WealthHint.ownersToConfirm) }
                 }
                 .help(OwnersText.list(loan.owners))
             }
@@ -177,17 +184,23 @@ struct LoanTable: View {
     private func nameCell(_ row: LoanRow, ink: Color) -> some View {
         HStack(spacing: 6) {
             Text(row.name).foregroundStyle(ink).lineLimit(1)
-            ForEach(tags(row), id: \.self) { SetupTag(text: $0) }
+            if row.variable { SetupTag(text: Self.variableTag).help(WealthHint.variable) }
+            if row.paidOff { SetupTag(text: Self.paidOffTag).help(WealthHint.paidOff) }
+            if row.archived { SetupTag(text: Self.archivedTag).help(WealthHint.archived) }
         }
     }
 
     private func tags(_ row: LoanRow) -> [String] {
         var tags: [String] = []
-        if row.variable { tags.append(String(localized: "variable")) }
-        if row.paidOff { tags.append(String(localized: "paid off")) }
-        if row.archived { tags.append(String(localized: "loan.archived", defaultValue: "archived")) }
+        if row.variable { tags.append(Self.variableTag) }
+        if row.paidOff { tags.append(Self.paidOffTag) }
+        if row.archived { tags.append(Self.archivedTag) }
         return tags
     }
+
+    private static var variableTag: String { String(localized: "variable") }
+    private static var paidOffTag: String { String(localized: "paid off") }
+    private static var archivedTag: String { String(localized: "loan.archived", defaultValue: "archived") }
 
     /// `33/300` over its meter.
     @ViewBuilder

@@ -23,11 +23,12 @@ struct PayersField: View {
     var body: some View {
         let parts = installment.map { draft.parts(of: $0) } ?? draft.rows.map { _ in nil }
         VStack(alignment: .leading, spacing: 6) {
-            if draft.rows.isEmpty {
-                Text(String(localized: "Nobody records the installments: they are yours to record."))
-                    .font(Face.ui(11.5))
-                    .foregroundStyle(Ink.text3)
-            }
+            Text(draft.rows.isEmpty
+                ? String(localized: "Nobody records the installments: they are yours to record.")
+                : String(localized: "Each recurring entry records its part of every installment: a payer that is alone pays all of it, and percentages with no \u{00AB}the rest\u{00BB} must add up to 100."))
+                .font(Face.ui(11.5))
+                .foregroundStyle(Ink.text3)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(draft.rows.enumerated()), id: \.element.id) { index, row in
                 payerRow(index: index, row: row, part: parts.indices.contains(index) ? parts[index] : nil)
             }
@@ -84,7 +85,8 @@ struct PayersField: View {
                 ),
                 label: Self.kindLabel,
                 name: String(localized: "Part of payer \(index + 1)"),
-                fixed: true
+                fixed: true,
+                explain: Self.kindMeaning
             )
             if row.kind == .rest {
                 Spacer().frame(width: Metrics.scaled(96))
@@ -159,6 +161,14 @@ struct PayersField: View {
     }
 
     // MARK: - Words
+
+    static func kindMeaning(_ kind: PayersDraft.PartKind) -> String? {
+        switch kind {
+        case .share: String(localized: "A percentage of every installment")
+        case .fixed: String(localized: "The same amount every month, whatever the installment is")
+        case .rest: String(localized: "What the others leave: beside fixed parts, only this one moves when the rate changes")
+        }
+    }
 
     static func kindLabel(_ kind: PayersDraft.PartKind) -> String {
         switch kind {

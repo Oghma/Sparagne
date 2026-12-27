@@ -95,13 +95,18 @@ struct LoanScheduleSheet: View {
             Text(String(localized: "Due")).tableCell(width: ScheduleColumn.due, padding: ScheduleColumn.padding)
             Text(String(localized: "Installment"))
                 .tableCell(width: ScheduleColumn.figure, alignment: .trailing, padding: ScheduleColumn.padding)
+                .explained(String(localized: "Interest and capital together, without the fee"))
             Text(String(localized: "Interest"))
                 .tableCell(width: ScheduleColumn.figure, alignment: .trailing, padding: ScheduleColumn.padding)
+                .explained(String(localized: "The month's interest on the debt left: it shrinks as the debt does"))
             Text(String(localized: "Capital"))
                 .tableCell(width: ScheduleColumn.figure, alignment: .trailing, padding: ScheduleColumn.padding)
+                .explained(String(localized: "The part of the installment that pays the debt back"))
             Text(String(localized: "Fees")).tableCell(width: ScheduleColumn.fee, alignment: .trailing, padding: ScheduleColumn.padding)
+                .explained(WealthHint.installmentFee)
             Text(String(localized: "Remaining debt"))
                 .tableCell(minWidth: ScheduleColumn.residualMinimum, alignment: .trailing, padding: ScheduleColumn.padding)
+                .explained(String(localized: "The debt left after the installment"))
         }
     }
 
@@ -173,6 +178,7 @@ struct LoanScheduleSheet: View {
                 AmountFigure(label: String(localized: "Penalties"), amount: schedule.totalPenalties, spacing: 5)
             }
             AmountFigure(label: String(localized: "Total cost"), amount: schedule.totalCost, spacing: 5)
+                .help(WealthHint.totalCost)
             Spacer(minLength: 0)
         }
         .font(Face.row)

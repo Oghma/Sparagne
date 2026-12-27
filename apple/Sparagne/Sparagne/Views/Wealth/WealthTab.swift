@@ -157,12 +157,14 @@ struct WealthCards: View {
             value: LedgerMoney.bare(totals.liquidity),
             caption: shown.isPerson
                 ? String(localized: "their part of the liquidity")
-                : (figures.wallets.isEmpty ? nil : WealthText.wallets(figures.wallets))
+                : (figures.wallets.isEmpty ? nil : WealthText.wallets(figures.wallets)),
+            help: String(localized: "What the wallets hold as of today, whatever month is shown")
         )
         WealthCard(
             title: String(localized: "Remaining debt"),
             value: LedgerMoney.bare(totals.debt),
-            caption: debtCaption(loans: loans, houseDebt: totals.houseDebt)
+            caption: debtCaption(loans: loans, houseDebt: totals.houseDebt),
+            help: WealthHint.remainingDebt
         )
         WealthCard(
             title: String(localized: "Net worth"),

@@ -35,11 +35,14 @@ struct WealthFact: View {
     let label: String
     let value: String
     var tint: Color = Ink.text
+    /// What the label stands for, on hover.
+    var help: String?
 
-    init(_ label: String, _ value: String, tint: Color = Ink.text) {
+    init(_ label: String, _ value: String, tint: Color = Ink.text, help: String? = nil) {
         self.label = label
         self.value = value
         self.tint = tint
+        self.help = help
     }
 
     var body: some View {
@@ -52,6 +55,7 @@ struct WealthFact: View {
         .frame(minHeight: 22)
         .overlay(alignment: .bottom) { DashedRule() }
         .accessibilityElement(children: .combine)
+        .explained(ifAny: help)
     }
 }
 
@@ -145,6 +149,7 @@ struct PreviewFigure: Identifiable {
     let value: String
     var caption: String?
     var tint: Color = Ink.text
+    var help: String?
 
     var id: String { label }
 }
@@ -176,6 +181,7 @@ struct PreviewBlock: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(AccessibilityText.card(title: figure.label, value: figure.value, caption: figure.caption))
+                .explained(ifAny: figure.help)
             }
         }
         .padding(.horizontal, 12)
@@ -240,7 +246,7 @@ struct LoanTargetRows: View {
                 .frame(width: Metrics.scaled(240))
         }
         if showsOwner {
-            FormRow(String(localized: "Person")) {
+            FormRow(String(localized: "Person"), help: ControlHint.recurringOwner) {
                 FormPicker(
                     label: String(localized: "Person"),
                     selection: Binding(

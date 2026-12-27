@@ -123,6 +123,9 @@ struct LoanInspector: View {
         .fixedSize()
         .disabled(working)
         .accessibilityLabel(String(localized: "More actions"))
+        .explained(loan.archived
+            ? String(localized: "Restore the loan")
+            : String(localized: "Edit the loan, add a rate change or an early repayment, or archive it"))
     }
 
     // MARK: - Termini
@@ -134,16 +137,20 @@ struct LoanInspector: View {
         return FormGroup(String(localized: "Terms")) {
             VStack(spacing: 0) {
                 WealthFact(String(localized: "Amount"), LedgerMoney.bare(terms.principal))
-                WealthFact(String(localized: "Current rate"), WealthText.rate(LoanFacts.currentRate(loan, today: today)))
-                WealthFact(String(localized: "APR"), taeg.map { WealthText.rate($0) } ?? TransactionRow.placeholder)
+                WealthFact(String(localized: "Current rate"), WealthText.rate(LoanFacts.currentRate(loan, today: today)), help: WealthHint.nominalRate)
+                WealthFact(
+                    String(localized: "APR"),
+                    taeg.map { WealthText.rate($0) } ?? TransactionRow.placeholder,
+                    help: WealthHint.apr
+                )
                 WealthFact(String(localized: "Duration"), WealthText.durationWithCount(months: terms.months))
                 WealthFact(String(localized: "First installment"), RecurringDayText.full(terms.firstDue))
                 WealthFact(String(localized: "Last installment"), last.map { RecurringDayText.full($0) } ?? TransactionRow.placeholder)
                 if terms.upfrontFees > 0 {
-                    WealthFact(String(localized: "Upfront fees"), LedgerMoney.bare(terms.upfrontFees))
+                    WealthFact(String(localized: "Upfront fees"), LedgerMoney.bare(terms.upfrontFees), help: WealthHint.upfrontFees)
                 }
                 if terms.installmentFee > 0 {
-                    WealthFact(String(localized: "Fee per installment"), LedgerMoney.bare(terms.installmentFee))
+                    WealthFact(String(localized: "Fee per installment"), LedgerMoney.bare(terms.installmentFee), help: WealthHint.installmentFee)
                 }
             }
         }
@@ -210,7 +217,7 @@ struct LoanInspector: View {
                     .overlay(alignment: .bottom) { DashedRule() }
                     WealthFact(String(localized: "Owned by"), "\(String(localized: "as the home")) \u{00B7} \(OwnersText.list(home.owners))")
                     if let house {
-                        WealthFact(String(localized: "Home value"), LedgerMoney.bare(house.value))
+                        WealthFact(String(localized: "Home value"), LedgerMoney.bare(house.value), help: WealthHint.deedPrice)
                         partLine(house.value, owners: home.owners, known: shown.housePart(home.id, .value))
                         WealthFact(String(localized: "Remaining debt"), LedgerMoney.bare(house.debt))
                         partLine(house.debt, owners: home.owners, known: shown.housePart(home.id, .debt))
@@ -220,7 +227,8 @@ struct LoanInspector: View {
                         WealthFact(
                             String(localized: "Equity in the home"),
                             LedgerMoney.bare(house.equity),
-                            tint: house.equity < 0 ? Ink.negative : Ink.text
+                            tint: house.equity < 0 ? Ink.negative : Ink.text,
+                            help: WealthHint.equity
                         )
                         partLine(house.equity, owners: home.owners, known: shown.housePart(home.id, .equity))
                     }
@@ -236,7 +244,7 @@ struct LoanInspector: View {
                         .font(Face.row)
                         .foregroundStyle(Ink.text)
                         .lineLimit(1)
-                    if !loan.ownersSet { SetupTag(text: String(localized: "to confirm")) }
+                    if !loan.ownersSet { SetupTag(text: String(localized: "to confirm")).help(WealthHint.ownersToConfirm) }
                     Spacer(minLength: 4)
                     if editable, !loan.ownersSet {
                         Button(String(localized: "Confirm")) {
@@ -244,6 +252,7 @@ struct LoanInspector: View {
                         }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .disabled(working)
+                        .explained(String(localized: "Keeps the owners shown here as the loan's own"))
                     }
                     if editable {
                         Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(loan.id))) }
@@ -264,13 +273,13 @@ struct LoanInspector: View {
         if let figures {
             FormGroup(String(localized: "As of today")) {
                 VStack(spacing: 0) {
-                    WealthFact(String(localized: "Capital repaid"), LedgerMoney.bare(figures.capitalRepaid))
+                    WealthFact(String(localized: "Capital repaid"), LedgerMoney.bare(figures.capitalRepaid), help: String(localized: "How much of the amount lent has gone back, early repayments included"))
                     partLine(figures.capitalRepaid)
                     WealthFact(String(localized: "Interest paid"), LedgerMoney.bare(figures.interestPaid))
                     partLine(figures.interestPaid)
-                    WealthFact(String(localized: "Interest to pay"), LedgerMoney.bare(figures.interestLeft))
+                    WealthFact(String(localized: "Interest to pay"), LedgerMoney.bare(figures.interestLeft), help: String(localized: "The interest of the installments still to come, if nothing changes"))
                     partLine(figures.interestLeft)
-                    WealthFact(String(localized: "Total cost"), LedgerMoney.bare(figures.totalCost))
+                    WealthFact(String(localized: "Total cost"), LedgerMoney.bare(figures.totalCost), help: WealthHint.totalCost)
                     partLine(figures.totalCost)
                 }
                 if let schedule {
@@ -301,6 +310,7 @@ struct LoanInspector: View {
                     name: loan.name,
                     houseValue: home.flatMap { shown.houses[$0.id] }?.value
                 )
+                .help(String(localized: "The debt left after each installment: behind today darker, a dot on each event, the home's deed price as a dashed line"))
             }
         }
     }
@@ -332,6 +342,7 @@ struct LoanInspector: View {
                 .buttonStyle(.chrome(.ghost, small: true))
                 .padding(.leading, -8)
                 .disabled(working)
+                .explained(String(localized: "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again"))
             }
         }
     }
@@ -395,13 +406,15 @@ struct LoanInspector: View {
                         WealthFact(
                             payers.count > 1 ? String(localized: "Months recorded by everyone") : String(localized: "Recorded in the ledger"),
                             String(localized: "\(Int(months)) of \(Int(figures.paidCount))"),
-                            tint: Ink.text2
+                            tint: Ink.text2,
+                            help: String(localized: "Months whose installment is in the Ledger, out of those fallen due: only what is recorded from Ricorrenze counts")
                         )
                     }
                     WealthFact(
                         String(localized: "Recorded"),
                         String(localized: "\(LedgerMoney.bare(figures.registeredAmount)) of \(LedgerMoney.bare(figures.dueAmount))"),
-                        tint: Ink.text2
+                        tint: Ink.text2,
+                        help: String(localized: "What was recorded out of what fell due; a gap is normal for installments from before Sparagne")
                     )
                 }
             }
@@ -423,9 +436,11 @@ struct LoanInspector: View {
                             commands.send(.loanSheet(.createRecurring(loan.id)))
                         }
                         .buttonStyle(.chrome(small: true))
+                        .explained(String(localized: "Makes a monthly expense that proposes each installment on its day"))
                     } else {
                         Button(String(localized: "Who pays\u{2026}")) { commands.send(.loanSheet(.edit(loan.id))) }
                             .buttonStyle(.chrome(small: true))
+                            .explained(String(localized: "The recurring entries that record the installments, and the part each one pays"))
                         Button(String(localized: "Unlink\u{2026}")) { confirmingUnlink = true }
                         .buttonStyle(.chrome(small: true))
                         .help(String(localized: "Takes every payer off the loan"))
@@ -520,7 +535,7 @@ struct LoanInspector: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(candidates.isEmpty)
-        .help(candidates.isEmpty ? String(localized: "No expense template to link") : String(localized: "Link\u{2026}"))
+        .help(candidates.isEmpty ? String(localized: "No expense template to link") : String(localized: "Makes an expense already in Ricorrenze record the installments"))
     }
 
     /// `780,00 → 771,88 · Casa · fino al 1 feb 2049`: what linking does to

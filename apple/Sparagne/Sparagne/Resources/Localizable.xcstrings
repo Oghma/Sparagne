@@ -2457,6 +2457,22 @@
         }
       }
     },
+    "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nuovo tasso della banca, o una parte del debito restituita in anticipo: il piano viene ricalcolato"
+          }
+        }
+      }
+    },
     "A newer Sparagne wrote this backup. Update Sparagne on this Mac to restore it. Nothing was changed.": {
       "localizations": {
         "en": {
@@ -2489,6 +2505,22 @@
         }
       }
     },
+    "A part of the debt paid back before its time: it takes effect from the next installment, which gets smaller, or the loan ends sooner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A part of the debt paid back before its time: it takes effect from the next installment, which gets smaller, or the loan ends sooner."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte del debito restituita prima del tempo: ha effetto dalla rata successiva, che si abbassa, oppure il prestito finisce prima."
+          }
+        }
+      }
+    },
     "A percentage goes from 0,01 to 100": {
       "localizations": {
         "en": {
@@ -2501,6 +2533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una percentuale va da 0,01 a 100"
+          }
+        }
+      }
+    },
+    "A percentage of every installment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A percentage of every installment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una percentuale di ogni rata"
           }
         }
       }
@@ -6625,6 +6673,22 @@
         }
       }
     },
+    "Each recurring entry records its part of every installment: a payer that is alone pays all of it, and percentages with no «the rest» must add up to 100.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each recurring entry records its part of every installment: a payer that is alone pays all of it, and percentages with no «the rest» must add up to 100."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni ricorrenza registra la sua parte di ogni rata: chi paga da solo la paga tutta, e le percentuali senza «il resto» devono sommare 100."
+          }
+        }
+      }
+    },
     "Early repayment": {
       "localizations": {
         "en": {
@@ -6781,6 +6845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifica ricorrenza"
+          }
+        }
+      }
+    },
+    "Edit the loan, add a rate change or an early repayment, or archive it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the loan, add a rate change or an early repayment, or archive it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica il prestito, aggiungi un cambio tasso o un'estinzione parziale, o archivialo"
           }
         }
       }
@@ -8425,6 +8505,22 @@
         }
       }
     },
+    "How much of the amount lent has gone back, early repayments included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of the amount lent has gone back, early repayments included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto del denaro ricevuto è stato restituito, estinzioni anticipate comprese"
+          }
+        }
+      }
+    },
     "How much the line asks for: a fixed amount, a percentage of the total or what fills the flow to its cap; a click on a line changes it": {
       "localizations": {
         "en": {
@@ -8849,6 +8945,22 @@
         }
       }
     },
+    "Installments fallen due out of all of them: it goes by the date, not by what the Ledger recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installments fallen due out of all of them: it goes by the date, not by what the Ledger recorded"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate scadute sul totale: conta la data, non quello che ha registrato il Mastro"
+          }
+        }
+      }
+    },
     "Interest": {
       "localizations": {
         "en": {
@@ -8861,6 +8973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interessi"
+          }
+        }
+      }
+    },
+    "Interest and capital together, without the fee": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interest and capital together, without the fee"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interessi e capitale insieme, senza la spesa"
           }
         }
       }
@@ -9473,6 +9601,22 @@
         }
       }
     },
+    "Its rate has changed at least once: the events are in the panel on the right": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its rate has changed at least once: the events are in the panel on the right"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo tasso è cambiato almeno una volta: gli eventi sono nel riquadro a destra"
+          }
+        }
+      }
+    },
     "Its state does not allow it, perhaps because something changed in the meantime. Look at it again, then retry.": {
       "localizations": {
         "en": {
@@ -9613,6 +9757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantieni il tipo"
+          }
+        }
+      }
+    },
+    "Keeps the owners shown here as the loan's own": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the owners shown here as the loan's own"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma come intestatari del prestito quelli mostrati qui"
           }
         }
       }
@@ -10305,6 +10465,38 @@
         }
       }
     },
+    "Makes a monthly expense that proposes each installment on its day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes a monthly expense that proposes each installment on its day"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una spesa mensile che propone ogni rata nel suo giorno"
+          }
+        }
+      }
+    },
+    "Makes an expense already in Ricorrenze record the installments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes an expense already in Ricorrenze record the installments"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fa registrare le rate a una spesa già presente in Ricorrenze"
+          }
+        }
+      }
+    },
     "Malformed row": {
       "localizations": {
         "en": {
@@ -10669,6 +10861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesi registrati da tutti"
+          }
+        }
+      }
+    },
+    "Months whose installment is in the Ledger, out of those fallen due: only what is recorded from Ricorrenze counts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months whose installment is in the Ledger, out of those fallen due: only what is recorded from Ricorrenze counts"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesi la cui rata è nel Mastro, su quelli scaduti: conta solo ciò che viene registrato dalle ricorrenze"
           }
         }
       }
@@ -12185,6 +12393,22 @@
         }
       }
     },
+    "Nobody has set the owners yet: until then it is whoever created the loan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody has set the owners yet: until then it is whoever created the loan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuno ha ancora scelto gli intestatari: fino ad allora vale chi ha creato il prestito"
+          }
+        }
+      }
+    },
     "Nobody records the installments: they are yours to record.": {
       "localizations": {
         "en": {
@@ -12437,6 +12661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niente nei prossimi 30 giorni"
+          }
+        }
+      }
+    },
+    "Nothing is left to pay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is left to pay"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non resta nulla da pagare"
           }
         }
       }
@@ -12725,6 +12965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il giorno…"
+          }
+        }
+      }
+    },
+    "On a home the loan takes the home's owners, and its debt lowers what the home is worth; homes are added in the Patrimonio tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a home the loan takes the home's owners, and its debt lowers what the home is worth; homes are added in the Patrimonio tab"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su una casa il prestito prende i suoi intestatari e il debito riduce il patrimonio nella casa; le case si aggiungono nella scheda Patrimonio"
           }
         }
       }
@@ -13129,6 +13385,22 @@
         }
       }
     },
+    "Out of the totals, its history kept; it can be restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out of the totals, its history kept; it can be restored"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuori dai totali, con la sua storia conservata; si può ripristinare"
+          }
+        }
+      }
+    },
     "Outcome": {
       "localizations": {
         "en": {
@@ -13173,6 +13445,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proprietario"
+          }
+        }
+      }
+    },
+    "Paid once at the start: they count in the APR and in the total cost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid once at the start: they count in the APR and in the total cost"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si pagano una volta all'inizio: contano nel TAEG e nel costo totale"
+          }
+        }
+      }
+    },
+    "Paid with every installment, on top of it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid with every installment, on top of it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si paga con ogni rata, in aggiunta"
           }
         }
       }
@@ -13621,6 +13925,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mette l'importo che riempie il flusso fino al suo tetto"
+          }
+        }
+      }
+    },
+    "Puts in the whole debt left on that day: the loan ends there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts in the whole debt left on that day: the loan ends there"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mette tutto il debito rimasto quel giorno: il prestito finisce lì"
           }
         }
       }
@@ -14597,6 +14917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ripristina ricorrenza"
+          }
+        }
+      }
+    },
+    "Restore the loan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the loan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina il prestito"
           }
         }
       }
@@ -16913,6 +17249,22 @@
         }
       }
     },
+    "The bank's new rate: it applies to the installments due after the date, and the ones before stay as they are.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank's new rate: it applies to the installments due after the date, and the ones before stay as they are."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nuovo tasso della banca: vale per le rate che scadono dopo la data, e quelle prima restano come sono."
+          }
+        }
+      }
+    },
     "The bank’s category only picks one of yours with the same name or alias; it never creates one.": {
       "localizations": {
         "en": {
@@ -16925,6 +17277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La categoria della banca sceglie solo una delle tue con lo stesso nome o alias; non ne crea mai una."
+          }
+        }
+      }
+    },
+    "The capital still to pay back as of today, without the interest to come": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The capital still to pay back as of today, without the interest to come"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il capitale ancora da restituire a oggi, senza gli interessi futuri"
           }
         }
       }
@@ -17041,6 +17409,22 @@
         }
       }
     },
+    "The day of the deed: the home counts from it on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day of the deed: the home counts from it on"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il giorno del rogito: la casa conta da lì in poi"
+          }
+        }
+      }
+    },
     "The day the money moved.": {
       "localizations": {
         "en": {
@@ -17069,6 +17453,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il giorno; anche 5/9/2026, 2026-09-05, ieri o -3d"
+          }
+        }
+      }
+    },
+    "The debt left after each installment: behind today darker, a dot on each event, the home's deed price as a dashed line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The debt left after each installment: behind today darker, a dot on each event, the home's deed price as a dashed line"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il debito rimasto dopo ogni rata: più marcato prima di oggi, un punto su ogni evento, il prezzo del rogito come linea tratteggiata"
+          }
+        }
+      }
+    },
+    "The debt left after the installment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The debt left after the installment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il debito rimasto dopo la rata"
+          }
+        }
+      }
+    },
+    "The deed price less the debt still on the home; it can go below zero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The deed price less the debt still on the home; it can go below zero"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo del rogito meno il debito ancora sulla casa; può andare sotto zero"
           }
         }
       }
@@ -17133,6 +17565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'estinzione parziale non è stata registrata"
+          }
+        }
+      }
+    },
+    "The end stays the same and the installment goes down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end stays the same and the installment goes down"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fine resta uguale e la rata si abbassa"
           }
         }
       }
@@ -17229,6 +17677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il primo giorno in cui può scadere; con un giorno passato, le date da allora restano da confermare"
+          }
+        }
+      }
+    },
+    "The first one ever due, also when it is years ago: the ones since then count as paid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first one ever due, also when it is years ago: the ones since then count as paid"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La primissima rata, anche se di anni fa: quelle da allora contano come pagate"
           }
         }
       }
@@ -17409,6 +17873,54 @@
         }
       }
     },
+    "The home the loan is a mortgage on, if any": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The home the loan is a mortgage on, if any"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La casa su cui è il mutuo, se c'è"
+          }
+        }
+      }
+    },
+    "The installment stays the same and the loan ends sooner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installment stays the same and the loan ends sooner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La rata resta uguale e il prestito finisce prima"
+          }
+        }
+      }
+    },
+    "The interest of the installments still to come, if nothing changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The interest of the installments still to come, if nothing changes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli interessi delle rate ancora da pagare, se non cambia nulla"
+          }
+        }
+      }
+    },
     "The last automatic backup did not go through.": {
       "localizations": {
         "en": {
@@ -17437,6 +17949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'ultimo giorno in cui può scadere, quel giorno compreso"
+          }
+        }
+      }
+    },
+    "The last share follows, to make 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last share follows, to make 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultima quota si adegua, per fare 100%"
           }
         }
       }
@@ -17617,6 +18145,22 @@
         }
       }
     },
+    "The month of the last installment, the events counted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month of the last installment, the events counted"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mese dell'ultima rata, contando gli eventi"
+          }
+        }
+      }
+    },
     "The month on screen alone": {
       "localizations": {
         "en": {
@@ -17677,6 +18221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le entrate del mese, quanto ciascuno ha speso da ogni flusso, tolti i rimborsi, e quanto ha risparmiato"
+          }
+        }
+      }
+    },
+    "The month's interest on the debt left: it shrinks as the debt does": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month's interest on the debt left: it shrinks as the debt does"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli interessi del mese sul debito rimasto: calano insieme al debito"
           }
         }
       }
@@ -17745,6 +18305,22 @@
         }
       }
     },
+    "The next installment, its fee included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next installment, its fee included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prossima rata, con la sua spesa compresa"
+          }
+        }
+      }
+    },
     "The next row: fill it in and press ↩, or move off it, to record it; without an amount nothing is recorded": {
       "localizations": {
         "en": {
@@ -17773,6 +18349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La prossima sincronizzazione riporta quello che ha il server, comprese le modifiche fatte dopo il backup: il ripristino non le annulla. Quello che non è mai stato sincronizzato resta solo nel database conservato."
+          }
+        }
+      }
+    },
+    "The nominal rate (TAN): the yearly interest on the debt, without fees": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The nominal rate (TAN): the yearly interest on the debt, without fees"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tasso nominale (TAN): l'interesse annuo sul debito, senza spese"
           }
         }
       }
@@ -17809,6 +18401,22 @@
         }
       }
     },
+    "The other share follows, to make 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other share follows, to make 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'altra quota si adegua, per fare 100%"
+          }
+        }
+      }
+    },
     "The owner stopped sharing these vaults with you, or they were removed from the server. What was synced before stays here, read-only, until you remove it.": {
       "localizations": {
         "en": {
@@ -17821,6 +18429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+          }
+        }
+      }
+    },
+    "The part of the installment that pays the debt back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The part of the installment that pays the debt back"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La parte della rata che restituisce il debito"
           }
         }
       }
@@ -17953,6 +18577,38 @@
         }
       }
     },
+    "The price on the deed: it does not follow the market": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The price on the deed: it does not follow the market"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo scritto nel rogito: non segue il mercato"
+          }
+        }
+      }
+    },
+    "The recurring entries that record the installments, and the part each one pays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recurring entries that record the installments, and the part each one pays"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le ricorrenze che registrano le rate e la parte che paga ognuna"
+          }
+        }
+      }
+    },
     "The recurring entry is paused": {
       "localizations": {
         "en": {
@@ -18045,6 +18701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le regole della pagina Colonne dicono di saltare le righe come questa."
+          }
+        }
+      }
+    },
+    "The same amount every month, whatever the installment is": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same amount every month, whatever the installment is"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo stesso importo ogni mese, qualunque sia la rata"
           }
         }
       }
@@ -18269,6 +18941,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il server ha mandato qualcosa che questa versione non sa leggere, probabilmente da uno Sparagne più recente. Aggiorna Sparagne su questo Mac, poi sincronizza di nuovo."
+          }
+        }
+      }
+    },
+    "The share of the person chosen in the top bar: the figures are their part": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The share of the person chosen in the top bar: the figures are their part"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quota della persona scelta nella barra in alto: gli importi sono la sua parte"
+          }
+        }
+      }
+    },
+    "The shares must add up to 100%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shares must add up to 100%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le quote devono sommare 100%"
           }
         }
       }
@@ -18581,6 +19285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il conto; senza, l'ultimo usato"
+          }
+        }
+      }
+    },
+    "The yearly cost with the bank's fees in it (TAEG): the figure to compare offers by": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The yearly cost with the bank's fees in it (TAEG): the figure to compare offers by"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il costo annuo con le spese della banca comprese (TAEG): il dato con cui confrontare le offerte"
           }
         }
       }
@@ -19953,6 +20673,38 @@
         }
       }
     },
+    "Typed as the bank's letter has it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typed as the bank's letter has it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritta com'è nella lettera della banca"
+          }
+        }
+      }
+    },
+    "Typed as the contract has it; leave the rate empty and it is worked out from this": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typed as the contract has it; leave the rate empty and it is worked out from this"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritta com'è nel contratto; lascia vuoto il tasso e viene calcolato da qui"
+          }
+        }
+      }
+    },
     "Typed before the start date": {
       "localizations": {
         "en": {
@@ -20865,6 +21617,22 @@
         }
       }
     },
+    "What the bank charges for the early repayment, on top of the amount; empty for none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the bank charges for the early repayment, on top of the amount; empty for none"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto chiede la banca per l'estinzione anticipata, oltre all'importo; vuoto se non c'è"
+          }
+        }
+      }
+    },
     "What the flow can still take before its cap; a dash without a cap": {
       "localizations": {
         "en": {
@@ -20961,6 +21729,38 @@
         }
       }
     },
+    "What the loan costs beyond the money lent: interest, fees and penalties": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the loan costs beyond the money lent: interest, fees and penalties"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto costa il prestito oltre al denaro ricevuto: interessi, spese e penali"
+          }
+        }
+      }
+    },
+    "What the loans on this home still owe as of today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the loans on this home still owe as of today"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto devono ancora i prestiti su questa casa a oggi"
+          }
+        }
+      }
+    },
     "What the money is meant for: groceries, holidays, emergencies.": {
       "localizations": {
         "en": {
@@ -21009,6 +21809,22 @@
         }
       }
     },
+    "What the others leave: beside fixed parts, only this one moves when the rate changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the others leave: beside fixed parts, only this one moves when the rate changes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quello che lasciano gli altri: accanto a parti fisse, è l'unica che cambia con il tasso"
+          }
+        }
+      }
+    },
     "What the transaction was, in your own words.": {
       "localizations": {
         "en": {
@@ -21025,6 +21841,22 @@
         }
       }
     },
+    "What the wallets hold as of today, whatever month is shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the wallets hold as of today, whatever month is shown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto c'è nei conti a oggi, qualunque mese sia mostrato"
+          }
+        }
+      }
+    },
     "What this step is about was changed again, on this Mac or another. Undoing or redoing it now would undo that too.": {
       "localizations": {
         "en": {
@@ -21037,6 +21869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nel frattempo qualcosa è cambiato di nuovo, su questo Mac o su un altro. Annullare o ripetere adesso annullerebbe anche quello."
+          }
+        }
+      }
+    },
+    "What was recorded out of what fell due; a gap is normal for installments from before Sparagne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was recorded out of what fell due; a gap is normal for installments from before Sparagne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è stato registrato su quanto è scaduto; una differenza è normale per le rate precedenti a Sparagne"
           }
         }
       }
@@ -21345,6 +22193,70 @@
         }
       }
     },
+    "Whose it is; More people…, at the bottom of the list, splits it in shares": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whose it is; More people…, at the bottom of the list, splits it in shares"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi è; Più persone…, in fondo all'elenco, lo divide in quote"
+          }
+        }
+      }
+    },
+    "Whose the debt is, in shares: not who pays the installments, which the panel on the right shows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whose the debt is, in shares: not who pays the installments, which the panel on the right shows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi è il debito, in quote: non chi paga le rate, che si vede nel riquadro a destra"
+          }
+        }
+      }
+    },
+    "Whose the debt is, not who pays the installments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whose the debt is, not who pays the installments"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi è il debito, non chi paga le rate"
+          }
+        }
+      }
+    },
+    "Whose the home is, in the deed's shares; they split its value and its mortgage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whose the home is, in the deed's shares; they split its value and its mortgage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di chi è la casa, nelle quote del rogito; dividono il suo valore e il suo mutuo"
+          }
+        }
+      }
+    },
     "Why “%@”?": {
       "localizations": {
         "en": {
@@ -21453,6 +22365,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza «il resto» le percentuali fanno 100%; con «il resto», meno di 100%"
+          }
+        }
+      }
+    },
+    "Worked out from the amount, the rate and the duration": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worked out from the amount, the rate and the duration"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcolata da importo, tasso e durata"
+          }
+        }
+      }
+    },
+    "Worked out from the debt left, the new rate and the months to go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worked out from the debt left, the new rate and the months to go"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calcolata dal debito rimasto, dal nuovo tasso e dai mesi che mancano"
           }
         }
       }

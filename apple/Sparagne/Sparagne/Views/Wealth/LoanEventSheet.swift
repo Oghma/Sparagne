@@ -54,6 +54,12 @@ struct LoanEventSheet: View {
                 name: String(localized: "Event"),
                 fixed: true
             )
+            FormNote(
+                draft.kind == .rateChange
+                    ? String(localized: "The bank's new rate: it applies to the installments due after the date, and the ones before stay as they are.")
+                    : String(localized: "A part of the debt paid back before its time: it takes effect from the next installment, which gets smaller, or the loan ends sooner."),
+                indented: false
+            )
             FormGroup {
                 FormRow(String(localized: "Date")) {
                     LoanDayField(label: String(localized: "Date"), date: $draft.date).frame(width: Metrics.scaled(200))
@@ -128,7 +134,12 @@ struct LoanEventSheet: View {
                     selection: $draft.installmentMode,
                     label: { $0 == .computed ? String(localized: "Computed") : String(localized: "As in the bank's letter") },
                     name: String(localized: "Installment"),
-                    fixed: true
+                    fixed: true,
+                    explain: {
+                        $0 == .computed
+                            ? String(localized: "Worked out from the debt left, the new rate and the months to go")
+                            : WealthHint.letterInstallment
+                    }
                 )
                 if draft.installmentMode == .contract {
                     UnitField(label: String(localized: "Installment"), text: $draft.installment, unit: "\u{20AC}")
@@ -155,6 +166,7 @@ struct LoanEventSheet: View {
                             draft.amount = LedgerMoney.bare(residual)
                         }
                         .buttonStyle(.chrome(.ghost, small: true))
+                        .explained(String(localized: "Puts in the whole debt left on that day: the loan ends there"))
                     }
                 }
             }
@@ -165,10 +177,18 @@ struct LoanEventSheet: View {
                 selection: $draft.mode,
                 label: WealthText.mode,
                 name: String(localized: "loan.mode", defaultValue: "Mode"),
-                fixed: true
+                fixed: true,
+                explain: {
+                    $0 == .shorten
+                        ? String(localized: "The installment stays the same and the loan ends sooner")
+                        : String(localized: "The end stays the same and the installment goes down")
+                }
             )
         }
-        FormRow(String(localized: "Penalty")) {
+        FormRow(
+            String(localized: "Penalty"),
+            help: String(localized: "What the bank charges for the early repayment, on top of the amount; empty for none")
+        ) {
             HStack(spacing: 10) {
                 UnitField(label: String(localized: "Penalty"), text: $draft.fee, unit: "\u{20AC}", prompt: "0,00")
                     .frame(width: Metrics.scaled(140))

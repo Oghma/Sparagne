@@ -70,4 +70,8 @@ enum ControlHint {
     static var recurringRestore: String {
         String(localized: "Back in use; the periods missed meanwhile wait to be confirmed, unless it was paused")
     }
+
+    static var personShare: String {
+        String(localized: "The share of the person chosen in the top bar: the figures are their part")
+    }
 }

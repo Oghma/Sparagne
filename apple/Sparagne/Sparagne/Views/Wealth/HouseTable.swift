@@ -58,10 +58,15 @@ struct HouseTable: View {
         SetupHeaderRow(accessibilityHeader: true) {
             Text(String(localized: "Name")).tableCell(minWidth: HouseColumn.nameMinimum)
             Text(String(localized: "Value (deed)")).tableCell(width: HouseColumn.value, alignment: .trailing)
+                .explained(WealthHint.deedPrice)
             Text(String(localized: "home.column.date", defaultValue: "Date")).tableCell(width: HouseColumn.date)
+                .explained(String(localized: "The day of the deed: the home counts from it on"))
             Text(String(localized: "Owned by")).tableCell(minWidth: HouseColumn.ownersMinimum)
+                .explained(String(localized: "Whose the home is, in the deed's shares; they split its value and its mortgage"))
             Text(String(localized: "Remaining debt")).tableCell(width: HouseColumn.debt, alignment: .trailing)
+                .explained(String(localized: "What the loans on this home still owe as of today"))
             Text(String(localized: "Equity in the home")).tableCell(width: HouseColumn.equity, alignment: .trailing)
+                .explained(WealthHint.equity)
             Text(verbatim: "").tableCell(width: SetupColumn.action)
         }
     }
@@ -98,12 +103,12 @@ struct HouseTable: View {
         return SetupRow(highlighted: hovered == asset.id, editing: false, height: HouseColumn.rowHeight, barInset: 4) {
             HStack(spacing: 6) {
                 Text(asset.name).foregroundStyle(ink).lineLimit(1)
-                if asset.archived { SetupTag(text: String(localized: "home.archived", defaultValue: "archived")) }
+                if asset.archived { SetupTag(text: String(localized: "home.archived", defaultValue: "archived")).help(WealthHint.archived) }
             }
             .tableCell(minWidth: HouseColumn.nameMinimum, hitTestable: true)
             HStack(spacing: 5) {
                 Text(LedgerMoney.bare(figures.value)).foregroundStyle(ink)
-                if let share = figures.share { SetupTag(text: OwnersText.percent(share)) }
+                if let share = figures.share { SetupTag(text: OwnersText.percent(share)).help(ControlHint.personShare) }
             }
             .tableCell(width: HouseColumn.value, alignment: .trailing, hitTestable: true)
             Text(RecurringDayText.full(asset.acquiredOn))

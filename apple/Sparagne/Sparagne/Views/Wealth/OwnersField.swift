@@ -41,6 +41,7 @@ struct OwnersField: View {
                     Text(sumText)
                         .font(Face.ui(11.5))
                         .foregroundStyle(Ink.text3)
+                        .help(String(localized: "The shares must add up to 100%"))
                 }
             }
         }
@@ -63,6 +64,7 @@ struct OwnersField: View {
             }
         }
         .frame(width: Metrics.scaled(220))
+        .explained(String(localized: "Whose it is; More people\u{2026}, at the bottom of the list, splits it in shares"))
     }
 
     /// «Più persone…»: the person shown and the next one, 50/50.
@@ -103,6 +105,9 @@ struct OwnersField: View {
                     unit: "%"
                 )
                 .frame(width: Metrics.scaled(96))
+                .explained(rows.count == 2
+                    ? String(localized: "The other share follows, to make 100%")
+                    : String(localized: "The last share follows, to make 100%"))
             }
             SetupIconButton(
                 symbol: "xmark",
