@@ -3385,6 +3385,22 @@
         }
       }
     },
+    "Amounts are in euro; other currencies are not supported yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amounts are in euro; other currencies are not supported yet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli importi sono in euro; le altre valute non sono ancora supportate."
+          }
+        }
+      }
+    },
     "An amount is required": {
       "localizations": {
         "en": {

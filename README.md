@@ -57,7 +57,8 @@ both use the same database (below).
 
 ### First launch and account
 
-The first launch asks for a vault and its first wallet. On a second Mac, or
+The first launch asks for a vault and its first wallet; amounts are in euro, the
+only currency for now. On a second Mac, or
 when someone shared a vault with you, choose I Already Have an Account…
 instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
