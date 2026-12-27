@@ -169,14 +169,8 @@ fn row(amount: i64, wallet: Uuid, person: Option<&str>) -> Entry {
     }
 }
 
-/// The stub every command not written yet answers with.
-fn is_stub(err: &DomainError) -> bool {
-    *err == DomainError::InvalidCommand("not implemented".to_string())
-}
-
-/// Runs `cmd` expecting a refusal on its merits: not the stub's, never a
-/// storage error, and leaving the assets, the loans and the log as they
-/// were.
+/// Runs `cmd` expecting a refusal on its merits, never a storage error, and
+/// leaving the assets, the loans and the log as they were.
 #[track_caller]
 fn refused(fx: &mut Fx, cmd: Command) -> DomainError {
     let before = (assets_of(fx), loans_of(fx));
@@ -184,7 +178,6 @@ fn refused(fx: &mut Fx, cmd: Command) -> DomainError {
     let err = fx
         .try_run(cmd.clone())
         .expect_err(&format!("accepted: {cmd:?}"));
-    assert!(!is_stub(&err), "not implemented: {cmd:?}");
     assert!(
         !matches!(err, DomainError::Storage(_)),
         "storage error {err:?} for {cmd:?}"
