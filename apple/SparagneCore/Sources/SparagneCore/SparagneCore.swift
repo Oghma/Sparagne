@@ -14850,6 +14850,19 @@ public func loanInstallment(principal: Int64, annualRatePpm: UInt32, months: UIn
 })
 }
 /**
+ * The one of `names` that `text`, the word after a quick-add marker, finds;
+ * `None` when it finds none or several.
+ */
+public func matchName(text: String, names: [String]) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_match_name(
+        FfiConverterString.lower(text),
+        FfiConverterSequenceString.lower(names),uniffiCallStatus
+    )
+})
+}
+/**
  * A command addressed to a vault, with a fresh UUID v7.
  *
  * Ids are minted here and nowhere else: the id is the idempotency key and the
@@ -15018,6 +15031,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_loan_installment() != 16251) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_func_match_name() != 4429) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_new_envelope() != 37457) {

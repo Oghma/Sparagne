@@ -417,7 +417,7 @@ struct LedgerStoreTests {
         #expect(store.rows.first { $0.absoluteAmount == 400 }?.category == String(localized: "Uncategorized"))
 
         // Accepted: the line says it, and the row is filed there.
-        let accepted = QuickAddLine("-3.00 coop #").setting(.category, to: QuickAddLine.categoryWord(for: hint))
+        let accepted = QuickAddLine("-3.00 coop #").setting(.category, to: QuickAddLine.dashed(hint))
         #expect(accepted == "-3.00 coop #Spesa ")
         await store.submit(quickAdd: accepted)
         #expect(store.rows.first { $0.absoluteAmount == 300 }?.category == "Spesa")

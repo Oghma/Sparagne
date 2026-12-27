@@ -13,6 +13,11 @@
 //! A word may stand in the sign's place, in Italian or in English and in any
 //! case: `rimborso 12 pizza` is `r12 pizza` (see `KIND_WORDS`).
 //!
+//! A marker takes one word. Part of a name is enough when no other name has
+//! it; a name with spaces is written whole with dashes in their place
+//! (`@conto-corrente`), and a whole name wins over a longer one that holds it
+//! (see `resolve_name`).
+//!
 //! The amount takes a decimal comma or point, and dots between thousands as
 //! the app writes them (`2.448,53`, `1.400`).
 
@@ -779,25 +784,60 @@ fn resolve_person(people: &[String], query: &str) -> Result<String, QuickAddErro
     resolve_name(&candidates, query, "person").map(str::to_string)
 }
 
-/// Matches `query` case-insensitively against `candidates`, priority exact >
-/// prefix > contains within the best non-empty tier. `T` is what a match
-/// yields: an id for wallets and flows, the name itself for people.
+/// The one of `names` that `text`, the word after a marker, finds as a line
+/// would; `None` when it finds none or several.
+pub(crate) fn match_name(text: &str, names: &[String]) -> Option<String> {
+    let candidates: Vec<(&str, &str)> = names.iter().map(|n| (n.as_str(), n.as_str())).collect();
+    resolve_name(&candidates, text, "name")
+        .ok()
+        .map(str::to_string)
+}
+
+/// `text` with one space for every run of spaces and dashes.
+fn undashed(text: &str) -> String {
+    let words = text.split(|c: char| c == '-' || c.is_whitespace());
+    words
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Matches `query`, one word, case-insensitively against `candidates`. The
+/// first of these any name meets decides, and only one may meet it: the name
+/// is the query, starts with it, holds it. `T` is what a match yields: an id
+/// for wallets and flows, the name itself for people.
+///
+/// A dash stands for a space or for itself: `conto-corrente` is «Conto
+/// corrente». The whole name so written comes right after the name as is,
+/// ahead of any longer one, so «Conto corrente» can be named beside «Conto
+/// corrente 2» and even beside «Conto-corrente 2»; a part of a name comes
+/// after the parts read as they are. An underscore stands for a space too,
+/// only in a whole name, which tells «Conto corrente» from a
+/// «Conto-corrente».
 fn resolve_name<T: Copy>(
     candidates: &[(T, &str)],
     query: &str,
     kind: &'static str,
 ) -> Result<T, QuickAddError> {
     let query_lower = query.to_lowercase();
-    let tiers: [fn(&str, &str) -> bool; 3] = [
-        |name, query| name == query,
-        |name, query| name.starts_with(query),
-        |name, query| name.contains(query),
+    let query_lower = query_lower.as_str();
+    let underscored = query_lower.replace('_', " ");
+    let dashed = query_lower.contains('-').then(|| undashed(query_lower));
+    let dashed = dashed.as_deref().filter(|words| !words.is_empty());
+    let tiers: [&dyn Fn(&str) -> bool; 7] = [
+        &|name| name == query_lower,
+        &|name| name == underscored,
+        &|name| dashed.is_some_and(|words| undashed(name) == words),
+        &|name| name.starts_with(query_lower),
+        &|name| name.contains(query_lower),
+        &|name| dashed.is_some_and(|words| undashed(name).starts_with(words)),
+        &|name| dashed.is_some_and(|words| undashed(name).contains(words)),
     ];
     let best = tiers
         .iter()
         .map(|fits| {
             let mut tier = candidates.to_vec();
-            tier.retain(|(_, name)| fits(&name.to_lowercase(), &query_lower));
+            tier.retain(|(_, name)| fits(&name.to_lowercase()));
             tier
         })
         .find(|tier| !tier.is_empty())

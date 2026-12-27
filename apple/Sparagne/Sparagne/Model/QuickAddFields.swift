@@ -5,10 +5,10 @@ import SparagneCore
 /// what can be picked instead.
 struct QuickAddField: Identifiable {
     /// One thing to pick: what the menu says, and the word it writes in the
-    /// line; `nil` when no word finds it, so it can only be typed.
+    /// line.
     struct Choice: Identifiable, Hashable {
         let label: String
-        let word: String?
+        let word: String
 
         var id: String { label }
     }
@@ -87,10 +87,10 @@ struct QuickAddVault {
             let key = Self.categoryKey(value)
             return categories.first { Self.categoryKey($0) == key } ?? value
         case .date: return Self.day(value, today: today) ?? value
-        case .person: return QuickAddLine.match(value, among: people) ?? value
+        case .person: return matchName(text: value, names: people) ?? value
         case .wallet, .flow, .from, .to:
-            guard isFlow(field, kind) else { return QuickAddLine.match(value, among: wallets) ?? value }
-            let name = QuickAddLine.match(value, among: flows.map(\.name))
+            guard isFlow(field, kind) else { return matchName(text: value, names: wallets) ?? value }
+            let name = matchName(text: value, names: flows.map(\.name))
             return flows.first { $0.name == name }?.label ?? value
         }
     }
@@ -98,7 +98,7 @@ struct QuickAddVault {
     private func choices(for field: QuickAddLine.Field, kind: QuickAddLine.Kind, today: NaiveDate) -> [QuickAddField.Choice] {
         switch field {
         case .category:
-            return categories.map { .init(label: $0, word: QuickAddLine.categoryWord(for: $0)) }
+            return categories.map { .init(label: $0, word: QuickAddLine.dashed($0)) }
         case .date:
             return Self.recentDays(today).map { day in
                 let word = QuickAddLine.dateWord(for: day, today: today)

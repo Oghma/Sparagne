@@ -1406,7 +1406,9 @@ final class AppStore {
     func resolveAmbiguous(_ error: AppError, choosing candidate: String) async {
         guard let fragment = error.ambiguousFragment else { return }
         if presentedError == error { presentedError = nil }
-        let rewritten = Self.rewrite(quickAddText, fragment: fragment, with: candidate)
+        // As one word: after a space the rest of the name would be the note.
+        let word = QuickAddLine.wholeWord(for: candidate, among: error.candidates)
+        let rewritten = Self.rewrite(quickAddText, fragment: fragment, with: word)
         quickAddText = rewritten
         await submit(quickAdd: rewritten)
     }

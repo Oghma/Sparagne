@@ -144,8 +144,9 @@ another kind changes a word for a word. `!name` says who it is for, a day
 two wallets or two flows; the tooltip of each control names its symbol. The
 Mastro's date cell reads the same days, and there a number alone (`29`) is a
 day of the month on screen, `29/8` one of its year. A name
-with spaces is written with a word only it has (a category's with dashes); one
-that shares all of its words with another is greyed out.
+with spaces is written with a word only it has, or whole with dashes for the
+spaces (`@conto-corrente`, as in `#spesa-casa`): a whole name wins over a
+longer one that holds it.
 
 An unfinished line says what it is waiting for, one that cannot be read how to
 write it. The `?` beside the field lists every marker and word with an example,

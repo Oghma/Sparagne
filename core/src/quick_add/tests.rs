@@ -179,6 +179,63 @@ fn duplicate_person_marker_is_an_error() {
     ));
 }
 
+/// What `word` finds among `names`.
+fn found(word: &str, names: &[&str]) -> Option<String> {
+    let names: Vec<String> = names.iter().map(ToString::to_string).collect();
+    match_name(word, &names)
+}
+
+#[test]
+fn a_whole_name_with_dashes_wins_over_the_longer_ones_that_hold_it() {
+    let names = [
+        "Conto corrente",
+        "Conto corrente 2",
+        "Vecchio conto corrente",
+    ];
+    for (word, name) in [
+        ("conto-corrente", Some("Conto corrente")),
+        ("Conto-Corrente-2", Some("Conto corrente 2")),
+        ("vecchio-conto-corrente", Some("Vecchio conto corrente")),
+        ("conto_corrente", Some("Conto corrente")),
+        // Part of a name, with a dash in it or not.
+        ("vecchio-c", Some("Vecchio conto corrente")),
+        ("corrente-2", Some("Conto corrente 2")),
+        ("2", Some("Conto corrente 2")),
+        ("conto", None),
+        ("corrente", None),
+        ("conto-c", None),
+        ("conto-corrente-3", None),
+        // No words at all find nothing, not everything.
+        ("-", None),
+        ("--", None),
+        ("_", None),
+    ] {
+        assert_eq!(found(word, &names).as_deref(), name, "{word}");
+    }
+    assert_eq!(found("-", &["Cash"]), None);
+}
+
+#[test]
+fn a_name_with_a_dash_is_told_from_the_one_with_a_space() {
+    let names = ["Conto corrente", "Conto-corrente", "Conto-corrente 2"];
+    assert_eq!(found("conto-corrente", &names).as_deref(), Some(names[1]));
+    assert_eq!(found("conto_corrente", &names).as_deref(), Some(names[0]));
+    assert_eq!(found("conto-corrente-2", &names).as_deref(), Some(names[2]));
+    // The whole name also before one that starts with the word as typed.
+    let names = ["Conto corrente", "Conto-corrente 2"];
+    assert_eq!(found("conto-corrente", &names).as_deref(), Some(names[0]));
+}
+
+#[test]
+fn a_part_of_a_name_read_as_it_is_comes_before_its_dashes_as_spaces() {
+    // «a-b» is in the first name as typed, and starts the second as a space.
+    assert_eq!(found("a-b", &["x a-b", "a b c"]).as_deref(), Some("x a-b"));
+    assert_eq!(
+        found("casa", &["-casa", "casale"]).as_deref(),
+        Some("casale")
+    );
+}
+
 #[test]
 fn transfer_wallet_basic() {
     match parse_ok("tw>50 @bank @cash spostamento") {

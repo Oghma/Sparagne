@@ -501,6 +501,14 @@ pub fn parse_quick_add(input: String, currency: Currency) -> Result<QuickAdd, Qu
     quick_add::parse(&input, currency)
 }
 
+/// The one of `names` that `text`, the word after a quick-add marker, finds;
+/// `None` when it finds none or several.
+#[must_use]
+#[uniffi::export]
+pub fn match_name(text: String, names: Vec<String>) -> Option<String> {
+    quick_add::match_name(&text, &names)
+}
+
 /// Parses a major-unit amount into minor units. No grouping separators.
 #[uniffi::export]
 pub fn parse_money(text: String, currency: Currency) -> Result<i64, DomainError> {

@@ -139,7 +139,7 @@ struct QuickAddOverlay: View {
             // one the key does what it always did.
             .onKeyPress(.tab) {
                 guard !isCommand, let categoryHint else { return .ignored }
-                store.quickAddText = line.setting(.category, to: QuickAddLine.categoryWord(for: categoryHint))
+                store.quickAddText = line.setting(.category, to: QuickAddLine.dashed(categoryHint))
                 return .handled
             }
             .onSubmit(submit)
@@ -435,9 +435,8 @@ private struct FieldMenu: View {
                 // A toggle for the menu's own checkmark.
                 Toggle(choice.label, isOn: Binding(
                     get: { field.state == .said && choice.label == field.value },
-                    set: { _ in if let word = choice.word { pick(word) } }
+                    set: { _ in pick(choice.word) }
                 ))
-                .disabled(choice.word == nil)
             }
             if field.field == .date {
                 Button(String(localized: "Another day\u{2026}"), action: pickDay)

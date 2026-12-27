@@ -306,6 +306,22 @@ struct AppStoreTests {
         #expect(!store.rows.contains { $0.note == "Hotel" })
     }
 
+    @Test("Choosing a name with spaces among the candidates writes the row on it, the note untouched")
+    func ambiguousNameWithSpaces() async throws {
+        let store = try await Self.onboarded()
+        await store.createWallet(name: "Conto corrente", openingBalance: 0)
+        await store.createWallet(name: "Conto corrente 2", openingBalance: 0)
+        store.quickAddText = "-5.00 hotel @conto"
+        await store.submit(quickAdd: store.quickAddText)
+        let error = try #require(store.presentedError)
+
+        await store.resolveAmbiguous(error, choosing: "Conto corrente")
+
+        #expect(store.presentedError == nil)
+        let row = try #require(store.rows.first { $0.note == "Hotel" })
+        #expect(row.walletId == store.wallets.first { $0.name == "Conto corrente" }?.id)
+    }
+
     @Test("A row exposes the ids of its wallet and envelope")
     func rowExposesItsIds() async throws {
         let store = try await Self.onboarded()

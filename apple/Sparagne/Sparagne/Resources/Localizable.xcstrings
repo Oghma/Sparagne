@@ -2145,6 +2145,16 @@
         }
       }
     },
+    "A name with spaces takes dashes in their place: #eating-out, @joint-account.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In un nome con spazi si mettono i trattini al loro posto: #mangiare-fuori, @conto-corrente."
+          }
+        }
+      }
+    },
     "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again": {
       "localizations": {
         "it": {
