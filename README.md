@@ -55,6 +55,14 @@ bash scripts/build-app.sh --install   # or without --install: dist/Sparagne.app
 The build is signed ad hoc with the app sandbox, like a run from Xcode, so
 both use the same database (below).
 
+### Account
+
+Without a server the app keeps everything on this Mac. To sync, open Settings
+(⌘,), type the server's address (`https://…`; Test Connection asks its
+`/health`) and log in, or make a new account, whose password is typed twice.
+There is no recovery by mail: a lost password is replaced on the server with
+`sparagne-server user passwd <name>` (above).
+
 ## Layout
 
 | Path | What |

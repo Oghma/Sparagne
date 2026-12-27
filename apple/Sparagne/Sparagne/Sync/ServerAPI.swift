@@ -110,6 +110,11 @@ private struct PasswordChange: Codable, Sendable {
     let newPassword: String
 }
 
+/// `GET /health`.
+private nonisolated struct ServerHealth: Codable, Sendable {
+    let status: String
+}
+
 private nonisolated struct ErrorBody: Codable, Sendable {
     struct Detail: Codable, Sendable {
         let code: String
@@ -122,6 +127,23 @@ private nonisolated struct ErrorBody: Codable, Sendable {
 /// The server's HTTP API; commands and push or pull bodies stay opaque strings.
 nonisolated struct ServerAPI: Sendable {
     let transport: SyncTransport
+
+    /// `GET /health`, which needs no account. Any other site answers the
+    /// address too, with a page or a refusal of its own: only the server's
+    /// own answer counts, and nobody else's page becomes the error's detail.
+    func checkHealth() async throws {
+        let response = try await transport.send(SyncRequest(path: "/health"))
+        guard (200..<300).contains(response.status),
+              let health = try? JSONDecoder().decode(ServerHealth.self, from: response.body),
+              health.status == "ok"
+        else {
+            throw ServerError(
+                status: response.status,
+                code: response.status >= 500 ? "server_error" : "invalid_response",
+                message: ""
+            )
+        }
+    }
 
     // MARK: - Auth
 

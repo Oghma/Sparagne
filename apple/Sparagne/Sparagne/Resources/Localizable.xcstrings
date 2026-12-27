@@ -4225,6 +4225,22 @@
         }
       }
     },
+    "Confirm password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm password"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma password"
+          }
+        }
+      }
+    },
     "Connect a Server…": {
       "localizations": {
         "en": {
@@ -6449,6 +6465,22 @@
         }
       }
     },
+    "Forgot the password? Whoever runs the server can set a new one, with: sparagne-server user passwd <name>": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot the password? Whoever runs the server can set a new one, with: sparagne-server user passwd <name>"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password dimenticata? Chi gestisce il server può impostarne una nuova con: sparagne-server user passwd <nome>"
+          }
+        }
+      }
+    },
     "Format": {
       "localizations": {
         "en": {
@@ -7461,6 +7493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tieni quella già presente"
+          }
+        }
+      }
+    },
+    "Keep the password somewhere safe: it cannot be recovered from here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the password somewhere safe: it cannot be recovered from here."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva la password in un posto sicuro: da qui non si può recuperare."
           }
         }
       }
@@ -8701,6 +8749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova"
+          }
+        }
+      }
+    },
+    "New Account…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Account…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo account…"
           }
         }
       }
@@ -13289,6 +13353,22 @@
         }
       }
     },
+    "Test Connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Connection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova connessione"
+          }
+        }
+      }
+    },
     "That action is not allowed": {
       "localizations": {
         "en": {
@@ -13413,6 +13493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da questo TAEG non si ricava il TAN"
+          }
+        }
+      }
+    },
+    "The address starts with https://, such as https://sparagne.example.com.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address starts with https://, such as https://sparagne.example.com."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'indirizzo comincia con https://, per esempio https://sparagne.example.com."
           }
         }
       }
@@ -13897,6 +13993,22 @@
         }
       }
     },
+    "The server answers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server risponde."
+          }
+        }
+      }
+    },
     "The server can't be reached": {
       "localizations": {
         "en": {
@@ -14101,6 +14213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le due nuove password non coincidono."
+          }
+        }
+      }
+    },
+    "The two passwords do not match.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The two passwords do not match."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le due password non coincidono."
           }
         }
       }

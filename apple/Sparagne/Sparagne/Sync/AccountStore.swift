@@ -84,7 +84,9 @@ final class AccountStore {
     static let vaultRolesKey = "syncVaultRoles"
     static let lostVaultsKey = "syncLostVaults"
     static let vaultMembersKey = "syncVaultMembers"
-    static let defaultServerURL = "http://127.0.0.1:3000"
+    /// What the address field used to start from. Only an account that logged
+    /// in without touching it still means this one: it was never stored.
+    static let legacyServerURL = "http://127.0.0.1:3000"
 
     static let localAuthorKey = "localAuthor"
 
@@ -140,9 +142,9 @@ final class AccountStore {
     ) {
         self.defaults = defaults
         self.tokens = tokens
-        serverURLText = defaults.string(forKey: Self.serverURLKey) ?? Self.defaultServerURL
         localAuthor = defaults.string(forKey: Self.localAuthorKey) ?? ""
         let stored = defaults.string(forKey: Self.usernameKey)
+        serverURLText = defaults.string(forKey: Self.serverURLKey) ?? (stored == nil ? "" : Self.legacyServerURL)
         lastUsername = stored ?? ""
         let expiry = (defaults.object(forKey: Self.expiresAtKey) as? Double).map(Date.init(timeIntervalSince1970:))
         vaultRoles = Self.decodeRoles(defaults.dictionary(forKey: Self.vaultRolesKey))
@@ -167,6 +169,11 @@ final class AccountStore {
     }
 
     var isLoggedIn: Bool { token != nil && username != nil }
+
+    /// Something is typed in the address field, valid or not.
+    var hasServerAddress: Bool {
+        !serverURLText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     /// The base URL, when the field holds one with a scheme and a host.
     var baseURL: URL? {
