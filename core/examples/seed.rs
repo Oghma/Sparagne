@@ -38,6 +38,8 @@
 //! The rows are signed by two people, matteo and elisa, which a server would
 //! refuse from one account: open the file with the app's `-SparagneDatabase`
 //! launch option, which never syncs.
+//!
+//! `core/tests/seed.rs` runs it too, so it keeps working.
 
 // A fixture may panic on anything: there is no caller to report to.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -52,6 +54,12 @@ use sparagne_core::{
     loan::{LoanEvent, LoanInstallment, LoanPayer, LoanTerms, PayerPart, PrepaymentMode},
 };
 use uuid::Uuid;
+
+#[path = "../tests/common/rng.rs"]
+#[allow(dead_code)]
+mod rng;
+
+use rng::Gen;
 
 /// The list a vault made by the app in Italian starts with. A copy: the core
 /// knows nothing of the app's list, and this file only has to look like it.
@@ -74,29 +82,6 @@ const CATEGORIES: [(&str, &[&str]); 16] = [
     ("Interessi", &[]),
 ];
 
-/// xorshift64*: amounts that vary from row to row, the same on every run.
-struct Rng(u64);
-
-impl Rng {
-    fn step(&mut self) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// `low..=high`.
-    fn between(&mut self, low: i64, high: i64) -> i64 {
-        let span = u64::try_from(high - low + 1).unwrap();
-        low + i64::try_from(self.step() % span).unwrap()
-    }
-
-    fn pick<'a>(&mut self, items: &[&'a str]) -> &'a str {
-        let index = usize::try_from(self.step() % items.len() as u64).unwrap();
-        items[index]
-    }
-}
-
 /// One entry to write: who, when, how much, where from and under what, and
 /// for whom when that is not who writes it.
 struct Row<'a> {
@@ -114,7 +99,8 @@ struct Seeder {
     core: Core,
     vault: Uuid,
     now: OffsetDateTime,
-    rng: Rng,
+    /// Amounts that vary from row to row, the same on every run.
+    rng: Gen,
 }
 
 /// `instant` with the offset the system timezone gives it.
@@ -327,21 +313,883 @@ impl Seeder {
 
 /// How many months, the current one included, the allocation plan has run.
 const PLAN_MONTHS: u32 = 5;
+/// The index of its first month.
+const PLAN_FROM: u32 = 12 - PLAN_MONTHS;
 
-/// A home matteo and elisa own half each, with the variable-rate mortgage on
-/// it paid by two templates (matteo's a fixed 790,00, elisa's the rest), a car
-/// loan of elisa's with an early repayment, paid by one template, and a
-/// paid-off kitchen loan, archived. The templates are brought to their part of
-/// the installment of the day, as the app does after a change.
-fn seed_loans(
-    seed: &mut Seeder,
-    mortgage_templates: [Uuid; 2],
+/// The wallets and the envelopes.
+struct Accounts {
     conto: Uuid,
+    contanti: Uuid,
     cash: Uuid,
-    today: Date,
-) {
-    let date = |y, m, d| Date::new(y, m, d).unwrap();
-    let terms = |principal, annual_rate_ppm, months, first_due| LoanTerms {
+    casa: Uuid,
+    vacanze: Uuid,
+    risparmi: Uuid,
+    svago: Uuid,
+    unallocated: Uuid,
+}
+
+impl Accounts {
+    /// Where the incomes of `m` go: once the plan runs they wait in
+    /// Unallocated for it.
+    const fn incomes(&self, m: &Month) -> Uuid {
+        if m.planned {
+            self.unallocated
+        } else {
+            self.cash
+        }
+    }
+
+    /// What pays for the evenings out: the fun envelope, once the plan fills
+    /// it.
+    const fn fun(&self, m: &Month) -> Uuid {
+        if m.planned { self.svago } else { self.cash }
+    }
+}
+
+/// The recurring templates but the car loan's, which [`seed_car_loan`] makes.
+struct Templates {
+    mutuo: Uuid,
+    mutuo_elisa: Uuid,
+    streaming: Uuid,
+    palestra: Uuid,
+    rimborso: Uuid,
+    prelievo: Uuid,
+}
+
+/// One of the twelve months.
+struct Month {
+    /// From 0, the oldest, to 11, the current one.
+    index: u32,
+    start: Date,
+    /// On the calendar, from 1.
+    number: u8,
+    /// The month the year ends with, still under way.
+    current: bool,
+    /// The allocation plan runs in it.
+    planned: bool,
+}
+
+impl Month {
+    fn new(first_month: Date, index: u32) -> Self {
+        let start = first_month.checked_add(i64::from(index).months()).unwrap();
+        Self {
+            index,
+            start,
+            number: start.month().unsigned_abs(),
+            current: index == 11,
+            planned: index >= PLAN_FROM,
+        }
+    }
+
+    fn day(&self, n: i8) -> Date {
+        self.start.with().day(n).build().unwrap()
+    }
+}
+
+const fn row<'a>(
+    who: &'a str,
+    day: Date,
+    amount: i64,
+    wallet: Uuid,
+    flow: Uuid,
+    category: Option<&'a str>,
+    note: &'a str,
+) -> Row<'a> {
+    Row {
+        who,
+        person: None,
+        day,
+        amount,
+        wallet,
+        flow,
+        category,
+        note,
+    }
+}
+
+fn seed_categories(seed: &mut Seeder) {
+    for (name, aliases) in CATEGORIES {
+        let category = seed.run("matteo", Command::CreateCategory { name: name.into() });
+        for alias in aliases {
+            seed.run(
+                "matteo",
+                Command::AddAlias {
+                    category_id: category,
+                    alias: (*alias).into(),
+                },
+            );
+        }
+    }
+}
+
+/// The wallets and the envelopes, opened the day before `first_month`.
+fn seed_accounts(seed: &mut Seeder, first_month: Date) -> Accounts {
+    let eve = at(first_month.yesterday().unwrap(), 9);
+    let wallet = |seed: &mut Seeder, name: &str, opening_balance: i64| {
+        seed.run(
+            "matteo",
+            Command::CreateWallet {
+                name: name.into(),
+                opening_balance,
+                occurred_at: eve,
+            },
+        )
+    };
+    let conto = wallet(seed, "Conto", 400_000);
+    let contanti = wallet(seed, "Contanti", 12_000);
+
+    let envelope = |seed: &mut Seeder, name: &str, mode: FlowMode, opening_allocation: i64| {
+        seed.run(
+            "matteo",
+            Command::CreateFlow {
+                name: name.into(),
+                mode,
+                allow_negative: true,
+                opening_allocation,
+                occurred_at: eve,
+            },
+        )
+    };
+    let cash = envelope(seed, "Cash", FlowMode::Unlimited, 0);
+    let casa = envelope(seed, "Casa", FlowMode::Unlimited, 0);
+    // Started with 600.00, so the summer holiday fits whichever month the
+    // year begins with.
+    let vacanze = envelope(
+        seed,
+        "Vacanze",
+        FlowMode::NetCapped { cap: 300_000 },
+        60_000,
+    );
+    // Only the allocation plan feeds these two.
+    let risparmi = envelope(seed, "Risparmi", FlowMode::Unlimited, 0);
+    let svago = envelope(seed, "Svago", FlowMode::NetCapped { cap: 20_000 }, 0);
+    let unallocated = seed.core.snapshot(seed.vault).unwrap().unallocated_flow_id;
+
+    Accounts {
+        conto,
+        contanti,
+        cash,
+        casa,
+        vacanze,
+        risparmi,
+        svago,
+        unallocated,
+    }
+}
+
+fn seed_templates(seed: &mut Seeder, accounts: &Accounts, first_month: Date) -> Templates {
+    // The mortgage is paid by two templates, one of each of them: matteo's
+    // fixed 790,00 on the 16th, elisa's what is left on the 5th.
+    let mutuo = seed.monthly(
+        "matteo",
+        &row(
+            "matteo",
+            first_month.with().day(16).build().unwrap(),
+            79_000,
+            accounts.conto,
+            accounts.casa,
+            Some("Casa"),
+            "mutuo",
+        ),
+        first_month,
+    );
+    let mutuo_elisa = seed.monthly(
+        "elisa",
+        &Row {
+            person: Some("elisa"),
+            ..row(
+                "elisa",
+                first_month.with().day(5).build().unwrap(),
+                22_020,
+                accounts.conto,
+                accounts.casa,
+                Some("Casa"),
+                "mutuo",
+            )
+        },
+        first_month,
+    );
+    let streaming = seed.monthly(
+        "matteo",
+        &row(
+            "matteo",
+            first_month.with().day(12).build().unwrap(),
+            1_299,
+            accounts.conto,
+            accounts.cash,
+            Some("Abbonamenti"),
+            "Netflix",
+        ),
+        first_month,
+    );
+    // matteo set elisa's gym up for her: the template is hers.
+    let palestra = seed.monthly(
+        "matteo",
+        &Row {
+            person: Some("elisa"),
+            ..row(
+                "matteo",
+                first_month.with().day(5).build().unwrap(),
+                4_500,
+                accounts.conto,
+                accounts.cash,
+                Some("Abbonamenti"),
+                "palestra",
+            )
+        },
+        first_month,
+    );
+
+    // elisa's employer pays back her train pass every month, and a standing
+    // transfer tops the cash wallet up from the account.
+    let rimborso = seed.template(
+        "elisa",
+        TransactionKind::Refund,
+        &Row {
+            person: Some("elisa"),
+            ..row(
+                "elisa",
+                first_month.with().day(20).build().unwrap(),
+                4_000,
+                accounts.conto,
+                accounts.cash,
+                Some("Trasporti"),
+                "rimborso abbonamento treno",
+            )
+        },
+        first_month,
+        None,
+    );
+    let prelievo = seed.template(
+        "matteo",
+        TransactionKind::TransferWallet,
+        &row(
+            "matteo",
+            first_month.with().day(7).build().unwrap(),
+            10_000,
+            accounts.conto,
+            accounts.cash,
+            None,
+            "prelievo",
+        ),
+        first_month,
+        Some(accounts.contanti),
+    );
+
+    Templates {
+        mutuo,
+        mutuo_elisa,
+        streaming,
+        palestra,
+        rimborso,
+        prelievo,
+    }
+}
+
+/// The allocation plan, from `start`.
+fn seed_plan(seed: &mut Seeder, accounts: &Accounts, start: Date) -> Uuid {
+    let line = |flow_id, rule| AllocationLine { flow_id, rule };
+    let lines = vec![
+        line(accounts.casa, AllocationRule::Fixed { amount: 100_000 }),
+        line(
+            accounts.risparmi,
+            AllocationRule::Percent { basis_points: 1000 },
+        ),
+        line(
+            accounts.vacanze,
+            AllocationRule::Percent { basis_points: 500 },
+        ),
+        line(accounts.svago, AllocationRule::FillToCap),
+        line(
+            accounts.cash,
+            AllocationRule::Percent { basis_points: 5000 },
+        ),
+    ];
+    seed.run(
+        "matteo",
+        Command::CreateAllocationPlan {
+            schedule: Schedule {
+                frequency: Frequency::Monthly { day: 2 },
+                interval: 1,
+                start_date: start,
+                end_date: None,
+            },
+            lines,
+        },
+    )
+}
+
+/// Salaries on the first.
+fn seed_salaries(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    let salary = 235_000 + seed.rng.range(-2_000, 4_000);
+    seed.entry(
+        TransactionKind::Income,
+        &row(
+            "matteo",
+            m.day(1),
+            salary,
+            accounts.conto,
+            accounts.incomes(m),
+            Some("Stipendio"),
+            "stipendio",
+        ),
+    );
+    seed.entry(
+        TransactionKind::Income,
+        &row(
+            "elisa",
+            m.day(1),
+            172_000,
+            accounts.conto,
+            accounts.incomes(m),
+            Some("Stipendio"),
+            "stipendio",
+        ),
+    );
+}
+
+/// The plan's period on the 2nd, worked out on the salaries. One month it was
+/// skipped and the envelopes filled by hand; this month's is left for the
+/// card.
+fn seed_plan_period(seed: &mut Seeder, accounts: &Accounts, plan: Uuid, m: &Month) {
+    if !m.current {
+        let who = if m.index.is_multiple_of(2) {
+            "elisa"
+        } else {
+            "matteo"
+        };
+        if m.index == PLAN_FROM + 2 {
+            seed.skip_allocation(who, plan, m.day(2));
+            seed.transfer_flow(
+                m.day(2),
+                100_000,
+                accounts.unallocated,
+                accounts.casa,
+                "quota casa",
+            );
+            seed.transfer_flow(
+                m.day(2),
+                250_000,
+                accounts.unallocated,
+                accounts.cash,
+                "a mano",
+            );
+        } else {
+            seed.allocate(who, plan, m.day(2));
+        }
+    }
+}
+
+/// The thirteenth salaries in December, and the interest every quarter.
+fn seed_extra_incomes(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if m.number == 12 {
+        seed.entry(
+            TransactionKind::Income,
+            &row(
+                "matteo",
+                m.day(15),
+                210_000,
+                accounts.conto,
+                accounts.incomes(m),
+                Some("Stipendio"),
+                "tredicesima",
+            ),
+        );
+        seed.entry(
+            TransactionKind::Income,
+            &row(
+                "elisa",
+                m.day(15),
+                155_000,
+                accounts.conto,
+                accounts.incomes(m),
+                Some("Stipendio"),
+                "tredicesima",
+            ),
+        );
+    }
+    if m.number.is_multiple_of(3) {
+        let interest = seed.rng.range(180, 420);
+        seed.entry(
+            TransactionKind::Income,
+            &row(
+                "matteo",
+                m.day(28),
+                interest,
+                accounts.conto,
+                accounts.incomes(m),
+                Some("Interessi"),
+                "interessi conto",
+            ),
+        );
+    }
+}
+
+/// What the envelopes and the cash wallet get every month, by hand
+/// until the plan does it.
+fn seed_envelope_transfers(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if !m.planned {
+        seed.transfer_flow(
+            m.day(2),
+            100_000,
+            accounts.cash,
+            accounts.casa,
+            "quota casa",
+        );
+        seed.transfer_flow(
+            m.day(2),
+            15_000,
+            accounts.cash,
+            accounts.vacanze,
+            "accantonamento",
+        );
+    }
+}
+
+/// The templates. This month's mortgage and withdrawal are left for
+/// the banner; elisa records matteo's part every third month, and it
+/// stays matteo's.
+fn seed_template_runs(seed: &mut Seeder, templates: &Templates, m: &Month) {
+    if !m.current {
+        let who = if m.index % 3 == 2 { "elisa" } else { "matteo" };
+        seed.execute(who, templates.mutuo, "matteo", m.day(16), None);
+        seed.execute("elisa", templates.mutuo_elisa, "elisa", m.day(5), None);
+        seed.execute_transfer("matteo", templates.prelievo, m.day(7));
+    }
+    seed.execute("elisa", templates.rimborso, "elisa", m.day(20), None);
+    seed.execute("matteo", templates.streaming, "matteo", m.day(12), None);
+    if m.index < 6 {
+        seed.execute("elisa", templates.palestra, "elisa", m.day(5), None);
+    }
+}
+
+/// Groceries every week, the market and the bakery in cash.
+fn seed_groceries(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    for (n, who) in [(3, "elisa"), (10, "matteo"), (17, "elisa"), (24, "matteo")] {
+        let note = seed.rng.pick(&["Esselunga", "Coop", "Lidl", "Conad"]);
+        let amount = seed.rng.range(4_500, 11_000);
+        seed.expense(&row(
+            who,
+            m.day(n),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            Some("Spesa"),
+            note,
+        ));
+    }
+    let market = seed.rng.range(1_500, 3_000);
+    seed.expense(&row(
+        "elisa",
+        m.day(8),
+        market,
+        accounts.contanti,
+        accounts.cash,
+        Some("Spesa"),
+        "mercato",
+    ));
+    let bread = seed.rng.range(400, 900);
+    seed.expense(&row(
+        "matteo",
+        m.day(20),
+        bread,
+        accounts.contanti,
+        accounts.cash,
+        Some("alimentari"),
+        "panetteria",
+    ));
+}
+
+/// Eating out; "bar" is an alias of Ristoranti.
+fn seed_eating_out(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    for (n, who) in [(6, "matteo"), (14, "elisa"), (22, "matteo")] {
+        let note = seed
+            .rng
+            .pick(&["pizzeria", "sushi", "trattoria", "aperitivo"]);
+        let amount = seed.rng.range(2_500, 6_500);
+        seed.expense(&row(
+            who,
+            m.day(n),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            Some("Ristoranti"),
+            note,
+        ));
+    }
+    let coffee = seed.rng.range(350, 900);
+    seed.expense(&row(
+        "elisa",
+        m.day(11),
+        coffee,
+        accounts.contanti,
+        accounts.cash,
+        Some("bar"),
+        "colazione",
+    ));
+}
+
+/// Fuel twice a month.
+fn seed_fuel(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    for n in [9, 23] {
+        let amount = seed.rng.range(5_500, 7_000);
+        seed.expense(&row(
+            "matteo",
+            m.day(n),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            Some("benzina"),
+            "benzina",
+        ));
+    }
+}
+
+/// Bills, out of the house envelope: gas follows the season.
+fn seed_bills(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    let winter = matches!(m.number, 11 | 12 | 1 | 2 | 3);
+    let gas = if winter {
+        seed.rng.range(9_000, 15_000)
+    } else {
+        seed.rng.range(2_500, 4_000)
+    };
+    seed.expense(&row(
+        "elisa",
+        m.day(18),
+        gas,
+        accounts.conto,
+        accounts.casa,
+        Some("gas"),
+        "bolletta gas",
+    ));
+    if m.number.is_multiple_of(2) {
+        let power = seed.rng.range(7_000, 11_000);
+        seed.expense(&row(
+            "elisa",
+            m.day(18),
+            power,
+            accounts.conto,
+            accounts.casa,
+            Some("luce"),
+            "bolletta luce",
+        ));
+    }
+    seed.expense(&row(
+        "matteo",
+        m.day(20),
+        2_790,
+        accounts.conto,
+        accounts.casa,
+        Some("internet"),
+        "fibra",
+    ));
+}
+
+/// The rest of a month.
+fn seed_rest_of_month(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if m.index % 2 == 1 {
+        let amount = seed.rng.range(800, 3_500);
+        seed.expense(&row(
+            "elisa",
+            m.day(13),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            Some("farmacia"),
+            "farmacia",
+        ));
+    }
+    let cinema = 1_800;
+    seed.expense(&row(
+        "elisa",
+        m.day(26),
+        cinema,
+        accounts.conto,
+        accounts.fun(m),
+        Some("cinema"),
+        "cinema",
+    ));
+    if m.index % 3 == 2 {
+        let amount = seed.rng.range(1_500, 3_500);
+        seed.expense(&row(
+            "matteo",
+            m.day(16),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            Some("libri"),
+            "libri",
+        ));
+    }
+}
+
+/// What happens once a year, on its calendar month. Returns whether the
+/// dentist was paid.
+fn seed_yearly(seed: &mut Seeder, accounts: &Accounts, m: &Month) -> bool {
+    match m.number {
+        4 => {
+            seed.expense(&row(
+                "matteo",
+                m.day(15),
+                24_140,
+                accounts.conto,
+                accounts.cash,
+                Some("Tasse"),
+                "bollo auto",
+            ));
+        }
+        5 => {
+            seed.expense(&row(
+                "matteo",
+                m.day(10),
+                73_993,
+                accounts.conto,
+                accounts.cash,
+                Some("Assicurazioni"),
+                "assicurazione auto",
+            ));
+            seed.expense(&row(
+                "matteo",
+                m.day(21),
+                4_200,
+                accounts.conto,
+                accounts.cash,
+                Some("multe"),
+                "multa divieto di sosta",
+            ));
+        }
+        3 | 7 | 10 => {
+            let amount = seed.rng.range(4_000, 12_000);
+            seed.expense(&row(
+                "elisa",
+                m.day(19),
+                amount,
+                accounts.conto,
+                accounts.cash,
+                Some("Abbigliamento"),
+                "Zalando",
+            ));
+            if m.number == 7 {
+                seed.entry(
+                    TransactionKind::Refund,
+                    &row(
+                        "elisa",
+                        m.day(27),
+                        3_990,
+                        accounts.conto,
+                        accounts.cash,
+                        Some("Abbigliamento"),
+                        "reso Zalando",
+                    ),
+                );
+            }
+        }
+        8 => {
+            seed.expense(&row(
+                "matteo",
+                m.day(4),
+                28_000,
+                accounts.conto,
+                accounts.vacanze,
+                Some("Viaggi"),
+                "volo",
+            ));
+            seed.expense(&row(
+                "elisa",
+                m.day(5),
+                64_000,
+                accounts.conto,
+                accounts.vacanze,
+                Some("hotel"),
+                "hotel",
+            ));
+            seed.expense(&row(
+                "matteo",
+                m.day(9),
+                5_500,
+                accounts.conto,
+                accounts.fun(m),
+                Some("Svago"),
+                "concerto",
+            ));
+        }
+        9 => {
+            return seed
+                .expense(&row(
+                    "matteo",
+                    m.day(8),
+                    12_000,
+                    accounts.conto,
+                    accounts.cash,
+                    Some("medico"),
+                    "dentista",
+                ))
+                .is_some();
+        }
+        12 => {
+            for (n, who) in [(12, "elisa"), (18, "matteo"), (21, "elisa")] {
+                let amount = seed.rng.range(3_000, 9_000);
+                seed.expense(&row(
+                    who,
+                    m.day(n),
+                    amount,
+                    accounts.conto,
+                    accounts.cash,
+                    Some("Regali"),
+                    "regali di Natale",
+                ));
+            }
+            seed.expense(&row(
+                "matteo",
+                m.day(22),
+                12_000,
+                accounts.conto,
+                accounts.vacanze,
+                Some("Viaggi"),
+                "treno per Natale",
+            ));
+        }
+        _ => {}
+    }
+    false
+}
+
+/// The dentist's refund comes the month after the bill.
+fn seed_dentist_refund(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if m.number == 10 {
+        seed.entry(
+            TransactionKind::Refund,
+            &row(
+                "matteo",
+                m.day(2),
+                6_000,
+                accounts.conto,
+                accounts.cash,
+                Some("Salute"),
+                "rimborso assicurazione dentista",
+            ),
+        );
+    }
+}
+
+/// elisa's, recorded by matteo, who paid for them. Fixed amounts, so
+/// the rest of the year keeps its numbers.
+fn seed_for_elisa(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if m.index % 3 == 1 {
+        seed.expense(&Row {
+            person: Some("elisa"),
+            ..row(
+                "matteo",
+                m.day(25),
+                3_500,
+                accounts.conto,
+                accounts.cash,
+                Some("Svago"),
+                "parrucchiere",
+            )
+        });
+    }
+    if m.index % 4 == 2 {
+        seed.expense(&Row {
+            person: Some("elisa"),
+            ..row(
+                "matteo",
+                m.day(27),
+                9_000,
+                accounts.conto,
+                accounts.cash,
+                Some("medico"),
+                "visita oculistica",
+            )
+        });
+    }
+}
+
+/// Rows nobody filed, and a charge that came twice.
+fn seed_unfiled(seed: &mut Seeder, accounts: &Accounts, m: &Month) {
+    if m.index % 4 == 1 {
+        let amount = seed.rng.range(1_500, 4_500);
+        seed.expense(&row(
+            "matteo",
+            m.day(15),
+            amount,
+            accounts.conto,
+            accounts.cash,
+            None,
+            "Amazon",
+        ));
+    }
+    if m.index == 9 {
+        seed.expense(&row(
+            "matteo",
+            m.day(14),
+            3_200,
+            accounts.conto,
+            accounts.cash,
+            Some("Ristoranti"),
+            "cena",
+        ));
+        if let Some(twice) = seed.expense(&row(
+            "matteo",
+            m.day(14),
+            3_200,
+            accounts.conto,
+            accounts.cash,
+            Some("Ristoranti"),
+            "cena",
+        )) {
+            seed.run(
+                "matteo",
+                Command::VoidTransaction {
+                    transaction_id: twice,
+                },
+            );
+        }
+    }
+}
+
+/// The twelve months from `first_month`, one after the other.
+fn seed_year(seed: &mut Seeder, accounts: &Accounts, templates: &Templates, first_month: Date) {
+    let mut plan = None;
+    let mut dentist_paid = false;
+    for index in 0..12 {
+        let m = &Month::new(first_month, index);
+        if index == PLAN_FROM {
+            plan = Some(seed_plan(seed, accounts, m.start));
+        }
+        seed_salaries(seed, accounts, m);
+        if let Some(plan) = plan {
+            seed_plan_period(seed, accounts, plan, m);
+        }
+        seed_extra_incomes(seed, accounts, m);
+        seed_envelope_transfers(seed, accounts, m);
+        seed_template_runs(seed, templates, m);
+        seed_groceries(seed, accounts, m);
+        seed_eating_out(seed, accounts, m);
+        seed_fuel(seed, accounts, m);
+        seed_bills(seed, accounts, m);
+        seed_rest_of_month(seed, accounts, m);
+        dentist_paid |= seed_yearly(seed, accounts, m);
+        if dentist_paid {
+            seed_dentist_refund(seed, accounts, m);
+        }
+        seed_for_elisa(seed, accounts, m);
+        seed_unfiled(seed, accounts, m);
+    }
+}
+
+fn date(year: i16, month: i8, day: i8) -> Date {
+    Date::new(year, month, day).unwrap()
+}
+
+/// `principal` with the installment worked out and no fees.
+const fn loan_terms(
+    principal: i64,
+    annual_rate_ppm: u32,
+    months: u32,
+    first_due: Date,
+) -> LoanTerms {
+    LoanTerms {
         principal,
         annual_rate_ppm,
         months,
@@ -349,7 +1197,14 @@ fn seed_loans(
         installment: LoanInstallment::Computed,
         upfront_fees: 0,
         installment_fee: 0,
-    };
+    }
+}
+
+/// A home matteo and elisa own half each, with the variable-rate mortgage on
+/// it paid by two templates: matteo's a fixed 790,00, elisa's the rest,
+/// brought to her part of the installment of the day as the app does after a
+/// change.
+fn seed_mortgage(seed: &mut Seeder, templates: &Templates, today: Date) {
     let halves = vec![
         OwnerShare {
             person: "matteo".to_string(),
@@ -377,7 +1232,7 @@ fn seed_loans(
         Command::CreateLoan {
             name: "Mutuo casa".to_string(),
             note: None,
-            terms: terms(20_750_000, 32_500, 300, date(2024, 3, 1)),
+            terms: loan_terms(20_750_000, 32_500, 300, date(2024, 3, 1)),
             recurring_id: None,
         },
     );
@@ -399,7 +1254,7 @@ fn seed_loans(
             asset_id: Some(home),
         },
     );
-    let [matteos, elisas] = mortgage_templates;
+    let [matteos, elisas] = [templates.mutuo, templates.mutuo_elisa];
     seed.run(
         "matteo",
         Command::SetLoanPayers {
@@ -437,13 +1292,16 @@ fn seed_loans(
             },
         );
     }
+}
 
+/// A car loan of elisa's with an early repayment, paid by one template.
+fn seed_car_loan(seed: &mut Seeder, accounts: &Accounts, today: Date) {
     let car = seed.run(
         "elisa",
         Command::CreateLoan {
             name: "Prestito auto".to_string(),
             note: None,
-            terms: terms(1_800_000, 59_000, 60, date(2025, 1, 15)),
+            terms: loan_terms(1_800_000, 59_000, 60, date(2025, 1, 15)),
             recurring_id: None,
         },
     );
@@ -469,15 +1327,19 @@ fn seed_loans(
             },
         },
     );
-    // One template pays all of it, and has paid every installment of the year
-    // but this month's.
+    seed_car_payments(seed, accounts, car, today);
+}
+
+/// One template pays all of `car`, and has paid every installment of the year
+/// but this month's, whose amount it is brought to.
+fn seed_car_payments(seed: &mut Seeder, accounts: &Accounts, car: Uuid, today: Date) {
     let car_template = seed.run(
         "elisa",
         Command::CreateRecurring {
             transaction_kind: TransactionKind::Expense,
             amount: 1,
-            wallet_id: Some(conto),
-            flow_id: Some(cash),
+            wallet_id: Some(accounts.conto),
+            flow_id: Some(accounts.cash),
             category: Some("Trasporti".to_string()),
             note: Some("rata auto".to_string()),
             schedule: Schedule {
@@ -531,17 +1393,58 @@ fn seed_loans(
             },
         );
     }
+}
 
+/// A paid-off kitchen loan, archived.
+fn seed_kitchen_loan(seed: &mut Seeder) {
     let kitchen = seed.run(
         "matteo",
         Command::CreateLoan {
             name: "Rata cucina".to_string(),
             note: None,
-            terms: terms(480_000, 0, 24, date(2024, 10, 5)),
+            terms: loan_terms(480_000, 0, 24, date(2024, 10, 5)),
             recurring_id: None,
         },
     );
     seed.run("matteo", Command::ArchiveLoan { loan_id: kitchen });
+}
+
+/// Writes the vault into a new database at `path`, its year ending at `now`.
+pub fn seed_vault(path: &str, now: OffsetDateTime) {
+    let mut core = Core::open(path).unwrap();
+    let vault = core
+        .execute(CommandEnvelope::create_vault(
+            "matteo",
+            "Casa",
+            Currency::Eur,
+        ))
+        .unwrap()
+        .result_id
+        .unwrap();
+    let mut seed = Seeder {
+        core,
+        vault,
+        now,
+        rng: Gen::new(0x2F76_E52D_1013_0000),
+    };
+    let today = now.local_date();
+    let first_month = today.first_of_month().checked_sub(11.months()).unwrap();
+
+    seed_categories(&mut seed);
+    let accounts = seed_accounts(&mut seed, first_month);
+    let templates = seed_templates(&mut seed, &accounts, first_month);
+    seed_year(&mut seed, &accounts, &templates, first_month);
+    // The gym was cancelled after six months.
+    seed.run(
+        "elisa",
+        Command::ArchiveRecurring {
+            recurring_id: templates.palestra,
+        },
+    );
+
+    seed_mortgage(&mut seed, &templates, today);
+    seed_car_loan(&mut seed, &accounts, today);
+    seed_kitchen_loan(&mut seed);
 }
 
 fn main() {
@@ -562,694 +1465,7 @@ fn main() {
             let _ = std::fs::remove_file(format!("{path}{suffix}"));
         }
     }
-    let mut core = Core::open(&path).unwrap();
-
-    let vault = core
-        .execute(CommandEnvelope::create_vault(
-            "matteo",
-            "Casa",
-            Currency::Eur,
-        ))
-        .unwrap()
-        .result_id
-        .unwrap();
-
-    let now = in_system_zone(Timestamp::now());
-    let today = now.local_date();
-    let this_month = today.first_of_month();
-    let first_month = this_month.checked_sub(11.months()).unwrap();
-    let mut seed = Seeder {
-        core,
-        vault,
-        now,
-        rng: Rng(0x5EED_CA5A_2026_0001),
-    };
-
-    for (name, aliases) in CATEGORIES {
-        let category = seed.run("matteo", Command::CreateCategory { name: name.into() });
-        for alias in aliases {
-            seed.run(
-                "matteo",
-                Command::AddAlias {
-                    category_id: category,
-                    alias: (*alias).into(),
-                },
-            );
-        }
-    }
-
-    let eve = at(first_month.yesterday().unwrap(), 9);
-    let wallet = |seed: &mut Seeder, name: &str, opening_balance: i64| {
-        seed.run(
-            "matteo",
-            Command::CreateWallet {
-                name: name.into(),
-                opening_balance,
-                occurred_at: eve,
-            },
-        )
-    };
-    let conto = wallet(&mut seed, "Conto", 400_000);
-    let contanti = wallet(&mut seed, "Contanti", 12_000);
-
-    let envelope = |seed: &mut Seeder, name: &str, mode: FlowMode, opening_allocation: i64| {
-        seed.run(
-            "matteo",
-            Command::CreateFlow {
-                name: name.into(),
-                mode,
-                allow_negative: true,
-                opening_allocation,
-                occurred_at: eve,
-            },
-        )
-    };
-    let cash = envelope(&mut seed, "Cash", FlowMode::Unlimited, 0);
-    let casa = envelope(&mut seed, "Casa", FlowMode::Unlimited, 0);
-    // Started with 600.00, so the summer holiday fits whichever month the
-    // year begins with.
-    let vacanze = envelope(
-        &mut seed,
-        "Vacanze",
-        FlowMode::NetCapped { cap: 300_000 },
-        60_000,
-    );
-    // Only the allocation plan feeds these two.
-    let risparmi = envelope(&mut seed, "Risparmi", FlowMode::Unlimited, 0);
-    let svago = envelope(&mut seed, "Svago", FlowMode::NetCapped { cap: 20_000 }, 0);
-    let unallocated = seed.core.snapshot(vault).unwrap().unallocated_flow_id;
-
-    let line = |flow_id, rule| AllocationLine { flow_id, rule };
-    let plan_lines = vec![
-        line(casa, AllocationRule::Fixed { amount: 100_000 }),
-        line(risparmi, AllocationRule::Percent { basis_points: 1000 }),
-        line(vacanze, AllocationRule::Percent { basis_points: 500 }),
-        line(svago, AllocationRule::FillToCap),
-        line(cash, AllocationRule::Percent { basis_points: 5000 }),
-    ];
-    let plan_from = 12 - PLAN_MONTHS;
-    let mut plan = None;
-
-    let row = |who, day, amount, wallet, flow, category, note| Row {
-        who,
-        person: None,
-        day,
-        amount,
-        wallet,
-        flow,
-        category,
-        note,
-    };
-
-    // The mortgage is paid by two templates, one of each of them: matteo's
-    // fixed 790,00 on the 16th, elisa's what is left on the 5th.
-    let mutuo = seed.monthly(
-        "matteo",
-        &row(
-            "matteo",
-            first_month.with().day(16).build().unwrap(),
-            79_000,
-            conto,
-            casa,
-            Some("Casa"),
-            "mutuo",
-        ),
-        first_month,
-    );
-    let mutuo_elisa = seed.monthly(
-        "elisa",
-        &Row {
-            person: Some("elisa"),
-            ..row(
-                "elisa",
-                first_month.with().day(5).build().unwrap(),
-                22_020,
-                conto,
-                casa,
-                Some("Casa"),
-                "mutuo",
-            )
-        },
-        first_month,
-    );
-    let streaming = seed.monthly(
-        "matteo",
-        &row(
-            "matteo",
-            first_month.with().day(12).build().unwrap(),
-            1_299,
-            conto,
-            cash,
-            Some("Abbonamenti"),
-            "Netflix",
-        ),
-        first_month,
-    );
-    // matteo set elisa's gym up for her: the template is hers.
-    let palestra = seed.monthly(
-        "matteo",
-        &Row {
-            person: Some("elisa"),
-            ..row(
-                "matteo",
-                first_month.with().day(5).build().unwrap(),
-                4_500,
-                conto,
-                cash,
-                Some("Abbonamenti"),
-                "palestra",
-            )
-        },
-        first_month,
-    );
-
-    // elisa's employer pays back her train pass every month, and a standing
-    // transfer tops the cash wallet up from the account.
-    let rimborso = seed.template(
-        "elisa",
-        TransactionKind::Refund,
-        &Row {
-            person: Some("elisa"),
-            ..row(
-                "elisa",
-                first_month.with().day(20).build().unwrap(),
-                4_000,
-                conto,
-                cash,
-                Some("Trasporti"),
-                "rimborso abbonamento treno",
-            )
-        },
-        first_month,
-        None,
-    );
-    let prelievo = seed.template(
-        "matteo",
-        TransactionKind::TransferWallet,
-        &row(
-            "matteo",
-            first_month.with().day(7).build().unwrap(),
-            10_000,
-            conto,
-            cash,
-            None,
-            "prelievo",
-        ),
-        first_month,
-        Some(contanti),
-    );
-
-    // The dentist's refund comes the month after the bill, when there was one.
-    let mut dentist_paid = false;
-    for index in 0..12 {
-        let start = first_month.checked_add(i64::from(index).months()).unwrap();
-        let day = |n: i8| start.with().day(n).build().unwrap();
-        let month = start.month().unsigned_abs();
-        let current = start == this_month;
-        // Once the plan runs, the incomes wait in Unallocated for it, and the
-        // fun envelope pays for the evenings out.
-        let planned = index >= plan_from;
-        let income_flow = if planned { unallocated } else { cash };
-        let fun = if planned { svago } else { cash };
-        if index == plan_from {
-            plan = Some(seed.run(
-                "matteo",
-                Command::CreateAllocationPlan {
-                    schedule: Schedule {
-                        frequency: Frequency::Monthly { day: 2 },
-                        interval: 1,
-                        start_date: start,
-                        end_date: None,
-                    },
-                    lines: plan_lines.clone(),
-                },
-            ));
-        }
-
-        // Salaries on the first, the thirteenth in December.
-        let salary = 235_000 + seed.rng.between(-2_000, 4_000);
-        seed.entry(
-            TransactionKind::Income,
-            &row(
-                "matteo",
-                day(1),
-                salary,
-                conto,
-                income_flow,
-                Some("Stipendio"),
-                "stipendio",
-            ),
-        );
-        seed.entry(
-            TransactionKind::Income,
-            &row(
-                "elisa",
-                day(1),
-                172_000,
-                conto,
-                income_flow,
-                Some("Stipendio"),
-                "stipendio",
-            ),
-        );
-
-        // The plan's period on the 2nd, worked out on the salaries. One month
-        // it was skipped and the envelopes filled by hand; this month's is
-        // left for the card.
-        if let Some(plan) = plan
-            && !current
-        {
-            let who = if index % 2 == 0 { "elisa" } else { "matteo" };
-            if index == plan_from + 2 {
-                seed.skip_allocation(who, plan, day(2));
-                seed.transfer_flow(day(2), 100_000, unallocated, casa, "quota casa");
-                seed.transfer_flow(day(2), 250_000, unallocated, cash, "a mano");
-            } else {
-                seed.allocate(who, plan, day(2));
-            }
-        }
-
-        if month == 12 {
-            seed.entry(
-                TransactionKind::Income,
-                &row(
-                    "matteo",
-                    day(15),
-                    210_000,
-                    conto,
-                    income_flow,
-                    Some("Stipendio"),
-                    "tredicesima",
-                ),
-            );
-            seed.entry(
-                TransactionKind::Income,
-                &row(
-                    "elisa",
-                    day(15),
-                    155_000,
-                    conto,
-                    income_flow,
-                    Some("Stipendio"),
-                    "tredicesima",
-                ),
-            );
-        }
-        if month.is_multiple_of(3) {
-            let interest = seed.rng.between(180, 420);
-            seed.entry(
-                TransactionKind::Income,
-                &row(
-                    "matteo",
-                    day(28),
-                    interest,
-                    conto,
-                    income_flow,
-                    Some("Interessi"),
-                    "interessi conto",
-                ),
-            );
-        }
-
-        // What the envelopes and the cash wallet get every month, by hand
-        // until the plan does it.
-        if !planned {
-            seed.transfer_flow(day(2), 100_000, cash, casa, "quota casa");
-            seed.transfer_flow(day(2), 15_000, cash, vacanze, "accantonamento");
-        }
-
-        // The templates. This month's mortgage and withdrawal are left for
-        // the banner; elisa records matteo's part every third month, and it
-        // stays matteo's.
-        if !current {
-            let who = if index % 3 == 2 { "elisa" } else { "matteo" };
-            seed.execute(who, mutuo, "matteo", day(16), None);
-            seed.execute("elisa", mutuo_elisa, "elisa", day(5), None);
-            seed.execute_transfer("matteo", prelievo, day(7));
-        }
-        seed.execute("elisa", rimborso, "elisa", day(20), None);
-        seed.execute("matteo", streaming, "matteo", day(12), None);
-        if index < 6 {
-            seed.execute("elisa", palestra, "elisa", day(5), None);
-        }
-
-        // Groceries every week, the market and the bakery in cash.
-        for (n, who) in [(3, "elisa"), (10, "matteo"), (17, "elisa"), (24, "matteo")] {
-            let note = seed.rng.pick(&["Esselunga", "Coop", "Lidl", "Conad"]);
-            let amount = seed.rng.between(4_500, 11_000);
-            seed.expense(&row(who, day(n), amount, conto, cash, Some("Spesa"), note));
-        }
-        let market = seed.rng.between(1_500, 3_000);
-        seed.expense(&row(
-            "elisa",
-            day(8),
-            market,
-            contanti,
-            cash,
-            Some("Spesa"),
-            "mercato",
-        ));
-        let bread = seed.rng.between(400, 900);
-        seed.expense(&row(
-            "matteo",
-            day(20),
-            bread,
-            contanti,
-            cash,
-            Some("alimentari"),
-            "panetteria",
-        ));
-
-        // Eating out; "bar" is an alias of Ristoranti.
-        for (n, who) in [(6, "matteo"), (14, "elisa"), (22, "matteo")] {
-            let note = seed
-                .rng
-                .pick(&["pizzeria", "sushi", "trattoria", "aperitivo"]);
-            let amount = seed.rng.between(2_500, 6_500);
-            seed.expense(&row(
-                who,
-                day(n),
-                amount,
-                conto,
-                cash,
-                Some("Ristoranti"),
-                note,
-            ));
-        }
-        let coffee = seed.rng.between(350, 900);
-        seed.expense(&row(
-            "elisa",
-            day(11),
-            coffee,
-            contanti,
-            cash,
-            Some("bar"),
-            "colazione",
-        ));
-
-        // Fuel twice a month.
-        for n in [9, 23] {
-            let amount = seed.rng.between(5_500, 7_000);
-            seed.expense(&row(
-                "matteo",
-                day(n),
-                amount,
-                conto,
-                cash,
-                Some("benzina"),
-                "benzina",
-            ));
-        }
-
-        // Bills, out of the house envelope: gas follows the season.
-        let winter = matches!(month, 11 | 12 | 1 | 2 | 3);
-        let gas = if winter {
-            seed.rng.between(9_000, 15_000)
-        } else {
-            seed.rng.between(2_500, 4_000)
-        };
-        seed.expense(&row(
-            "elisa",
-            day(18),
-            gas,
-            conto,
-            casa,
-            Some("gas"),
-            "bolletta gas",
-        ));
-        if month.is_multiple_of(2) {
-            let power = seed.rng.between(7_000, 11_000);
-            seed.expense(&row(
-                "elisa",
-                day(18),
-                power,
-                conto,
-                casa,
-                Some("luce"),
-                "bolletta luce",
-            ));
-        }
-        seed.expense(&row(
-            "matteo",
-            day(20),
-            2_790,
-            conto,
-            casa,
-            Some("internet"),
-            "fibra",
-        ));
-
-        // The rest of a month.
-        if index % 2 == 1 {
-            let amount = seed.rng.between(800, 3_500);
-            seed.expense(&row(
-                "elisa",
-                day(13),
-                amount,
-                conto,
-                cash,
-                Some("farmacia"),
-                "farmacia",
-            ));
-        }
-        let cinema = 1_800;
-        seed.expense(&row(
-            "elisa",
-            day(26),
-            cinema,
-            conto,
-            fun,
-            Some("cinema"),
-            "cinema",
-        ));
-        if index % 3 == 2 {
-            let amount = seed.rng.between(1_500, 3_500);
-            seed.expense(&row(
-                "matteo",
-                day(16),
-                amount,
-                conto,
-                cash,
-                Some("libri"),
-                "libri",
-            ));
-        }
-
-        // What happens once a year, on its calendar month.
-        match month {
-            4 => {
-                seed.expense(&row(
-                    "matteo",
-                    day(15),
-                    24_140,
-                    conto,
-                    cash,
-                    Some("Tasse"),
-                    "bollo auto",
-                ));
-            }
-            5 => {
-                seed.expense(&row(
-                    "matteo",
-                    day(10),
-                    73_993,
-                    conto,
-                    cash,
-                    Some("Assicurazioni"),
-                    "assicurazione auto",
-                ));
-                seed.expense(&row(
-                    "matteo",
-                    day(21),
-                    4_200,
-                    conto,
-                    cash,
-                    Some("multe"),
-                    "multa divieto di sosta",
-                ));
-            }
-            3 | 7 | 10 => {
-                let amount = seed.rng.between(4_000, 12_000);
-                seed.expense(&row(
-                    "elisa",
-                    day(19),
-                    amount,
-                    conto,
-                    cash,
-                    Some("Abbigliamento"),
-                    "Zalando",
-                ));
-                if month == 7 {
-                    seed.entry(
-                        TransactionKind::Refund,
-                        &row(
-                            "elisa",
-                            day(27),
-                            3_990,
-                            conto,
-                            cash,
-                            Some("Abbigliamento"),
-                            "reso Zalando",
-                        ),
-                    );
-                }
-            }
-            8 => {
-                seed.expense(&row(
-                    "matteo",
-                    day(4),
-                    28_000,
-                    conto,
-                    vacanze,
-                    Some("Viaggi"),
-                    "volo",
-                ));
-                seed.expense(&row(
-                    "elisa",
-                    day(5),
-                    64_000,
-                    conto,
-                    vacanze,
-                    Some("hotel"),
-                    "hotel",
-                ));
-                seed.expense(&row(
-                    "matteo",
-                    day(9),
-                    5_500,
-                    conto,
-                    fun,
-                    Some("Svago"),
-                    "concerto",
-                ));
-            }
-            9 => {
-                dentist_paid = seed
-                    .expense(&row(
-                        "matteo",
-                        day(8),
-                        12_000,
-                        conto,
-                        cash,
-                        Some("medico"),
-                        "dentista",
-                    ))
-                    .is_some();
-            }
-            12 => {
-                for (n, who) in [(12, "elisa"), (18, "matteo"), (21, "elisa")] {
-                    let amount = seed.rng.between(3_000, 9_000);
-                    seed.expense(&row(
-                        who,
-                        day(n),
-                        amount,
-                        conto,
-                        cash,
-                        Some("Regali"),
-                        "regali di Natale",
-                    ));
-                }
-                seed.expense(&row(
-                    "matteo",
-                    day(22),
-                    12_000,
-                    conto,
-                    vacanze,
-                    Some("Viaggi"),
-                    "treno per Natale",
-                ));
-            }
-            _ => {}
-        }
-        if month == 10 && dentist_paid {
-            seed.entry(
-                TransactionKind::Refund,
-                &row(
-                    "matteo",
-                    day(2),
-                    6_000,
-                    conto,
-                    cash,
-                    Some("Salute"),
-                    "rimborso assicurazione dentista",
-                ),
-            );
-        }
-
-        // elisa's, recorded by matteo, who paid for them. Fixed amounts, so
-        // the rest of the year keeps its numbers.
-        if index % 3 == 1 {
-            seed.expense(&Row {
-                person: Some("elisa"),
-                ..row(
-                    "matteo",
-                    day(25),
-                    3_500,
-                    conto,
-                    cash,
-                    Some("Svago"),
-                    "parrucchiere",
-                )
-            });
-        }
-        if index % 4 == 2 {
-            seed.expense(&Row {
-                person: Some("elisa"),
-                ..row(
-                    "matteo",
-                    day(27),
-                    9_000,
-                    conto,
-                    cash,
-                    Some("medico"),
-                    "visita oculistica",
-                )
-            });
-        }
-
-        // Rows nobody filed, and a charge that came twice.
-        if index % 4 == 1 {
-            let amount = seed.rng.between(1_500, 4_500);
-            seed.expense(&row("matteo", day(15), amount, conto, cash, None, "Amazon"));
-        }
-        if index == 9 {
-            seed.expense(&row(
-                "matteo",
-                day(14),
-                3_200,
-                conto,
-                cash,
-                Some("Ristoranti"),
-                "cena",
-            ));
-            if let Some(twice) = seed.expense(&row(
-                "matteo",
-                day(14),
-                3_200,
-                conto,
-                cash,
-                Some("Ristoranti"),
-                "cena",
-            )) {
-                seed.run(
-                    "matteo",
-                    Command::VoidTransaction {
-                        transaction_id: twice,
-                    },
-                );
-            }
-        }
-    }
-
-    // The gym was cancelled after six months.
-    seed.run(
-        "elisa",
-        Command::ArchiveRecurring {
-            recurring_id: palestra,
-        },
-    );
-
-    seed_loans(&mut seed, [mutuo, mutuo_elisa], conto, cash, today);
+    seed_vault(&path, in_system_zone(Timestamp::now()));
 
     println!("seeded {path}");
 }
