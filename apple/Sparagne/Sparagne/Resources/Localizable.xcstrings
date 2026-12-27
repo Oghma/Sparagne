@@ -9919,6 +9919,26 @@
         }
       }
     },
+    "Open Sparagne's page under Notifications": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la pagina di Sparagne in Notifiche"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Impostazioni di Sistema"
+          }
+        }
+      }
+    },
     "Open home": {
       "localizations": {
         "it": {

@@ -199,7 +199,8 @@ until turned on in Settings, arrive at 9 on the days something falls due, one
 a day with how many. Sparagne leaves the next 60 days' with macOS, which
 delivers them with the app closed too, and redoes the list whenever what is
 due changes; left closed for longer than that, it has none left until it is
-opened again.
+opened again. If macOS no longer lets Sparagne notify, it leaves none and
+Settings says so, with a button to that page of System Settings.
 
 ### Window
 

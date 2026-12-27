@@ -10,6 +10,12 @@ public struct UNAuthorizationOptions: OptionSet, Sendable {
     public static let alert = UNAuthorizationOptions(rawValue: 1 << 2)
 }
 
+public enum UNAuthorizationStatus: Int, Sendable { case notDetermined, denied, authorized, provisional }
+
+public final class UNNotificationSettings: Sendable {
+    public var authorizationStatus: UNAuthorizationStatus { .denied }
+}
+
 public class UNNotificationContent {
     fileprivate init() {}
     public fileprivate(set) var titleText = ""
@@ -40,6 +46,10 @@ public final class UNUserNotificationCenter: Sendable {
         options: UNAuthorizationOptions, completionHandler: @escaping @Sendable (Bool, (any Error)?) -> Void
     ) {
         completionHandler(false, nil)
+    }
+
+    public func getNotificationSettings(completionHandler: @escaping @Sendable (UNNotificationSettings) -> Void) {
+        completionHandler(UNNotificationSettings())
     }
 
     public func removeAllPendingNotificationRequests() {}
