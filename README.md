@@ -369,7 +369,8 @@ exporting the same header share them, wallet included). For a bank it does
 not know it guesses the date, amount and description columns from their names,
 in Italian or English, and how they are written from their values: check them,
 and change what is wrong (the date formats are shown as they would write a
-date of the file). Amount in says whether the amount is in one column or, as
+date of the file). Amounts may have their thousands apart (`1.850,00`).
+Amount in says whether the amount is in one column or, as
 several Italian banks write it, in two (Dare and Avere, Uscite and Entrate,
 Debit and Credit): money out goes out whatever its sign, and a row with an
 amount in both or in neither is marked invalid. The columns only some banks have

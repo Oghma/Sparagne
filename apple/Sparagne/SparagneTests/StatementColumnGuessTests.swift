@@ -199,6 +199,22 @@ struct StatementColumnGuessTests {
         #expect(model.optionalColumnsUsed > 0)
     }
 
+    @Test("A bank writing 1.850,00 previews its thousands, the decimal comma guessed against a file that does not suggest it")
+    func thousandsApart() async throws {
+        let store = try await StatementFixture.vault()
+        let model = StatementImportModel(store: store, mappings: try StatementFixture.mappings())
+        let file = "Data,Importo,Descrizione\n16/09/2026,\"1.850,00\",STIPENDIO\n17/09/2026,\"-12.345,60\",AUTO\n"
+        await model.load(data: Data(file.utf8), fileName: "banca.csv")
+        #expect(model.mapping.amountColumn == "Importo")
+
+        await model.refreshPreview()
+        #expect(model.mapping.decimalComma)
+        #expect(try StatementFixture.row(model, line: 2).amount == 185_000)
+        let out = try StatementFixture.row(model, line: 3)
+        #expect(out.amount == 1_234_560)
+        #expect(out.kind == .expense)
+    }
+
     @Test("A bank with money out and money in apart opens on the two columns, imports them, and remembers them")
     func splitAmountsInTheSheet() async throws {
         let store = try await StatementFixture.vault()

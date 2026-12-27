@@ -88,9 +88,10 @@ fn date_format(values: &[&str]) -> Option<StatementDateFormat> {
 }
 
 /// `false` when a decimal point reads every value, `true` when a decimal
-/// comma does. Both read every value only when none has a separator, and
-/// whole numbers say nothing about the mark; neither, when a value has a
-/// thousands separator (`1.850,00`) or is no amount.
+/// comma does, thousands apart or not (`1.850,00` reads only with a comma).
+/// Both read every value only when none has decimals or thousands that tell:
+/// whole numbers say nothing about the mark, and `1.850` alone is 1850 with
+/// a comma and 1.85 with a point. Neither does when a value is no amount.
 fn decimal_comma(values: &[&str]) -> Option<bool> {
     if values.is_empty() {
         return None;
