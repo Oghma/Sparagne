@@ -273,8 +273,13 @@ integrity_check`, and applies a retention in days.
   ```
 
   The dump appears directly in `server/deploy/backups/<timestamp>/` on the
-  host. For the retention: `docker compose exec sparagne env
-  RETENTION_DAYS=30 backup.sh`.
+  host, and dumps older than `SPARAGNE_BACKUP_RETENTION_DAYS` in `.env` (30
+  days if unset) are deleted. For another retention once: `docker compose
+  exec sparagne env RETENTION_DAYS=60 backup.sh`.
+
+  If it answers `Permission denied`, Docker created `./backups` as root's:
+  `docker compose exec -u root sparagne chown sparagne /backups` hands it to
+  the image's user, once. The daily backup below does so by itself.
 
 - **Without Docker** (it needs the `sqlite3` command):
 
@@ -283,17 +288,51 @@ integrity_check`, and applies a retention in days.
       backup.sh
   ```
 
-Schedule it with cron or a systemd timer, whichever the platform has.
+**Every day, by itself:**
+
+- **Docker Compose**: the `backup` service, which runs the same `backup.sh`
+  from the same image. It is on when `.env` has these lines, as
+  `.env.example` does (only the first is required):
+
+  ```sh
+  COMPOSE_PROFILES=backup
+  SPARAGNE_BACKUP_TIME=03:30          # HH:MM, UTC
+  SPARAGNE_BACKUP_RETENTION_DAYS=30   # days a backup is kept, 0 for ever
+  ```
+
+  An `.env` older than the service does not have them: add them, then
+  `docker compose up -d`. The first backup is taken at once, as whenever the
+  service starts and the last day has none; `docker compose logs backup`
+  shows it and the time of the next. If a backup fails, `docker compose ps`
+  shows the service as `unhealthy` until one succeeds. To turn it off,
+  `docker compose rm -sf backup`, then remove the `COMPOSE_PROFILES` line.
+- **Without Docker**: `install.sh` sets up a systemd timer (03:30, kept 30
+  days; §3.3). Installed by hand, schedule the command above with cron or a
+  systemd timer, whichever the platform has.
+
+`./backups` is on the same disk as the databases: copy it to another
+machine too.
 
 ## 5. Restore
 
-1. Stop the server (`docker compose stop sparagne`, or `systemctl stop
+1. Stop the server (`docker compose stop`, or `systemctl stop
    sparagne-server` without Docker): the two SQLite files must not be
    touched while the process writes.
 2. Copy `vaults.sqlite` and `server.sqlite` from the chosen backup over the
    files in `SPARAGNE_DATA_DIR` (also remove any `-wal`/`-shm` left over
    from the old files, so SQLite starts from a clean state).
 3. Start the server again.
+
+With Docker Compose, from `server/deploy/`, with a directory of `./backups`
+as the backup:
+
+```sh
+B=20261227T033000Z
+docker compose stop
+docker compose run --rm --no-deps --entrypoint sh sparagne -c \
+    "rm -f /data/*.sqlite-wal /data/*.sqlite-shm && cp /backups/$B/*.sqlite /data/"
+docker compose up -d
+```
 
 A `.backup` dump is a complete, consistent SQLite file: it needs no replay
 or manual migration, only the normal start (§6).

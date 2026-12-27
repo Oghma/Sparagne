@@ -11,3 +11,5 @@ services:
       context: ../..
       dockerfile: server/Dockerfile
     image: sparagne-server:local
+  backup:
+    image: sparagne-server:local
