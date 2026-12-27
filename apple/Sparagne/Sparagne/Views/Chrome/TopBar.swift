@@ -97,17 +97,11 @@ struct TopBar: View {
     private var addButton: some View {
         if store.canWrite {
             switch store.tab {
-<<<<<<< HEAD
             case .summary:
                 quickAddButton
             case .ledger:
                 TabActionButton(symbol: "square.and.arrow.down", title: String(localized: "Import\u{2026}")) {
                     NotificationCenter.default.post(name: .importStatement, object: nil)
-=======
-            case .summary, .ledger:
-                TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
-                    NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
->>>>>>> worktree-agent-a0037628728091ec1
                 }
                 .help(String(localized: "Import Statement\u{2026}"))
                 .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
@@ -131,7 +125,7 @@ struct TopBar: View {
     }
 
     private var quickAddButton: some View {
-        TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: "\u{2318}K") {
+        TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
             NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
         }
     }
