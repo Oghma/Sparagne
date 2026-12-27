@@ -12244,7 +12244,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri Setup"
+            "value": "Apri Configurazione"
           }
         }
       }
@@ -14284,7 +14284,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca nel Setup"
+            "value": "Cerca nella Configurazione"
           }
         }
       }
@@ -14588,7 +14588,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setup"
+            "value": "Configurazione"
           }
         }
       }
@@ -16348,7 +16348,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il flusso contiene meno di così e non può andare sotto zero. Prima spostaci dei soldi, oppure consentigli di andare sotto zero nel Setup."
+            "value": "Il flusso contiene meno di così e non può andare sotto zero. Prima spostaci dei soldi, oppure consentigli di andare sotto zero nella Configurazione."
           }
         }
       }
@@ -16380,7 +16380,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il flusso supererebbe il suo tetto. Mettici meno, oppure alza il tetto nel Setup."
+            "value": "Il flusso supererebbe il suo tetto. Mettici meno, oppure alza il tetto nella Configurazione."
           }
         }
       }
@@ -16540,7 +16540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il nome è vuoto, riservato o di una categoria in archivio. Scegline un altro, oppure ripristina la categoria nel Setup."
+            "value": "Il nome è vuoto, riservato o di una categoria in archivio. Scegline un altro, oppure ripristina la categoria nella Configurazione."
           }
         }
       }
