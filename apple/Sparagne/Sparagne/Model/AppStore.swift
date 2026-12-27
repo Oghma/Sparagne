@@ -141,6 +141,16 @@ extension RecurringPatch {
     var isEmpty: Bool { self == RecurringPatch() }
 }
 
+/// Which rows the Mastro lists.
+struct LedgerFilters: Equatable, Sendable {
+    var month = MonthKey(Date())
+    var direction: LedgerDirection = .expenses
+    /// `nil` is everybody.
+    var person: String?
+    /// `nil` is every flow.
+    var flow: Uuid?
+}
+
 /// Everything the window shows and everything it can do; the domain state is query results.
 @Observable
 final class AppStore {
@@ -373,25 +383,33 @@ final class AppStore {
 
     // MARK: Filters and view state
 
-    /// The month the ledger reads and writes. Changing
-    /// it reloads the rows and every aggregate together, so the panel never
-    /// describes a different month from the table.
+    /// Which rows the Mastro lists, set through `month`, `direction`,
+    /// `person` and `flowFilter`. The search is not one of them: whoever
+    /// reads a filter would be redrawn at every keystroke.
+    private var filters = LedgerFilters()
+
+    /// Changes one filter as the user does. The Mastro's cell being typed
+    /// into is saved first, while the rows it belongs to are still the ones
+    /// loaded, and its new line registered if it has an amount
+    /// (`LedgerEditor.finish`); the new line then starts over on the new
+    /// list. A save refused is lost, its error on the alert.
     ///
-    /// A `didSet` cannot await, so it queues the reload; `settle()` is how a
+    /// A setter cannot await, so the reload is queued; `settle()` is how a
     /// caller waits for the queue to drain.
-    ///
-    /// The Mastro's cell being typed into is saved first, while the rows it
-    /// belongs to are still the ones loaded, and its new line registered if
-    /// it has an amount (`LedgerEditor.finish`); the new line then starts
-    /// over on the new month. A save refused is lost, its error on the alert.
-    var month = MonthKey(Date()) {
-        willSet { if newValue != month { ledgerEditor.finish() } }
-        didSet {
-            if month != oldValue {
-                ledgerEditor.reset()
-                filtersChanged()
-            }
-        }
+    private func pick<Value: Equatable>(_ filter: WritableKeyPath<LedgerFilters, Value>, _ value: Value) {
+        guard value != filters[keyPath: filter] else { return }
+        ledgerEditor.finish()
+        filters[keyPath: filter] = value
+        ledgerEditor.reset()
+        filtersChanged()
+    }
+
+    /// The month the ledger reads and writes. Changing it reloads the rows
+    /// and every aggregate together, so the panel never describes a different
+    /// month from the table.
+    var month: MonthKey {
+        get { filters.month }
+        set { pick(\.month, newValue) }
     }
 
     /// ⌥⌘← and ⌥⌘→, and the palette: `months` back (negative) or forward.
@@ -418,46 +436,27 @@ final class AppStore {
         recurringFocus = id
         tab = .recurring
     }
-    /// USCITE or ENTRATE. The Mastro's cell is saved first and the new line
-    /// starts over, as with the month.
-    var direction: LedgerDirection = .expenses {
-        willSet { if newValue != direction { ledgerEditor.finish() } }
-        didSet {
-            if direction != oldValue {
-                ledgerEditor.reset()
-                filtersChanged()
-            }
-        }
+
+    /// USCITE or ENTRATE.
+    var direction: LedgerDirection {
+        get { filters.direction }
+        set { pick(\.direction, newValue) }
     }
-    /// The PERSONA filter: `nil` is everybody. The Mastro's cell is saved
-    /// first and the new line starts over, as with the month, when the user
-    /// changes it. A filter the reload clears, because a sync took the
-    /// person's last row away, leaves the cell being typed into alone: the
-    /// rows that went are `LedgerEditor.rowsChanged`'s to deal with.
+    /// The PERSONA filter: `nil` is everybody. Cleared by the reload that no
+    /// longer finds the person among the vault's rows (`dropStaleFilters`).
     var person: String? {
-        willSet { if newValue != person, !clearingStaleFilter { ledgerEditor.finish() } }
-        didSet {
-            if person != oldValue {
-                if !clearingStaleFilter { ledgerEditor.reset() }
-                filtersChanged()
-            }
-        }
+        get { filters.person }
+        set { pick(\.person, newValue) }
     }
-    /// The Mastro's flow filter: `nil` is every flow. Like PERSONA, a change
-    /// saves the cell first and starts the new line over, which then lands
+    /// The Mastro's flow filter: `nil` is every flow. The new line then lands
     /// on the flow picked (`RowDraft.blank`). The moves to and from the flow
     /// are listed in either direction, whatever the Trasferimenti chip says
     /// (`filter`). Not remembered: flow ids belong to one vault, and a vault
     /// switch clears it; so does a reload that no longer finds the flow
-    /// among the active ones.
+    /// among the active ones (`dropStaleFilters`).
     var flowFilter: Uuid? {
-        willSet { if newValue != flowFilter, !clearingStaleFilter { ledgerEditor.finish() } }
-        didSet {
-            if flowFilter != oldValue {
-                if !clearingStaleFilter { ledgerEditor.reset() }
-                filtersChanged()
-            }
-        }
+        get { filters.flow }
+        set { pick(\.flow, newValue) }
     }
     /// Which of the two views is on screen; no reload, the data is the same.
     /// The window opens on the RIEPILOGO.
@@ -563,9 +562,6 @@ final class AppStore {
     @ObservationIgnored private(set) var loadGeneration = 0
     /// The reload whose rows are on screen, by its `loadGeneration`.
     @ObservationIgnored private(set) var deliveredGeneration = 0
-    /// A PERSONA or flow filter the reload found stale is being cleared: the
-    /// store's doing, not the user's, so the Mastro's cell is left as it is.
-    @ObservationIgnored private var clearingStaleFilter = false
     /// The filter the rows on screen were loaded with. The next page has to
     /// continue that query, not whatever the search field says now.
     @ObservationIgnored private var loadedFilter: TransactionFilter?
@@ -757,11 +753,8 @@ final class AppStore {
         allocationRuns = []
         categoryUsage = [:]
         selection.clear()
-        // It names a flow of the vault being left; the reload below fetches
-        // the whole month, so the queued one only repeats it.
-        clearingStaleFilter = true
-        flowFilter = nil
-        clearingStaleFilter = false
+        // It names a flow of the vault being left.
+        filters.flow = nil
         // It names a row of the vault being left.
         revealedRow = nil
         searchResults = nil
@@ -866,22 +859,24 @@ final class AppStore {
             if let id = revealedRow, request.filter == filter, !rows.contains(where: { $0.id == id }) {
                 revealedRow = nil
             }
-            // A person who has left the vault's history must not stay
-            // selected, or the ledger shows an empty month with no way back.
-            // Clearing it queues the reload that fetches the whole month.
-            if let person, !peopleInRows.contains(person) {
-                clearingStaleFilter = true
-                self.person = nil
-                clearingStaleFilter = false
-            }
-            // The same for a flow archived or deleted since it was picked.
-            if let flowFilter, !flows.contains(where: { $0.id == flowFilter }) {
-                clearingStaleFilter = true
-                self.flowFilter = nil
-                clearingStaleFilter = false
-            }
+            dropStaleFilters()
         }
         await loadSearchResults()
+    }
+
+    /// Clears the filters that name what is gone, or the ledger would show an
+    /// empty month with no way back: a person who has left the vault's
+    /// history, a flow archived or deleted since it was picked. The list is
+    /// loaded again whole. The store's doing, not the user's, so the Mastro's
+    /// cell is left as it is: the rows that went are
+    /// `LedgerEditor.rowsChanged`'s to deal with.
+    private func dropStaleFilters() {
+        var kept = filters
+        if let person, !peopleInRows.contains(person) { kept.person = nil }
+        if let flowFilter, !flows.contains(where: { $0.id == flowFilter }) { kept.flow = nil }
+        guard kept != filters else { return }
+        filters = kept
+        filtersChanged()
     }
 
     /// The window on screen, as the core wants it.
