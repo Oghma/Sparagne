@@ -52,6 +52,12 @@ nonisolated enum ErrorMessages {
         case "not_a_member": String(localized: "Not a member of this vault")
         // The app's own reading of a `not_found` (`ServerError.unknownUser`).
         case "unknown_user": String(localized: "No account with this username on this server")
+        case "invite_invalid": String(localized: "This invite is not valid")
+        case "invite_expired": String(localized: "This invite has expired")
+        case "invite_used": String(localized: "This invite was already used")
+        // The app's own reading of a route the server does not know
+        // (`ServerError.invitesUnsupported`).
+        case "invites_unsupported": String(localized: "This server does not support invites yet")
         case "registration_disabled": String(localized: "This server is not accepting new accounts")
         case "invalid_request": String(localized: "The server refused the request")
         case "invalid_response": String(localized: "The server answered something unexpected")
@@ -136,6 +142,15 @@ nonisolated enum ErrorMessages {
             String(localized: "Share the vault with them first, or put the row on someone who belongs to it.")
         case "unknown_user":
             String(localized: "Check the spelling. If they have no account yet, they sign up first: New Account… in Account & Server on their Mac, with this server's address. If the server does not accept new accounts, whoever runs it can add them, with: sparagne-server user add <name>")
+        case "invite_invalid":
+            String(localized: "Check that the whole link was copied. It may also have been cancelled: ask who sent it for a new one.")
+        case "invite_expired":
+            String(localized: "Ask who sent it for a new one.")
+        // The sender's copy of the list, or a second try of one's own.
+        case "invite_used":
+            String(localized: "An invite works once. If you just made your account with it, log in with that; otherwise ask who sent it for a new one.")
+        case "invites_unsupported":
+            String(localized: "Whoever runs it has to update it. Until then, share the vault with a username.")
         case "registration_disabled":
             String(localized: "Ask whoever runs the server to create the account, then log in with it.")
         // A field the server does not take, or a command it does not know.

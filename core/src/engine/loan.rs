@@ -155,6 +155,17 @@ pub(super) fn set_loan_owners(cx: Cx<'_>, loan_id: Uuid, owners: &[OwnerShare]) 
     Ok(())
 }
 
+/// Accepted on a loan with no owners of its own, like unlinking one with no
+/// payers.
+pub(super) fn clear_loan_owners(cx: Cx<'_>, loan_id: Uuid) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
+    cx.tx.execute(
+        "UPDATE loans SET owners = NULL WHERE id = ?1",
+        params![loan_id],
+    )?;
+    Ok(())
+}
+
 /// Putting the loan on the home it is already on, or taking a loan off
 /// when it is on none, changes nothing and is accepted.
 pub(super) fn set_loan_asset(cx: Cx<'_>, loan_id: Uuid, asset_id: Option<Uuid>) -> Result<()> {
@@ -207,6 +218,24 @@ fn write_payers(tx: &Transaction<'_>, loan_id: Uuid, list: &[LoanPayer]) -> Resu
 pub(super) fn set_loan_archived(cx: Cx<'_>, loan_id: Uuid, archived: bool) -> Result<()> {
     let current = load_loan(cx.tx, cx.env.vault_id, loan_id)?.archived;
     super::set_archived_at(cx, "loans", "loan", loan_id, current, archived)
+}
+
+/// Only a bare loan goes: the tables would drop its payers and its events
+/// with it, and those may be another member's, added meanwhile.
+pub(super) fn delete_loan(cx: Cx<'_>, loan_id: Uuid) -> Result<()> {
+    active_loan(cx.tx, cx.env.vault_id, loan_id)?;
+    let has = |sql| exists(cx.tx, sql, params![loan_id]);
+    refuse_if(
+        has("SELECT 1 FROM loan_payers WHERE loan_id = ?1")?,
+        "the loan has payers",
+    )?;
+    refuse_if(
+        has("SELECT 1 FROM loan_events WHERE loan_id = ?1")?,
+        "the loan has events",
+    )?;
+    cx.tx
+        .execute("DELETE FROM loans WHERE id = ?1", params![loan_id])?;
+    Ok(())
 }
 
 /// Returns the event's id, the command id. The date must fall inside the

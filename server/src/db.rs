@@ -1,10 +1,12 @@
-//! `server.sqlite`: accounts, tokens and vault memberships. The vault log and
-//! its projection live in the other database, a [`sparagne_core::Core`]; this
-//! one only knows who may touch them.
+//! `server.sqlite`: accounts, tokens, vault memberships and invites. The vault
+//! log and its projection live in the other database, a
+//! [`sparagne_core::Core`]; this one only knows who may touch them.
 
 use std::{path::Path, time::Duration};
 
-use rusqlite::{Connection, OptionalExtension, Params, Row, params};
+use rusqlite::{
+    Connection, OptionalExtension, Params, Row, Transaction, TransactionBehavior, params,
+};
 use sparagne_core::sync::{MemberEntry, MemberRole};
 use uuid::Uuid;
 
@@ -35,7 +37,24 @@ CREATE TABLE vault_memberships (
 );
 CREATE INDEX ix_memberships_user ON vault_memberships(user_id);
 ";
-const SCHEMA_VERSION: i64 = 1;
+/// Invites to a vault. A binary that only knows version 1 still opens the
+/// file: it never looks at this table.
+const SCHEMA_V2: &str = "\
+CREATE TABLE vault_invites (
+    id         BLOB PRIMARY KEY,
+    hash       TEXT NOT NULL UNIQUE,
+    vault_id   BLOB NOT NULL,
+    role       TEXT NOT NULL,
+    created_by BLOB NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_by    BLOB REFERENCES users(id) ON DELETE SET NULL,
+    used_at    INTEGER
+);
+CREATE INDEX ix_invites_vault ON vault_invites(vault_id);
+";
+/// What takes the file from each version to the next.
+const MIGRATIONS: [&str; 2] = [SCHEMA_V1, SCHEMA_V2];
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// An account as the API sees it.
@@ -43,6 +62,32 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 pub struct User {
     pub id: Uuid,
     pub username: String,
+}
+
+/// An invite to a vault, without its token: only the digest is stored, and
+/// it never leaves this file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Invite {
+    pub id: Uuid,
+    pub vault_id: Uuid,
+    /// What it grants: editor or viewer.
+    pub role: MemberRole,
+    /// Username of the owner who made it.
+    pub created_by: String,
+    pub created_at: i64,
+    pub expires_at: i64,
+    pub used_at: Option<i64>,
+    pub used_by: Option<String>,
+}
+
+/// What [`ServerDb::insert_invite`] stores.
+#[derive(Clone, Copy, Debug)]
+pub struct NewInvite {
+    pub vault_id: Uuid,
+    pub role: MemberRole,
+    pub created_by: Uuid,
+    pub created_at: i64,
+    pub expires_at: i64,
 }
 
 /// The current time in unix seconds, as the tables here store it.
@@ -73,12 +118,38 @@ impl ServerDb {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         let _journal: String =
             conn.pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get(0))?;
-        let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if version < SCHEMA_VERSION {
-            conn.execute_batch(SCHEMA_V1)?;
-            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        let db = Self { conn };
+        if db.version()? < MIGRATIONS.len() {
+            // Read again inside: the server and the CLI may both have found
+            // an old file.
+            db.transaction(|db| {
+                for migration in MIGRATIONS.iter().skip(db.version()?) {
+                    db.conn.execute_batch(migration)?;
+                }
+                db.conn
+                    .pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
+                Ok(())
+            })?;
         }
-        Ok(Self { conn })
+        Ok(db)
+    }
+
+    /// How many of [`MIGRATIONS`] the file has been through.
+    fn version(&self) -> ApiResult<usize> {
+        let version: i64 = self
+            .conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))?;
+        Ok(usize::try_from(version).unwrap_or_default())
+    }
+
+    /// Runs `work` as one write: all of it, or none when it fails. The lock
+    /// is taken first, so what `work` reads still holds when it writes, the
+    /// CLI's own writes included.
+    pub fn transaction<T>(&self, work: impl FnOnce(&Self) -> ApiResult<T>) -> ApiResult<T> {
+        let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let out = work(self)?;
+        tx.commit()?;
+        Ok(out)
     }
 
     fn rows<T>(
@@ -184,8 +255,14 @@ impl ServerDb {
     }
 
     /// Revokes every token of an account but `keep` (the digest of the one
-    /// in use, when there is one). Returns how many were revoked.
+    /// in use, when there is one), and the invites it made that nobody used:
+    /// whoever is being logged out may have made them. Returns how many
+    /// tokens were revoked.
     pub fn delete_tokens_of_user(&self, user_id: Uuid, keep: Option<&str>) -> ApiResult<usize> {
+        self.conn.execute(
+            "DELETE FROM vault_invites WHERE created_by = ?1 AND used_at IS NULL",
+            params![user_id],
+        )?;
         Ok(self.conn.execute(
             "DELETE FROM tokens WHERE user_id = ?1 AND hash IS NOT ?2",
             params![user_id, keep],
@@ -259,5 +336,101 @@ impl ServerDb {
                 })
             },
         )
+    }
+
+    /// Stores an invite by its token's sha256 hex digest, and drops those
+    /// that expired unused before `stale`.
+    pub fn insert_invite(&self, hash: &str, invite: NewInvite, stale: i64) -> ApiResult<Uuid> {
+        self.conn.execute(
+            "DELETE FROM vault_invites WHERE used_at IS NULL AND expires_at <= ?1",
+            params![stale],
+        )?;
+        let id = Uuid::now_v7();
+        self.conn.execute(
+            "INSERT INTO vault_invites
+                 (id, hash, vault_id, role, created_by, created_at, expires_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                id,
+                hash,
+                invite.vault_id,
+                invite.role,
+                invite.created_by,
+                invite.created_at,
+                invite.expires_at
+            ],
+        )?;
+        Ok(id)
+    }
+
+    fn select_invites(&self, filter: &str, args: impl Params) -> ApiResult<Vec<Invite>> {
+        self.rows(
+            &format!(
+                "SELECT i.id, i.vault_id, i.role, c.username, i.created_at, i.expires_at,
+                        i.used_at, u.username
+                 FROM vault_invites i
+                 JOIN users c ON c.id = i.created_by
+                 LEFT JOIN users u ON u.id = i.used_by
+                 {filter} ORDER BY i.created_at DESC, i.id DESC"
+            ),
+            args,
+            |r| {
+                Ok(Invite {
+                    id: r.get(0)?,
+                    vault_id: r.get(1)?,
+                    role: r.get(2)?,
+                    created_by: r.get(3)?,
+                    created_at: r.get(4)?,
+                    expires_at: r.get(5)?,
+                    used_at: r.get(6)?,
+                    used_by: r.get(7)?,
+                })
+            },
+        )
+    }
+
+    /// Every invite on the server, newest first.
+    pub fn invites(&self) -> ApiResult<Vec<Invite>> {
+        self.select_invites("", [])
+    }
+
+    pub fn invites_of_vault(&self, vault_id: Uuid) -> ApiResult<Vec<Invite>> {
+        self.select_invites("WHERE i.vault_id = ?1", params![vault_id])
+    }
+
+    pub fn invite(&self, id: Uuid) -> ApiResult<Option<Invite>> {
+        Ok(self.select_invites("WHERE i.id = ?1", params![id])?.pop())
+    }
+
+    pub fn invite_by_hash(&self, hash: &str) -> ApiResult<Option<Invite>> {
+        Ok(self
+            .select_invites("WHERE i.hash = ?1", params![hash])?
+            .pop())
+    }
+
+    /// Spends an invite, once.
+    pub fn use_invite(&self, id: Uuid, user_id: Uuid, now: i64) -> ApiResult<()> {
+        let changed = self.conn.execute(
+            "UPDATE vault_invites SET used_by = ?2, used_at = ?3
+             WHERE id = ?1 AND used_at IS NULL",
+            params![id, user_id, now],
+        )?;
+        if changed == 0 {
+            return Err(ApiError::invite_used());
+        }
+        Ok(())
+    }
+
+    /// Deletes an invite nobody used. A used one stays: it is a member by
+    /// now, and says who let them in.
+    pub fn delete_invite(&self, id: Uuid) -> ApiResult<()> {
+        let changed = self.conn.execute(
+            "DELETE FROM vault_invites WHERE id = ?1 AND used_at IS NULL",
+            params![id],
+        )?;
+        if changed == 0 {
+            return Err(ApiError::invite_used());
+        }
+        Ok(())
     }
 }

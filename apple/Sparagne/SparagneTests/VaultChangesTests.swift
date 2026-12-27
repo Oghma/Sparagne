@@ -248,6 +248,11 @@ struct VaultChangesTests {
         try await vault.run(.restoreAsset(assetId: house))
         try await vault.run(.archiveLoan(loanId: loan))
         try await vault.run(.restoreLoan(loanId: loan))
+        try await vault.run(.setLoanAsset(loanId: loan, assetId: nil))
+        try await vault.run(.deleteAsset(assetId: house))
+        try await vault.run(.clearLoanOwners(loanId: loan))
+        try await vault.run(.setLoanPayers(loanId: loan, payers: []))
+        try await vault.run(.deleteLoan(loanId: loan))
 
         // An investment and its price.
         let coin = try await vault.run(

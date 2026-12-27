@@ -1,7 +1,7 @@
 //! chrono's `format/scan.rs`: the pieces its date parsers are made of, shared
 //! by the RFC 3339 parsers of [`when`](super) and the patterns of
-//! `statement::strptime`. [`split_numeric`] is ours, for the numeric dates of
-//! the statements and of quick-add.
+//! `statement::strptime`. [`split_numeric`] and [`written_year`] are ours, for
+//! the numeric dates of the statements and those people type.
 //!
 //! Each chrono scanner reads from the start of the text and returns what is
 //! left with the value. The order of the checks is chrono's, so that the same
@@ -217,4 +217,16 @@ pub fn split_numeric(text: &str, sep: char) -> Option<Vec<&str>> {
     text.split(sep)
         .map(|part| digits(part).then_some(part))
         .collect()
+}
+
+/// The year of a numeric date, from its all-digit text: two digits or four,
+/// any other length is none. Below 100 it is in this century however it is
+/// written: `24` and `0024` are both 2024, since no one keeps accounts of the
+/// year 24 and spreadsheets do pad a short year with zeros.
+pub fn written_year(text: &str) -> Option<i64> {
+    if !matches!(text.len(), 2 | 4) {
+        return None;
+    }
+    let year: i64 = text.parse().ok()?;
+    Some(if year < 100 { 2000 + year } else { year })
 }

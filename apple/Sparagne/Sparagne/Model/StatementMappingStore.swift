@@ -29,7 +29,9 @@ struct StatementMappingStore {
     /// The mapping last imported into `vaultId` from a file with `headers`.
     func mapping(vaultId: Uuid, headers: [String]) -> StatementMapping? {
         guard let json = stored(Self.defaultsKey)[Self.key(vaultId: vaultId, headers: headers)] else { return nil }
-        return try? decodeStatementMapping(json: json)
+        return CoreLog.attempt("decode a remembered mapping", in: .preferences) {
+            try decodeStatementMapping(json: json)
+        }
     }
 
     /// Replaces whatever was remembered for `vaultId` and `headers`.
@@ -44,7 +46,7 @@ struct StatementMappingStore {
     /// which the import sheet leaves out (`StatementImportModel.restore`).
     func target(vaultId: Uuid, headers: [String]) -> StatementImportTarget? {
         guard let json = stored(Self.targetsKey)[Self.key(vaultId: vaultId, headers: headers)] else { return nil }
-        return try? JSONDecoder().decode(StatementImportTarget.self, from: Data(json.utf8))
+        return Self.decodeTarget(json)
     }
 
     /// Every wallet an import into `vaultId` was remembered going to,
@@ -54,9 +56,7 @@ struct StatementMappingStore {
         let prefix = "\(vaultId)|"
         var wallets: Set<Uuid> = []
         for (key, json) in stored(Self.targetsKey) where key.hasPrefix(prefix) {
-            guard let target = try? JSONDecoder().decode(StatementImportTarget.self, from: Data(json.utf8)) else {
-                continue
-            }
+            guard let target = Self.decodeTarget(json) else { continue }
             if let wallet = target.walletId { wallets.insert(wallet) }
             wallets.formUnion(target.accounts.compactMap(\.walletId))
         }
@@ -65,12 +65,17 @@ struct StatementMappingStore {
 
     /// Replaces the target remembered for `vaultId` and `headers`.
     func remember(_ target: StatementImportTarget, vaultId: Uuid, headers: [String]) {
-        guard let data = try? JSONEncoder().encode(target), let json = String(data: data, encoding: .utf8) else {
-            return
-        }
+        let encoded = CoreLog.attempt("encode an import's target", in: .preferences) { try JSONEncoder().encode(target) }
+        guard let encoded, let json = String(data: encoded, encoding: .utf8) else { return }
         var all = stored(Self.targetsKey)
         all[Self.key(vaultId: vaultId, headers: headers)] = json
         defaults.set(all, forKey: Self.targetsKey)
+    }
+
+    private static func decodeTarget(_ json: String) -> StatementImportTarget? {
+        CoreLog.attempt("decode a remembered target", in: .preferences) {
+            try JSONDecoder().decode(StatementImportTarget.self, from: Data(json.utf8))
+        }
     }
 
     private func stored(_ key: String) -> [String: String] {

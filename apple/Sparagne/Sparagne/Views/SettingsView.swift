@@ -1,4 +1,5 @@
 import AppKit
+import SparagneCore
 import SwiftUI
 
 /// The Settings window: a pane per subject in its toolbar, as macOS apps have
@@ -111,6 +112,26 @@ private struct GeneralSettings: View {
                 }
             }
 
+            FormGroup(String(localized: "New entries")) {
+                SettingRow(
+                    label: String(localized: "Default wallet"),
+                    note: String(localized: "The wallet of a new entry that names none, in the open vault. It is a choice of this Mac: it does not sync.")
+                ) { note in
+                    FormPicker(
+                        label: String(localized: "Default wallet"),
+                        selection: Binding(
+                            get: { store?.chosenWalletId },
+                            set: { store?.chosenWalletId = $0 }
+                        ),
+                        options: walletChoices,
+                        title: walletTitle
+                    )
+                    .frame(width: Metrics.scaled(180))
+                    .accessibilityHint(note)
+                }
+            }
+            .disabled(store?.currentVault == nil)
+
             FormGroup(LedgerTab.ledger.label) {
                 SettingRow(
                     label: String(localized: "Search in"),
@@ -140,6 +161,15 @@ private struct GeneralSettings: View {
             // The store has these three, which the menus flip as well.
             .disabled(store == nil)
         }
+    }
+
+    /// The last one used, then every active wallet of the open vault.
+    private var walletChoices: [Uuid?] {
+        [nil] + (store?.wallets ?? []).map { Optional($0.id) }
+    }
+
+    private func walletTitle(_ id: Uuid?) -> String {
+        store?.wallets.first { $0.id == id }?.name ?? String(localized: "The last one used")
     }
 
     private func toggle(
@@ -196,7 +226,7 @@ private struct ReminderSettings: View {
             FormGroup(String(localized: "Reminders")) {
                 SettingRow(
                     label: String(localized: "Notifications"),
-                    note: String(localized: "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting.")
+                    note: String(localized: "At 9, on the days a recurring entry or an allocation falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.")
                 ) { note in
                     FormSwitch(label: String(localized: "Notifications"), isOn: reminders.isOn, help: note) { on in
                         Task { await reminders.setOn(on) }

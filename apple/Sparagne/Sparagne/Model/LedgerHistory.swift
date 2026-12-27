@@ -51,6 +51,8 @@ final class LedgerHistory {
     /// The targets that may still be on a stack; the manager holds the only
     /// strong references, through the handlers.
     private var targets: [WeakTarget] = []
+    /// What a step made again took a new id for; the steps keep the old one.
+    var renamed = RenamedIds()
     /// The void waiting on the toast, if it was recorded: ⌘Z cancels it.
     private var pendingVoid: PendingVoid?
 
@@ -185,12 +187,31 @@ final class LedgerHistory {
             manager?.removeAllActions(withTarget: target)
         }
         targets = []
+        renamed = RenamedIds()
     }
 
     /// Waits until every queued undo and redo has been written. The window
     /// never needs this; a test that presses ⌘Z and reads the store does.
     func settle() async {
         await writes.settle()
+    }
+}
+
+/// The ids of what a step made again: the core gives each new command, and so
+/// what it creates, a new id. The steps name everything by the first id it
+/// had, `original`, and write to the one it has now, `current`, so the steps
+/// before and after the one that made it again still find it.
+nonisolated struct RenamedIds: Equatable, Sendable {
+    private var currents: [Uuid: Uuid] = [:]
+    private var originals: [Uuid: Uuid] = [:]
+
+    func current(_ id: Uuid) -> Uuid { currents[id] ?? id }
+    func original(_ id: Uuid) -> Uuid { originals[id] ?? id }
+
+    /// `original` was made again as `new`.
+    mutating func rename(_ original: Uuid, to new: Uuid) {
+        currents[original] = new
+        originals[new] = original
     }
 }
 

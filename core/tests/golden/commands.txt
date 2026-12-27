@@ -65,6 +65,9 @@ restore_holding => {"kind":"restore_holding","holding_id":"0192f0c8-0000-7000-80
 delete_holding => {"kind":"delete_holding","holding_id":"0192f0c8-0000-7000-8000-000000000010"}
 set_holding_price => {"kind":"set_holding_price","holding_id":"0192f0c8-0000-7000-8000-000000000010","price":{"date":"2026-12-27","price":"81234.56","source":"price_service"}}
 remove_holding_price => {"kind":"remove_holding_price","holding_id":"0192f0c8-0000-7000-8000-000000000010","date":"2026-12-27"}
+delete_loan => {"kind":"delete_loan","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
+clear_loan_owners => {"kind":"clear_loan_owners","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
+delete_asset => {"kind":"delete_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
 envelope => {"id":"0192f0c8-0000-7000-8000-000000000014","vault_id":"0192f0c8-0000-7000-8000-000000000015","author":"alice","command":{"kind":"create_wallet","name":"Conto","opening_balance":150000,"occurred_at":"2026-09-16T10:54:40.250+02:00"}}
 
 # occurred_at

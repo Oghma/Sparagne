@@ -628,6 +628,9 @@ fn every_command() -> Vec<Command> {
             holding_id: id(16),
             date: date("2026-12-27"),
         },
+        Command::DeleteLoan { loan_id: id(11) },
+        Command::ClearLoanOwners { loan_id: id(11) },
+        Command::DeleteAsset { asset_id: id(15) },
     ]
 }
 

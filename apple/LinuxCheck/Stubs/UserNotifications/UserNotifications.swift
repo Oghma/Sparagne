@@ -24,6 +24,10 @@ public final class UNMutableNotificationContent: UNNotificationContent {
 
 public class UNNotificationTrigger {}
 
+public final class UNCalendarNotificationTrigger: UNNotificationTrigger {
+    public init(dateMatching: DateComponents, repeats: Bool) {}
+}
+
 public final class UNNotificationRequest {
     public init(identifier: String, content: UNNotificationContent, trigger: UNNotificationTrigger?) {}
 }
@@ -37,6 +41,9 @@ public final class UNUserNotificationCenter: Sendable {
     ) {
         completionHandler(false, nil)
     }
+
+    public func removeAllPendingNotificationRequests() {}
+    public func removeAllDeliveredNotifications() {}
 
     public func add(_ request: UNNotificationRequest, withCompletionHandler: (@Sendable ((any Error)?) -> Void)?) {}
 }

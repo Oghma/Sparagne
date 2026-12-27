@@ -12,13 +12,14 @@ extension AppStore {
     /// `redo`, each as one batch. `read` gives what the step is about, as the
     /// core holds it now; without it, nothing is recorded.
     ///
-    /// `redo` must create nothing: its commands are sent as they are.
+    /// Everything is named by its first id (`RenamedIds`): what a write makes
+    /// again takes a new one, which the steps still on the stack follow.
     func recordGuarded<State: Equatable & Sendable>(
         _ name: String,
         rows: Set<Uuid>,
         in vaultId: Uuid,
-        undo: [Command],
-        redo: [Command],
+        undo: [UndoableWrite],
+        redo: [UndoableWrite],
         reading read: @escaping @MainActor @Sendable () async -> State?
     ) async {
         guard let left = await read() else {
@@ -36,7 +37,7 @@ extension AppStore {
     }
 
     private func replay<State: Equatable & Sendable>(
-        _ commands: [Command],
+        _ writes: [UndoableWrite],
         on trail: StateTrail<State>,
         rows: Set<Uuid>,
         in vaultId: Uuid,
@@ -52,7 +53,22 @@ extension AppStore {
             )
             return
         }
-        guard await apply(commands, in: vaultId), let left = await read() else {
+        let before = history.renamed
+        var renamed = before
+        var envelopes: [CommandEnvelope] = []
+        for write in writes {
+            let envelope = await core.envelope(vaultId: vaultId, write.command.naming(renamed.current))
+            if let id = write.makes { renamed.rename(id, to: envelope.id) }
+            envelopes.append(envelope)
+        }
+        // Before the write, whose reload already shows the new ids.
+        history.renamed = renamed
+        guard await apply(envelopes: envelopes, in: vaultId) else {
+            history.renamed = before
+            history.forget(rows: rows)
+            return
+        }
+        guard let left = await read() else {
             history.forget(rows: rows)
             return
         }
@@ -63,37 +79,41 @@ extension AppStore {
 
     /// `envelopes` applied as one batch and recorded as the step `name`, when
     /// what they change can be put back exactly (`WealthState.inverse`).
-    /// When it cannot, or `name` is `nil`, the write leaves no step and the
-    /// earlier ones about the same loans and homes go: they would find them
-    /// changed. Says whether it went through; a refusal is on the alert.
+    /// When it cannot, the write leaves no step and the earlier ones about the
+    /// same loans and homes go: they would find them changed. Says whether it
+    /// went through; a refusal is on the alert.
     @discardableResult
-    func applyUndoable(_ envelopes: [CommandEnvelope], named name: String?, in vaultId: Uuid) async -> Bool {
-        // An investment created is, for undo and redo, one deleted and
-        // brought back: redo creates nothing.
-        let commands = envelopes.map { envelope in
-            if case .createHolding = envelope.command { Command.restoreHolding(holdingId: envelope.id) } else { envelope.command }
-        }
-        let ids = WealthIds(commands, loans: loans)
-        let undo = name == nil ? nil : await wealthState(ids, in: vaultId)?.inverse(of: commands)
+    func applyUndoable(_ envelopes: [CommandEnvelope], named name: String, in vaultId: Uuid) async -> Bool {
+        let renamed = history.renamed
+        let writes = envelopes.map { UndoableWrite($0.command.naming(renamed.original), id: $0.id) }
+        let ids = WealthIds(writes, loans: loans.map { $0.naming(renamed.original) })
+        let undo = await wealthState(ids, in: vaultId)?.inverse(of: writes)
         guard await apply(envelopes: envelopes, in: vaultId) else { return false }
-        guard let name, let undo else {
+        guard let undo else {
             history.forget(rows: ids.all)
             return true
         }
-        await recordGuarded(name, rows: ids.all, in: vaultId, undo: undo, redo: commands) { [weak self] in
+        await recordGuarded(name, rows: ids.all, in: vaultId, undo: undo, redo: writes.map(\.again)) { [weak self] in
             await self?.wealthState(ids, in: vaultId)
         }
         return true
     }
 
     private func wealthState(_ ids: WealthIds, in vaultId: Uuid) async -> WealthState? {
-        await quietly("the loans and homes to undo") {
+        let renamed = history.renamed
+        return await quietly("the loans and homes to undo") {
             try await core.read { core in
-                WealthState(
+                let templates = try core.listRecurring(vaultId: vaultId, includeArchived: true)
+                // One the write is about to make has none to read yet.
+                let withRuns = ids.templatesWithRuns.intersection(templates.map(\.id))
+                return WealthState(
                     ids,
-                    loans: try core.loans(vaultId: vaultId),
-                    assets: try core.assets(vaultId: vaultId),
-                    templates: try core.listRecurring(vaultId: vaultId, includeArchived: true),
+                    loans: try core.loans(vaultId: vaultId).map { $0.naming(renamed.original) },
+                    assets: try core.assets(vaultId: vaultId).map { $0.naming(renamed.original) },
+                    templates: templates,
+                    runs: try withRuns.reduce(into: [:]) { runs, id in
+                        runs[id] = try core.recurringRuns(vaultId: vaultId, recurringId: id)
+                    },
                     holdings: try core.holdings(vaultId: vaultId)
                 )
             }

@@ -29,6 +29,8 @@ services:
       - ./backups:/backups
     environment:
       SPARAGNE_ALLOW_REGISTRATION: ${SPARAGNE_ALLOW_REGISTRATION:-true}
+      SPARAGNE_INVITE_REGISTRATION: ${SPARAGNE_INVITE_REGISTRATION:-true}
+      SPARAGNE_INVITE_TTL_DAYS: ${SPARAGNE_INVITE_TTL_DAYS:-3}
       SPARAGNE_TOKEN_TTL_DAYS: ${SPARAGNE_TOKEN_TTL_DAYS:-30}
       # Port 3000 is not published: only Caddy reaches this container, and
       # Caddy sets X-Forwarded-For to the real client, which the login and

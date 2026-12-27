@@ -298,34 +298,26 @@ private extension StringProtocol {
 // MARK: - The words a name is written with
 
 extension QuickAddLine {
-    /// One word that `@`, `>` or `!` finds `name` by among `names`, which is
-    /// how the line takes a name with spaces in it; `nil` when no word of it
-    /// is its alone.
-    static func word(for name: String, among names: [String]) -> String? {
-        let parts = name.split(whereSeparator: \.isWhitespace).map(String.init)
-        // The longest first: it says the most.
-        return parts.sorted { $0.count > $1.count }.first { match($0, among: names) == name }
+    /// The word `@`, `>` or `!` finds `name` by among `names`: a word only it
+    /// has, the longest since it says the most, or else all of it.
+    static func word(for name: String, among names: [String]) -> String {
+        name.split(whereSeparator: \.isWhitespace).map(String.init)
+            .sorted { $0.count > $1.count }
+            .first { matchName(text: $0, names: names) == name } ?? wholeWord(for: name, among: names)
     }
 
-    /// The name `text` finds, as the core looks for it (`resolve_name`):
-    /// exact, then the only one it starts, then the only one it is in.
-    static func match(_ text: String, among names: [String]) -> String? {
-        let needle = text.lowercased()
-        guard !needle.isEmpty else { return nil }
-        let folded = names.map { (name: $0, key: $0.lowercased()) }
-        for matches in [
-            folded.filter { $0.key == needle },
-            folded.filter { $0.key.hasPrefix(needle) },
-            folded.filter { $0.key.contains(needle) },
-        ] where !matches.isEmpty {
-            return matches.count == 1 ? matches[0].name : nil
-        }
-        return nil
+    /// All of `name` as one word, which the core takes for it before any
+    /// longer name: dashes for its spaces, or underscores beside a name that
+    /// has those very dashes.
+    static func wholeWord(for name: String, among names: [String]) -> String {
+        let dashed = dashed(name)
+        let underscored = String(name.map { $0.isWhitespace ? "_" : $0 })
+        return [dashed, underscored].first { matchName(text: $0, names: names) == name } ?? dashed
     }
 
-    /// `name` as `#` takes it: the core reads a dash as the space between two
-    /// words, so `#Spesa-casa` is the category «Spesa casa».
-    static func categoryWord(for name: String) -> String {
+    /// `name` with a dash for the space between two words, as the core reads
+    /// it: `#Spesa-casa` is the category «Spesa casa».
+    static func dashed(_ name: String) -> String {
         name.split(whereSeparator: \.isWhitespace).joined(separator: "-")
     }
 

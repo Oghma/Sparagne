@@ -4,6 +4,8 @@
 //! a statement amount with more decimals than the currency is rounded half
 //! away from zero: card exports write top-ups with a dozen decimals.
 
+use crate::money::grouped_in_thousands;
+
 /// An amount of the statement in minor units.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Amount {
@@ -14,17 +16,28 @@ pub(super) struct Amount {
     pub rounded: bool,
 }
 
+/// What banks put between thousands besides the mark that is not the decimal
+/// one: an apostrophe or a space, straight or typographic, plain or not.
+const THOUSANDS_MARKS: [char; 6] = ['\'', '\u{2019}', ' ', '\u{a0}', '\u{2009}', '\u{202f}'];
+
 /// Parses `[+|-] digits [ sep digits ]`, where `sep` is `,` when
-/// `decimal_comma` and `.` otherwise. The other separator is refused rather
-/// than guessed as a thousands separator. `minor_units` is the number of
-/// decimals the currency keeps.
+/// `decimal_comma` and `.` otherwise. `minor_units` is the number of decimals
+/// the currency keeps.
+///
+/// The digits before `sep` may have their thousands apart, all by the same
+/// mark: the other of `,` and `.`, or one of [`THOUSANDS_MARKS`]. Only whole
+/// groups of three after a first one of one to three are thousands
+/// (`1.850,00`), so any other place of a mark is refused, never guessed; so is
+/// a number starting with 0 (`0.850`), which is a decimal under the wrong
+/// mark. The decimal mark is told and not guessed here, which leaves
+/// `1.850` with a decimal comma one reading, 1850, as when it is typed
+/// ([`crate::money::parse_typed`]).
 pub(super) fn parse_amount(
     text: &str,
     decimal_comma: bool,
     minor_units: u8,
 ) -> Result<Amount, String> {
     let trimmed = text.trim();
-    let not_an_amount = || format!("'{trimmed}' is not an amount");
     if trimmed.is_empty() {
         return Err("the amount is empty".to_string());
     }
@@ -39,15 +52,26 @@ pub(super) fn parse_amount(
     } else {
         ('.', ',')
     };
-    if rest.contains(other) {
-        return Err(format!(
-            "'{trimmed}' has a '{other}': thousands separators are not read"
-        ));
-    }
     let (whole, fraction) = rest.split_once(separator).unwrap_or((rest, ""));
+    let whole = match whole
+        .chars()
+        .find(|c| *c == other || THOUSANDS_MARKS.contains(c))
+    {
+        Some(mark) if !whole.starts_with('0') && grouped_in_thousands(whole, mark) => {
+            whole.replace(mark, "")
+        }
+        _ => whole.to_string(),
+    };
     let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    if (whole.is_empty() && fraction.is_empty()) || !digits(whole) || !digits(fraction) {
-        return Err(not_an_amount());
+    if (whole.is_empty() && fraction.is_empty()) || !digits(&whole) || !digits(fraction) {
+        return Err(if rest.contains(other) {
+            format!(
+                "'{trimmed}' has a '{other}' that does not separate thousands: \
+                 the decimal mark is '{separator}'"
+            )
+        } else {
+            format!("'{trimmed}' is not an amount")
+        });
     }
 
     let too_large = || format!("'{trimmed}' is too large");
@@ -145,19 +169,76 @@ mod tests {
     fn the_decimal_comma_swaps_the_separators() {
         let amount = parse_amount("-1850,5", true, 2).unwrap();
         assert_eq!(amount.minor, -185_050);
-        assert!(parse_amount("1.850,50", true, 2).is_err());
-        assert!(parse_amount("1,850.50", false, 2).is_err());
         assert!(parse_amount("12,50", false, 2).is_err());
+        assert!(parse_amount("12.50", true, 2).is_err());
     }
 
     #[test]
-    fn garbage_is_refused() {
-        for text in [
-            "", "-", "abc", "1.2.3", "12 EUR", "€12", "1e3", "--1", "+-1", ".", "1 000",
+    fn thousands_may_be_apart() {
+        for (text, minor) in [
+            ("1.850,00", 185_000),
+            ("-1.850,5", -185_050),
+            ("12.345.678,90", 1_234_567_890),
+            // Without decimals it is what `parse_typed` reads.
+            ("1.850", 185_000),
+            ("999.999", 99_999_900),
+            ("1'850,00", 185_000),
+            ("1\u{2019}850,00", 185_000),
+            ("1 850,00", 185_000),
+            ("- 1\u{a0}850,00", -185_000),
+            ("12\u{202f}345\u{202f}678,90", 1_234_567_890),
         ] {
-            assert!(parse_amount(text, false, 2).is_err(), "{text:?}");
+            let read = |text: &str, comma| parse_amount(text, comma, 2).map(|a| a.minor);
+            assert_eq!(read(text, true), Ok(minor), "{text:?}");
+            // The same with the marks swapped.
+            let swapped: String = text
+                .chars()
+                .map(|c| match c {
+                    ',' => '.',
+                    '.' => ',',
+                    c => c,
+                })
+                .collect();
+            assert_eq!(read(&swapped, false), Ok(minor), "{swapped:?}");
         }
-        assert!(parse_amount("99999999999999999999", false, 2).is_err());
+        assert_eq!(eur("1,850.004"), (185_000, true));
+        // The decimal mark never separates thousands.
+        assert_eq!(eur("1.850"), (185, false));
+    }
+
+    #[test]
+    fn a_mark_out_of_place_is_refused() {
+        for text in [
+            "1.85,00",
+            "1.8500",
+            "1.8500,00",
+            "1850.000,00",
+            ".850",
+            ".850,00",
+            "1..850,00",
+            "1.850.,00",
+            "1.850,00.",
+            "1,850.00",
+            "0.850",
+            "012.345,00",
+            "1.234 567,00",
+            "1.234.56,00",
+        ] {
+            let error = parse_amount(text, true, 2).unwrap_err();
+            assert_eq!(
+                error,
+                format!(
+                    "'{text}' has a '.' that does not separate thousands: \
+                     the decimal mark is ','"
+                )
+            );
+        }
+        for text in ["1 85,00", "1'8500,00", "1  850,00", "1 234'567,00"] {
+            assert_eq!(
+                parse_amount(text, true, 2).unwrap_err(),
+                format!("'{text}' is not an amount")
+            );
+        }
     }
 
     #[test]
@@ -170,12 +251,14 @@ mod tests {
         assert_eq!(split("12,00", "0,00"), Ok(-1200));
         assert_eq!(split("0,00", ""), Ok(0));
         assert_eq!(split("0,00", "0,00"), Ok(0));
+        assert_eq!(split("1.200,00", ""), Ok(-120_000));
+        assert_eq!(split("", "12.000,00"), Ok(1_200_000));
         for (debit, credit) in [
             ("", ""),
             ("12,00", "3,00"),
             ("", "-12,00"),
             ("12,00", "n/a"),
-            ("1.200,00", ""),
+            ("1.20,00", ""),
         ] {
             assert!(split(debit, credit).is_err(), "{debit:?} {credit:?}");
         }

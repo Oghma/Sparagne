@@ -36,7 +36,8 @@ Accounts can also be managed from the command line, which is the way to add
 them once registration is closed: `sparagne-server user add <name>` and
 `user passwd <name>` read the password from the first line of stdin
 (`passwd` also logs the account out everywhere), `user list` prints every
-account, `user revoke <name>` revokes its tokens. They work on the data
+account, `user revoke <name>` revokes its tokens; `invite list` and `invite
+revoke <id>` do the same for the invites to vaults. They work on the data
 directory of a running server, e.g.
 `printf '%s\n' "$PW" | docker compose exec -T sparagne sparagne-server user add alice`.
 
@@ -73,6 +74,18 @@ A vault is shared by its owner (Share… in the vault's menu) with a username
 that already has an account on the same server. For one that has none the
 sheet says so: that person makes an account first, or, with registration
 closed, whoever runs the server adds it with `sparagne-server user add <name>`.
+
+Or with a link, which needs no username and no account beforehand: Create Invite
+Link, in the same sheet, makes one for an editor or a viewer, to send by any
+channel. The other person pastes it (the whole message will do) in I Have an
+Invite…, on the first launch or in Settings › Account & Server, sees which vault
+it is, who invites and on which server, then makes an account or logs in, and the
+vault arrives. The server's address is in the link. An invite works once, for
+three days, for anyone who has the link; the sheet lists the ones waiting, which
+can be cancelled, and who used the others. It makes accounts even with
+registration closed, unless the server says otherwise
+(`SPARAGNE_INVITE_REGISTRATION`, `docs/DEPLOY.md` §2.2). The link is made to be
+pasted: opened in a browser, it shows a page that says so.
 
 ## Layout
 
@@ -141,9 +154,12 @@ Italian whatever the app's language: `expense`, `income`, `refund`, `spesa` or
 shoes`). A sign that says another kind (`income -12`) is refused, and picking
 another kind changes a word for a word. `!name` says who it is for, a day
 (`5/9`, `yesterday`, `-3d`) dates it, and `tw>` and `tf>` move money between
-two wallets or two flows; the tooltip of each control names its symbol. A name
-with spaces is written with a word only it has (a category's with dashes); one
-that shares all of its words with another is greyed out.
+two wallets or two flows; the tooltip of each control names its symbol. The
+Mastro's date cell reads the same days, and there a number alone (`29`) is a
+day of the month on screen, `29/8` one of its year. A name
+with spaces is written with a word only it has, or whole with dashes for the
+spaces (`@conto-corrente`, as in `#spesa-casa`): a whole name wins over a
+longer one that holds it.
 
 An unfinished line says what it is waiting for, one that cannot be read how to
 write it. The `?` beside the field lists every marker and word with an example,
@@ -164,9 +180,10 @@ Settings (⌘,, or the gear in the top bar) has five panes, each choice with a
 line on what it does; they belong to this Mac and are kept between launches.
 
 - **General**: the tab the app opens on; whether quick add shows its list of
-  symbols; and for the Mastro how far a search looks to start with (month,
-  year, all) and whether deleted entries, transfers and the wallet column
-  show (the same three as in the menus).
+  symbols; the wallet a new entry of the open vault lands on when it names
+  none, the last one used or always the same; and for the Mastro how far a
+  search looks to start with (month, year, all) and whether deleted entries,
+  transfers and the wallet column show (the same three as in the menus).
 - **Appearance**: the text size (Small, Default, Large, Larger), which scales
   every font of the app and the rows, columns and sheets that hold it.
 - **Reminders** and **Backups**: below.
@@ -179,10 +196,13 @@ Increase Contrast brightens the lines and the secondary text, and
 Differentiate Without Color gives the sync states, the lines of the charts
 and a recurring entry with no wallet a shape or a mark besides their color.
 
-The Dock icon counts the recurring periods and the allocation waiting for a
-decision in the vault on screen. Notifications, off until turned on in
-Settings, say the same once a day at most, when something new falls due
-while the app is running behind other windows.
+The Dock icon counts the recurring periods and the allocations waiting for a
+decision in every vault of this Mac that you may write to. Notifications, off
+until turned on in Settings, arrive at 9 on the days something falls due, one
+a day with how many. Sparagne leaves the next 60 days' with macOS, which
+delivers them with the app closed too, and redoes the list whenever what is
+due changes; left closed for longer than that, it has none left until it is
+opened again.
 
 ### Window
 
@@ -341,11 +361,15 @@ Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
 before the homes, the owners and the payers (§8.5).
 
-⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
-home, owners), an archiving and a restoring, each as a whole; if any of it was
-changed again since, here or on another Mac, it says so and changes nothing. It
-does not take back a new loan or home (the core deletes none: archive it), a
-loan's event (remove it from the inspector) or a loan's first owners.
+⌘Z takes back whatever is done to a loan or a home, each as a whole: a new one,
+an edit (terms, payers and their templates, home, owners), an event added or
+removed (with the expense recorded for an early repayment), an archiving and a
+restoring. If any of it was changed again since, here or on another Mac, it says
+so and changes nothing; so it does for a new loan or an event once an installment
+was recorded or skipped after it. A template made with a loan is archived rather
+than deleted. Not taken back: letting go of an archived payer or an archived
+home, which cannot be linked again, and the owners given to a loan as it leaves
+its home. Every Mac must run the new version first (`docs/DEPLOY.md` §8.7).
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to
@@ -369,7 +393,8 @@ exporting the same header share them, wallet included). For a bank it does
 not know it guesses the date, amount and description columns from their names,
 in Italian or English, and how they are written from their values: check them,
 and change what is wrong (the date formats are shown as they would write a
-date of the file). Amount in says whether the amount is in one column or, as
+date of the file). Amounts may have their thousands apart (`1.850,00`).
+Amount in says whether the amount is in one column or, as
 several Italian banks write it, in two (Dare and Avere, Uscite and Entrate,
 Debit and Credit): money out goes out whatever its sign, and a row with an
 amount in both or in neither is marked invalid. The columns only some banks have

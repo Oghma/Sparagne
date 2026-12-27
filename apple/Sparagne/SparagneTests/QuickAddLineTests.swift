@@ -255,7 +255,7 @@ struct QuickAddLineTests {
 
     // MARK: - Names and days as words
 
-    @Test("A name with spaces is written with a word only it has, and one that has none cannot be picked")
+    @Test("A name with spaces is written with a word only it has, or whole with dashes")
     func names() {
         let names = ["Conto Rossi", "Conto Verdi", "Contanti", "Carta", "Carta Oro"]
         #expect(QuickAddLine.word(for: "Conto Rossi", among: names) == "Rossi")
@@ -263,10 +263,16 @@ struct QuickAddLineTests {
         // Exact wins over the longer name that starts the same.
         #expect(QuickAddLine.word(for: "Carta", among: names) == "Carta")
         #expect(QuickAddLine.word(for: "Carta Oro", among: names) == "Oro")
-        #expect(QuickAddLine.word(for: "Conto corrente", among: ["Conto corrente", "Conto corrente 2"]) == nil)
-        for name in names {
-            let word = QuickAddLine.word(for: name, among: names)
-            #expect(word.flatMap { QuickAddLine.match($0, among: names) } == name)
+        let accounts = ["Conto corrente", "Conto corrente 2", "Conto-corrente"]
+        #expect(QuickAddLine.word(for: "Conto corrente", among: Array(accounts.prefix(2))) == "Conto-corrente")
+        #expect(QuickAddLine.word(for: "Conto corrente 2", among: accounts) == "2")
+        // Beside a name with the very dashes, underscores.
+        #expect(QuickAddLine.word(for: "Conto corrente", among: accounts) == "Conto_corrente")
+        for among in [names, accounts] {
+            for name in among {
+                #expect(matchName(text: QuickAddLine.word(for: name, among: among), names: among) == name)
+                #expect(matchName(text: QuickAddLine.wholeWord(for: name, among: among), names: among) == name)
+            }
         }
     }
 
@@ -279,7 +285,7 @@ struct QuickAddLineTests {
         #expect(QuickAddLine.dateWord(for: "2025-09-05", today: today) == "5/9/2025")
         #expect(QuickAddLine.dateWord(for: "2027-03-01", today: today) == "1/3/2027")
         for day in [today, "2026-10-06", "2026-09-05", "2025-09-05", "2027-03-01", "2026-10-30", "2024-02-29"] {
-            #expect(QuickAddVault.date(QuickAddLine.dateWord(for: day, today: today), today: today) == day)
+            #expect(readDay(text: QuickAddLine.dateWord(for: day, today: today), month: nil, today: today) == day)
         }
     }
 
@@ -381,13 +387,30 @@ struct QuickAddVaultTests {
     func choices() throws {
         for field in QuickAddLine.Kind.expense.fields {
             for choice in try Self.field(field, of: "12").choices {
-                let text = QuickAddLine("12 pizza").setting(field, to: try #require(choice.word))
+                let text = QuickAddLine("12 pizza").setting(field, to: choice.word)
                 let shown = try Self.field(field, of: text)
                 #expect(shown.state == .said)
                 if field != .date { #expect(shown.value == choice.label) }
             }
         }
         #expect(try Self.field(.date, of: "12").choices.count == 7)
+    }
+
+    @Test("A wallet, a flow or a person whose every word another has too can be picked")
+    func sharedWords() throws {
+        let vault = QuickAddVault(
+            wallets: ["Conto corrente", "Conto corrente 2"],
+            flows: [.init(name: "Spese casa", label: "Spese casa"), .init(name: "Spese casa mare", label: "Spese casa mare")],
+            people: ["Anna Maria", "Anna Maria Rossi"]
+        )
+        for field in [QuickAddLine.Field.wallet, .flow, .person] {
+            let choices = try Self.field(field, of: "12", in: vault).choices
+            #expect(choices.count == 2)
+            for choice in choices {
+                let text = QuickAddLine("12 pizza").setting(field, to: choice.word)
+                #expect(try Self.field(field, of: text, in: vault).value == choice.label)
+            }
+        }
     }
 
     @Test("A row built by picking lands on the wallet, the category, the flow and the person picked")

@@ -83,14 +83,22 @@ nonisolated extension Command {
         case .executeAllocation, .reopenAllocation:
             [.plan, .ledger]
         case .createLoan, .updateLoan, .setLoanRecurring, .archiveLoan, .restoreLoan,
-             .addLoanEvent, .removeLoanEvent, .setLoanPayers, .setLoanOwners, .setLoanAsset:
+             .addLoanEvent, .removeLoanEvent, .setLoanPayers, .setLoanOwners, .setLoanAsset,
+             .deleteLoan, .clearLoanOwners:
             .loans
-        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset,
+        case .createAsset, .updateAsset, .archiveAsset, .restoreAsset, .deleteAsset,
              .createHolding, .updateHolding, .archiveHolding, .restoreHolding, .deleteHolding,
              .setHoldingPrice, .removeHoldingPrice:
             .assets
         }
     }
+}
+
+nonisolated extension SyncReport {
+    /// Whether a query over the vault may answer otherwise after the step
+    /// reported. Commands the server only confirmed get their place in its
+    /// log, which no query reads.
+    var movesTheVault: Bool { received > 0 || rebased || !rejected.isEmpty }
 }
 
 nonisolated private extension TransactionPatch {

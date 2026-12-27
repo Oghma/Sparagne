@@ -78,7 +78,7 @@ final class AutomaticBackups {
     /// The tests pass a `core` of their own, and ask for each day themselves.
     init(
         defaults: UserDefaults = .standard,
-        folder: URL? = try? DatabaseRestore.ofTheApp().backups,
+        folder: URL? = CoreLog.attempt("find the backups folder", in: .files) { try DatabaseRestore.ofTheApp().backups },
         core: CoreActor? = nil
     ) {
         self.core = core
@@ -89,8 +89,11 @@ final class AutomaticBackups {
     }
 
     private static func files(in folder: URL?) -> [String] {
-        guard let folder else { return [] }
-        return (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        // Not there before the first one.
+        guard let path = folder?.path(percentEncoded: false), FileManager.default.fileExists(atPath: path) else { return [] }
+        return CoreLog.attempt("list the automatic backups", in: .files) {
+            try FileManager.default.contentsOfDirectory(atPath: path)
+        } ?? []
     }
 
     /// Turned back on, it makes the one that is due.
@@ -136,7 +139,9 @@ final class AutomaticBackups {
                 to: folder.appending(path: BackupRotation.fileName(on: today), directoryHint: .notDirectory)
             )
             for name in BackupRotation.expired(in: Self.files(in: folder), today: today) {
-                try? manager.removeItem(at: folder.appending(path: name, directoryHint: .notDirectory))
+                CoreLog.attempt("remove an old automatic backup", in: .files) {
+                    try manager.removeItem(at: folder.appending(path: name, directoryHint: .notDirectory))
+                }
             }
             last = today
             failure = nil

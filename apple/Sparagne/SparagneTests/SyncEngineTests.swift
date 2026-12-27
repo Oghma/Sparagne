@@ -26,6 +26,11 @@ actor FakeServerTransport: SyncTransport {
     private var garbledPulls: Set<Uuid> = []
     /// Seconds of `Retry-After` on every login and register, when set.
     private var rateLimit: Int?
+    /// A server from before invites does not know their routes.
+    private var knowsInvites = true
+    /// Whether an invite makes accounts.
+    private var invitesRegister = true
+    private var invites: [Invite] = []
     /// Membership removals answer `500`.
     private var failingRemovals = false
 
@@ -52,6 +57,18 @@ actor FakeServerTransport: SyncTransport {
 
     func setFailingRemovals(_ value: Bool) {
         failingRemovals = value
+    }
+
+    func setKnowsInvites(_ value: Bool) {
+        knowsInvites = value
+    }
+
+    func setInvitesRegister(_ value: Bool) {
+        invitesRegister = value
+    }
+
+    func expireInvites() {
+        for index in invites.indices { invites[index].expired = true }
     }
 
     /// Runs once, when the next `GET /vaults/{id}/members` arrives and
@@ -139,6 +156,7 @@ actor FakeServerTransport: SyncTransport {
         if parts.count == 4, parts[0] == "vaults", parts[2] == "members", request.method == "DELETE" {
             return try removeMember(request, vaultId: parts[1], username: parts[3])
         }
+        if knowsInvites, let answer = try inviteRoute(request, parts: parts) { return answer }
         return Self.failure(404, "not_found")
     }
 
@@ -325,6 +343,109 @@ actor FakeServerTransport: SyncTransport {
         case .some: memberships[vaultId]?.removeValue(forKey: username)
         }
         return SyncResponse(status: 204)
+    }
+
+    // MARK: - Invites
+
+    private struct Invite {
+        let id: Uuid
+        let token: String
+        let vaultId: Uuid
+        let role: MemberRole
+        let by: String
+        var expired = false
+        var usedBy: String?
+    }
+
+    private static let inviteExpiry: Int64 = 4_102_444_800
+
+    private func inviteRoute(_ request: SyncRequest, parts: [String]) throws -> SyncResponse? {
+        if parts.count >= 3, parts[0] == "vaults", parts[2] == "invites" {
+            guard let user = caller(request) else { return Self.failure(401, "unauthorized") }
+            guard let mine = memberships[parts[1]]?[user] else { return Self.failure(404, "not_found") }
+            guard mine == .owner else { return Self.failure(403, "forbidden") }
+            if request.method == "DELETE" {
+                guard let index = invites.firstIndex(where: { $0.id == parts[3] && $0.vaultId == parts[1] }) else {
+                    return Self.failure(404, "invite_invalid")
+                }
+                guard invites[index].usedBy == nil else { return Self.failure(410, "invite_used") }
+                invites.remove(at: index)
+                return SyncResponse(status: 204)
+            }
+            return request.method == "POST"
+                ? try createInvite(request, vaultId: parts[1], by: user)
+                : try Self.encode(invites.filter { $0.vaultId == parts[1] }.map(Self.entry))
+        }
+        guard parts.count == 2, parts[0] == "invites", let body = request.body,
+              let fields = try JSONSerialization.jsonObject(with: body) as? [String: String]
+        else { return nil }
+        if parts[1] == "accept", caller(request) == nil { return Self.failure(401, "unauthorized") }
+        guard let index = invites.firstIndex(where: { $0.token == fields["token"] }),
+              let vault = try core.vault(vaultId: invites[index].vaultId)
+        else { return Self.failure(404, "invite_invalid") }
+        let invite = invites[index]
+        if parts[1] == "accept", let user = caller(request), memberships[vault.id]?[user] != nil {
+            return Self.failure(409, "already_member")
+        }
+        if invite.usedBy != nil { return Self.failure(410, "invite_used") }
+        if invite.expired { return Self.failure(410, "invite_expired") }
+        switch parts[1] {
+        case "preview":
+            return try Self.encode(
+                InvitePreview(
+                    vaultName: vault.name,
+                    invitedBy: invite.by,
+                    role: invite.role,
+                    expiresAt: Self.inviteExpiry,
+                    mayRegister: invitesRegister
+                )
+            )
+        case "accept":
+            guard let user = caller(request) else { return nil }
+            memberships[vault.id]?[user] = invite.role
+            invites[index].usedBy = user
+            return SyncResponse(status: 204)
+        case "register":
+            guard invitesRegister else { return Self.failure(403, "registration_disabled") }
+            let made = try register(request)
+            if made.status == 201 {
+                let user = AccountRules.normalize(username: fields["username"] ?? "")
+                memberships[vault.id]?[user] = invite.role
+                invites[index].usedBy = user
+            }
+            return made
+        default:
+            return nil
+        }
+    }
+
+    private func createInvite(_ request: SyncRequest, vaultId: Uuid, by user: String) throws -> SyncResponse {
+        guard let body = request.body,
+              let fields = try JSONSerialization.jsonObject(with: body) as? [String: String],
+              let role = fields["role"].flatMap(MemberRole.init(rawValue:)), role != .owner
+        else { return Self.failure(400, "invalid_request") }
+        let invite = Invite(
+            id: UUID().uuidString.lowercased(),
+            token: "invite-\(invites.count + 1)",
+            vaultId: vaultId,
+            role: role,
+            by: user
+        )
+        invites.append(invite)
+        return try Self.encode(
+            CreatedInvite(id: invite.id, token: invite.token, expiresAt: Self.inviteExpiry),
+            status: 201
+        )
+    }
+
+    private static func entry(_ invite: Invite) -> InviteEntry {
+        InviteEntry(
+            id: invite.id,
+            role: invite.role,
+            state: invite.usedBy != nil ? .used : invite.expired ? .expired : .pending,
+            expiresAt: inviteExpiry,
+            usedBy: invite.usedBy
+        )
     }
 
     // MARK: - Plumbing
@@ -675,6 +796,63 @@ struct SyncEngineTests {
                 + served.flows.map { ("flow:\($0.name)", $0.balance) }
         )
         #expect(serverBalances == alice.balances())
+    }
+
+    @Test("A round that only confirms what was written here does not load the window again; one that brings a row does")
+    func confirmationsDoNotReload() async throws {
+        let (_, alice, bob, vaultId) = try await Self.shared()
+        await alice.engine.syncNow()
+
+        await alice.store.submit(quickAdd: "-12.50 pizza @Cash >Food")
+        await alice.engine.scheduleSync()
+        #expect(alice.engine.pendingCount == 1)
+        let written = alice.store.loadGeneration
+        let earlier = try await alice.core.load(Self.request(of: vaultId))
+        let before = try #require(alice.engine.lastSyncAt)
+        await alice.engine.syncNow()
+
+        #expect(alice.store.loadGeneration == written)
+        // The core's own parts are kept as well, for the next write's load.
+        #expect(try await alice.core.load(Self.request(of: vaultId)).revision == earlier.revision)
+        // What the sync itself shows moved on all the same.
+        #expect(alice.engine.pendingCount == 0)
+        #expect(alice.engine.status == .idle)
+        #expect(try #require(alice.engine.lastSyncAt) > before)
+
+        // A round with nothing in it loads nothing either.
+        await alice.engine.syncNow()
+        #expect(alice.store.loadGeneration == written)
+
+        await bob.engine.syncNow()
+        await bob.store.submit(quickAdd: "-3.00 milk @Cash >Food")
+        await bob.engine.syncNow()
+        await alice.engine.syncNow()
+        #expect(alice.store.loadGeneration == written + 1)
+        #expect(alice.notes().contains("Milk"))
+    }
+
+    @Test("A sync that changes a vault not on screen says so, for what counts every vault")
+    func changesOffScreen() async throws {
+        let (_, alice, bob, vaultId) = try await Self.shared()
+        await bob.store.createVault(name: "Bob's own", walletName: "Cash", openingBalance: 0)
+        await bob.engine.syncNow()
+        #expect(bob.vaultId != vaultId)
+        let before = bob.store.changesFromSync
+
+        await alice.store.createRecurring(
+            kind: .expense, amount: 100, walletId: nil, flowId: nil, category: nil, note: "Gym",
+            schedule: Schedule(frequency: .daily, interval: 1, startDate: TestDay.today, endDate: nil)
+        )
+        #expect(alice.store.presentedError == nil)
+        await alice.engine.syncNow()
+        await bob.engine.syncNow()
+        #expect(bob.store.changesFromSync == before + 1)
+        let clock = ReminderClock(today: TestDay.today, isPastHour: true)
+        #expect(try #require(await bob.store.dueOutlook(at: clock)).waiting.count == 1)
+    }
+
+    private static func request(of vaultId: Uuid) -> VaultLoadRequest {
+        VaultLoadRequest(vaultId: vaultId, month: MonthKey(Date()), filter: TransactionFilter(), limit: 100, person: nil)
     }
 
     @Test("A command the server refuses is listed, dropped from the table, and can be dismissed")

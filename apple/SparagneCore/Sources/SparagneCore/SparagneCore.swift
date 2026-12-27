@@ -10310,6 +10310,14 @@ public enum Command: Equatable, Hashable, Codable {
      */
     case addLoanEvent(loanId: Uuid, event: LoanEvent
     )
+    /**
+     * Takes back a `CreateLoan`: drops the loan's own row, with its owners
+     * and its place on a home. Refused while the loan is archived, has
+     * payers or has events: those are taken off first, each by its command,
+     * so nothing another member added goes with it unseen.
+     */
+    case deleteLoan(loanId: Uuid
+    )
     case removeLoanEvent(loanId: Uuid, eventId: Uuid
     )
     /**
@@ -10326,6 +10334,12 @@ public enum Command: Equatable, Hashable, Codable {
      * loan is on a home too: stored, and ignored until it leaves it.
      */
     case setLoanOwners(loanId: Uuid, owners: [OwnerShare]
+    )
+    /**
+     * Takes back the first `SetLoanOwners`: the loan is its author's at 100%
+     * again, as one never given owners. A loan with none is left as it is.
+     */
+    case clearLoanOwners(loanId: Uuid
     )
     /**
      * Puts the active loan on an active home of the vault, or takes it off
@@ -10348,7 +10362,11 @@ public enum Command: Equatable, Hashable, Codable {
     )
     /**
      * An archived asset counts nothing; its loans stay linked.
+     * Takes back a `CreateAsset`: drops the asset's row. Refused while it is
+     * archived or any loan, archived ones included, is on it.
      */
+    case deleteAsset(assetId: Uuid
+    )
     case archiveAsset(assetId: Uuid
     )
     case restoreAsset(assetId: Uuid
@@ -10539,49 +10557,58 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         case 43: return .addLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), event: try FfiConverterTypeLoanEvent.read(from: &buf)
         )
         
-        case 44: return .removeLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), eventId: try FfiConverterTypeUuid.read(from: &buf)
+        case 44: return .deleteLoan(loanId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 45: return .setLoanPayers(loanId: try FfiConverterTypeUuid.read(from: &buf), payers: try FfiConverterSequenceTypeLoanPayer.read(from: &buf)
+        case 45: return .removeLoanEvent(loanId: try FfiConverterTypeUuid.read(from: &buf), eventId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 46: return .setLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        case 46: return .setLoanPayers(loanId: try FfiConverterTypeUuid.read(from: &buf), payers: try FfiConverterSequenceTypeLoanPayer.read(from: &buf)
         )
         
-        case 47: return .setLoanAsset(loanId: try FfiConverterTypeUuid.read(from: &buf), assetId: try FfiConverterOptionTypeUuid.read(from: &buf)
+        case 47: return .setLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
         )
         
-        case 48: return .createAsset(assetKind: try FfiConverterTypeAssetKind.read(from: &buf), name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), value: try FfiConverterInt64.read(from: &buf), acquiredOn: try FfiConverterTypeNaiveDate.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        case 48: return .clearLoanOwners(loanId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 49: return .updateAsset(assetId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAssetPatch.read(from: &buf)
+        case 49: return .setLoanAsset(loanId: try FfiConverterTypeUuid.read(from: &buf), assetId: try FfiConverterOptionTypeUuid.read(from: &buf)
         )
         
-        case 50: return .archiveAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        case 50: return .createAsset(assetKind: try FfiConverterTypeAssetKind.read(from: &buf), name: try FfiConverterString.read(from: &buf), note: try FfiConverterOptionString.read(from: &buf), value: try FfiConverterInt64.read(from: &buf), acquiredOn: try FfiConverterTypeNaiveDate.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
         )
         
-        case 51: return .restoreAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
+        case 51: return .updateAsset(assetId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeAssetPatch.read(from: &buf)
         )
         
-        case 52: return .createHolding(details: try FfiConverterTypeHoldingDetails.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
+        case 52: return .deleteAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 53: return .updateHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeHoldingPatch.read(from: &buf)
+        case 53: return .archiveAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 54: return .archiveHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
+        case 54: return .restoreAsset(assetId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 55: return .restoreHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
+        case 55: return .createHolding(details: try FfiConverterTypeHoldingDetails.read(from: &buf), owners: try FfiConverterSequenceTypeOwnerShare.read(from: &buf)
         )
         
-        case 56: return .deleteHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
+        case 56: return .updateHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf), patch: try FfiConverterTypeHoldingPatch.read(from: &buf)
         )
         
-        case 57: return .setHoldingPrice(holdingId: try FfiConverterTypeUuid.read(from: &buf), price: try FfiConverterTypeHoldingPrice.read(from: &buf)
+        case 57: return .archiveHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
         )
         
-        case 58: return .removeHoldingPrice(holdingId: try FfiConverterTypeUuid.read(from: &buf), date: try FfiConverterTypeNaiveDate.read(from: &buf)
+        case 58: return .restoreHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 59: return .deleteHolding(holdingId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 60: return .setHoldingPrice(holdingId: try FfiConverterTypeUuid.read(from: &buf), price: try FfiConverterTypeHoldingPrice.read(from: &buf)
+        )
+        
+        case 61: return .removeHoldingPrice(holdingId: try FfiConverterTypeUuid.read(from: &buf), date: try FfiConverterTypeNaiveDate.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -10859,32 +10886,42 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             FfiConverterTypeLoanEvent.write(event, into: &buf)
             
         
-        case let .removeLoanEvent(loanId,eventId):
+        case let .deleteLoan(loanId):
             writeInt(&buf, Int32(44))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            
+        
+        case let .removeLoanEvent(loanId,eventId):
+            writeInt(&buf, Int32(45))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterTypeUuid.write(eventId, into: &buf)
             
         
         case let .setLoanPayers(loanId,payers):
-            writeInt(&buf, Int32(45))
+            writeInt(&buf, Int32(46))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterSequenceTypeLoanPayer.write(payers, into: &buf)
             
         
         case let .setLoanOwners(loanId,owners):
-            writeInt(&buf, Int32(46))
+            writeInt(&buf, Int32(47))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterSequenceTypeOwnerShare.write(owners, into: &buf)
             
         
+        case let .clearLoanOwners(loanId):
+            writeInt(&buf, Int32(48))
+            FfiConverterTypeUuid.write(loanId, into: &buf)
+            
+        
         case let .setLoanAsset(loanId,assetId):
-            writeInt(&buf, Int32(47))
+            writeInt(&buf, Int32(49))
             FfiConverterTypeUuid.write(loanId, into: &buf)
             FfiConverterOptionTypeUuid.write(assetId, into: &buf)
             
         
         case let .createAsset(assetKind,name,note,value,acquiredOn,owners):
-            writeInt(&buf, Int32(48))
+            writeInt(&buf, Int32(50))
             FfiConverterTypeAssetKind.write(assetKind, into: &buf)
             FfiConverterString.write(name, into: &buf)
             FfiConverterOptionString.write(note, into: &buf)
@@ -10894,56 +10931,61 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
             
         
         case let .updateAsset(assetId,patch):
-            writeInt(&buf, Int32(49))
+            writeInt(&buf, Int32(51))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             FfiConverterTypeAssetPatch.write(patch, into: &buf)
             
         
+        case let .deleteAsset(assetId):
+            writeInt(&buf, Int32(52))
+            FfiConverterTypeUuid.write(assetId, into: &buf)
+            
+        
         case let .archiveAsset(assetId):
-            writeInt(&buf, Int32(50))
+            writeInt(&buf, Int32(53))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             
         
         case let .restoreAsset(assetId):
-            writeInt(&buf, Int32(51))
+            writeInt(&buf, Int32(54))
             FfiConverterTypeUuid.write(assetId, into: &buf)
             
         
         case let .createHolding(details,owners):
-            writeInt(&buf, Int32(52))
+            writeInt(&buf, Int32(55))
             FfiConverterTypeHoldingDetails.write(details, into: &buf)
             FfiConverterSequenceTypeOwnerShare.write(owners, into: &buf)
             
         
         case let .updateHolding(holdingId,patch):
-            writeInt(&buf, Int32(53))
+            writeInt(&buf, Int32(56))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             FfiConverterTypeHoldingPatch.write(patch, into: &buf)
             
         
         case let .archiveHolding(holdingId):
-            writeInt(&buf, Int32(54))
+            writeInt(&buf, Int32(57))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             
         
         case let .restoreHolding(holdingId):
-            writeInt(&buf, Int32(55))
+            writeInt(&buf, Int32(58))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             
         
         case let .deleteHolding(holdingId):
-            writeInt(&buf, Int32(56))
+            writeInt(&buf, Int32(59))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             
         
         case let .setHoldingPrice(holdingId,price):
-            writeInt(&buf, Int32(57))
+            writeInt(&buf, Int32(60))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             FfiConverterTypeHoldingPrice.write(price, into: &buf)
             
         
         case let .removeHoldingPrice(holdingId,date):
-            writeInt(&buf, Int32(58))
+            writeInt(&buf, Int32(61))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             FfiConverterTypeNaiveDate.write(date, into: &buf)
             
@@ -15835,6 +15877,19 @@ public func loanInstallment(principal: Int64, annualRatePpm: UInt32, months: UIn
 })
 }
 /**
+ * The one of `names` that `text`, the word after a quick-add marker, finds;
+ * `None` when it finds none or several.
+ */
+public func matchName(text: String, names: [String]) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_match_name(
+        FfiConverterString.lower(text),
+        FfiConverterSequenceString.lower(names),uniffiCallStatus
+    )
+})
+}
+/**
  * A command addressed to a vault, with a fresh UUID v7.
  *
  * Ids are minted here and nowhere else: the id is the idempotency key and the
@@ -15871,6 +15926,22 @@ public func parseQuickAdd(input: String, currency: Currency)throws  -> QuickAdd 
     uniffi_sparagne_core_fn_func_parse_quick_add(
         FfiConverterString.lower(input),
         FfiConverterTypeCurrency_lower(currency),uniffiCallStatus
+    )
+})
+}
+/**
+ * The day a text typed on its own means, read as a quick-add line reads its
+ * dates; `None` when it means none. With `month`, any day of the month a grid
+ * has on screen, a number alone is a day of it (`29`), a day and month are of
+ * its year (`29/8`), and the numbers may be apart by anything (`29.8`).
+ */
+public func readDay(text: String, month: NaiveDate?, today: NaiveDate) -> NaiveDate?  {
+    return try!  FfiConverterOptionTypeNaiveDate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_func_read_day(
+        FfiConverterString.lower(text),
+        FfiConverterOptionTypeNaiveDate.lower(month),
+        FfiConverterTypeNaiveDate_lower(today),uniffiCallStatus
     )
 })
 }
@@ -15989,6 +16060,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sparagne_core_checksum_func_loan_installment() != 16251) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_sparagne_core_checksum_func_match_name() != 4429) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_sparagne_core_checksum_func_new_envelope() != 37457) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -15996,6 +16070,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_parse_quick_add() != 22503) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_func_read_day() != 60395) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_func_resolve_date_spec() != 28711) {

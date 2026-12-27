@@ -364,7 +364,7 @@ actor CoreActor {
             var changed = true
             defer { if changed { changes.note(.everything, in: vaultId) } }
             let report = try step(handle)
-            changed = report.confirmed > 0 || report.received > 0 || report.rebased || !report.rejected.isEmpty
+            changed = report.movesTheVault
             return report
         }
     }
@@ -432,8 +432,13 @@ actor CoreActor {
     func dismissAllRejected(_ entries: [RejectedEntry]) async {
         await visit { handle in
             for entry in entries {
-                // One the core no longer holds has nothing left to dismiss.
-                try? handle.dismissRejected(vaultId: entry.vaultId, commandId: entry.command.commandId)
+                do {
+                    try handle.dismissRejected(vaultId: entry.vaultId, commandId: entry.command.commandId)
+                } catch DomainError.NotFound {
+                    // One the core no longer holds has nothing left to dismiss.
+                } catch {
+                    CoreLog.failed("dismissRejected", error)
+                }
             }
         }
     }

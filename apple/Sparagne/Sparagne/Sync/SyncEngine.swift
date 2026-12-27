@@ -294,7 +294,7 @@ final class SyncEngine {
             do {
                 let pushed = try await pushLoop(vaultId, session: session)
                 outcome.merge(pushed)
-                outcome.claimed = state.lastServerSeq == 0 && !(listed?.contains(vaultId) ?? false) && pushed.changed
+                outcome.claimed = state.lastServerSeq == 0 && !(listed?.contains(vaultId) ?? false) && pushed.confirmed
             } catch let error as ServerError where error.isForbidden {
                 // The role changed since `GET /vaults`, or the listing could
                 // not be read.
@@ -409,7 +409,9 @@ final class SyncEngine {
             publishMembers()
             serverVaults = []
         }
-        if round.outcome.changed { await store.refreshAfterSync() }
+        // A push the server only confirmed leaves the window as it is: the
+        // rows are on screen since they were written.
+        if round.outcome.moved { await store.refreshAfterSync() }
         if let failure = round.failure {
             if failure.isOffline {
                 status = .offline
@@ -462,9 +464,10 @@ final class SyncEngine {
         // Asked again after the answer: a round may have dropped the vault
         // (left, deleted, no longer shared) while the request was out, and
         // its members must not come back with no vault to belong to.
-        if let members = try? await session.api.members(token: session.token, vaultId: vaultId),
-           account.isLoggedIn, role(forVault: vaultId) != nil
-        {
+        let members = await store.quietly("members", in: .sync) {
+            try await session.api.members(token: session.token, vaultId: vaultId)
+        }
+        if let members, account.isLoggedIn, role(forVault: vaultId) != nil {
             account.adoptMembers(members.map(\.username), ofVault: vaultId)
         }
         publishMembers()
@@ -493,7 +496,7 @@ final class SyncEngine {
     /// account is involved.
     func testConnection() async throws {
         guard let url = account.baseURL else { throw ServerError.notConfigured }
-        try await ServerAPI(transport: makeTransport(url)).checkHealth()
+        try await api(at: url).checkHealth()
     }
 
     func register(username: String, password: String) async {
@@ -517,20 +520,8 @@ final class SyncEngine {
             authDetail = ErrorMessages.detail(for: ServerError.notConfigured)
             return
         }
-        let api = ServerAPI(transport: makeTransport(url))
         do {
-            let response = try await api.authenticate(username: username, password: password, registering: registering)
-            account.signIn(
-                username: response.username,
-                token: response.token,
-                expiresAt: Date(timeIntervalSince1970: TimeInterval(response.expiresAt))
-            )
-            await store.setAuthor(response.username)
-            try await core.relabelEveryOutbox(author: response.username)
-            await store.refreshAfterSync()
-            status = .idle
-            await syncNow()
-            start()
+            try await adopt(try await api(at: url).authenticate(username: username, password: password, registering: registering))
         } catch {
             let failure = Self.asServerError(error)
             // On the login route a 401 is the credentials, not a session.
@@ -539,13 +530,29 @@ final class SyncEngine {
         }
     }
 
+    /// The session a login, a registration or an invite opened: from here on
+    /// the account signs what is written, and its vaults arrive.
+    func adopt(_ response: TokenResponse) async throws {
+        account.signIn(
+            username: response.username,
+            token: response.token,
+            expiresAt: Date(timeIntervalSince1970: TimeInterval(response.expiresAt))
+        )
+        await store.setAuthor(response.username)
+        try await core.relabelEveryOutbox(author: response.username)
+        await store.refreshAfterSync()
+        status = .idle
+        await syncNow()
+        start()
+    }
+
     func logOut() async {
         authMessage = nil
         authDetail = nil
         // Signed out here whatever the server says: a token it failed to
         // revoke expires on its own.
         if let session = try? authorized() {
-            _ = try? await session.api.logout(token: session.token)
+            await store.quietly("logout", in: .sync) { try await session.api.logout(token: session.token) }
         }
         stop()
         account.signOut()
@@ -602,9 +609,7 @@ final class SyncEngine {
     /// round in flight and none starting until it is done: a round that
     /// pushed or pulled a vault being forgotten would bring it back.
     private func forget(_ vaultId: Uuid, after work: () async throws -> Void) async throws {
-        while isSyncing {
-            try? await Task.sleep(for: .milliseconds(50))
-        }
+        await waitForRound()
         isSyncing = true
         do {
             defer { isSyncing = false }
@@ -615,6 +620,13 @@ final class SyncEngine {
         await publishAccess()
         await store.refreshAfterSync()
         await refreshLocalState()
+    }
+
+    /// Returns once no round is in flight.
+    func waitForRound() async {
+        while isSyncing {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     // MARK: - Sharing
@@ -655,16 +667,21 @@ final class SyncEngine {
 
     // MARK: - Plumbing
 
+    /// The API of the server at `url`, whichever the account names.
+    func api(at url: URL) -> ServerAPI {
+        ServerAPI(transport: makeTransport(url))
+    }
+
     /// The API and the token of the session.
-    private struct Session {
+    struct Session {
         let api: ServerAPI
         let token: String
     }
 
-    private func authorized() throws -> Session {
+    func authorized() throws -> Session {
         guard let url = account.baseURL else { throw ServerError.notConfigured }
         guard let token = account.token else { throw ServerError.notLoggedIn }
-        return Session(api: ServerAPI(transport: makeTransport(url)), token: token)
+        return Session(api: api(at: url), token: token)
     }
 
     /// Anything that is not already a `ServerError` (a `DomainError` from the
@@ -679,18 +696,24 @@ final class SyncEngine {
 
     /// What one round of push or pull did to a vault.
     private struct Outcome {
-        var changed = false
+        /// What the vault holds may not be what it held: other members'
+        /// commands came in, or some of this Mac's were refused.
+        var moved = false
+        /// The server took commands written here.
+        var confirmed = false
         var rejected = false
         /// A first push minted the vault on the server.
         var claimed = false
 
         mutating func absorb(_ report: SyncReport) {
-            changed = changed || report.confirmed > 0 || report.received > 0 || report.rebased
+            moved = moved || report.movesTheVault
+            confirmed = confirmed || report.confirmed > 0
             rejected = rejected || !report.rejected.isEmpty
         }
 
         mutating func merge(_ other: Outcome) {
-            changed = changed || other.changed
+            moved = moved || other.moved
+            confirmed = confirmed || other.confirmed
             rejected = rejected || other.rejected
             claimed = claimed || other.claimed
         }

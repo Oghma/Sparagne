@@ -2181,6 +2181,16 @@
         }
       }
     },
+    "A name with spaces takes dashes in their place: #eating-out, @joint-account.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In un nome con spazi si mettono i trattini al loro posto: #mangiare-fuori, @conto-corrente."
+          }
+        }
+      }
+    },
     "A new rate from the bank, or a part of the debt paid back early: the schedule is worked out again": {
       "localizations": {
         "it": {
@@ -2531,6 +2541,36 @@
         }
       }
     },
+    "Add Home": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuova casa"
+          }
+        }
+      }
+    },
+    "Add Loan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo prestito"
+          }
+        }
+      }
+    },
+    "Add Loan Event": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo evento del prestito"
+          }
+        }
+      }
+    },
     "Add Row": {
       "localizations": {
         "it": {
@@ -2596,7 +2636,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunge un movimento alla selezione, o lo toglie"
+            "value": "Aggiunge un movimento alla selezione, o lo rimuove"
           }
         }
       }
@@ -3086,7 +3126,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una spesa; il segno si può omettere"
+            "value": "Un'uscita; il segno si può omettere"
           }
         }
       }
@@ -3097,6 +3137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un'entrata"
+          }
+        }
+      }
+    },
+    "An invite works once. If you just made your account with it, log in with that; otherwise ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un invito vale una volta sola. Se con questo hai appena creato il tuo account, accedi con quello; altrimenti chiedine uno nuovo a chi te l'ha mandato."
           }
         }
       }
@@ -3361,12 +3411,32 @@
         }
       }
     },
+    "Ask the server what the invite is to; nothing is joined yet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede al server a cosa ti invita; non entri ancora da nessuna parte"
+          }
+        }
+      }
+    },
     "Ask the server whether it is there, without logging in": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Chiede al server se risponde, senza accedere"
+          }
+        }
+      }
+    },
+    "Ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedine uno nuovo a chi te l'ha mandato."
           }
         }
       }
@@ -3387,6 +3457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiede prima conferma e dice cosa si perde"
+          }
+        }
+      }
+    },
+    "At 9, on the days a recurring entry or an allocation falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle 9, nei giorni in cui scade una ricorrenza o un riparto in uno qualsiasi dei vault, anche con Sparagne chiuso. L'icona nel Dock mostra sempre quanti ne aspettano."
           }
         }
       }
@@ -3601,6 +3681,16 @@
         }
       }
     },
+    "Cancel Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla invito"
+          }
+        }
+      }
+    },
     "Cap": {
       "localizations": {
         "it": {
@@ -3622,7 +3712,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tetto"
+            "value": "Tipo di tetto"
           }
         }
       }
@@ -3937,6 +4027,16 @@
         }
       }
     },
+    "Check that the whole link was copied. It may also have been cancelled: ask who sent it for a new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla di aver copiato il link per intero. Può anche essere stato annullato: chiedine uno nuovo a chi te l'ha mandato."
+          }
+        }
+      }
+    },
     "Check the connection, and the server address in Account & Server. What you write stays on this Mac until the server answers.": {
       "localizations": {
         "it": {
@@ -4133,6 +4233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli…"
+          }
+        }
+      }
+    },
+    "Clear a loan's owners": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi intestatari del prestito"
           }
         }
       }
@@ -4357,6 +4467,46 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato"
+          }
+        }
+      }
+    },
+    "Copy Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia link"
+          }
+        }
+      }
+    },
+    "Copy it now: it is not shown again. It works until %@.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copialo adesso: non verrà più mostrato. Vale fino al %@."
+          }
+        }
+      }
+    },
+    "Copy the link, to send it in a message": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia il link, da mandare in un messaggio"
+          }
+        }
+      }
+    },
     "Correct When and Start on the right, then press ↩ on the line again.": {
       "localizations": {
         "it": {
@@ -4403,6 +4553,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea"
+          }
+        }
+      }
+    },
+    "Create Invite Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea link di invito"
           }
         }
       }
@@ -4687,6 +4847,16 @@
         }
       }
     },
+    "Default wallet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conto predefinito"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "it": {
@@ -4777,12 +4947,32 @@
         }
       }
     },
+    "Delete home": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina casa"
+          }
+        }
+      }
+    },
     "Delete investment": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Elimina investimento"
+          }
+        }
+      }
+    },
+    "Delete loan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina prestito"
           }
         }
       }
@@ -5757,6 +5947,16 @@
         }
       }
     },
+    "Expired": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaduto"
+          }
+        }
+      }
+    },
     "Export All Transactions…": {
       "localizations": {
         "it": {
@@ -5842,7 +6042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le cifre coincidono con le card sopra, salvo quando in un mese i rimborsi di qualcuno superano le sue spese."
+            "value": "Le cifre coincidono con le card sopra, salvo quando in un mese i rimborsi di qualcuno superano le sue uscite."
           }
         }
       }
@@ -5972,7 +6172,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese fisse · al mese"
+            "value": "Uscite fisse · al mese"
           }
         }
       }
@@ -6562,7 +6762,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanto del denaro ricevuto è stato restituito, estinzioni anticipate comprese"
+            "value": "Quanto del denaro ricevuto è stato restituito, estinzioni parziali comprese"
           }
         }
       }
@@ -6602,7 +6802,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Come il file scrive le spese: quasi tutte le banche con il meno, alcune carte senza"
+            "value": "Come il file scrive le uscite: quasi tutte le banche con il meno, alcune carte senza"
           }
         }
       }
@@ -6633,6 +6833,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ho già un account…"
+          }
+        }
+      }
+    },
+    "I Have an Account": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho un account"
+          }
+        }
+      }
+    },
+    "I Have an Invite…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho un invito…"
           }
         }
       }
@@ -7093,6 +7313,46 @@
         }
       }
     },
+    "Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invito"
+          }
+        }
+      }
+    },
+    "Invite link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link di invito"
+          }
+        }
+      }
+    },
+    "Invited by": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti invita"
+          }
+        }
+      }
+    },
+    "Invites": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviti"
+          }
+        }
+      }
+    },
     "It already is of that kind": {
       "localizations": {
         "it": {
@@ -7403,6 +7663,26 @@
         }
       }
     },
+    "Join Vault": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra nel vault"
+          }
+        }
+      }
+    },
+    "Join a vault with a link someone sent you": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra in un vault con il link che ti hanno mandato"
+          }
+        }
+      }
+    },
     "Keep": {
       "localizations": {
         "it": {
@@ -7628,7 +7908,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limite"
+            "value": "Tetto"
           }
         }
       }
@@ -7649,6 +7929,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Righe"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
           }
         }
       }
@@ -7740,7 +8030,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elenca le uscite e i rimborsi; una riga nuova è una spesa"
+            "value": "Elenca le uscite e i rimborsi; una riga nuova è un'uscita"
           }
         }
       }
@@ -7905,6 +8195,16 @@
         }
       }
     },
+    "Make a link that lets one person into this vault": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un link che fa entrare una persona in questo vault"
+          }
+        }
+      }
+    },
     "Make a new account on this server": {
       "localizations": {
         "it": {
@@ -7930,7 +8230,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea una spesa mensile che propone ogni rata nel suo giorno"
+            "value": "Crea un'uscita mensile che propone ogni rata nel suo giorno"
           }
         }
       }
@@ -7940,7 +8240,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fa registrare le rate a una spesa già presente in Ricorrenze"
+            "value": "Fa registrare le rate a un'uscita già presente in Ricorrenze"
           }
         }
       }
@@ -8070,7 +8370,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soldi che tornano da una spesa. Oppure scrivi «rimborso» o r prima dell'importo"
+            "value": "Soldi che tornano da un'uscita. Oppure scrivi «rimborso» o r prima dell'importo"
           }
         }
       }
@@ -8090,7 +8390,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denaro spostato tra due conti: né entrata né spesa"
+            "value": "Denaro spostato tra due conti: né entrata né uscita"
           }
         }
       }
@@ -8130,7 +8430,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denaro spostato dal primo al secondo: né spesa né entrata"
+            "value": "Denaro spostato dal primo al secondo: né uscita né entrata"
           }
         }
       }
@@ -8745,6 +9045,16 @@
         }
       }
     },
+    "New entries": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovi movimenti"
+          }
+        }
+      }
+    },
     "New flow…": {
       "localizations": {
         "it": {
@@ -9080,7 +9390,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun limite a quanto contiene il flusso"
+            "value": "Nessun tetto a quanto contiene il flusso"
           }
         }
       }
@@ -9460,7 +9770,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna spesa questo mese"
+            "value": "Nessuna uscita questo mese"
           }
         }
       }
@@ -9470,7 +9780,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna spesa quest'anno"
+            "value": "Nessuna uscita quest'anno"
           }
         }
       }
@@ -9675,16 +9985,6 @@
         }
       }
     },
-    "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al massimo una al giorno, quando scade una ricorrenza o un riparto mentre Sparagne è aperto in secondo piano. L’icona nel Dock mostra sempre quanti sono in attesa."
-          }
-        }
-      }
-    },
     "Once a week Sparagne copies the database into its own folder and keeps the last four copies: File ▸ Restore from Backup… opens there. They are on this Mac: for a copy elsewhere, use Back Up Database…": {
       "localizations": {
         "it": {
@@ -9875,6 +10175,16 @@
         }
       }
     },
+    "Or send a link: it needs no username, works once, and whoever pastes it in Sparagne can make their account with it. Anyone who has the link can use it.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppure manda un link: non serve il nome utente, vale una volta sola e chi lo incolla in Sparagne può crearsi l'account. Può usarlo chiunque lo abbia."
+          }
+        }
+      }
+    },
     "Original amount": {
       "localizations": {
         "it": {
@@ -10031,6 +10341,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Password"
+          }
+        }
+      }
+    },
+    "Paste it here": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incollalo qui"
           }
         }
       }
@@ -10590,7 +10910,17 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli %@"
+            "value": "Rimuovi %@"
+          }
+        }
+      }
+    },
+    "Remove Loan Event": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminazione evento del prestito"
           }
         }
       }
@@ -10620,7 +10950,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli il prezzo di un investimento"
+            "value": "Rimuovi il prezzo di un investimento"
           }
         }
       }
@@ -10650,7 +10980,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli la riga per spostare il resto."
+            "value": "Rimuovi la riga per spostare il resto."
           }
         }
       }
@@ -10670,7 +11000,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli pagatore"
+            "value": "Rimuovi il pagatore"
           }
         }
       }
@@ -10680,7 +11010,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli il pagatore %lld"
+            "value": "Rimuovi il pagatore %lld"
           }
         }
       }
@@ -10690,7 +11020,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli la riga che non c'è più"
+            "value": "Rimuovi la riga che non c'è più"
           }
         }
       }
@@ -11400,7 +11730,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione anticipata."
+            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione parziale."
           }
         }
       }
@@ -12095,6 +12425,16 @@
         }
       }
     },
+    "Someone sent you a link to their vault. Paste it here.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualcuno ti ha mandato un link al suo vault. Incollalo qui."
+          }
+        }
+      }
+    },
     "Something changed after syncing: check the rows marked and import again.": {
       "localizations": {
         "it": {
@@ -12170,7 +12510,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese negative"
+            "value": "Uscite negative"
           }
         }
       }
@@ -12180,7 +12520,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spese positive"
+            "value": "Uscite positive"
           }
         }
       }
@@ -12512,7 +12852,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli dalla riga"
+            "value": "Rimuovi dalla riga"
           }
         }
       }
@@ -12522,7 +12862,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toglie da questo Mac un vault condiviso con te; gli altri lo mantengono"
+            "value": "Rimuove da questo Mac un vault condiviso con te; gli altri lo mantengono"
           }
         }
       }
@@ -12532,7 +12872,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toglie tutti i pagatori dal prestito"
+            "value": "Rimuove tutti i pagatori dal prestito"
           }
         }
       }
@@ -12542,7 +12882,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La toglie da questo elenco; non cambia altro, perché già non è nei saldi"
+            "value": "La rimuove da questo elenco; non cambia altro, perché già non è nei saldi"
           }
         }
       }
@@ -12672,7 +13012,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supererebbe il limite"
+            "value": "Supererebbe il tetto"
           }
         }
       }
@@ -13347,6 +13687,16 @@
         }
       }
     },
+    "The last one used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultimo usato"
+          }
+        }
+      }
+    },
     "The last share follows, to make 100%": {
       "localizations": {
         "it": {
@@ -13402,7 +13752,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La riga sotto guarda il mese a schermo e gli undici prima, così una spesa annuale conta una volta sola"
+            "value": "La riga sotto guarda il mese a schermo e gli undici prima, così un'uscita annuale conta una volta sola"
           }
         }
       }
@@ -13413,6 +13763,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le righe sopra hanno esaurito il totale: spostala in su per servirla prima"
+          }
+        }
+      }
+    },
+    "The link stops working": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il link smette di funzionare"
           }
         }
       }
@@ -13562,7 +13922,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le sei categorie più pesanti del mese: ognuna con la sua quota della spesa e una barra rispetto alla prima"
+            "value": "Le sei categorie più pesanti del mese: ognuna con la sua quota delle uscite e una barra rispetto alla prima"
           }
         }
       }
@@ -13692,7 +14052,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati tolti dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
+            "value": "Il proprietario ha smesso di condividere questi vault con te, oppure sono stati rimossi dal server. Quello che era già sincronizzato resta qui, in sola lettura, finché non lo rimuovi."
           }
         }
       }
@@ -13732,7 +14092,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La percentuale è la quota della categoria sulla spesa; la barra la confronta con la più pesante"
+            "value": "La percentuale è la quota della categoria sulle uscite; la barra la confronta con la più pesante"
           }
         }
       }
@@ -14114,7 +14474,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le somme dei periodi qui sotto; un rimborso abbassa le spese e un trasferimento non conta in nessuna delle due"
+            "value": "Le somme dei periodi qui sotto; un rimborso abbassa le uscite e un trasferimento non conta in nessuna delle due"
           }
         }
       }
@@ -14269,6 +14629,16 @@
         }
       }
     },
+    "The vault appears among yours": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il vault compare tra i tuoi"
+          }
+        }
+      }
+    },
     "The vault lives on this Mac only. Connect a server to have it on other devices or to share it.": {
       "localizations": {
         "it": {
@@ -14319,6 +14689,16 @@
         }
       }
     },
+    "The wallet of a new entry that names none, in the open vault. It is a choice of this Mac: it does not sync.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il conto di un nuovo movimento che non ne indica uno, nel vault aperto. È una scelta di questo Mac: non si sincronizza."
+          }
+        }
+      }
+    },
     "The wallet the money goes to. Or type a second @ and its name": {
       "localizations": {
         "it": {
@@ -14349,12 +14729,12 @@
         }
       }
     },
-    "The wallet; without it, the last one used": {
+    "The wallet; without it, the default one": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il conto; senza, l'ultimo usato"
+            "value": "Il conto; senza, quello predefinito"
           }
         }
       }
@@ -14409,12 +14789,42 @@
         }
       }
     },
+    "There is no invite in this: it is a link like https://sparagne.example.com/invite#…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui non c'è nessun invito: è un link come https://sparagne.example.com/invite#…"
+          }
+        }
+      }
+    },
     "These settings do not make a schedule": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Queste impostazioni non formano una cadenza"
+          }
+        }
+      }
+    },
+    "This Mac is logged in to another server, %@. Log out in Account & Server first, then use the invite.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo Mac è collegato a un altro server, %@. Prima esci in Account e server, poi usa l'invito."
+          }
+        }
+      }
+    },
+    "This Mac synced with %@ until now. Its shared vaults stop syncing here once you join on another server.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finora questo Mac si è sincronizzato con %@. I vault che stanno lì smettono di sincronizzarsi qui se entri in un altro server."
           }
         }
       }
@@ -14465,6 +14875,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa rata vuol dire un tasso sopra il 50%"
+          }
+        }
+      }
+    },
+    "This invite has expired": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito è scaduto"
+          }
+        }
+      }
+    },
+    "This invite is not valid": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito non è valido"
+          }
+        }
+      }
+    },
+    "This invite was already used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo invito è già stato usato"
           }
         }
       }
@@ -14525,6 +14965,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anche questa riga viene importata, accanto al movimento già nel vault."
+          }
+        }
+      }
+    },
+    "This server does not make accounts from an invite: ask whoever runs it for one, then log in with it here.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo server non crea account da un invito: chiedine uno a chi lo gestisce, poi accedi qui con quello."
+          }
+        }
+      }
+    },
+    "This server does not support invites yet": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo server non supporta ancora gli inviti"
           }
         }
       }
@@ -15044,7 +15504,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trasforma le righe in spese, entrate o rimborsi; trasferimenti, righe eliminate e saldi iniziali restano come sono"
+            "value": "Trasforma le righe in uscite, entrate o rimborsi; trasferimenti, righe eliminate e saldi iniziali restano come sono"
           }
         }
       }
@@ -15089,12 +15549,12 @@
         }
       }
     },
-    "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere.": {
+    "Type a day: 29 is in the month on screen, 29/8 in its year; also 29/8/2026, yesterday or -3d.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi un giorno: 29 resta nel mese mostrato, 29/8 e 29/8/2026 vanno dove vuoi."
+            "value": "Scrivi un giorno: 29 è nel mese mostrato, 29/8 nel suo anno; anche 29/8/2026, ieri o -3d."
           }
         }
       }
@@ -15264,7 +15724,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi l'importo, per esempio 12,50; mettici davanti + per un'entrata, - per una spesa, r per un rimborso (r20)."
+            "value": "Scrivi l'importo, per esempio 12,50; mettici davanti + per un'entrata, - per un'uscita, r per un rimborso (r20)."
           }
         }
       }
@@ -15589,6 +16049,36 @@
         }
       }
     },
+    "Use an Invite": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa un invito"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usato"
+          }
+        }
+      }
+    },
+    "Used by %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usato da %@"
+          }
+        }
+      }
+    },
     "Used by Sparagne itself: it cannot be renamed, archived or merged": {
       "localizations": {
         "it": {
@@ -15705,6 +16195,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In attesa di sincronizzazione"
+          }
+        }
+      }
+    },
+    "Waiting, until %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa, fino al %@"
           }
         }
       }
@@ -15924,7 +16424,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa diventa ogni riga, secondo il suo valore nella colonna del tipo; «Secondo il segno» vuol dire che è il segno dell'importo a dire se è spesa o entrata"
+            "value": "Cosa diventa ogni riga, secondo il suo valore nella colonna del tipo; «Secondo il segno» vuol dire che è il segno dell'importo a dire se è uscita o entrata"
           }
         }
       }
@@ -15984,7 +16484,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Che tipo di spesa o di entrata è."
+            "value": "Che tipo di uscita o di entrata è."
           }
         }
       }
@@ -16004,7 +16504,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanto chiede la banca per l'estinzione anticipata, oltre all'importo; vuoto se non c'è"
+            "value": "Quanto chiede la banca per l'estinzione parziale, oltre all'importo; vuoto se non c'è"
           }
         }
       }
@@ -16424,7 +16924,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se il flusso può andare sotto zero: con no, una spesa che non può coprire viene rifiutata; un clic lo cambia"
+            "value": "Se il flusso può andare sotto zero: con no, un'uscita che non può coprire viene rifiutata; un clic lo cambia"
           }
         }
       }
@@ -16545,6 +17045,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi ha creato il prestito, finché qualcuno non sceglie gli intestatari."
+          }
+        }
+      }
+    },
+    "Whoever runs it has to update it. Until then, share the vault with a username.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi lo gestisce deve aggiornarlo. Fino ad allora il vault si condivide con il nome utente."
           }
         }
       }
@@ -16787,6 +17297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ieri"
+          }
+        }
+      }
+    },
+    "You are in: “%@” is among your vaults.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sei: «%@» è tra i tuoi vault."
           }
         }
       }

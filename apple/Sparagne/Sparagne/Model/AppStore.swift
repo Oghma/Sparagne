@@ -165,6 +165,8 @@ final class AppStore {
     static let showTransfersKey = "showTransfers"
     static let walletColumnKey = "showWalletColumn"
     static let ledgerColumnsKey = "ledgerColumnWidths"
+    /// The wallet picked in Settings for the new entries of each vault.
+    static let defaultWalletsKey = "defaultWallets"
 
     // MARK: Dependencies
 
@@ -257,6 +259,10 @@ final class AppStore {
         allocation = data.allocation
         wealth = data.wealth
     }
+
+    /// Counts the times the log changed underneath the window
+    /// (`refreshAfterSync`), in any vault: for who reads those not on screen.
+    private(set) var changesFromSync = 0
 
     /// When the last command was applied, for the status bar's "saved at".
     private(set) var savedAt: Date?
@@ -450,6 +456,11 @@ final class AppStore {
     /// vault saves it first (`LedgerEditor.finish`).
     @ObservationIgnored let ledgerEditor = LedgerEditor()
 
+    /// The wallet picked for the new entries of each vault, by the vault's
+    /// id: a choice of this Mac, never synced. A vault missing from it
+    /// follows the last wallet used.
+    private var defaultWallets: [Uuid: Uuid]
+
     // MARK: Transient
 
     private(set) var pendingUndo: PendingUndo?
@@ -457,6 +468,7 @@ final class AppStore {
     var presentedError: AppError?
 
     /// Sticky quick-add defaults: the wallet and envelope last written to.
+    /// A wallet picked in Settings goes before it (`chosenWalletId`).
     private(set) var lastWalletId: Uuid?
     private(set) var lastFlowId: Uuid?
 
@@ -491,6 +503,7 @@ final class AppStore {
         showTransfers = defaults.bool(forKey: Self.showTransfersKey)
         showWalletColumn = defaults.bool(forKey: Self.walletColumnKey)
         ledgerColumns = LedgerColumnWidths(stored: defaults.dictionary(forKey: Self.ledgerColumnsKey))
+        defaultWallets = defaults.dictionary(forKey: Self.defaultWalletsKey) as? [Uuid: Uuid] ?? [:]
         currentAuthor = core.initialAuthor
         ledgerEditor.attach(self)
     }
@@ -601,9 +614,10 @@ final class AppStore {
     }
 
     /// Re-reads everything after the log changed underneath the window: a
-    /// sync that rebased the projection, a vault joined from the server, or
+    /// sync that brought or refused something, a vault joined from the server, or
     /// a login that relabelled the outbox.
     func refreshAfterSync() async {
+        changesFromSync += 1
         await guarded { try await adoptVaultList() }
     }
 
@@ -1175,22 +1189,45 @@ final class AppStore {
     // The grid writes the same commands the quick-add line does; the only
     // difference is where the fields come from.
 
+    /// The wallet picked in Settings for the new entries of the vault on
+    /// screen; `nil` for the last one used. One archived or gone since says
+    /// `nil` too, and is picked again if it comes back.
+    var chosenWalletId: Uuid? {
+        get {
+            guard let vault = currentVault, let chosen = defaultWallets[vault.id] else { return nil }
+            return wallets.contains { $0.id == chosen } ? chosen : nil
+        }
+        set {
+            guard let vault = currentVault, newValue != defaultWallets[vault.id] else { return }
+            let previous = defaultWalletName
+            defaultWallets[vault.id] = newValue
+            defaults.set(defaultWallets, forKey: Self.defaultWalletsKey)
+            // The Mastro's new line was filled in with the old default: it
+            // follows, unless its WALLET cell says another.
+            if showWalletColumn, ledgerEditor.newLine.wallet == previous ?? "" {
+                ledgerEditor.newLine.wallet = defaultWalletName ?? ""
+            }
+        }
+    }
+
+    /// The active wallet the new rows stick to: the one picked, else the last
+    /// one written to.
+    private var stickyWallet: WalletView? {
+        (chosenWalletId ?? lastWalletId).flatMap { id in wallets.first { $0.id == id } }
+    }
+
     /// The wallet a new row lands on. The core reads `nil` as "the only
     /// active wallet", which is exactly right for a one-wallet vault and an
-    /// error for any other, so a vault with several falls back to the last
-    /// one written to, then to the first.
+    /// error for any other, so a vault with several falls back to the sticky
+    /// one, then to the first.
     var defaultWalletId: Uuid? {
-        if let lastWalletId, wallets.contains(where: { $0.id == lastWalletId }) { return lastWalletId }
-        return wallets.count == 1 ? nil : wallets.first?.id
+        stickyWallet?.id ?? (wallets.count == 1 ? nil : wallets.first?.id)
     }
 
     /// The name of the wallet a new row would land on, for the WALLET cell of
     /// the empty line. `defaultWalletId` is `nil` in a one-wallet vault (the
     /// core resolves it), which still has a name to show.
-    var defaultWalletName: String? {
-        if let lastWalletId, let wallet = wallets.first(where: { $0.id == lastWalletId }) { return wallet.name }
-        return wallets.first?.name
-    }
+    var defaultWalletName: String? { (stickyWallet ?? wallets.first)?.name }
 
     /// The envelope a new row lands on: the last one written to, else the
     /// first that is not Unallocated, else Unallocated.
@@ -1408,7 +1445,9 @@ final class AppStore {
     func resolveAmbiguous(_ error: AppError, choosing candidate: String) async {
         guard let fragment = error.ambiguousFragment else { return }
         if presentedError == error { presentedError = nil }
-        let rewritten = Self.rewrite(quickAddText, fragment: fragment, with: candidate)
+        // As one word: after a space the rest of the name would be the note.
+        let word = QuickAddLine.wholeWord(for: candidate, among: error.candidates)
+        let rewritten = Self.rewrite(quickAddText, fragment: fragment, with: word)
         quickAddText = rewritten
         await submit(quickAdd: rewritten)
     }
@@ -1603,13 +1642,19 @@ final class AppStore {
         }
     }
 
-    /// Runs a read whose failure shows no alert: `nil` stands for it on
-    /// screen, and the error goes to the log under `read` (`CoreLog`).
-    func quietly<T: Sendable>(_ read: String, _ work: () async throws -> T) async -> T? {
+    /// Runs what shows no alert when it fails, mostly a read: `nil` stands
+    /// for it on screen, and the error goes to the log under `read`
+    /// (`CoreLog`).
+    @discardableResult
+    func quietly<T: Sendable>(
+        _ read: String,
+        in category: CoreLog.Category = .core,
+        _ work: () async throws -> T
+    ) async -> T? {
         do {
             return try await work()
         } catch {
-            CoreLog.failed(read, error)
+            CoreLog.failed(read, error, in: category)
             return nil
         }
     }

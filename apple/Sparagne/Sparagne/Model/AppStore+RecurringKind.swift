@@ -13,7 +13,9 @@ extension AppStore {
         to target: TransactionKind? = nil,
         toWalletId: Uuid? = nil
     ) async -> Result<NaiveDate, RecurringKindChange.Refusal>? {
-        try? await recurringKindPlan(templateId, to: target, toWalletId: toWalletId).map(\.start)
+        await quietly("recurringKindPlan") {
+            try await recurringKindPlan(templateId, to: target, toWalletId: toWalletId).map(\.start)
+        }
     }
 
     /// Archives the template and creates its copy of the other kind, paused
@@ -77,8 +79,8 @@ extension AppStore {
             String(localized: "Kind Change"),
             rows: [old.id, copy.id],
             in: vault.id,
-            undo: [.archiveRecurring(recurringId: copy.id), .restoreRecurring(recurringId: old.id)],
-            redo: [.archiveRecurring(recurringId: old.id), .restoreRecurring(recurringId: copy.id)]
+            undo: [UndoableWrite(.archiveRecurring(recurringId: copy.id)), UndoableWrite(.restoreRecurring(recurringId: old.id))],
+            redo: [UndoableWrite(.archiveRecurring(recurringId: old.id)), UndoableWrite(.restoreRecurring(recurringId: copy.id))]
         ) { [weak self] in
             await self?.recurringKindState(of: [old.id, copy.id], in: vault.id)
         }

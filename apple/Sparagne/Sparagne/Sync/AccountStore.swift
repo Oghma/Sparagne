@@ -42,9 +42,11 @@ struct KeychainTokenStore: TokenStore {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-            let data = item as? Data
-        else { return nil }
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        guard status == errSecSuccess, let data = item as? Data else {
+            Self.log("read the session's token", status)
+            return nil
+        }
         return String(data: data, encoding: .utf8)
     }
 
@@ -68,7 +70,13 @@ struct KeychainTokenStore: TokenStore {
     }
 
     func delete(for account: String) {
-        _ = SecItemDelete(query(for: account) as CFDictionary)
+        Self.log("delete the session's token", SecItemDelete(query(for: account) as CFDictionary))
+    }
+
+    /// No item is an answer, not a failure.
+    private static func log(_ call: String, _ status: OSStatus) {
+        guard status != errSecSuccess, status != errSecItemNotFound else { return }
+        CoreLog.failed(call, KeychainError(status: status), in: .keychain)
     }
 }
 
@@ -117,8 +125,9 @@ final class AccountStore {
     /// The last name that logged in, kept after a logout so the login form
     /// comes back filled in.
     private(set) var lastUsername: String
-    /// The session ended on its own — the token expired, or the server
-    /// stopped accepting it — rather than by logging out.
+    /// The session ended on its own — the token expired, the server stopped
+    /// accepting it or the Keychain no longer gives it — rather than by
+    /// logging out.
     private(set) var sessionExpired = false
     /// Why the Keychain refused the token of this session, which then lasts
     /// only until the app quits. `nil` when it was saved.
@@ -162,6 +171,10 @@ final class AccountStore {
             expiresAt = nil
         } else {
             let held = stored.flatMap { tokens.token(for: $0) }
+            // Logging out forgets the expiry too: with one and no token, the
+            // Keychain lost the session or will not give it back, and the
+            // window asks to log in again rather than seem never logged in.
+            sessionExpired = expiry != nil && held == nil
             username = held == nil ? nil : stored
             token = held
             expiresAt = held == nil ? nil : expiry

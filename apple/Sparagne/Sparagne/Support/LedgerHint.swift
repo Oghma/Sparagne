@@ -31,7 +31,7 @@ enum LedgerHint {
         if kind == .transferWallet || kind == .transferFlow, let text = transferCell(field, of: kind) { return text }
         return switch field {
         case .date:
-            String(localized: "Type a day: 29 stays in the month on screen, 29/8 and 29/8/2026 go anywhere.")
+            String(localized: "Type a day: 29 is in the month on screen, 29/8 in its year; also 29/8/2026, yesterday or -3d.")
         case .wallet:
             String(localized: "Type a wallet's name, or enough of it to tell it from the others.")
         case .flow:
