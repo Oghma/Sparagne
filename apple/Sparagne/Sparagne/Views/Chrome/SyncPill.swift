@@ -13,6 +13,8 @@ struct SyncPill: View {
     let present: (MainWindow.SheetKind) -> Void
 
     @State private var showsPopover = false
+    /// Too narrow a window for the words: the state's shape stands for them.
+    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         let state = SyncPillState(engine: engine)
@@ -20,12 +22,13 @@ struct SyncPill: View {
             showsPopover.toggle()
         } label: {
             HStack(spacing: 6) {
-                StatusDot(color: Self.color(state.tone), symbol: Self.symbol(state.tone))
+                StatusDot(color: Self.color(state.tone), symbol: Self.symbol(state.tone), alwaysSymbol: compact)
                     .accessibilityHidden(true)
-                Text(state.title)
+                if !compact { Text(state.title) }
             }
         }
         .buttonStyle(.pill(state.tone == .warning ? .warning : .neutral))
+        .help(ifAny: compact ? state.title : nil)
         .accessibilityLabel(String(localized: "Sync"))
         .accessibilityValue(state.title)
         .popover(isPresented: $showsPopover, arrowEdge: .bottom) {

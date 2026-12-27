@@ -12,6 +12,8 @@ struct WealthTab: View {
     /// The user's pick in the table. `nil` until there is one, and then the
     /// inspector shows the first loan (`shown`), so the layout never jumps.
     @State private var picked: Uuid?
+    /// Every pick, the same loan again included (`SidePanelLayout.picks`).
+    @State private var picks = 0
     /// The day the figures count from, taken again at midnight.
     @State private var today = CoreDate.day(Date())
     /// The schedules of the archived loans, which the core's overview leaves
@@ -29,7 +31,7 @@ struct WealthTab: View {
         )
         let wealth = WealthShown.pick(store.wealthSummary, person: store.person)
         let visible = Self.visible(rows, loans: store.loans, shown: wealth)
-        HStack(spacing: 0) {
+        SidePanelLayout(width: Self.inspectorWidth, picks: picks) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     WealthCards(
@@ -41,14 +43,16 @@ struct WealthTab: View {
                         shown: wealth
                     )
                     HouseTable(store: store, shown: wealth, today: today)
-                    LoanTable(store: store, rows: visible, shown: wealth, today: today, selection: shown(visible)) { picked = $0 }
+                    LoanTable(store: store, rows: visible, shown: wealth, today: today, selection: shown(visible)) {
+                        picked = $0
+                        picks += 1
+                    }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            Rectangle().fill(Ink.line).frame(width: 1)
+        } side: {
             inspector(shown(visible), wealth: wealth)
-                .frame(width: Self.inspectorWidth)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: store.loans.filter(\.archived)) {

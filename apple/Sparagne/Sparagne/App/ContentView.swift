@@ -104,7 +104,7 @@ struct MainWindow: View {
             // takes its place, from the window's top edge, with the traffic
             // lights inside it (`TopBar`, `WindowChrome`).
             .ignoresSafeArea(.container, edges: .top)
-            .frame(minWidth: 1176, minHeight: 640)
+            .frame(minWidth: WindowWidth.minimum, minHeight: 640)
             .preferredColorScheme(.dark)
             // Not drawn, but the Window menu lists the window by it. Only the
             // vault: AppKit lays the title bar out again on every new title,

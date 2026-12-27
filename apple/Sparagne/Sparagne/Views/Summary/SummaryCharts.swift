@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// The two charts under the table, side by side at half
-/// the width each.
+/// the width each, or one over the other in a compact window.
 ///
 /// The two cards are as tall as each other, with the charts at the bottom:
 /// a header that wraps on a narrow window (the cash fund's growth by
@@ -10,8 +10,13 @@ import SwiftUI
 struct SummaryCharts: View {
     let year: YearSummary
 
+    @Environment(\.isCompactWindow) private var compact
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        let layout = compact
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        layout {
             CashFlowCard(year: year).frame(maxWidth: .infinity)
             CashFundCard(year: year).frame(maxWidth: .infinity)
         }

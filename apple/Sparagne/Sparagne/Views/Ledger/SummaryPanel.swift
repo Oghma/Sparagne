@@ -25,11 +25,7 @@ struct SummaryPanel: View {
             .padding(10)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: Self.width)
         .background(Ink.bg)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(Ink.line).frame(width: 1)
-        }
     }
 }
 

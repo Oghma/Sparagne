@@ -6737,6 +6737,22 @@
         }
       }
     },
+    "Hide the side panel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the side panel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi il pannello laterale"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "en": {
@@ -12533,6 +12549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra nel Mastro"
+          }
+        }
+      }
+    },
+    "Show the side panel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the side panel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il pannello laterale"
           }
         }
       }

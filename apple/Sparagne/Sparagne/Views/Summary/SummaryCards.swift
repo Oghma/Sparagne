@@ -19,7 +19,7 @@ struct SummaryCards: View {
     var body: some View {
         // Always five across: an adaptive grid opens a sixth, empty column on
         // a wide window, and the window is never narrower than five cards.
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150), spacing: 8), count: 5), spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: Metrics.scaled(150)), spacing: 8), count: 5), spacing: 8) {
             yearCards
             monthCards
         }
@@ -172,6 +172,10 @@ private struct KPICard: View {
                     .font(Face.row)
                     .foregroundStyle(captionTint)
             }
+            // In a compact window a figure narrows a little rather than wrap,
+            // which would leave the cards of a row at different heights.
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
         // One card, one stop: the title already names the month, so VoiceOver
         // reads "Income · September, 1,234.56, 4,250.00 in August" instead of
@@ -231,7 +235,7 @@ struct FlowCards: View {
                     .foregroundStyle(Ink.text3)
                 Spacer(minLength: 0)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Metrics.scaled(240)), spacing: 8)], spacing: 8) {
                 ForEach(cards) { FlowCardView(card: $0, month: month, store: store) }
             }
         }

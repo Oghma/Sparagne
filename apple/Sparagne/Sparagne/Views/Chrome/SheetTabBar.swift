@@ -17,9 +17,12 @@ struct SheetTabBar<Status: View>: View {
                 SheetTab(tab: tab, isActive: tab == store.tab, count: count, spokenCount: spoken(tab, count)) {
                     store.tab = tab
                 }
+                .fixedSize(horizontal: true, vertical: false)
             }
             Spacer(minLength: 14)
-            status()
+            // The status takes what the tabs leave, and says less when that
+            // is little (`StatusLine`).
+            status().layoutPriority(1)
         }
         .padding(.horizontal, 14)
         .frame(height: Metrics.tabBar)

@@ -87,11 +87,13 @@ struct HatchedFill: View {
 struct StatusDot: View {
     let color: Color
     var symbol: String?
+    /// The shape whatever the system says: a dot with no words beside it.
+    var alwaysSymbol = false
 
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     var body: some View {
-        if withoutColor, let symbol {
+        if withoutColor || alwaysSymbol, let symbol {
             Image(systemName: symbol)
                 .font(.system(size: 9 * Metrics.textScale, weight: .bold))
                 .foregroundStyle(color)

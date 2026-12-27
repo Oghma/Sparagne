@@ -13,6 +13,8 @@ struct LedgerWindow: View {
 
     @FocusState private var searchFocused: Bool
     @State private var showsQuickAdd = false
+    /// `nil` until the first layout.
+    @State private var width: CGFloat?
     /// The window's, shared with its text fields: the ledger's steps go on the
     /// same stack as the typing, so Edit ▸ Undo takes back whichever came last.
     @Environment(\.undoManager) private var undoManager
@@ -38,6 +40,8 @@ struct LedgerWindow: View {
             }
         }
         .background(Ink.bg)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.isCompactWindow, width.map { $0 < WindowWidth.full } ?? false)
         .overlay(alignment: .top) {
             if showsQuickAdd {
                 // A full-window, transparent backdrop under the box: a click
@@ -117,11 +121,12 @@ struct LedgerWindow: View {
             case .ledger:
                 // The filters belong to the rows, so they sit over the grid
                 // only; the panel runs the full height beside both (`.body`).
-                HStack(spacing: 0) {
+                SidePanelLayout(width: SummaryPanel.width) {
                     VStack(spacing: 0) {
                         FilterBar(store: store)
                         LedgerGrid(store: store)
                     }
+                } side: {
                     SummaryPanel(summary: summary, store: store)
                 }
             case .summary:

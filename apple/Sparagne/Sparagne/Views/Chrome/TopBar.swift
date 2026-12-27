@@ -186,6 +186,7 @@ struct SearchField: View {
     @Binding var text: String
     let prompt: String
     @FocusState.Binding var focused: Bool
+    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         HStack(spacing: 7) {
@@ -214,7 +215,7 @@ struct SearchField: View {
         }
         .padding(.leading, 9)
         .padding(.trailing, 4)
-        .frame(minWidth: 170, idealWidth: 280, maxWidth: 280)
+        .frame(minWidth: compact ? 130 : 170, idealWidth: 280, maxWidth: 280)
         .frame(height: Metrics.control)
         .background(Ink.card, in: shape)
         .overlay(shape.strokeBorder(focused ? Ink.accent.opacity(0.6) : Ink.line2, lineWidth: 1))
@@ -228,6 +229,7 @@ struct SearchField: View {
 /// "3 da confermare", for an account that may confirm them: it opens the Ricorrenze tab.
 struct DuePill: View {
     let store: AppStore
+    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         let count = store.actionableDueCount
@@ -238,10 +240,12 @@ struct DuePill: View {
                 HStack(spacing: 6) {
                     StatusDot(color: Ink.accent)
                         .accessibilityHidden(true)
-                    Text(CountText.toConfirm(count))
+                    Text(compact ? count.formatted(.number) : CountText.toConfirm(count))
                 }
             }
             .buttonStyle(.pill(.accent))
+            .help(ifAny: compact ? CountText.toConfirm(count) : nil)
+            .accessibilityLabel(CountText.toConfirm(count))
         }
     }
 }
@@ -278,6 +282,7 @@ private struct TabActionButton: View {
     let title: String
     var keyCap: String?
     let action: () -> Void
+    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         Button(action: action) {
@@ -286,7 +291,7 @@ private struct TabActionButton: View {
                     .font(.system(size: 10, weight: .semibold))
                     .accessibilityHidden(true)
                 Text(title)
-                if let keyCap {
+                if let keyCap, !compact {
                     // The menu item says the shortcut to VoiceOver already.
                     KeyCap(text: keyCap)
                         .accessibilityHidden(true)

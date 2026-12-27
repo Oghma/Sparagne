@@ -113,6 +113,15 @@ Increase Contrast brightens the lines and the secondary text, and
 Differentiate Without Color gives the sync states, the lines of the charts
 and a recurring entry with no wallet a shape or a mark besides their color.
 
+### Window
+
+The window narrows to 900 points at the default text size, about half a
+large display in Split View. Under 1176 points the panel at the right of a
+tab (the Mastro's figures, the inspectors) folds behind a handle at the
+window's edge, which opens it over the sheet, and picking a row opens it
+too; the Setup's columns and the Riepilogo's paired cards stack, and the top
+and bottom bars drop the words they can do without.
+
 ### Allocation plan
 
 The Riparto tab (⌘4) shares out the incomes that reached Unallocated among
