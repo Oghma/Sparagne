@@ -185,7 +185,9 @@ that day and still holds at its lowest afterwards, so money that came in
 later is not there to move, and the sheet names the day of that lowest
 point. It decides no period and leaves
 the plan as it is. Each transfer is an ordinary ledger row, the same as
-`tf> 500 >unallocated >emergenze` typed in the quick-add line.
+`tf> 500 >unallocated >emergenze` typed in the quick-add line. A toast
+undoes the whole move for eight seconds, and ⌘Z after that: its transfers are
+deleted together.
 
 The same sheet moves money between wallets: its Between switch (or Move
 Between Wallets… in the Vault menu and the palette) turns it to the wallets,
@@ -296,6 +298,12 @@ since the bank debits by itself and installments from before Sparagne count;
 Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §6.4), and again
 before the homes, the owners and the payers (§6.5).
+
+⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
+home, owners), an archiving and a restoring, each as a whole; if any of it was
+changed again since, here or on another Mac, it says so and changes nothing. It
+does not take back a new loan or home (the core deletes none: archive it), a
+loan's event (remove it from the inspector) or a loan's first owners.
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to

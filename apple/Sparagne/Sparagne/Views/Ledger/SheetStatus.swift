@@ -6,7 +6,7 @@ enum SheetStatus {
     static func items(for tab: LedgerTab, store: AppStore) -> [StatusItem] {
         switch tab {
         case .summary: summary(store)
-        case .ledger: ledger(store.sheetStats)
+        case .ledger: store.showsSearchResults ? search(store) : ledger(store.sheetStats)
         case .recurring: recurring(store.recurringTemplates, idle: store.idlePayers())
         case .allocation: allocation(store)
         case .wealth: wealth(store)
@@ -51,6 +51,14 @@ enum SheetStatus {
             StatusItem(label: String(localized: "Count"), value: stats.count.formatted(.number)),
             StatusItem(label: String(localized: "Sum"), value: LedgerMoney.bare(stats.sum)),
         ]
+    }
+
+    /// `Risultati 14` while a search goes past the month, `1.000+` while
+    /// pages are still to come. No sum: it would be of the pages loaded.
+    private static func search(_ store: AppStore) -> [StatusItem] {
+        guard let found = store.searchResults else { return [] }
+        let count = store.searchRows.count.formatted(.number)
+        return [StatusItem(label: String(localized: "Results"), value: found.nextCursor == nil ? count : count + "+")]
     }
 
     /// The year so far, in the RIEPILOGO's own figures: the months up to the

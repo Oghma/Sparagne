@@ -136,10 +136,21 @@ struct MainWindow: View {
                 }
             }
             .motion(.default, value: store.allocationUndo)
+            // A move's toast, after those two.
+            .overlay(alignment: .bottom) {
+                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
+                   let undo = store.moveUndo, undo.vaultId == store.currentVault?.id {
+                    MoveUndoToast(undo: undo, store: store)
+                        .padding(.bottom, 48)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .motion(.default, value: store.moveUndo)
             // A kind change that took rows to the other list, last in line:
             // its Mostra can wait, and ⌘Z needs no toast.
             .overlay(alignment: .bottom) {
                 if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
+                   store.moveUndo?.vaultId != store.currentVault?.id,
                    let notice = store.kindMoveNotice, notice.vaultId == store.currentVault?.id {
                     KindMoveToast(notice: notice, store: store)
                         .padding(.bottom, 48)

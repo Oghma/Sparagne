@@ -534,4 +534,89 @@ struct LoanStoreTests {
         #expect(store.loans.isEmpty)
         #expect(try await TestStore.outbox(store) == before)
     }
+
+    // MARK: - Undo
+
+    @Test("⌘Z puts back a loan's terms and its template together, and redo changes both again")
+    func undoTerms() async throws {
+        let store = try await Self.vault()
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
+        #expect(await store.createLoan(name: "Cucina", note: "Tasso fisso", terms: terms, payment: .create(try Self.target(store))))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let loan = try Self.loan(store, "Cucina")
+        let template = try Self.template(store, loan.payers.first?.recurringId)
+
+        var shorter = terms
+        shorter.months = 48
+        #expect(await store.updateLoan(loan, name: "Cucina nuova", note: nil, terms: shorter))
+        let changed = try Self.template(store, template.id)
+        #expect(changed.amount > template.amount)
+        #expect(manager.undoActionName == String(localized: "Loan Change"))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina") == loan)
+        #expect(try Self.template(store, template.id) == template)
+
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina nuova").terms == shorter)
+        #expect(try Self.template(store, template.id) == changed)
+    }
+
+    @Test("Archiving a loan and restoring it are each undone; a new loan and an event are not steps")
+    func undoArchive() async throws {
+        let store = try await Self.vault()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
+        #expect(!manager.canUndo)
+
+        #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), true))
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(!(try Self.loan(store, "Cucina").archived))
+        manager.redo()
+        await store.settle()
+        #expect(try Self.loan(store, "Cucina").archived)
+        #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), false))
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina").archived)
+
+        #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), false))
+        #expect(await store.addLoanEvent(
+            .prepayment(date: TestDay.today, amount: 100, mode: .lower, fee: 0),
+            to: try Self.loan(store, "Cucina"),
+            expense: nil
+        ))
+        // The event changed the loan the earlier steps are about.
+        #expect(!manager.canUndo)
+    }
+
+    @Test("A template changed since stops the undo: nothing is written, the alert says why and the step goes")
+    func undoStoppedByAChange() async throws {
+        let store = try await Self.vault()
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(try Self.target(store))))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let loan = try Self.loan(store, "Cucina")
+        #expect(await store.setLoanArchived(loan, true))
+        let templateId = try #require(loan.payers.first?.recurringId)
+        let vault = try #require(store.currentVault)
+        // An archived loan sets no amount any more: it is typed by hand.
+        #expect(await store.apply([.updateRecurring(recurringId: templateId, patch: RecurringPatch(amount: 1_000))], in: vault.id))
+        let before = try await TestStore.outbox(store)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError != nil)
+        #expect(try await TestStore.outbox(store) == before)
+        #expect(try Self.loan(store, "Cucina").archived)
+        #expect(!manager.canUndo)
+        #expect(!manager.canRedo)
+    }
 }

@@ -359,4 +359,54 @@ struct RecurringKindStoreTests {
         await store.executeRecurring(id, periodDate: date)
         #expect(store.presentedError == nil)
     }
+
+    // MARK: - Undo
+
+    @Test("⌘Z archives the copy and restores the original as it was, paused too; redo swaps them back")
+    func undoRedo() async throws {
+        let store = try await RecurringFixture.store()
+        let gym = try await RecurringFixture.dailyExpense(store)
+        await Self.decideAll(store, gym)
+        await store.setRecurringEnabled(gym.id, false)
+        let old = try Self.template(store, gym.id)
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+
+        let id = try #require(await store.changeRecurringKind(gym.id))
+        let copy = try Self.template(store, id)
+        #expect(manager.undoActionName == String(localized: "Kind Change"))
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.template(store, gym.id) == old)
+        #expect(try Self.template(store, id).archived)
+
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.template(store, gym.id).archived)
+        #expect(try Self.template(store, id) == copy)
+        #expect(manager.canUndo)
+    }
+
+    @Test("Once a period of the copy is decided the change cannot be undone: nothing is written, and the alert says so")
+    func undoStopsAtADecidedPeriod() async throws {
+        let store = try await RecurringFixture.store()
+        let gym = try await RecurringFixture.dailyExpense(store)
+        await Self.decideAll(store, gym)
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let id = try #require(await store.changeRecurringKind(gym.id))
+        // The copy starts tomorrow; its first period is skipped ahead.
+        await store.skipRecurring(id, periodDate: try TestDay.fromToday(1))
+        #expect(store.presentedError == nil)
+        let before = try await TestStore.outbox(store)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError != nil)
+        #expect(try await TestStore.outbox(store) == before)
+        #expect(try Self.template(store, gym.id).archived)
+        #expect(!(try Self.template(store, id).archived))
+        #expect(!manager.canRedo)
+    }
 }

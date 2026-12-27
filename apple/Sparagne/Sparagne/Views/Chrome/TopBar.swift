@@ -40,7 +40,14 @@ struct TopBar: View {
             Spacer(minLength: 12)
             switch store.tab {
             case .ledger:
-                SearchField(text: $store.searchText, prompt: String(localized: "Search the month"), focused: $searchFocused)
+                SegmentedStrip(
+                    options: SearchScope.allCases,
+                    selection: $store.searchScope,
+                    label: { $0.label },
+                    name: String(localized: "Search in"),
+                    fixed: true
+                )
+                SearchField(text: $store.searchText, prompt: store.searchScope.prompt, focused: $searchFocused)
             case .recurring:
                 SearchField(
                     text: $store.tabFilter,

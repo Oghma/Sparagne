@@ -3097,6 +3097,22 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto"
+          }
+        }
+      }
+    },
     "All flows": {
       "localizations": {
         "en": {
@@ -7721,6 +7737,54 @@
         }
       }
     },
+    "Home Archiving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Archiving"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviazione casa"
+          }
+        }
+      }
+    },
+    "Home Change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica casa"
+          }
+        }
+      }
+    },
+    "Home Restoring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Restoring"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino casa"
+          }
+        }
+      }
+    },
     "Home value": {
       "localizations": {
         "en": {
@@ -9185,6 +9249,54 @@
         }
       }
     },
+    "Loan Archiving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Archiving"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviazione prestito"
+          }
+        }
+      }
+    },
+    "Loan Change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica prestito"
+          }
+        }
+      }
+    },
+    "Loan Restoring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Restoring"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino prestito"
+          }
+        }
+      }
+    },
     "Loans and mortgages": {
       "localizations": {
         "en": {
@@ -9849,6 +9961,22 @@
         }
       }
     },
+    "Move Money": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Money"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spostamento"
+          }
+        }
+      }
+    },
     "Move Up": {
       "localizations": {
         "en": {
@@ -9957,6 +10085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spostate"
+          }
+        }
+      }
+    },
+    "Moved %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spostati %@"
           }
         }
       }
@@ -11257,6 +11401,22 @@
         }
       }
     },
+    "Nothing found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun risultato"
+          }
+        }
+      }
+    },
     "Nothing in %@ may stand for this row: same amount, same way, at most 3 days apart, and not already taken by another row.": {
       "localizations": {
         "en": {
@@ -11429,6 +11589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niente da distribuire: il piano è in pausa."
+          }
+        }
+      }
+    },
+    "Nothing was changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was changed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato cambiato nulla"
           }
         }
       }
@@ -13129,6 +13305,22 @@
         }
       }
     },
+    "Restore Row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino riga"
+          }
+        }
+      }
+    },
     "Restore category": {
       "localizations": {
         "en": {
@@ -13277,6 +13469,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Results": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Results"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati"
           }
         }
       }
@@ -13681,6 +13889,38 @@
         }
       }
     },
+    "Search every month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search every month"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca in tutti i mesi"
+          }
+        }
+      }
+    },
+    "Search in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca in"
+          }
+        }
+      }
+    },
     "Search recurring entries": {
       "localizations": {
         "en": {
@@ -13709,6 +13949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca nel mese"
+          }
+        }
+      }
+    },
+    "Search the year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the year"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nell’anno"
           }
         }
       }
@@ -16225,34 +16481,34 @@
         }
       }
     },
-    "The template is archived and a new one starts on %@. This cannot be undone.": {
+    "The template is archived and a new one starts on %@. You can undo this until one of its periods is recorded or skipped.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The template is archived and a new one starts on %@. This cannot be undone."
+            "value": "The template is archived and a new one starts on %@. You can undo this until one of its periods is recorded or skipped."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Non si può annullare."
+            "value": "Il modello viene archiviato e ne parte uno nuovo dal %@. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }
     },
-    "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone.": {
+    "The template is archived and a transfer starts on %@. It has no flow, category or owner. You can undo this until one of its periods is recorded or skipped.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The template is archived and a transfer starts on %@. It has no flow, category or owner. This cannot be undone."
+            "value": "The template is archived and a transfer starts on %@. It has no flow, category or owner. You can undo this until one of its periods is recorded or skipped."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. L'operazione non si può annullare."
+            "value": "Il modello viene archiviato e un trasferimento parte il %@. Non ha busta, categoria né titolare. Si può annullare finché non ne registri o salti un periodo."
           }
         }
       }
@@ -18429,6 +18685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che lasciano gli altri, per fare 100%"
+          }
+        }
+      }
+    },
+    "What this step is about was changed again, on this Mac or another. Undoing or redoing it now would undo that too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this step is about was changed again, on this Mac or another. Undoing or redoing it now would undo that too."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel frattempo qualcosa è cambiato di nuovo, su questo Mac o su un altro. Annullare o ripetere adesso annullerebbe anche quello."
           }
         }
       }
