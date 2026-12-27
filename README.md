@@ -156,9 +156,20 @@ windows.
 
 ### Settings
 
-Settings (⌘,) holds the account and the server, then what belongs to this
-Mac. Text size (Small, Default, Large, Larger) scales every font of the app
-and the rows, columns and sheets that hold it. The rest follows System
+Settings (⌘,, or the gear in the top bar) has five panes, each choice with a
+line on what it does; they belong to this Mac and are kept between launches.
+
+- **General**: the tab the app opens on; whether quick add shows its list of
+  symbols; and for the Mastro how far a search looks to start with (month,
+  year, all) and whether deleted entries, transfers and the wallet column
+  show (the same three as in the menus).
+- **Appearance**: the text size (Small, Default, Large, Larger), which scales
+  every font of the app and the rows, columns and sheets that hold it.
+- **Reminders** and **Backups**: below.
+- **Account & Server**: the server's address, the account, the state of the
+  sync, and, logged out, the name the rows are signed with.
+
+The rest of the appearance follows System
 Settings › Accessibility › Display: Reduce Motion stops the toasts sliding,
 Increase Contrast brightens the lines and the secondary text, and
 Differentiate Without Color gives the sync states, the lines of the charts

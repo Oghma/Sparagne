@@ -186,7 +186,7 @@ struct ShareVaultSheet: View {
     }
 }
 
-/// The Settings scene: which server, who I am, and where the sync stands.
+/// The Settings window's account pane: which server, who I am, and where the sync stands.
 /// Drawn with the form kit at a sheet's density, so the window reads as one
 /// more panel of the app rather than the system's grouped form.
 struct AccountSettingsView: View {
@@ -218,6 +218,7 @@ struct AccountSettingsView: View {
                     FormRow("") {
                         HStack(spacing: 8) {
                             Button(String(localized: "Change Password…")) { changingPassword = true }
+                                .explained(String(localized: "Choose a new password for this account"))
                             Button(String(localized: "Log Out")) {
                                 busy = true
                                 Task {
@@ -225,6 +226,7 @@ struct AccountSettingsView: View {
                                     busy = false
                                 }
                             }
+                            .explained(String(localized: "Stop syncing on this Mac"))
                         }
                         .buttonStyle(.chrome(.bordered))
                         .disabled(busy)
@@ -259,8 +261,7 @@ struct AccountSettingsView: View {
             }
         }
         .padding(20)
-        .frame(width: Metrics.scaled(460), alignment: .topLeading)
-        .environment(\.formMetrics, .sheet)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(engine: engine) }
     }
 

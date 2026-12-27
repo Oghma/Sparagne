@@ -162,6 +162,7 @@ private struct SyncPopover: View {
             .disabled(state == .syncing)
         case .settings:
             Button {
+                SettingsNavigation.shared.pane = .account
                 openSettings()
                 finished(action)
             } label: {
@@ -179,6 +180,7 @@ private struct SyncPopover: View {
                 .explained(String(localized: "Show the changes the server did not accept, and why"))
         case .connect:
             Button(String(localized: "Connect a Server\u{2026}")) {
+                SettingsNavigation.shared.pane = .account
                 openSettings()
                 finished(action)
             }

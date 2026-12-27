@@ -25,6 +25,9 @@ struct ServerAddressForm: View {
                 .textContentType(.URL)
             }
             .disabled(engine.isLoggedIn)
+            if !account.hasServerAddress {
+                FormNote(String(localized: "The Sparagne server that keeps your Macs in step. Without one, everything stays on this Mac."))
+            }
             if account.hasServerAddress, account.baseURL == nil {
                 FormNote(String(localized: "The address starts with https://, such as https://sparagne.example.com."))
             }
@@ -33,6 +36,7 @@ struct ServerAddressForm: View {
                     Button(String(localized: "Test Connection")) { runTest() }
                         .buttonStyle(.chrome(.bordered))
                         .disabled(account.baseURL == nil || test == .running)
+                        .explained(String(localized: "Ask the server whether it is there, without logging in"))
                     if test == .running { ProgressView().controlSize(.small) }
                 }
             }
@@ -105,6 +109,7 @@ struct AccountLoginForm: View {
                             .buttonStyle(.chrome(.primary))
                             .keyboardShortcut(.defaultAction)
                             .disabled(!canRegister)
+                            .explained(String(localized: "Make the account on the server and log in"))
                         Button(String(localized: "Cancel")) { setRegistering(false) }
                             .buttonStyle(.chrome(.ghost))
                     } else {
@@ -112,8 +117,10 @@ struct AccountLoginForm: View {
                             .buttonStyle(.chrome(.primary))
                             .keyboardShortcut(.defaultAction)
                             .disabled(!canLogIn)
+                            .explained(String(localized: "Sync this Mac's vaults with the account's"))
                         Button(String(localized: "New Account\u{2026}")) { setRegistering(true) }
                             .buttonStyle(.chrome(.bordered))
+                            .explained(String(localized: "Make a new account on this server"))
                     }
                     if busy { ProgressView().controlSize(.small) }
                 }

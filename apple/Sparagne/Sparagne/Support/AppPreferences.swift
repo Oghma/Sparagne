@@ -9,9 +9,21 @@ import Observation
 final class AppPreferences {
     static let shared = AppPreferences()
 
+    static let openingTabKey = "openingTab"
+    static let searchScopeKey = "searchScope"
     static let quickAddGuideKey = "showsQuickAddGuide"
 
     @ObservationIgnored private let defaults: UserDefaults
+
+    /// The tab the window opens on; `-SparagneTab` wins over it.
+    var openingTab: LedgerTab {
+        didSet { defaults.set(openingTab.rawValue, forKey: Self.openingTabKey) }
+    }
+
+    /// How far the Mastro's search looks at each launch.
+    var searchScope: SearchScope {
+        didSet { defaults.set(searchScope.rawValue, forKey: Self.searchScopeKey) }
+    }
 
     /// The ⌘K panel opens with its list of symbols. Off to start with, since
     /// the panel's own controls write every symbol; the `?` beside the field
@@ -22,6 +34,8 @@ final class AppPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        openingTab = defaults.string(forKey: Self.openingTabKey).flatMap(LedgerTab.init(rawValue:)) ?? .summary
+        searchScope = defaults.string(forKey: Self.searchScopeKey).flatMap(SearchScope.init(rawValue:)) ?? .month
         showsQuickAddGuide = defaults.bool(forKey: Self.quickAddGuideKey)
     }
 }

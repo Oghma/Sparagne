@@ -2265,6 +2265,22 @@
         }
       }
     },
+    "A column with the wallet of each entry.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A column with the wallet of each entry."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una colonna con il conto di ogni movimento."
+          }
+        }
+      }
+    },
     "A deleted row cannot change kind": {
       "localizations": {
         "en": {
@@ -2725,6 +2741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Account"
+          }
+        }
+      }
+    },
+    "Account & Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account & Server"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account e server"
           }
         }
       }
@@ -3961,6 +3993,22 @@
         }
       }
     },
+    "Ask the server whether it is there, without logging in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the server whether it is there, without logging in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede al server se risponde, senza accedere"
+          }
+        }
+      }
+    },
     "Ask whoever runs the server to create the account, then log in with it.": {
       "localizations": {
         "en": {
@@ -3973,6 +4021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiedi a chi gestisce il server di creare l'account, poi accedi con quello."
+          }
+        }
+      }
+    },
+    "At launch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At launch"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All'avvio"
           }
         }
       }
@@ -4925,6 +4989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli un backup di Sparagne"
+          }
+        }
+      }
+    },
+    "Choose a new password for this account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a new password for this account"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli una nuova password per questo account"
           }
         }
       }
@@ -5997,6 +6077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminati"
+          }
+        }
+      }
+    },
+    "Deleted entries stay among the others, struck through.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted entries stay among the others, struck through."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I movimenti eliminati restano tra gli altri, barrati."
           }
         }
       }
@@ -7849,6 +7945,22 @@
         }
       }
     },
+    "General": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generale"
+          }
+        }
+      }
+    },
     "Gets": {
       "localizations": {
         "en": {
@@ -8165,6 +8277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "How far a search looks to start with; the control beside the field changes it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How far a search looks to start with; the control beside the field changes it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin dove cerca all'inizio; il controllo accanto al campo lo cambia."
           }
         }
       }
@@ -9809,6 +9937,22 @@
         }
       }
     },
+    "List of symbols": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List of symbols"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenco dei simboli"
+          }
+        }
+      }
+    },
     "Loan Archiving": {
       "localizations": {
         "en": {
@@ -10049,6 +10193,38 @@
         }
       }
     },
+    "Make a new account on this server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a new account on this server"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un nuovo account su questo server"
+          }
+        }
+      }
+    },
+    "Make the account on the server and log in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make the account on the server and log in"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea l'account sul server e accedi"
+          }
+        }
+      }
+    },
     "Malformed row": {
       "localizations": {
         "en": {
@@ -10269,6 +10445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrate"
+          }
+        }
+      }
+    },
+    "Money moved between your own wallets or flows shows beside expenses and income.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money moved between your own wallets or flows shows beside expenses and income."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I soldi spostati tra i tuoi conti o flussi si vedono accanto a uscite ed entrate."
           }
         }
       }
@@ -10509,6 +10701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mutuo"
+          }
+        }
+      }
+    },
+    "Motion, contrast and colors follow System Settings, under Accessibility ▸ Display.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion, contrast and colors follow System Settings, under Accessibility ▸ Display."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movimento, contrasto e colori seguono Impostazioni di Sistema, alla voce Accessibilità ▸ Schermo."
           }
         }
       }
@@ -12665,6 +12873,22 @@
         }
       }
     },
+    "Open on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri su"
+          }
+        }
+      }
+    },
     "Open recurring entry": {
       "localizations": {
         "en": {
@@ -12677,6 +12901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri ricorrenza"
+          }
+        }
+      }
+    },
+    "Open the folder with the automatic backups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the folder with the automatic backups"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la cartella dei backup automatici"
           }
         }
       }
@@ -14705,6 +14945,22 @@
         }
       }
     },
+    "Scales every text of the app, and the rows and columns that hold it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scales every text of the app, and the rows and columns that hold it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingrandisce o riduce tutti i testi dell'app, con le righe e le colonne che li contengono."
+          }
+        }
+      }
+    },
     "Search Setup": {
       "localizations": {
         "en": {
@@ -15537,6 +15793,22 @@
         }
       }
     },
+    "Shows under the line every symbol that can be typed, with an example, as the ? beside it does.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows under the line every symbol that can be typed, with an example, as the ? beside it does."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra sotto la riga tutti i simboli che si possono scrivere, con un esempio, come fa il ? accanto."
+          }
+        }
+      }
+    },
     "Signed in as": {
       "localizations": {
         "en": {
@@ -16161,6 +16433,22 @@
         }
       }
     },
+    "Stop syncing on this Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop syncing on this Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smetti di sincronizzare su questo Mac"
+          }
+        }
+      }
+    },
     "Suggested category %@, tab to add it": {
       "localizations": {
         "en": {
@@ -16285,6 +16573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Errore di sync"
+          }
+        }
+      }
+    },
+    "Sync this Mac's vaults with the account's": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync this Mac's vaults with the account's"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizza i vault di questo Mac con quelli dell'account"
           }
         }
       }
@@ -16637,6 +16941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il CSV esportato dalla banca o dalla carta; puoi anche trascinare il file sulla finestra."
+          }
+        }
+      }
+    },
+    "The Sparagne server that keeps your Macs in step. Without one, everything stays on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Sparagne server that keeps your Macs in step. Without one, everything stays on this Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server Sparagne che tiene allineati i tuoi Mac. Senza, tutto resta su questo Mac."
           }
         }
       }
@@ -17789,6 +18109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le quote devono fare 100%"
+          }
+        }
+      }
+    },
+    "The tab Sparagne shows when it opens, from the next time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tab Sparagne shows when it opens, from the next time."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scheda che Sparagne mostra all'apertura, dalla prossima volta."
           }
         }
       }

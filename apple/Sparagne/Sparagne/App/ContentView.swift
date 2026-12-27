@@ -66,7 +66,8 @@ struct ContentView: View {
             let core = try other.map { try CoreActor.onDisk(named: $0, author: AccountStore.loggedOutAuthor()) }
                 ?? CoreActor.onDisk()
             let opened = AppStore(core: core, defaultCategories: DefaultCategories.forAppLanguage())
-            if let tab = LaunchOptions.tab { opened.tab = tab }
+            opened.tab = LaunchOptions.tab ?? AppPreferences.shared.openingTab
+            opened.searchScope = AppPreferences.shared.searchScope
             let sync = other == nil ? SyncEngine(core: core, store: opened, account: AccountStore()) : nil
             store = opened
             engine = sync
