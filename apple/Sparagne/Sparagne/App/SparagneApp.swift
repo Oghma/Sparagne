@@ -17,7 +17,11 @@ struct SparagneApp: App {
             ContentView(store: $store, engine: $engine, launchFailure: $launchFailure)
                 .onChange(of: store.map(ObjectIdentifier.init)) {
                     appDelegate.store = store
-                    if let store { DueReminders.shared.start(store) }
+                    if let store {
+                        DueReminders.shared.start(store)
+                        // A demo database is not the user's money.
+                        if LaunchOptions.database == nil { AutomaticBackups.shared.start(store.core) }
+                    }
                 }
         }
         // No system title bar and no toolbar: the window draws its own top

@@ -3913,6 +3913,22 @@
         }
       }
     },
+    "Automatic backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup automatico"
+          }
+        }
+      }
+    },
     "Autonomy": {
       "localizations": {
         "en": {
@@ -4021,6 +4037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup salvato"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup"
           }
         }
       }
@@ -9105,6 +9137,22 @@
         }
       }
     },
+    "Last one": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last one"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultimo"
+          }
+        }
+      }
+    },
     "Last sync": {
       "localizations": {
         "en": {
@@ -11973,6 +12021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al massimo una al giorno, quando scade una ricorrenza o un riparto mentre Sparagne è aperto in secondo piano. L’icona nel Dock mostra sempre quanti sono in attesa."
+          }
+        }
+      }
+    },
+    "Once a week Sparagne copies the database into its own folder and keeps the last four copies: File ▸ Restore from Backup… opens there. They are on this Mac: for a copy elsewhere, use Back Up Database…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a week Sparagne copies the database into its own folder and keeps the last four copies: File ▸ Restore from Backup… opens there. They are on this Mac: for a copy elsewhere, use Back Up Database…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una volta a settimana Sparagne copia il database nella sua cartella e conserva le ultime quattro copie: File ▸ Ripristina da backup… si apre lì. Sono su questo Mac: per una copia altrove, usa Backup del database…"
           }
         }
       }
@@ -16237,6 +16301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La casa è archiviata: questo prestito conta tra i debiti senza casa."
+          }
+        }
+      }
+    },
+    "The last automatic backup did not go through.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last automatic backup did not go through."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultimo backup automatico non è riuscito."
           }
         }
       }

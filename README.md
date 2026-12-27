@@ -406,10 +406,17 @@ voided rows and transfers included. File › Back Up Database… saves a
 consistent copy, `Sparagne <date>.sqlite`. Both are also buttons of the Setup
 tab's Vault card.
 
+Sparagne also makes a backup by itself once a week, at a launch or at midnight
+while it is open, and keeps the last four: `Sparagne auto <date>.sqlite`, in
+the `Backups` folder beside the database (below). Settings turns it off, says
+when the last one was made and why one failed. They are on the same disk as
+the database, so they help against a mistake or a broken file, not against a
+lost Mac: for that, save a copy elsewhere with Back Up Database…
+
 File › Restore from Backup… puts one back, whole: every vault on this Mac, not
 one of them. The file is checked first (a damaged one, another program's or
 one written by a newer Sparagne is refused and nothing changes; an older one
-is brought up to date), then Sparagne says what is in it and asks. It quits
+is brought up to date; the panel opens on the automatic ones), then Sparagne says what is in it and asks. It quits
 and opens again on the backup, and the database replaced is moved to
 `Backups/Sparagne before restore <date> <time>.sqlite`, beside the new one: it
 is a backup like any other, to go back to or to delete by hand. When the
