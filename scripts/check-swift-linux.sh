@@ -113,8 +113,9 @@ extract Views/Ledger/CategoryCompletion.swift \
     CategoryCandidate CategoryCompletion CategoryCompletionModel FloatingList
 extract Views/Ledger/CommandPalette.swift PaletteAction CommandPaletteModel
 extract Views/Ledger/EnvelopeSelect.swift EnvelopeChoice EnvelopeChoiceModel
+extract Views/Ledger/GridCell.swift GridColumn
+extract Views/Ledger/LedgerAccessibility.swift LedgerAccessibility
 extract Views/Ledger/LedgerColumns.swift LedgerColumn LedgerColumnWidths
-extract Views/Ledger/LedgerRow.swift GridColumn LedgerAccessibility
 extract Views/Ledger/SelectionBar.swift ChangeKindMenu/change
 extract Views/Ledger/SummaryPanel.swift SummaryPanel/width
 extract Views/Ledger/TransferEndsPopover.swift TransferEnds
