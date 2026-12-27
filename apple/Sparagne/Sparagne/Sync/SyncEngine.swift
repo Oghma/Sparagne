@@ -99,6 +99,19 @@ final class SyncEngine {
         await refreshLocalState()
     }
 
+    /// After `prepare()`, on a database put back from a backup: what waited to
+    /// be sent then may be signed with the name used before the login, and
+    /// the server refuses a push signed by anyone but the account.
+    func adoptRestoredDatabase() async {
+        guard let username = account.username else { return }
+        do {
+            try await core.relabelEveryOutbox(author: username)
+        } catch {
+            store.report(error)
+        }
+        await refreshLocalState()
+    }
+
     // MARK: - Derived
 
     var isLoggedIn: Bool { account.isLoggedIn }

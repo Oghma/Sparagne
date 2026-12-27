@@ -161,6 +161,38 @@
         }
       }
     },
+    "%@ holds no vaults.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ holds no vaults."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non contiene vault."
+          }
+        }
+      }
+    },
+    "%@ holds: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ holds: %2$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ contiene: %2$@."
+          }
+        }
+      }
+    },
     "%@ in %@": {
       "localizations": {
         "en": {
@@ -2393,6 +2425,22 @@
         }
       }
     },
+    "A newer Sparagne wrote this backup. Update Sparagne on this Mac to restore it. Nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A newer Sparagne wrote this backup. Update Sparagne on this Mac to restore it. Nothing was changed."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo backup è stato scritto da una versione più recente di Sparagne. Aggiorna Sparagne su questo Mac per ripristinarlo. Non è stato cambiato nulla."
+          }
+        }
+      }
+    },
     "A newer Sparagne wrote this database. Update Sparagne on this Mac to open it.": {
       "localizations": {
         "en": {
@@ -3513,6 +3561,22 @@
         }
       }
     },
+    "Another Sparagne is still open, and the backup can only be restored without it. Quit both, then open Sparagne again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Sparagne is still open, and the backup can only be restored without it. Quit both, then open Sparagne again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'altra Sparagne è ancora aperta, e il backup si può ripristinare solo senza. Esci da entrambe, poi riapri Sparagne."
+          }
+        }
+      }
+    },
     "Another currency": {
       "localizations": {
         "en": {
@@ -3925,6 +3989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup del database…"
+          }
+        }
+      }
+    },
+    "Backup restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup restored"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup ripristinato"
           }
         }
       }
@@ -4497,6 +4577,22 @@
         }
       }
     },
+    "Changes made after the backup stay only in the database kept, except those already on a server: they come back when you log in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes made after the backup stay only in the database kept, except those already on a server: they come back when you log in."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modifiche fatte dopo il backup restano solo nel database conservato, tranne quelle già su un server: tornano quando accedi."
+          }
+        }
+      }
+    },
     "Changes wait on this Mac and go up when the server is back.": {
       "localizations": {
         "en": {
@@ -4561,18 +4657,18 @@
         }
       }
     },
-    "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place.": {
+    "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, restore your last backup.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place."
+            "value": "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, restore your last backup."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controlla lo spazio libero sul disco, poi esci da Sparagne e riaprilo. Se continua, metti il tuo ultimo backup al posto del database."
+            "value": "Controlla lo spazio libero sul disco, poi esci da Sparagne e riaprilo. Se continua, ripristina il tuo ultimo backup."
           }
         }
       }
@@ -4641,6 +4737,22 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli"
+          }
+        }
+      }
+    },
     "Choose Another File…": {
       "localizations": {
         "en": {
@@ -4685,6 +4797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli un file CSV esportato dalla banca o dalla carta, o trascinalo qui. Non si importa niente prima che tu abbia rivisto ogni riga."
+          }
+        }
+      }
+    },
+    "Choose a backup of Sparagne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a backup of Sparagne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli un backup di Sparagne"
           }
         }
       }
@@ -8529,6 +8657,22 @@
         }
       }
     },
+    "It is not a Sparagne backup, or it is damaged. Nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is not a Sparagne backup, or it is damaged. Nothing was changed."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è un backup di Sparagne, o è danneggiato. Non è stato cambiato nulla."
+          }
+        }
+      }
+    },
     "It is not certain that it is the other side. If it is, choose Replace, or the money is counted twice.": {
       "localizations": {
         "en": {
@@ -8605,6 +8749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registra le rate di un prestito: prima scollegala dal prestito"
+          }
+        }
+      }
+    },
+    "It replaces every vault on this Mac, and Sparagne quits and opens again on it. The database you have now is kept in Sparagne's Backups folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It replaces every vault on this Mac, and Sparagne quits and opens again on it. The database you have now is kept in Sparagne's Backups folder."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prende il posto di tutti i vault su questo Mac, e Sparagne si chiude e si riapre su di esso. Il database che hai adesso viene conservato nella cartella Backups di Sparagne."
           }
         }
       }
@@ -8717,6 +8877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sua data non si legge nel formato scelto nella pagina Colonne."
+          }
+        }
+      }
+    },
+    "Its last entry is of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its last entry is of %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo ultimo movimento è del %@."
           }
         }
       }
@@ -13241,6 +13417,22 @@
         }
       }
     },
+    "Replace the database with this backup?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the database with this backup?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostituire il database con questo backup?"
+          }
+        }
+      }
+    },
     "Replaced": {
       "localizations": {
         "en": {
@@ -13381,6 +13573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ripristina flusso"
+          }
+        }
+      }
+    },
+    "Restore from Backup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Backup…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina da backup…"
           }
         }
       }
@@ -15633,6 +15841,22 @@
         }
       }
     },
+    "The backup was not restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup was not restored"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il backup non è stato ripristinato"
+          }
+        }
+      }
+    },
     "The bank’s category only picks one of yours with the same name or alias; it never creates one.": {
       "localizations": {
         "en": {
@@ -15725,6 +15949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La password attuale non è corretta."
+          }
+        }
+      }
+    },
+    "The database from before is kept in Sparagne's Backups folder as %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The database from before is kept in Sparagne's Backups folder as %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il database di prima è conservato nella cartella Backups di Sparagne come %@."
           }
         }
       }
@@ -16125,6 +16365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La nuova password deve avere almeno 8 caratteri."
+          }
+        }
+      }
+    },
+    "The next sync brings back what the server has, the changes made after the backup included: restoring does not undo them. What was never synced stays only in the database kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next sync brings back what the server has, the changes made after the backup included: restoring does not undo them. What was never synced stays only in the database kept."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prossima sincronizzazione riporta quello che ha il server, comprese le modifiche fatte dopo il backup: il ripristino non le annulla. Quello che non è mai stato sincronizzato resta solo nel database conservato."
           }
         }
       }
@@ -17193,6 +17449,22 @@
         }
       }
     },
+    "To go back to it: File ▸ Restore from Backup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To go back to it: File ▸ Restore from Backup…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per tornarci: File ▸ Ripristina da backup…"
+          }
+        }
+      }
+    },
     "To have the vault on your other Macs, or to share it. Without one it stays on this Mac.": {
       "localizations": {
         "en": {
@@ -17253,22 +17525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da sostituire"
-          }
-        }
-      }
-    },
-    "To restore it, quit Sparagne, delete sparagne.sqlite-wal and sparagne.sqlite-shm if they are there, and replace sparagne.sqlite with this backup, renamed sparagne.sqlite. The database is in:\n%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To restore it, quit Sparagne, delete sparagne.sqlite-wal and sparagne.sqlite-shm if they are there, and replace sparagne.sqlite with this backup, renamed sparagne.sqlite. The database is in:\n%@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per ripristinarlo, esci da Sparagne, cancella sparagne.sqlite-wal e sparagne.sqlite-shm se ci sono, e sostituisci sparagne.sqlite con questo backup, rinominato sparagne.sqlite. Il database è in:\n%@"
           }
         }
       }

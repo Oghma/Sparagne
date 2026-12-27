@@ -61,6 +61,10 @@ struct SparagneCommands: Commands {
 
             item(String(localized: "Back Up Database\u{2026}"), .backupDatabase)
                 .disabled(store == nil)
+            // Without a store too: the database that does not open is the
+            // one to replace.
+            item(String(localized: "Restore from Backup\u{2026}"), .restoreBackup)
+                .disabled(LaunchOptions.database != nil)
         }
 
         CommandMenu(String(localized: "Ledger")) {

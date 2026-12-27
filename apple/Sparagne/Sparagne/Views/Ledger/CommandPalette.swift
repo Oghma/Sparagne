@@ -261,6 +261,15 @@ extension CommandPaletteModel {
                 ["backup", "copia", "salva"]
             ),
         ])
+        // A demo database is not the one a restore replaces.
+        if LaunchOptions.database == nil {
+            actions.append(ask(
+                .restoreBackup,
+                "backup.restore",
+                String(localized: "Restore from Backup\u{2026}"),
+                ["backup", "restore", "ripristina", "copia"]
+            ))
+        }
 
         if let engine {
             actions.append(

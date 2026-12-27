@@ -8,22 +8,33 @@ struct ContentView: View {
     @Binding var launchFailure: String?
     /// This window's own; the menus act on the key window's.
     @State private var commands = WindowCommands()
+    /// The backup this launch put in the database's place.
+    @State private var restored: DatabaseRestore.Applied?
 
     var body: some View {
         Group {
             if let store {
                 MainWindow(store: store, engine: engine)
             } else if let launchFailure {
-                ContentUnavailableView(
-                    String(localized: "Sparagne could not open its database"),
-                    systemImage: "externaldrive.badge.exclamationmark",
-                    description: Text(launchFailure)
-                )
+                ContentUnavailableView {
+                    Label(
+                        String(localized: "Sparagne could not open its database"),
+                        systemImage: "externaldrive.badge.exclamationmark"
+                    )
+                } description: {
+                    Text(launchFailure)
+                } actions: {
+                    if LaunchOptions.database == nil {
+                        Button(String(localized: "Restore from Backup\u{2026}")) { commands.send(.restoreBackup) }
+                            .buttonStyle(.chrome(.bordered))
+                    }
+                }
             } else {
                 ProgressView()
             }
         }
         .followsSystemContrast()
+        .modifier(RestoreFromBackup(store: store, engine: engine, applied: $restored))
         .environment(commands)
         .focusedSceneValue(commands)
         .task { await open() }
@@ -36,6 +47,22 @@ struct ContentView: View {
             // the window has no account or sharing to offer. Its new rows are
             // signed with the name chosen for rows written offline.
             let other = LaunchOptions.database
+            var restoreFailure: Error?
+            var applied: DatabaseRestore.Applied?
+            if other == nil {
+                let restore = try DatabaseRestore.ofTheApp()
+                // The Sparagne that asked for the restore is still quitting.
+                if restore.isScheduled, await !Relaunch.waitForOthers() {
+                    launchFailure = String(localized: "Another Sparagne is still open, and the backup can only be restored without it. Quit both, then open Sparagne again.")
+                    return
+                }
+                do {
+                    applied = try restore.applyScheduled()
+                } catch {
+                    // The database is back as it was: it opens, and says so.
+                    restoreFailure = error
+                }
+            }
             let core = try other.map { try CoreActor.onDisk(named: $0, author: AccountStore.loggedOutAuthor()) }
                 ?? CoreActor.onDisk()
             let opened = AppStore(core: core, defaultCategories: DefaultCategories.forAppLanguage())
@@ -47,8 +74,11 @@ struct ContentView: View {
             // so the first command is already signed with it, and starts the
             // first sync right after.
             await sync?.prepare()
+            if applied != nil { await sync?.adoptRestoredDatabase() }
             await opened.bootstrap()
             sync?.start()
+            restored = applied
+            if let restoreFailure { opened.report(restoreFailure) }
         } catch {
             launchFailure = ErrorMessages.launchFailure(error)
         }
@@ -252,9 +282,9 @@ struct MainWindow: View {
             } else if store.canWrite {
                 sheet = .loan(request)
             }
-        // `LedgerWindow`'s, the grid's and the exporter's.
+        // `LedgerWindow`'s, the grid's, the exporter's and the restore's.
         case .focusQuickAdd, .openCommandPalette, .focusSearch, .exportCSV, .duplicateLastRow,
-             .exportAllTransactions, .backupDatabase:
+             .exportAllTransactions, .backupDatabase, .restoreBackup:
             break
         }
     }

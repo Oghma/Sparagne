@@ -214,7 +214,7 @@ nonisolated enum ErrorMessages {
         let isNewer = error.message.contains("is newer than this core")
         let recovery = isNewer
             ? recovery(for: error)
-            : String(localized: "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place.")
+            : String(localized: "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, restore your last backup.")
         return explained(recovery, details: error.message) ?? error.message
     }
 

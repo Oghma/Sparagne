@@ -45,6 +45,8 @@ enum WindowCommand: Equatable {
     case exportAllTransactions
     /// A copy of the whole database file.
     case backupDatabase
+    /// A backup in the place of the database.
+    case restoreBackup
 }
 
 /// The commands of one window, made by it (`ContentView`) and put in its

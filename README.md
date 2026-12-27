@@ -404,9 +404,27 @@ in [docs/STATEMENTS.md](docs/STATEMENTS.md).
 File › Export All Transactions… writes every transaction of the vault as CSV,
 voided rows and transfers included. File › Back Up Database… saves a
 consistent copy, `Sparagne <date>.sqlite`. Both are also buttons of the Setup
-tab's Vault card. To restore it, quit Sparagne,
-delete `sparagne.sqlite-wal` and `sparagne.sqlite-shm` if present, and replace
-`sparagne.sqlite` with the backup renamed. The database lives in
+tab's Vault card.
+
+File › Restore from Backup… puts one back, whole: every vault on this Mac, not
+one of them. The file is checked first (a damaged one, another program's or
+one written by a newer Sparagne is refused and nothing changes; an older one
+is brought up to date), then Sparagne says what is in it and asks. It quits
+and opens again on the backup, and the database replaced is moved to
+`Backups/Sparagne before restore <date> <time>.sqlite`, beside the new one: it
+is a backup like any other, to go back to or to delete by hand. When the
+database does not open at all, the window that says so has the same command.
+
+A restore does not undo what a server has. The server keeps the whole history
+of a synced vault, so at the next sync the restored copy sends what was still
+waiting when the backup was made (the server recognises what it already got,
+and nothing is written twice) and receives everything that came after,
+changes made on this Mac included. A backup therefore brings back a vault that
+never synced, or a database that broke; the entries never synced after the
+backup are only in the database kept aside. A vault deleted on the server
+goes again too, and one no longer shared comes back read-only.
+
+The database lives in
 `~/Library/Containers/it.oghma.sparagne/Data/Library/Application Support/Sparagne/`
 for a signed (sandboxed) build and in `~/Library/Application Support/Sparagne/`
 for an unsigned one; `lsof -p $(pgrep -x Sparagne) | grep sqlite` tells which.
