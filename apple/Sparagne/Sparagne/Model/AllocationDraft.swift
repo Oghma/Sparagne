@@ -180,22 +180,7 @@ enum AllocationPercent {
     /// anything that is not a number with at most two decimals. Either
     /// separator reads as the decimal one: a percentage has no thousands.
     static func basisPoints(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasSuffix("%") {
-            trimmed.removeLast()
-            trimmed = trimmed.trimmingCharacters(in: .whitespaces)
-        }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
-        let whole = parts[0]
-        let fraction = parts.count == 2 ? parts[1] : ""
-        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        guard !whole.isEmpty || !fraction.isEmpty, digits(whole), digits(fraction),
-              whole.count <= 6, fraction.count <= 2,
-              let units = UInt32(whole.isEmpty ? "0" : whole),
-              let hundredths = UInt32((fraction + "00").prefix(2))
-        else { return nil }
-        return units * 100 + hundredths
+        FixedPoint.parse(text.trimmingCharacters(in: .whitespacesAndNewlines), decimals: 2, maxWholeDigits: 6)
     }
 
     /// The basis points a percent line may ask for, 1 to 10000, or `nil`.
@@ -206,11 +191,7 @@ enum AllocationPercent {
     /// `1250` → `"12,5"`, `1000` → `"10"`: with the window's decimal comma
     /// and no trailing zeros.
     static func text(_ basisPoints: UInt32) -> String {
-        let units = basisPoints / 100
-        let hundredths = basisPoints % 100
-        if hundredths == 0 { return "\(units)" }
-        if hundredths % 10 == 0 { return "\(units),\(hundredths / 10)" }
-        return "\(units)," + (hundredths < 10 ? "0" : "") + "\(hundredths)"
+        FixedPoint.text(basisPoints, decimals: 2)
     }
 
     /// `"12,5%"`.

@@ -408,33 +408,13 @@ nonisolated enum LoanRate {
     /// `nil` for anything that is not a number with at most four decimals.
     /// Either separator is the decimal one: a rate has no thousands.
     static func ppm(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasSuffix("%") {
-            trimmed.removeLast()
-            trimmed = trimmed.trimmingCharacters(in: .whitespaces)
-        }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
-        let whole = parts[0]
-        let fraction = parts.count == 2 ? parts[1] : ""
-        let digits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        guard !whole.isEmpty || !fraction.isEmpty, digits(whole), digits(fraction),
-              whole.count <= 3, fraction.count <= 4,
-              let units = UInt32(whole.isEmpty ? "0" : whole),
-              let millionths = UInt32((fraction + "0000").prefix(4))
-        else { return nil }
-        return units * 10_000 + millionths
+        FixedPoint.parse(text.trimmingCharacters(in: .whitespacesAndNewlines), decimals: 4, maxWholeDigits: 3)
     }
 
     /// `31_250` → `"3,125"`, `30_000` → `"3"`: the decimal comma, no
     /// trailing zeros.
     static func text(_ ppm: UInt32) -> String {
-        let units = ppm / 10_000
-        var fraction = String(ppm % 10_000)
-        guard fraction != "0" else { return "\(units)" }
-        fraction = String(repeating: "0", count: 4 - fraction.count) + fraction
-        while fraction.hasSuffix("0") { fraction.removeLast() }
-        return "\(units),\(fraction)"
+        FixedPoint.text(ppm, decimals: 4)
     }
 
     /// `"3,125%"`.

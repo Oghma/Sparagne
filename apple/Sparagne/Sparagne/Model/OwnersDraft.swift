@@ -63,24 +63,12 @@ struct OwnersDraft: Equatable, Sendable {
     /// `"50"`, `"33,33"` or `"12.5 %"` in basis points; `nil` past two
     /// decimals or above 100%.
     static func basisPoints(_ text: String) -> UInt32? {
-        var trimmed = text.trimmingCharacters(in: .whitespaces)
-        if trimmed.hasSuffix("%") { trimmed = String(trimmed.dropLast()).trimmingCharacters(in: .whitespaces) }
-        let parts = trimmed.replacingOccurrences(of: ",", with: ".").split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2, parts[0].count <= 3, parts[0].allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
-        let fraction = parts.count == 2 ? String(parts[1]) : ""
-        guard fraction.count <= 2, fraction.allSatisfy({ ("0"..."9").contains($0) }), !(parts[0].isEmpty && fraction.isEmpty),
-              let whole = UInt32(parts[0].isEmpty ? "0" : parts[0])
-        else { return nil }
-        let bp = whole * 100 + (UInt32((fraction + "00").prefix(2)) ?? 0)
-        return bp <= full ? bp : nil
+        FixedPoint.parse(text, decimals: 2, maxWholeDigits: 3).flatMap { $0 <= full ? $0 : nil }
     }
 
     /// `5_000` → `"50"`, `3_334` → `"33,34"`, `2_180` → `"21,8"`: a share
     /// as it is typed, the decimal comma, no trailing zero.
     static func percentText(_ bp: UInt32) -> String {
-        let cents = bp % 100
-        guard cents != 0 else { return "\(bp / 100)" }
-        let decimals = cents % 10 == 0 ? "\(cents / 10)" : String(format: "%02d", cents)
-        return "\(bp / 100),\(decimals)"
+        FixedPoint.text(bp, decimals: 2)
     }
 }
