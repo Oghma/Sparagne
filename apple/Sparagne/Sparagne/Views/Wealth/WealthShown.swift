@@ -19,6 +19,8 @@ struct WealthShown: Equatable, Sendable {
     /// The person's part of each active loan they owe a share of; empty for
     /// the household.
     let loanParts: [Uuid: PersonLoanPart]
+    /// The person's part of each investment counted; empty for the household.
+    var holdingParts: [PersonHoldingPart] = []
 
     /// A person the summary does not list owns nothing and has no rows: the
     /// household is shown instead.
@@ -43,7 +45,8 @@ struct WealthShown: Equatable, Sendable {
             household: summary.household,
             houses: houses,
             houseParts: Dictionary(wealth.houses.map { ($0.assetId, $0) }, uniquingKeysWith: { first, _ in first }),
-            loanParts: Dictionary(wealth.loans.map { ($0.loanId, $0) }, uniquingKeysWith: { first, _ in first })
+            loanParts: Dictionary(wealth.loans.map { ($0.loanId, $0) }, uniquingKeysWith: { first, _ in first }),
+            holdingParts: wealth.holdings
         )
     }
 

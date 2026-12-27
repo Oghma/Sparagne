@@ -3001,6 +3001,16 @@
         }
       }
     },
+    "An ISIN is two letters and ten characters, like IE00B4L5Y983": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ISIN ha due lettere e dieci caratteri, come IE00B4L5Y983"
+          }
+        }
+      }
+    },
     "An amount above zero, with a cap type chosen beside it": {
       "localizations": {
         "it": {
@@ -4537,6 +4547,16 @@
         }
       }
     },
+    "Crypto": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crypto"
+          }
+        }
+      }
+    },
     "Currency": {
       "localizations": {
         "it": {
@@ -5103,6 +5123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durata"
+          }
+        }
+      }
+    },
+    "ETF": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ETF"
           }
         }
       }
@@ -6157,6 +6187,26 @@
         }
       }
     },
+    "From CoinGecko": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da CoinGecko"
+          }
+        }
+      }
+    },
+    "From Scalable": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da Scalable"
+          }
+        }
+      }
+    },
     "From installment %lld on, the installment does not cover the interest: the debt never goes down.": {
       "localizations": {
         "it": {
@@ -6999,6 +7049,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riga non valida"
+          }
+        }
+      }
+    },
+    "Investment Archiving": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviazione investimento"
+          }
+        }
+      }
+    },
+    "Investment Change": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica investimento"
+          }
+        }
+      }
+    },
+    "Investment Deletion": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminazione investimento"
+          }
+        }
+      }
+    },
+    "Investment Restoring": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino investimento"
           }
         }
       }
@@ -8475,6 +8565,16 @@
         }
       }
     },
+    "Name the investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai un nome all'investimento"
+          }
+        }
+      }
+    },
     "Name the loan": {
       "localizations": {
         "it": {
@@ -8551,6 +8651,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova casa…"
+          }
+        }
+      }
+    },
+    "New Investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo investimento"
           }
         }
       }
@@ -12217,6 +12327,16 @@
         }
       }
     },
+    "Stock or other": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azione o altro"
+          }
+        }
+      }
+    },
     "Stop syncing on this Mac": {
       "localizations": {
         "it": {
@@ -13677,6 +13797,16 @@
         }
       }
     },
+    "The price must be an amount, like 98,42": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo dev'essere un importo, come 98,42"
+          }
+        }
+      }
+    },
     "The price on the deed: it does not follow the market": {
       "localizations": {
         "it": {
@@ -15069,6 +15199,16 @@
         }
       }
     },
+    "Type how many you hold, like 12 or 0,0345": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi quanti ne hai, come 12 o 0,0345"
+          }
+        }
+      }
+    },
     "Type into the selected cell; any character replaces what it says": {
       "localizations": {
         "it": {
@@ -15215,6 +15355,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scritto prima della data di inizio"
+          }
+        }
+      }
+    },
+    "Typed by hand": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritto a mano"
           }
         }
       }
@@ -15415,6 +15565,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fino al tetto %@"
+          }
+        }
+      }
+    },
+    "Update from Scalable": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aggiornamento da Scalable"
           }
         }
       }
@@ -16105,6 +16265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che hai e quello che devi a oggi: conti, case, prestiti e mutui"
+          }
+        }
+      }
+    },
+    "What you invested must be an amount": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto hai investito dev'essere un importo"
           }
         }
       }
@@ -17653,6 +17823,16 @@
         }
       }
     },
+    "invested %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "investiti %@"
+          }
+        }
+      }
+    },
     "is archived, so its line gets nothing.": {
       "localizations": {
         "it": {
@@ -18851,6 +19031,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "settimane"
+          }
+        }
+      }
+    },
+    "what you paid is not known": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non si sa quanto hai pagato"
           }
         }
       }

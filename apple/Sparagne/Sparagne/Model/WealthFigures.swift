@@ -28,10 +28,12 @@ struct WealthFigures: Equatable, Sendable {
     let monthlyInstallments: Int64
     /// The homes counted today at their deed price; 0 without a summary.
     var assetsValue: Int64 = 0
+    /// What the investments are worth; 0 without a summary.
+    var investments: Int64 = 0
 
-    /// Liquidità + case − debito: below zero while the loans owe more than
-    /// the wallets and the homes are worth.
-    var netWorth: Int64 { liquidity + assetsValue - debt }
+    /// Liquidità + case + investimenti − debito: below zero while the loans owe more than
+    /// the wallets, the homes and the investments are worth.
+    var netWorth: Int64 { liquidity + assetsValue + investments - debt }
 
     /// The figures of `wallets` and `loans`; `overview` is the core's, which
     /// covers the loans not archived. A loan archived, or not in the
@@ -63,7 +65,8 @@ struct WealthFigures: Equatable, Sendable {
                 debt: wealth.totals.debt,
                 activeLoans: parts.count,
                 monthlyInstallments: parts.reduce(0) { $0 + ($1.nextPaymentPart ?? 0) },
-                assetsValue: wealth.totals.assetsValue
+                assetsValue: wealth.totals.assetsValue,
+                investments: wealth.totals.investments
             )
         }
         return WealthFigures(
@@ -72,7 +75,8 @@ struct WealthFigures: Equatable, Sendable {
             debt: owing.reduce(0) { $0 + $1.residual },
             activeLoans: owing.count,
             monthlyInstallments: owing.reduce(0) { $0 + ($1.nextPayment ?? 0) },
-            assetsValue: summary?.household.assetsValue ?? 0
+            assetsValue: summary?.household.assetsValue ?? 0,
+            investments: summary?.household.investments ?? 0
         )
     }
 }

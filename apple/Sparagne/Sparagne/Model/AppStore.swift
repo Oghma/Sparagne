@@ -183,6 +183,8 @@ final class AppStore {
     /// Edit ▸ Undo and Redo for the ledger's writes, on the window's undo
     /// manager once the window hands it over (`AppStore+History.swift`).
     @ObservationIgnored let history = LedgerHistory()
+    /// The investments' prices, on their way from the price service.
+    let holdingPrices = HoldingPriceUpdater()
 
     // MARK: Vaults
 

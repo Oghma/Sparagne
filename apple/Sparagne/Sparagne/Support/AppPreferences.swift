@@ -12,6 +12,7 @@ final class AppPreferences {
     static let openingTabKey = "openingTab"
     static let searchScopeKey = "searchScope"
     static let quickAddGuideKey = "showsQuickAddGuide"
+    static let coinPricesKey = "updatesCoinPrices"
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -32,10 +33,16 @@ final class AppPreferences {
         didSet { defaults.set(showsQuickAddGuide, forKey: Self.quickAddGuideKey) }
     }
 
+    /// The Patrimonio asks the coins' prices by itself (`CoinPrices`).
+    var updatesCoinPrices: Bool {
+        didSet { defaults.set(updatesCoinPrices, forKey: Self.coinPricesKey) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         openingTab = defaults.string(forKey: Self.openingTabKey).flatMap(LedgerTab.init(rawValue:)) ?? .summary
         searchScope = defaults.string(forKey: Self.searchScopeKey).flatMap(SearchScope.init(rawValue:)) ?? .month
         showsQuickAddGuide = defaults.bool(forKey: Self.quickAddGuideKey)
+        updatesCoinPrices = defaults.object(forKey: Self.coinPricesKey) as? Bool ?? true
     }
 }

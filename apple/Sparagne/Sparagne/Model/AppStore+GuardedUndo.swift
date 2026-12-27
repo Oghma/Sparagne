@@ -1,7 +1,7 @@
 import Foundation
 import SparagneCore
 
-/// Edit ▸ Undo for what is not a ledger row: loans, homes and a template's kind change.
+/// Edit ▸ Undo for what is not a ledger row: loans, homes, investments and a template's kind change.
 extension AppStore {
     // These steps put back several things at once (a loan, its home, its payers' templates),
     // some of which other screens change with no step of their own. So each step remembers
@@ -68,7 +68,11 @@ extension AppStore {
     /// changed. Says whether it went through; a refusal is on the alert.
     @discardableResult
     func applyUndoable(_ envelopes: [CommandEnvelope], named name: String?, in vaultId: Uuid) async -> Bool {
-        let commands = envelopes.map(\.command)
+        // An investment created is, for undo and redo, one deleted and
+        // brought back: redo creates nothing.
+        let commands = envelopes.map { envelope in
+            if case .createHolding = envelope.command { Command.restoreHolding(holdingId: envelope.id) } else { envelope.command }
+        }
         let ids = WealthIds(commands, loans: loans)
         let undo = name == nil ? nil : await wealthState(ids, in: vaultId)?.inverse(of: commands)
         guard await apply(envelopes: envelopes, in: vaultId) else { return false }
@@ -89,7 +93,8 @@ extension AppStore {
                     ids,
                     loans: try core.loans(vaultId: vaultId),
                     assets: try core.assets(vaultId: vaultId),
-                    templates: try core.listRecurring(vaultId: vaultId, includeArchived: true)
+                    templates: try core.listRecurring(vaultId: vaultId, includeArchived: true),
+                    holdings: try core.holdings(vaultId: vaultId)
                 )
             }
         }

@@ -1,0 +1,97 @@
+import Foundation
+import SparagneCore
+
+/// A row of «Investimenti»: the whole position, or one person's part of it.
+struct HoldingRow: Equatable, Sendable, Identifiable {
+    let holding: HoldingView
+    let value: Int64?
+    let invested: Int64?
+    /// The person's share in basis points; `nil` for the household.
+    let share: UInt32?
+    let isStale: Bool
+
+    var id: Uuid { holding.id }
+
+    /// `nil` until both what was paid and what it is worth are known.
+    var gain: Int64? {
+        guard let value, let invested else { return nil }
+        return value - invested
+    }
+
+    /// The ones counted first, then the archived; with `person`, the ones
+    /// they own a share of. `parts` is the core's split for them: an archived
+    /// one is not in it, and is split here by the same rule.
+    static func rows(
+        _ holdings: [HoldingView],
+        person: String?,
+        parts: [PersonHoldingPart],
+        today: NaiveDate
+    ) -> [HoldingRow] {
+        let rows = holdings.compactMap { holding -> HoldingRow? in
+            let stale = !holding.archived && isStale(holding, today: today)
+            guard let person else {
+                return HoldingRow(
+                    holding: holding, value: holding.value, invested: holding.details.invested, share: nil, isStale: stale
+                )
+            }
+            guard let share = OwnersText.share(of: person, in: holding.owners) else { return nil }
+            let part: (Int64?) -> Int64? = { amount in
+                amount.flatMap { OwnersText.part(of: $0, owners: holding.owners, person: person) }
+            }
+            let counted = parts.first { $0.holdingId == holding.id }
+            return HoldingRow(
+                holding: holding,
+                // Without a price there is no part to show, only a zero.
+                value: holding.value == nil ? nil : counted?.valuePart ?? part(holding.value),
+                invested: counted?.investedPart ?? part(holding.details.invested),
+                share: share,
+                isStale: stale
+            )
+        }
+        return rows.filter { !$0.holding.archived } + rows.filter(\.holding.archived)
+    }
+
+    /// Days after which a price is marked old: a coin's comes by itself every
+    /// day, the others when somebody brings them.
+    static func isStale(_ holding: HoldingView, today: NaiveDate) -> Bool {
+        guard let date = holding.price?.date else { return false }
+        let limit = holding.details.coinId == nil ? 30 : 2
+        guard let last = NaiveDay.adding(limit, to: date) else { return false }
+        return last < today
+    }
+
+    // MARK: - Words
+
+    static func kind(_ kind: HoldingKind) -> String {
+        switch kind {
+        case .etf: String(localized: "ETF")
+        case .crypto: String(localized: "Crypto")
+        case .security: String(localized: "Stock or other")
+        }
+    }
+
+    /// `"+1.234,00 (+12,3%)"`, or a dash while a side of it is unknown.
+    static func gain(_ gain: Int64?, of invested: Int64?) -> String {
+        guard let gain, let invested else { return TransactionRow.placeholder }
+        let sign = gain > 0 ? "+" : ""
+        let amount = sign + LedgerMoney.bare(gain)
+        return LedgerMoney.percent(gain, of: invested).map { "\(amount) (\(sign)\($0))" } ?? amount
+    }
+
+    /// Where the price comes from, for the date's tooltip.
+    static func source(_ source: HoldingSource) -> String {
+        switch source {
+        case .manual: String(localized: "Typed by hand")
+        case .scalable: String(localized: "From Scalable")
+        case .priceService: String(localized: "From CoinGecko")
+        }
+    }
+
+    /// The card's caption: `"invested 10.000,00 · +1.234,00 (+12,3%)"`; without
+    /// anything paid known, what is missing.
+    static func summary(_ totals: WealthTotals) -> String {
+        guard totals.invested > 0 else { return String(localized: "what you paid is not known") }
+        return String(localized: "invested \(LedgerMoney.bare(totals.invested))")
+            + " \u{00B7} " + gain(totals.investmentGain, of: totals.invested)
+    }
+}

@@ -1,0 +1,176 @@
+import Foundation
+import SparagneCore
+
+/// Why an investment cannot be saved.
+enum HoldingDraftError: DraftError, Equatable, Sendable {
+    enum Field: Equatable, Sendable { case name, isin, quantity, price, invested, owners }
+
+    case name
+    case isin
+    case quantity
+    case price
+    case invested
+    case owners(OwnersDraftError)
+
+    var faultyField: Field? {
+        switch self {
+        case .name: .name
+        case .isin: .isin
+        case .quantity: .quantity
+        case .price: .price
+        case .invested: .invested
+        case .owners: .owners
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .name: String(localized: "Name the investment")
+        case .isin: String(localized: "An ISIN is two letters and ten characters, like IE00B4L5Y983")
+        case .quantity: String(localized: "Type how many you hold, like 12 or 0,0345")
+        case .price: String(localized: "The price must be an amount, like 98,42")
+        case .invested: String(localized: "What you invested must be an amount")
+        case .owners(let error): error.message
+        }
+    }
+}
+
+/// «Nuovo investimento» and «Modifica investimento» as typed.
+struct HoldingDraft: Equatable, Sendable {
+    /// Another kind drops what only the first one had.
+    var kind: HoldingKind = .etf {
+        didSet {
+            guard kind != oldValue else { return }
+            if kind == .crypto { isin = "" } else { coinId = nil }
+        }
+    }
+    var name = ""
+    var isin = ""
+    /// The ticker. Another one is another coin.
+    var symbol = "" {
+        didSet { if symbol.trimmed.uppercased() != oldValue.trimmed.uppercased() { coinId = nil } }
+    }
+    /// The price service's name for the coin, picked from a search.
+    private(set) var coinId: String?
+    var quantity = ""
+    /// Each one's price, in euros.
+    var price = ""
+    /// What was paid for all of them.
+    var invested = ""
+    var note = ""
+    var owners: OwnersDraft
+
+    init(owner: String = "") {
+        owners = OwnersDraft(person: owner)
+    }
+
+    init(holding: HoldingView) {
+        let details = holding.details
+        owners = OwnersDraft(owners: holding.owners)
+        kind = details.holdingKind
+        name = details.name
+        isin = details.isin ?? ""
+        symbol = details.symbol ?? ""
+        coinId = details.coinId
+        quantity = ExactNumber.editable(details.quantity)
+        price = holding.price.map { ExactNumber.editable($0.price) } ?? ""
+        invested = details.invested.map(LedgerMoney.editableWithComma) ?? ""
+        note = details.note ?? ""
+    }
+
+    /// The coin the user picked among the ones a search found.
+    mutating func pick(_ coin: CoinPrices.Coin) {
+        symbol = coin.symbol.uppercased()
+        coinId = coin.id
+        if name.isBlank { name = coin.name }
+    }
+
+    /// What the search looks for: the ticker, or without one the name.
+    var searchWords: String { symbol.isBlank ? name.trimmed : symbol.trimmed }
+
+    /// The details, the price typed and the owners, or the first in error in
+    /// the sheet's order.
+    func fields(
+        source: HoldingSource = .manual,
+        currency: Currency = .eur
+    ) -> Result<(details: HoldingDetails, price: ExactDecimal?, owners: [OwnerShare]), HoldingDraftError> {
+        Result { () throws(HoldingDraftError) in
+            guard !name.isBlank else { throw .name }
+            let isin = isin.trimmed.uppercased()
+            guard isin.isEmpty || isin.wholeMatch(of: /[A-Z]{2}[A-Z0-9]{9}[0-9]/) != nil else { throw .isin }
+            guard let quantity = ExactNumber.parse(quantity) else { throw .quantity }
+            let price = price.isBlank ? nil : ExactNumber.parse(price, isPrice: true)
+            guard price != nil || self.price.isBlank else { throw .price }
+            let invested = MoneyInput.amount(invested, currency: currency)
+            guard self.invested.isBlank || (invested ?? -1) >= 0 else { throw .invested }
+            let owners = try owners.shares().mapError(HoldingDraftError.owners).get()
+            return (
+                HoldingDetails(
+                    holdingKind: kind,
+                    name: name.trimmed,
+                    isin: isin.isEmpty ? nil : isin,
+                    symbol: symbol.isBlank ? nil : symbol.trimmed.uppercased(),
+                    coinId: coinId,
+                    quantity: quantity,
+                    invested: self.invested.isBlank ? nil : invested,
+                    note: note.isBlank ? nil : note.trimmed,
+                    source: source
+                ),
+                price,
+                owners
+            )
+        }
+    }
+
+    /// What `UpdateHolding` sends for `holding`: only the fields that differ.
+    func patch(of holding: HoldingView, currency: Currency = .eur) -> Result<HoldingPatch, HoldingDraftError> {
+        let old = holding.details
+        return fields(source: old.source, currency: currency).map { new, _, owners in
+            var patch = HoldingPatch()
+            if new.holdingKind != old.holdingKind { patch.holdingKind = new.holdingKind }
+            if new.name != old.name { patch.name = new.name }
+            if new.isin != old.isin { patch.isin = new.isin ?? "" }
+            if new.symbol != old.symbol { patch.symbol = new.symbol ?? "" }
+            if new.coinId != old.coinId { patch.coinId = new.coinId ?? "" }
+            if new.quantity != old.quantity { patch.quantity = new.quantity }
+            if new.invested != old.invested { patch.invested = .some(new.invested) }
+            if new.note != old.note { patch.note = new.note ?? "" }
+            if owners != holding.owners { patch.owners = owners }
+            return patch
+        }
+    }
+
+    /// The price to record beside the change, dated `today`: none when it is
+    /// still the one the investment has, or was left empty.
+    func newPrice(of holding: HoldingView?, today: NaiveDate) -> HoldingPrice? {
+        guard let typed = ExactNumber.parse(price, isPrice: true), typed != holding?.price?.price else { return nil }
+        // A Mac in a time zone ahead may have dated the last one tomorrow.
+        return HoldingPrice(date: max(today, holding?.price?.date ?? today), price: typed, source: .manual)
+    }
+
+    /// What they are worth at the price typed.
+    var value: Int64? {
+        guard let quantity = ExactNumber.parse(quantity), let price = ExactNumber.parse(price, isPrice: true) else { return nil }
+        return ExactNumber.cents(quantity, at: price)
+    }
+}
+
+extension HoldingDraft: TypedDraft {
+    typealias Failure = HoldingDraftError
+
+    func typed(_ field: HoldingDraftError.Field) -> String? {
+        switch field {
+        case .name: name
+        case .isin: isin
+        case .quantity: quantity
+        case .price: price
+        case .invested: invested
+        case .owners: nil
+        }
+    }
+
+    func problem(currency: Currency = .eur) -> DraftNote? {
+        guard case .failure(let error) = fields(currency: currency) else { return nil }
+        return note(on: error)
+    }
+}
