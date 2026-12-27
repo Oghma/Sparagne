@@ -91,7 +91,6 @@ struct HoldingDraft: Equatable, Sendable {
     /// The details, the price typed and the owners, or the first in error in
     /// the sheet's order.
     func fields(
-        source: HoldingSource = .manual,
         currency: Currency = .eur
     ) -> Result<(details: HoldingDetails, price: ExactDecimal?, owners: [OwnerShare]), HoldingDraftError> {
         Result { () throws(HoldingDraftError) in
@@ -113,8 +112,7 @@ struct HoldingDraft: Equatable, Sendable {
                     coinId: coinId,
                     quantity: quantity,
                     invested: self.invested.isBlank ? nil : invested,
-                    note: note.isBlank ? nil : note.trimmed,
-                    source: source
+                    note: note.isBlank ? nil : note.trimmed
                 ),
                 price,
                 owners
@@ -125,7 +123,7 @@ struct HoldingDraft: Equatable, Sendable {
     /// What `UpdateHolding` sends for `holding`: only the fields that differ.
     func patch(of holding: HoldingView, currency: Currency = .eur) -> Result<HoldingPatch, HoldingDraftError> {
         let old = holding.details
-        return fields(source: old.source, currency: currency).map { new, _, owners in
+        return fields(currency: currency).map { new, _, owners in
             var patch = HoldingPatch()
             if new.holdingKind != old.holdingKind { patch.holdingKind = new.holdingKind }
             if new.name != old.name { patch.name = new.name }

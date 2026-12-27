@@ -28,7 +28,6 @@ fn etf(quantity: &str, invested: Option<i64>) -> HoldingDetails {
         quantity: decimal(quantity),
         invested,
         note: None,
-        source: HoldingSource::Manual,
     }
 }
 
@@ -85,7 +84,6 @@ fn a_holding_keeps_its_exact_quantity_and_its_texts_trimmed() {
             quantity: decimal("0.123456789012"),
             invested: Some(0),
             note: Some(" cold wallet ".to_string()),
-            source: HoldingSource::Manual,
         },
         &owners(&[(" elisa ", 10_000)]),
     ));
@@ -103,7 +101,6 @@ fn a_holding_keeps_its_exact_quantity_and_its_texts_trimmed() {
                 quantity: decimal("0.123456789012"),
                 invested: Some(0),
                 note: Some("cold wallet".to_string()),
-                source: HoldingSource::Manual,
             },
             owners: owners(&[("elisa", 10_000)]),
             price: None,
@@ -141,10 +138,6 @@ fn a_bad_holding_is_refused_and_leaves_nothing() {
         (
             with(|d| d.invested = Some(MAX_LOAN_AMOUNT + 1)),
             "invalid_amount",
-        ),
-        (
-            with(|d| d.source = HoldingSource::PriceService),
-            "invalid_command",
         ),
         (create(good.clone(), &[]), "invalid_command"),
         (

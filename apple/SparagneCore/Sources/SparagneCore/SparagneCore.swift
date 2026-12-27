@@ -3838,10 +3838,6 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
      */
     public var invested: Int64?
     public var note: String?
-    /**
-     * Who keeps the quantity: `Manual` or `Scalable`.
-     */
-    public var source: HoldingSource
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -3865,10 +3861,7 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
         /**
          * What was paid for them in all, minor units, `0..=MAX_LOAN_AMOUNT`;
          * `None` when unknown.
-         */invested: Int64? = nil, note: String? = nil, 
-        /**
-         * Who keeps the quantity: `Manual` or `Scalable`.
-         */source: HoldingSource) {
+         */invested: Int64? = nil, note: String? = nil) {
         self.holdingKind = holdingKind
         self.name = name
         self.isin = isin
@@ -3877,7 +3870,6 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
         self.quantity = quantity
         self.invested = invested
         self.note = note
-        self.source = source
     }
 
     
@@ -3903,8 +3895,7 @@ public struct FfiConverterTypeHoldingDetails: FfiConverterRustBuffer {
                 coinId: FfiConverterOptionString.read(from: &buf), 
                 quantity: FfiConverterTypeExactDecimal.read(from: &buf), 
                 invested: FfiConverterOptionInt64.read(from: &buf), 
-                note: FfiConverterOptionString.read(from: &buf), 
-                source: FfiConverterTypeHoldingSource.read(from: &buf)
+                note: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -3917,7 +3908,6 @@ public struct FfiConverterTypeHoldingDetails: FfiConverterRustBuffer {
         FfiConverterTypeExactDecimal.write(value.quantity, into: &buf)
         FfiConverterOptionInt64.write(value.invested, into: &buf)
         FfiConverterOptionString.write(value.note, into: &buf)
-        FfiConverterTypeHoldingSource.write(value.source, into: &buf)
     }
 }
 
@@ -3955,7 +3945,6 @@ public struct HoldingPatch: Equatable, Hashable, Codable {
      */
     public var invested: Int64??
     public var note: String?
-    public var source: HoldingSource?
     public var owners: [OwnerShare]?
 
     // Default memberwise initializers are never public by default, so we
@@ -3964,7 +3953,7 @@ public struct HoldingPatch: Equatable, Hashable, Codable {
         /**
          * `Some(None)`, a `null` in the JSON, makes the cost unknown again; left
          * out of the JSON when `None`.
-         */invested: Int64?? = nil, note: String? = nil, source: HoldingSource? = nil, owners: [OwnerShare]? = nil) {
+         */invested: Int64?? = nil, note: String? = nil, owners: [OwnerShare]? = nil) {
         self.holdingKind = holdingKind
         self.name = name
         self.isin = isin
@@ -3973,7 +3962,6 @@ public struct HoldingPatch: Equatable, Hashable, Codable {
         self.quantity = quantity
         self.invested = invested
         self.note = note
-        self.source = source
         self.owners = owners
     }
 
@@ -4001,7 +3989,6 @@ public struct FfiConverterTypeHoldingPatch: FfiConverterRustBuffer {
                 quantity: FfiConverterOptionTypeExactDecimal.read(from: &buf), 
                 invested: FfiConverterOptionOptionInt64.read(from: &buf), 
                 note: FfiConverterOptionString.read(from: &buf), 
-                source: FfiConverterOptionTypeHoldingSource.read(from: &buf), 
                 owners: FfiConverterOptionSequenceTypeOwnerShare.read(from: &buf)
         )
     }
@@ -4015,7 +4002,6 @@ public struct FfiConverterTypeHoldingPatch: FfiConverterRustBuffer {
         FfiConverterOptionTypeExactDecimal.write(value.quantity, into: &buf)
         FfiConverterOptionOptionInt64.write(value.invested, into: &buf)
         FfiConverterOptionString.write(value.note, into: &buf)
-        FfiConverterOptionTypeHoldingSource.write(value.source, into: &buf)
         FfiConverterOptionSequenceTypeOwnerShare.write(value.owners, into: &buf)
     }
 }
@@ -11625,7 +11611,7 @@ public func FfiConverterTypeHoldingKind_lift(_ buf: RustBuffer) throws -> Holdin
 
 
 /**
- * Who keeps a holding, or a price, up to date.
+ * Where a price comes from.
  */
 
 public enum HoldingSource: Equatable, Hashable, Codable, CaseIterable {
@@ -11635,11 +11621,7 @@ public enum HoldingSource: Equatable, Hashable, Codable, CaseIterable {
      */
     case manual
     /**
-     * Read from the holdings Scalable's own tool prints.
-     */
-    case scalable
-    /**
-     * The app's price service. A price's only.
+     * The app's price service.
      */
     case priceService
 
@@ -11665,9 +11647,7 @@ public struct FfiConverterTypeHoldingSource: FfiConverterRustBuffer {
         
         case 1: return .manual
         
-        case 2: return .scalable
-        
-        case 3: return .priceService
+        case 2: return .priceService
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -11681,12 +11661,8 @@ public struct FfiConverterTypeHoldingSource: FfiConverterRustBuffer {
             writeInt(&buf, Int32(1))
         
         
-        case .scalable:
-            writeInt(&buf, Int32(2))
-        
-        
         case .priceService:
-            writeInt(&buf, Int32(3))
+            writeInt(&buf, Int32(2))
         
         }
     }
@@ -13736,30 +13712,6 @@ fileprivate struct FfiConverterOptionTypeHoldingKind: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeHoldingKind.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionTypeHoldingSource: FfiConverterRustBuffer {
-    typealias SwiftType = HoldingSource?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeHoldingSource.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeHoldingSource.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

@@ -257,6 +257,6 @@ CREATE TABLE holding_prices (
     date       TEXT NOT NULL,         -- ISO yyyy-mm-dd
     price      TEXT NOT NULL,         -- exact decimal, euro
     value      INTEGER NOT NULL,      -- the quantity held then at that price, minor units
-    source     TEXT NOT NULL,         -- manual|scalable|price_service
+    source     TEXT NOT NULL,         -- manual|price_service
     PRIMARY KEY (holding_id, date)
 );

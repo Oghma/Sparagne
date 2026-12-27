@@ -26,22 +26,19 @@ str_enum!(HoldingKind {
     Security => "security",
 });
 
-/// Who keeps a holding, or a price, up to date.
+/// Where a price comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum HoldingSource {
     /// Typed by hand.
     Manual,
-    /// Read from the holdings Scalable's own tool prints.
-    Scalable,
-    /// The app's price service. A price's only.
+    /// The app's price service.
     PriceService,
 }
 
-// `holdings.source` and `holding_prices.source`.
+// `holding_prices.source`.
 str_enum!(HoldingSource {
     Manual => "manual",
-    Scalable => "scalable",
     PriceService => "price_service",
 });
 
@@ -75,8 +72,6 @@ pub struct HoldingDetails {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[uniffi(default = None)]
     pub note: Option<String>,
-    /// Who keeps the quantity: `Manual` or `Scalable`.
-    pub source: HoldingSource,
 }
 
 /// The fields `UpdateHolding` can change. `None` leaves the field as it is; a
@@ -107,8 +102,6 @@ pub struct HoldingPatch {
     pub invested: Option<Option<i64>>,
     #[uniffi(default = None)]
     pub note: Option<String>,
-    #[uniffi(default = None)]
-    pub source: Option<HoldingSource>,
     #[uniffi(default = None)]
     pub owners: Option<Vec<OwnerShare>>,
 }

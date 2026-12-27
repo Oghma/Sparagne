@@ -82,7 +82,6 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     static func source(_ source: HoldingSource) -> String {
         switch source {
         case .manual: String(localized: "Typed by hand")
-        case .scalable: String(localized: "From Scalable")
         case .priceService: String(localized: "From CoinGecko")
         }
     }

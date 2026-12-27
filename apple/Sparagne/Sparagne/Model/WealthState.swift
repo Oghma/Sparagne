@@ -340,7 +340,6 @@ nonisolated struct WealthState: Equatable, Sendable {
         if patch.quantity != nil { inverse.quantity = details.quantity }
         if patch.invested != nil { inverse.invested = .some(details.invested) }
         if patch.note != nil { inverse.note = details.note ?? "" }
-        if patch.source != nil { inverse.source = details.source }
         if patch.owners != nil { inverse.owners = holding.owners }
         return inverse
     }

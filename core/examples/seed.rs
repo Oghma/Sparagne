@@ -843,7 +843,6 @@ impl Seeder {
             quantity: decimal("85.5"),
             invested: Some(950_000),
             note: None,
-            source: HoldingSource::Manual,
         };
         let bitcoin = HoldingDetails {
             holding_kind: HoldingKind::Crypto,

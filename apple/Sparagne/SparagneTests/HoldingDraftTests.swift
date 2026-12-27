@@ -48,7 +48,7 @@ struct HoldingDraftTests {
         HoldingView(
             id: name,
             details: HoldingDetails(
-                holdingKind: .etf, name: name, coinId: coin, quantity: "1", invested: 8_001, source: .manual
+                holdingKind: .etf, name: name, coinId: coin, quantity: "1", invested: 8_001
             ),
             owners: [OwnerShare(person: "elisa", shareBp: 5_000), OwnerShare(person: "matteo", shareBp: 5_000)],
             price: price,

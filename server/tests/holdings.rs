@@ -34,7 +34,6 @@ fn bitcoin(person: &str) -> Command {
             quantity: decimal("0.25"),
             invested: None,
             note: None,
-            source: HoldingSource::Manual,
         },
         owners: owned_by(person),
     }

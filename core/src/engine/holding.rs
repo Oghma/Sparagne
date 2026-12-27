@@ -55,7 +55,6 @@ pub(super) fn update_holding(cx: Cx<'_>, holding_id: Uuid, patch: &HoldingPatch)
         quantity: patch.quantity.unwrap_or(old.quantity),
         invested: patch.invested.unwrap_or(old.invested),
         note: patch.note.clone().or(old.note),
-        source: patch.source.unwrap_or(old.source),
     })?;
     if let Some(price) = current.price {
         value(details.quantity, price.price)?;
@@ -177,10 +176,6 @@ fn normalize(details: &HoldingDetails) -> Result<HoldingDetails> {
     if let Some(invested) = details.invested {
         check::not_negative(invested, "invested amount")?;
     }
-    refuse_if(
-        details.source == HoldingSource::PriceService,
-        "a price service keeps no quantity",
-    )?;
     Ok(HoldingDetails {
         name: normalize_name(&details.name, "holding")?,
         isin,

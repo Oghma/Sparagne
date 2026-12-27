@@ -479,16 +479,6 @@
         }
       }
     },
-    "%@: Scalable gave no quantity this time": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: questa volta Scalable non ha dato la quantità"
-          }
-        }
-      }
-    },
     "%@: early repayment": {
       "localizations": {
         "it": {
@@ -499,38 +489,12 @@
         }
       }
     },
-    "%@: no ISIN or ticker to recognise it by": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: nessun ISIN o ticker per riconoscerlo"
-          }
-        }
-      }
-    },
     "%@: the amount and the end stay as they are, and no longer follow the plan.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: importo e fine restano quelli di ora e non seguono più il piano."
-          }
-        }
-      }
-    },
-    "%@: valued in %@, and Sparagne counts only euros": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: valued in %2$@, and Sparagne counts only euros"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: valutato in %2$@, e Sparagne conta solo euro"
           }
         }
       }
@@ -2547,6 +2511,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "nuova casa"
+          }
+        }
+      }
+    },
+    "Add Investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo investimento"
           }
         }
       }
@@ -6397,16 +6371,6 @@
         }
       }
     },
-    "From Scalable": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da Scalable"
-          }
-        }
-      }
-    },
     "From installment %lld on, the installment does not cover the interest: the debt never goes down.": {
       "localizations": {
         "it": {
@@ -8951,16 +8915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova casa…"
-          }
-        }
-      }
-    },
-    "New Investment": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nuovo investimento"
           }
         }
       }
@@ -11631,16 +11585,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Indica da dove partono i soldi e dove vanno: tw> 100 @banca @contanti, oppure tf> 50 >unallocated >spesa"
-          }
-        }
-      }
-    },
-    "Scalable did not give the positions: %@. Log in again with the first command, then run the second.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scalable non ha dato le posizioni: %@. Accedi di nuovo con il primo comando, poi esegui il secondo."
           }
         }
       }
@@ -14909,16 +14853,6 @@
         }
       }
     },
-    "This is not the output of sc broker holdings --json. Run the second command again and choose the file it writes.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo non è l'output di sc broker holdings --json. Esegui di nuovo il secondo comando e scegli il file che scrive."
-          }
-        }
-      }
-    },
     "This period is no longer the latest decision": {
       "localizations": {
         "it": {
@@ -16025,16 +15959,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fino al tetto %@"
-          }
-        }
-      }
-    },
-    "Update from Scalable": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aggiornamento da Scalable"
           }
         }
       }

@@ -257,7 +257,7 @@ struct VaultChangesTests {
         // An investment and its price.
         let coin = try await vault.run(
             .createHolding(
-                details: HoldingDetails(holdingKind: .crypto, name: "Bitcoin", symbol: "BTC", quantity: "0.5", source: .manual),
+                details: HoldingDetails(holdingKind: .crypto, name: "Bitcoin", symbol: "BTC", quantity: "0.5"),
                 owners: [OwnerShare(person: "elisa", shareBp: 10_000)]
             )
         )
