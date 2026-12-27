@@ -55,7 +55,7 @@ extension AppStore {
     /// One undo step puts every row back where it was. The rows stay selected,
     /// so the next action can follow on the same ones.
     func setSelectionCategory(_ name: String) async {
-        let category = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let category = name.trimmed
         await patchTargets(
             bulkTargets.map { RowPatch(id: $0.id, patch: TransactionPatch(category: category)) },
             step: String(localized: "Category Change")

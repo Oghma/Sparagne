@@ -796,7 +796,7 @@ final class AppStore {
     /// What the Mastro's filters and its search ask for, between two moments;
     /// `nil` for no limit on that side.
     func listFilter(from: UtcDateTime?, to: UtcDateTime?, ascending: Bool) -> TransactionFilter {
-        let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = searchText.trimmed
         // Transfers belong to neither direction; the View menu adds them to
         // whichever one is showing rather than replacing it. Under a flow
         // filter the moves in and out of the flow are always there: they are
@@ -848,7 +848,7 @@ final class AppStore {
     /// id, and the id is the command's.
     private func firstContents(of vaultId: Uuid, walletName: String, openingBalance: Int64) async -> [CommandEnvelope] {
         var envelopes: [CommandEnvelope] = []
-        let wallet = walletName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let wallet = walletName.trimmed
         if !wallet.isEmpty {
             let command = Command.createWallet(
                 name: wallet,
@@ -1029,7 +1029,7 @@ final class AppStore {
     /// core from past notes over the last year (`suggest_categories`); `nil`
     /// when it has nothing to say. Only ever offered, never applied unseen.
     func suggestedCategory(forNote note: String) async -> String? {
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = note.trimmed
         guard let vault = currentVault, !trimmed.isEmpty else { return nil }
         let since = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
         let suggestions = await quietly("suggestCategories") {
@@ -1046,7 +1046,7 @@ final class AppStore {
     /// or any core error. Used as a live, non-blocking hint while typing
     /// (suggest, don't block).
     func similarCategories(name: String) async -> [CategoryView] {
-        guard let vault = currentVault, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        guard let vault = currentVault, !name.isBlank else { return [] }
         let similar = await quietly("similarCategories") {
             try await core.read { try $0.similarCategories(vaultId: vault.id, name: name) }
         }
@@ -1332,13 +1332,13 @@ final class AppStore {
         guard let vault = currentVault, amount > 0, !refusedAsReadOnly() else { return }
         let rowKind = kind ?? direction.newRowKind
         let typedIn = list ?? direction
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNote = note.trimmed
         let envelope = flowId ?? defaultFlowId
         let entry = Entry(
             amount: amount,
             walletId: walletId ?? defaultWalletId,
             flowId: envelope,
-            category: category?.trimmingCharacters(in: .whitespacesAndNewlines),
+            category: category?.trimmed,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
             occurredAt: Self.stamp(day: day, likeTimeOf: Date()),
             person: explicitPerson(person)
@@ -1372,7 +1372,7 @@ final class AppStore {
     /// "Matteo" and the username "matteo" of the synced rows are one person,
     /// and the line resolves `!Matteo` to the username (`folded`).
     func explicitPerson(_ person: String?) -> String? {
-        guard let trimmed = person?.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard let trimmed = person?.trimmed,
               !trimmed.isEmpty, trimmed.lowercased() != currentAuthor.lowercased()
         else { return nil }
         return trimmed
@@ -1405,7 +1405,7 @@ final class AppStore {
     /// Synchronous on purpose: the names come from the loaded snapshot, not
     /// from the core, so a cell can be validated while it is being typed.
     func resolveWallet(named text: String) throws -> Uuid? {
-        let needle = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let needle = text.trimmed.lowercased()
         guard !needle.isEmpty else { return nil }
         if let exact = wallets.first(where: { $0.name.lowercased() == needle }) { return exact.id }
         let match = try Self.uniqueMatch(needle, in: wallets, by: { $0.name.lowercased() }) {
@@ -1454,7 +1454,7 @@ final class AppStore {
     @discardableResult
     func submit(quickAdd input: String) async -> Bool {
         guard let vault = currentVault else { return false }
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = input.trimmed
         // The line stays as typed, and nothing is resolved against the core:
         // a viewer is told, not left wondering why the row never came.
         guard !trimmed.isEmpty, !refusedAsReadOnly() else { return false }

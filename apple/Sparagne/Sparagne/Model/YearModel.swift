@@ -90,8 +90,8 @@ nonisolated struct YearMonth: Hashable, Sendable {
     var totalByPerson: [Int64] { byPerson.map(\.total) }
 
     /// TASSO: savings over income, `nil` with no income. The rule of
-    /// `MonthKPIs.rate`, so a card and its row print the same percent; a
-    /// month that spent more than it earned has a negative one.
+    /// `LedgerMoney.savingsRate`, so a card and its row print the same
+    /// percent; a month that spent more than it earned has a negative one.
     var rate: Double? {
         income > 0 ? Double(savings) / Double(income) : nil
     }
@@ -215,11 +215,6 @@ nonisolated struct MonthKPIs: Hashable, Sendable {
     /// Savings against the month before, in money rather than percent: the
     /// sign decides the arrow and its color. `nil` without a month before.
     var savingsDelta: Int64? { previous.map { savings - $0.savings } }
-
-    /// This month's savings over its income, `nil` with no income.
-    var rate: Double? {
-        income > 0 ? Double(savings) / Double(income) : nil
-    }
 }
 
 /// Everything the RIEPILOGO draws for one year, up to the month on screen.

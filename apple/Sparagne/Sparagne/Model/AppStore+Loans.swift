@@ -87,7 +87,7 @@ extension AppStore {
         owners: [OwnerShare]? = nil
     ) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = name.trimmed
         var envelopes: [CommandEnvelope] = []
         let payers: [LoanPayer]
         switch payment {
@@ -562,7 +562,7 @@ enum LoanLink {
             walletId: target.walletId,
             flowId: target.flowId,
             category: category(target.category),
-            note: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            note: name.trimmed,
             schedule: cadence,
             owner: owner
         )
@@ -572,9 +572,9 @@ enum LoanLink {
     /// name is sent, for the core to refuse; a blank note clears it.
     static func patch(_ loan: LoanView, name: String, note: String?, terms: LoanTerms) -> LoanPatch {
         var patch = LoanPatch()
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = name.trimmed
         if name != loan.name { patch.name = name }
-        let note = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = (note ?? "").trimmed
         if note != (loan.note ?? "") { patch.note = note }
         let saved = loan.terms
         if terms.principal != saved.principal { patch.principal = terms.principal }
@@ -647,7 +647,7 @@ enum LoanLink {
 
     /// A trimmed note, `nil` when blank.
     static func note(_ text: String?) -> String? {
-        let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = (text ?? "").trimmed
         return trimmed.isEmpty ? nil : trimmed
     }
 
