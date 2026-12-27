@@ -9,7 +9,8 @@ the code, since xcodebuild does not sync it.
 
 A fragment is a JSON object {key: {"en": value, "it": value}}. A value is a
 string, or {"one": ..., "other": ...} for a plural (the key then holds one
-%lld). The catalog is rewritten with json.dumps(indent=2, ensure_ascii=False,
+%lld). An English value equal to its key is not stored: English is the
+source language, and the key is what shows. The catalog is rewritten with json.dumps(indent=2, ensure_ascii=False,
 sort_keys=True), which round-trips the file byte for byte.
 """
 import json
@@ -126,7 +127,13 @@ def merge(paths):
         fragment = json.loads(path.read_text())
         for key, values in fragment.items():
             catalog["strings"][key] = {
-                "localizations": {lang: localization(v) for lang, v in values.items()}
+                "localizations": {
+                    lang: localization(v)
+                    for lang, v in values.items()
+                    # English is the source language: where it equals the key
+                    # the app already shows the key, so nothing is stored.
+                    if not (lang == "en" and v == key)
+                }
             }
         print(f"{path.name}: {len(fragment)} keys")
         path.unlink()
