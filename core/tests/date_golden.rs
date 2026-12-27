@@ -576,6 +576,9 @@ fn every_command() -> Vec<Command> {
         },
         Command::ArchiveAsset { asset_id: id(15) },
         Command::RestoreAsset { asset_id: id(15) },
+        Command::DeleteLoan { loan_id: id(11) },
+        Command::ClearLoanOwners { loan_id: id(11) },
+        Command::DeleteAsset { asset_id: id(15) },
     ]
 }
 

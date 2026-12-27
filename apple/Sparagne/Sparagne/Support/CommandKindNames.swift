@@ -48,13 +48,16 @@ enum CommandKindNames {
         case "restore_loan": String(localized: "Restore loan")
         case "add_loan_event": String(localized: "Add loan event")
         case "remove_loan_event": String(localized: "Remove loan event")
+        case "delete_loan": String(localized: "Delete loan")
         case "set_loan_payers": String(localized: "Set who pays a loan")
         case "set_loan_owners": String(localized: "Set a loan's owners")
+        case "clear_loan_owners": String(localized: "Clear a loan's owners")
         case "set_loan_asset": String(localized: "Put a loan on a home")
         case "create_asset": String(localized: "Create home")
         case "update_asset": String(localized: "Edit home")
         case "archive_asset": String(localized: "Archive home")
         case "restore_asset": String(localized: "Restore home")
+        case "delete_asset": String(localized: "Delete home")
         default: kind
         }
     }

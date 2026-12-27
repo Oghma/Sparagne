@@ -645,31 +645,35 @@ schema is not involved, and nothing changes until the files are replaced.
    unless told otherwise, where it kept 14: set
    `SPARAGNE_BACKUP_RETENTION_DAYS=14` in `.env` to go back.
 
-### 8.7 Moving to schema v8 (restoring a deleted row)
+### 8.7 Moving to schema v8 (restoring a deleted row, undoing a new loan or home)
 
 This version takes the core's schema to version 8. No table changes: what is
-new is **one command kind** in the log, `restore_transaction`, which brings a
-deleted row back as the same row, with its links to the recurring period, the
-loan and the statement line. The version moves so that a binary or an app
-that does not know the kind refuses the file instead of failing on its log
-later. The order matters, and it is **the same as §8.2 to §8.5**:
+new is **four command kinds** in the log: `restore_transaction`, which brings
+a deleted row back as the same row, with its links to the recurring period, the
+loan and the statement line; and `delete_loan`, `delete_asset` and
+`clear_loan_owners`, with which ⌘Z takes back a new loan, a new home and a
+loan's first owners. The version moves so that a binary or an app that does not
+know the kinds refuses the file instead of failing on its log later.
+The order matters, and it is **the same as §8.2 to §8.5**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker, and/or a snapshot of the container.
 2. **The server first, then the apps.** An old server refuses with `400` the
-   whole push that carries a restore (`unknown variant restore_transaction`):
+   whole push that carries one of them (`unknown variant restore_transaction`):
    that Mac stops pushing until the server is upgraded, its changes waiting
    in the outbox, and nothing is lost. The new server takes everything an old
-   app sends, so it can go first safely; until somebody restores a row, an
+   app sends, so it can go first safely; until somebody uses one, an
    old app pulls from it as before.
 3. **Then every Mac, right away.** An old app cannot pull a vault whose log
-   holds a restore: it stops with `malformed pull response: unknown variant …`
+   holds one of them: it stops with `malformed pull response: unknown variant …`
    and asks to be updated, its own data as it was, until it is upgraded.
    Nothing diverges silently.
 4. **Nobody restores a deleted row until every Mac of the vault runs the new
    app**: neither with Restore in a deleted row's menu, nor with ⌘Z once the
    delete's toast is gone (⌘Z while the toast is up writes nothing), nor with
-   ⇧⌘Z on a row just added.
+   ⇧⌘Z on a row just added. The same goes for ⌘Z on a new loan, a
+   new home or a loan's first owners, and for ⇧⌘Z on an early repayment
+   recorded with its expense.
 5. **Going back is a restore.** A v8 database does not open with a binary or
    an app of the previous version (§6 point 2): going back means putting the
    old binary back **and** restoring (§5) the backup of point 1, losing what

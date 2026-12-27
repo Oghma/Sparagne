@@ -2495,6 +2495,36 @@
         }
       }
     },
+    "Add Home": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuova casa"
+          }
+        }
+      }
+    },
+    "Add Loan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo prestito"
+          }
+        }
+      }
+    },
+    "Add Loan Event": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuovo evento del prestito"
+          }
+        }
+      }
+    },
     "Add Row": {
       "localizations": {
         "it": {
@@ -4131,6 +4161,16 @@
         }
       }
     },
+    "Clear a loan's owners": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli intestatari del prestito"
+          }
+        }
+      }
+    },
     "Click a name to change it: ↩ saves, esc leaves it as it was": {
       "localizations": {
         "it": {
@@ -4797,6 +4837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elimina vault…"
+          }
+        }
+      }
+    },
+    "Delete home": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina casa"
+          }
+        }
+      }
+    },
+    "Delete loan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina prestito"
           }
         }
       }
@@ -10635,6 +10695,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Togli %@"
+          }
+        }
+      }
+    },
+    "Remove Loan Event": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminazione evento del prestito"
           }
         }
       }

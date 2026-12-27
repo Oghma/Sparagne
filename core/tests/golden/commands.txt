@@ -57,6 +57,9 @@ update_asset => {"kind":"update_asset","asset_id":"0192f0c8-0000-7000-8000-00000
 update_asset => {"kind":"update_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f","patch":{"name":null,"note":null,"value":1,"acquired_on":null,"owners":null}}
 archive_asset => {"kind":"archive_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
 restore_asset => {"kind":"restore_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
+delete_loan => {"kind":"delete_loan","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
+clear_loan_owners => {"kind":"clear_loan_owners","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
+delete_asset => {"kind":"delete_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
 envelope => {"id":"0192f0c8-0000-7000-8000-000000000014","vault_id":"0192f0c8-0000-7000-8000-000000000015","author":"alice","command":{"kind":"create_wallet","name":"Conto","opening_balance":150000,"occurred_at":"2026-09-16T10:54:40.250+02:00"}}
 
 # occurred_at
