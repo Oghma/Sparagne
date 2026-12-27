@@ -36,11 +36,14 @@ struct ScheduleEditor<Notes: View>: View {
                     }
                 }
             }
-            FormRow(String(localized: "Start")) {
+            FormRow(
+                String(localized: "Start"),
+                help: String(localized: "The first day it can fall due; with a day in the past, the dates since then wait to be confirmed")
+            ) {
                 DayField(label: String(localized: "Start"), day: $draft.startDate)
             }
             if showsEnd {
-                FormRow(String(localized: "End")) {
+                FormRow(String(localized: "End"), help: String(localized: "The last day it can fall due, that day included")) {
                     HStack(spacing: 8) {
                         SegmentedStrip(
                             options: [false, true],
@@ -68,13 +71,21 @@ struct ScheduleEditor<Notes: View>: View {
         }
     }
 
+    private static var dayHelp: String {
+        String(localized: "From 1 to 31: in a shorter month it falls on the last day")
+    }
+
     /// "ogni [1] mese,". The spacing is tight on purpose: in English, with
     /// "month," and "on day", the row only just fits the inspector's 340 pt on
     /// one line, and it wraps (`ViewThatFits`) at any looser gap.
     private var every: some View {
         HStack(spacing: 4) {
             Text(String(localized: "every"))
-            MiniNumberField(label: String(localized: "Interval"), value: $draft.interval)
+            MiniNumberField(
+                label: String(localized: "Interval"),
+                value: $draft.interval,
+                help: String(localized: "1 for every period, 2 for every other one, and so on")
+            )
             Text(unitWord + (draft.cadence == .daily ? "" : ","))
         }
         .font(Face.row)
@@ -115,10 +126,18 @@ struct ScheduleEditor<Notes: View>: View {
                 .fixedSize()
             case .monthly:
                 Text(String(localized: "on day"))
-                MiniNumberField(label: String(localized: "Day of the month"), value: $draft.monthDay)
+                MiniNumberField(
+                    label: String(localized: "Day of the month"),
+                    value: $draft.monthDay,
+                    help: Self.dayHelp
+                )
             case .yearly:
                 Text(String(localized: "on the"))
-                MiniNumberField(label: String(localized: "Day of the month"), value: $draft.yearDay)
+                MiniNumberField(
+                    label: String(localized: "Day of the month"),
+                    value: $draft.yearDay,
+                    help: Self.dayHelp
+                )
                 FormMenu(
                     label: String(localized: "Month"),
                     value: ScheduleFormatting.monthName(UInt8(clamping: draft.yearMonth))
@@ -146,6 +165,7 @@ extension ScheduleEditor where Notes == EmptyView {
 struct MiniNumberField: View {
     let label: String
     @Binding var value: Int
+    let help: String
     /// Its own, so emptying the box to type another number does not snap
     /// back to a zero; the number goes out as soon as it reads as one.
     @State private var text = ""
@@ -160,6 +180,7 @@ struct MiniNumberField: View {
             .background(Ink.card, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.line2, lineWidth: 1))
             .accessibilityLabel(label)
+            .explained(help)
             .onAppear { text = String(value) }
             .onChange(of: value) { _, new in
                 // An empty box already means zero: rewriting it as "0" would

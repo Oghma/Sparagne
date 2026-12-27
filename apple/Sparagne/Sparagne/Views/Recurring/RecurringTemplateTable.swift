@@ -87,13 +87,18 @@ struct RecurringTemplateTable: View {
     private var header: some View {
         SetupHeaderRow(horizontalPadding: 4, accessibilityHeader: true) {
             Text(String(localized: "Enabled")).tableCell(width: TemplateColumn.enabled)
+                .explained(ControlHint.recurringEnabled)
             Text(String(localized: "Description")).tableCell(minWidth: TemplateColumn.descriptionMinimum)
             Text(String(localized: "Amount")).tableCell(width: TemplateColumn.amount, alignment: .trailing)
+                .explained(String(localized: "What each period records; a loan's installment follows the loan's plan"))
             Text(String(localized: "Cadence")).tableCell(minWidth: TemplateColumn.cadenceMinimum)
             Text(String(localized: "Next")).tableCell(width: TemplateColumn.next)
+                .explained(String(localized: "The next date it falls due; in red, the oldest one still to record or skip"))
             Text(String(localized: "Wallet")).tableCell(width: TemplateColumn.wallet)
+                .explained(String(localized: "Where the money comes from or goes to; a transfer shows both wallets"))
             Text(String(localized: "Flow")).tableCell(width: TemplateColumn.envelope)
             Text(RecurringInspector.ownerLabel).tableCell(width: TemplateColumn.owner)
+                .explained(ControlHint.recurringOwner)
             Text(String(localized: "Category")).tableCell(minWidth: TemplateColumn.categoryMinimum)
         }
     }
@@ -113,7 +118,8 @@ struct RecurringTemplateTable: View {
         return HStack(spacing: 0) {
             FormSwitch(
                 label: String(localized: "Enabled \(RecurringTitle.of(template))"),
-                isOn: template.enabled && !template.archived
+                isOn: template.enabled && !template.archived,
+                help: ControlHint.recurringEnabled
             ) { on in
                 Task { await store.setRecurringEnabled(template.id, on) }
             }
@@ -137,6 +143,7 @@ struct RecurringTemplateTable: View {
                         HStack(spacing: 6) {
                             Text(RecurringTitle.of(template)).foregroundStyle(ink)
                             RowTag(text: String(localized: "refund"), tint: Ink.positive)
+                                .help(ControlHint.refund)
                         }
                         Text(RecurringTitle.of(template)).foregroundStyle(ink)
                     }
@@ -216,16 +223,19 @@ struct RecurringTemplateTable: View {
         case .due(let day):
             Text(String(localized: "\(RecurringDayText.short(day, today: today)) \u{00B7} due"))
                 .foregroundStyle(Ink.negative)
+                .help(ControlHint.periodToConfirm)
         case .upcoming(let day):
             Text(RecurringDayText.short(day, today: today)).foregroundStyle(ink)
         case .finished:
             Text(String(localized: "ended")).foregroundStyle(Ink.text3)
+                .help(String(localized: "Its end date has passed: nothing more falls due"))
         case .archived:
             if store.canWrite {
                 Button(String(localized: "Restore")) {
                     Task { await store.restoreRecurring(template.id) }
                 }
                 .buttonStyle(.chrome(.ghost, small: true))
+                .explained(ControlHint.recurringRestore)
                 .padding(.leading, -8)
             } else {
                 Text(String(localized: "archived")).foregroundStyle(Ink.text3)

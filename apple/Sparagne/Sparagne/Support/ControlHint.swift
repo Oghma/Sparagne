@@ -1,4 +1,5 @@
 import Foundation
+import SparagneCore
 
 /// The explanations more than one view gives of the same thing, so a control
 /// says the same wherever it is.
@@ -45,5 +46,28 @@ enum ControlHint {
 
     static var room: String {
         String(localized: "What the flow can still take before its cap; a dash without a cap")
+    }
+
+    static var recurringEnabled: String {
+        String(localized: "Off, nothing falls due; switched back on, the periods missed meanwhile wait to be confirmed")
+    }
+
+    /// What a recurring entry of `kind` records.
+    static func recurring(_ kind: TransactionKind) -> String {
+        switch kind {
+        case .income: String(localized: "Money that comes in every period, such as a salary")
+        case .expense: String(localized: "Money that goes out every period, such as a rent")
+        case .refund: refund
+        case .transferWallet, .transferFlow:
+            String(localized: "Money moved between two wallets: neither income nor expense")
+        }
+    }
+
+    static var recurringOwner: String {
+        String(localized: "The person its transactions are recorded for")
+    }
+
+    static var recurringRestore: String {
+        String(localized: "Back in use; the periods missed meanwhile wait to be confirmed, unless it was paused")
     }
 }

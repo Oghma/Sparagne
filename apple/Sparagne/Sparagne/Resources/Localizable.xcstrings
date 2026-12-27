@@ -2249,6 +2249,22 @@
         }
       }
     },
+    "1 for every period, 2 for every other one, and so on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 for every period, 2 for every other one, and so on"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 per ogni periodo, 2 per uno sì e uno no, e così via"
+          }
+        }
+      }
+    },
     "A > at the start of the line lists the commands, as %@ does.": {
       "localizations": {
         "en": {
@@ -2601,6 +2617,22 @@
         }
       }
     },
+    "A saved template keeps its kind: Change to…, in the … menu above, archives it and starts a copy of the other kind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A saved template keeps its kind: Change to…, in the … menu above, archives it and starts a copy of the other kind"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ricorrenza salvata mantiene il suo tipo: Cambia in…, nel menu … qui sopra, la archivia e avvia una copia dell'altro tipo"
+          }
+        }
+      }
+    },
     "A share of the whole total, such as 10 or 12,5": {
       "localizations": {
         "en": {
@@ -2645,6 +2677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uno schema strftime, per esempio:"
+          }
+        }
+      }
+    },
+    "A template proposes a transaction on its dates: nothing is written in the Ledger until you record it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A template proposes a transaction on its dates: nothing is written in the Ledger until you record it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ricorrenza propone un movimento alle sue date: nel Mastro non viene scritto nulla finché non lo registri."
           }
         }
       }
@@ -4181,6 +4229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup del database…"
+          }
+        }
+      }
+    },
+    "Back in use; the periods missed meanwhile wait to be confirmed, unless it was paused": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back in use; the periods missed meanwhile wait to be confirmed, unless it was paused"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di nuovo in uso; i periodi persi nel frattempo restano da confermare, a meno che fosse in pausa"
           }
         }
       }
@@ -6497,6 +6561,22 @@
         }
       }
     },
+    "Duplicate the template, change its kind, or archive it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate the template, change its kind, or archive it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplica la ricorrenza, cambia il suo tipo o archiviala"
+          }
+        }
+      }
+    },
     "Duplicates also in": {
       "localizations": {
         "en": {
@@ -6733,6 +6813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collaboratore"
+          }
+        }
+      }
+    },
+    "Edits hold from the next period recorded on: what is already in the Ledger stays as it is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edits hold from the next period recorded on: what is already in the Ledger stays as it is."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modifiche valgono dal prossimo periodo registrato: quello che è già nel Mastro resta com'è."
           }
         }
       }
@@ -7957,6 +8053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da / A"
+          }
+        }
+      }
+    },
+    "From 1 to 31: in a shorter month it falls on the last day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From 1 to 31: in a shorter month it falls on the last day"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da 1 a 31: in un mese più corto cade l'ultimo giorno"
           }
         }
       }
@@ -9313,6 +9425,22 @@
         }
       }
     },
+    "Its end date has passed: nothing more falls due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its end date has passed: nothing more falls due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sua data di fine è passata: non scade più nulla"
+          }
+        }
+      }
+    },
     "Its last entry is of %@.": {
       "localizations": {
         "en": {
@@ -10385,6 +10513,22 @@
         }
       }
     },
+    "Money moved between two wallets: neither income nor expense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money moved between two wallets: neither income nor expense"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denaro spostato tra due conti: né entrata né spesa"
+          }
+        }
+      }
+    },
     "Money moved from the first to the second: neither an expense nor an income": {
       "localizations": {
         "en": {
@@ -10429,6 +10573,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denaro che torna indietro: riduce le uscite invece di contare come entrata"
+          }
+        }
+      }
+    },
+    "Money that comes in every period, such as a salary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money that comes in every period, such as a salary"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denaro che entra ogni periodo, per esempio uno stipendio"
+          }
+        }
+      }
+    },
+    "Money that goes out every period, such as a rent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money that goes out every period, such as a rent"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denaro che esce ogni periodo, per esempio un affitto"
           }
         }
       }
@@ -12265,6 +12441,22 @@
         }
       }
     },
+    "Nothing more falls due; what it recorded stays, and it can be restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing more falls due; what it recorded stays, and it can be restored"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non scade più nulla; quello che ha registrato resta, e si può ripristinare"
+          }
+        }
+      }
+    },
     "Nothing spent this month": {
       "localizations": {
         "en": {
@@ -12469,6 +12661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Off, nothing falls due; switched back on, the periods missed meanwhile wait to be confirmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, nothing falls due; switched back on, the periods missed meanwhile wait to be confirmed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spenta, nulla scade; riaccesa, i periodi saltati nel frattempo restano da confermare"
           }
         }
       }
@@ -13605,6 +13813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrate nel Mastro"
+          }
+        }
+      }
+    },
+    "Records every period listed here, each dated the day it fell due": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records every period listed here, each dated the day it fell due"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra tutti i periodi elencati qui, ognuno con la data in cui è scaduto"
           }
         }
       }
@@ -16993,6 +17217,22 @@
         }
       }
     },
+    "The first day it can fall due; with a day in the past, the dates since then wait to be confirmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first day it can fall due; with a day in the past, the dates since then wait to be confirmed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il primo giorno in cui può scadere; con un giorno passato, le date da allora restano da confermare"
+          }
+        }
+      }
+    },
     "The first row of the file names no column": {
       "localizations": {
         "en": {
@@ -17181,6 +17421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'ultimo backup automatico non è riuscito."
+          }
+        }
+      }
+    },
+    "The last day it can fall due, that day included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last day it can fall due, that day included"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultimo giorno in cui può scadere, quel giorno compreso"
           }
         }
       }
@@ -17473,6 +17729,22 @@
         }
       }
     },
+    "The next date it falls due; in red, the oldest one still to record or skip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next date it falls due; in red, the oldest one still to record or skip"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prossima data in cui scade; in rosso, la più vecchia ancora da registrare o saltare"
+          }
+        }
+      }
+    },
     "The next row: fill it in and press ↩, or move off it, to record it; without an amount nothing is recorded": {
       "localizations": {
         "en": {
@@ -17597,6 +17869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il periodo torna da distribuire."
+          }
+        }
+      }
+    },
+    "The person its transactions are recorded for": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The person its transactions are recorded for"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La persona per cui vengono registrati i suoi movimenti"
           }
         }
       }
@@ -18013,6 +18301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La somma delle entrate elencate qui, o l'importo che scrivi al suo posto"
+          }
+        }
+      }
+    },
+    "The sums of the periods below; a refund lowers the expenses and a transfer counts in neither": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sums of the periods below; a refund lowers the expenses and a transfer counts in neither"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le somme dei periodi qui sotto; un rimborso abbassa le spese e un trasferimento non conta in nessuna delle due"
           }
         }
       }
@@ -20481,6 +20785,54 @@
         }
       }
     },
+    "What each period records, always without a sign: the kind says whether it comes in or goes out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each period records, always without a sign: the kind says whether it comes in or goes out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto registra ogni periodo, sempre senza segno: il tipo dice se entra o esce"
+          }
+        }
+      }
+    },
+    "What each period records; a loan's installment follows the loan's plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each period records; a loan's installment follows the loan's plan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto registra ogni periodo; la rata di un prestito segue il piano del prestito"
+          }
+        }
+      }
+    },
+    "What falls due from tomorrow on: nothing to do until its day, when it moves to To confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What falls due from tomorrow on: nothing to do until its day, when it moves to To confirm"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa scade da domani in poi: non c'è nulla da fare fino al suo giorno, quando passa in Da confermare"
+          }
+        }
+      }
+    },
     "What it holds on the date chosen": {
       "localizations": {
         "en": {
@@ -20781,6 +21133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dove va la parte della riga; esce da Non allocato"
+          }
+        }
+      }
+    },
+    "Where the money comes from or goes to; a transfer shows both wallets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the money comes from or goes to; a transfer shows both wallets"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da dove esce o dove entra il denaro; un trasferimento mostra i due conti"
           }
         }
       }

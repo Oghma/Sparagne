@@ -85,6 +85,12 @@ struct RecurringInspector: View {
         ) {
             if let template, store.canWrite { moreMenu(template) }
         } content: {
+            FormNote(
+                isNew
+                    ? String(localized: "A template proposes a transaction on its dates: nothing is written in the Ledger until you record it.")
+                    : String(localized: "Edits hold from the next period recorded on: what is already in the Ledger stays as it is."),
+                indented: false
+            )
             amountAndKind
             whereGroup
             ScheduleEditor(draft: $draft.when)
@@ -188,6 +194,7 @@ struct RecurringInspector: View {
         .fixedSize()
         .disabled(working)
         .accessibilityLabel(String(localized: "More actions"))
+        .explained(String(localized: "Duplicate the template, change its kind, or archive it"))
         .popover(isPresented: $choosingDestination, arrowEdge: .bottom) { destinationPopover }
     }
 
@@ -312,6 +319,7 @@ struct RecurringInspector: View {
                         // A loan's installment is the plan's, and keep-in-line
                         // writes it over whatever is typed.
                         .disabled(amountLoan != nil)
+                        .explained(String(localized: "What each period records, always without a sign: the kind says whether it comes in or goes out"))
                     Text(verbatim: "€")
                         .font(Face.ui(13))
                         .foregroundStyle(Ink.text3)
@@ -342,7 +350,12 @@ struct RecurringInspector: View {
                 selection: Binding(get: { draft.kind }, set: { draft.setKind($0) }),
                 label: { $0.recurringTitle },
                 name: String(localized: "Kind"),
-                fixed: true
+                fixed: true,
+                explain: { kind in
+                    isNew
+                        ? ControlHint.recurring(kind)
+                        : String(localized: "A saved template keeps its kind: Change to\u{2026}, in the \u{2026} menu above, archives it and starts a copy of the other kind")
+                }
             )
             // A patch has no kind: once the template exists, the "…" menu
             // changes it, into a copy.
@@ -387,7 +400,7 @@ struct RecurringInspector: View {
                 FormTextField(label: String(localized: "Note"), text: $draft.note)
             }
             if !isTransfer {
-            FormRow(Self.ownerLabel) {
+            FormRow(Self.ownerLabel, help: ControlHint.recurringOwner) {
                 FormPicker(label: Self.ownerLabel, selection: $draft.owner, options: owners, title: ownerTitle)
             }
             // The saved owner left the vault and the draft still has them:
@@ -509,7 +522,8 @@ struct RecurringInspector: View {
                 InspectorSwitch(
                     label: String(localized: "Enabled"),
                     isOn: draft.enabled && !template.archived,
-                    disabled: template.archived || working
+                    disabled: template.archived || working,
+                    help: ControlHint.recurringEnabled
                 ) { on in
                     $working.run { await store.setRecurringEnabled(template.id, on) }
                 }
@@ -521,6 +535,7 @@ struct RecurringInspector: View {
                         $working.run { await store.restoreRecurring(template.id) }
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
+                    .explained(ControlHint.recurringRestore)
                 } else if !isDirty {
                     Button {
                         $working.run { await store.archiveRecurring(template.id) }
@@ -528,6 +543,7 @@ struct RecurringInspector: View {
                         Text(String(localized: "Archive")).foregroundStyle(Ink.negative)
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
+                    .explained(String(localized: "Nothing more falls due; what it recorded stays, and it can be restored"))
                 }
                 if isDirty {
                     Button(String(localized: "Cancel")) { draft = RecurringDraft(template: template) }

@@ -21,6 +21,7 @@ struct DueRecurringCard: View {
                     }
                     .buttonStyle(.chrome(.primary, small: true))
                     .disabled(working)
+                    .explained(String(localized: "Records every period listed here, each dated the day it fell due"))
                 }
             }
             if periods.isEmpty {
@@ -78,6 +79,7 @@ struct DueRecurringCard: View {
                         $working.run { await store.skipRecurring(template.id, periodDate: period.date) }
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
+                    .explained(ControlHint.skipPeriod)
                     // An owner who left the vault: skipping is all that can
                     // be done until the template has another one.
                     Button(String(localized: "Record")) {
@@ -85,7 +87,7 @@ struct DueRecurringCard: View {
                     }
                     .buttonStyle(AccentOutlineButtonStyle())
                     .disabled(ownerLeft)
-                    .help(ifAny: ownerLeft ? AppStore.ownerLeftExplanation : nil)
+                    .explained(ownerLeft ? AppStore.ownerLeftExplanation : ControlHint.recordPeriod)
                 }
                 .disabled(working)
             }

@@ -10,7 +10,10 @@ struct RecurringAgendaCard: View {
     var body: some View {
         let agenda = RecurringAgenda(tiles: store.upcomingRecurring)
         VStack(alignment: .leading, spacing: 0) {
-            CardHeading(title: String(localized: "Next 30 days")) {
+            CardHeading(
+                title: String(localized: "Next 30 days"),
+                help: String(localized: "What falls due from tomorrow on: nothing to do until its day, when it moves to To confirm")
+            ) {
                 totals(agenda)
             }
             if agenda.tiles.isEmpty {
@@ -41,6 +44,7 @@ struct RecurringAgendaCard: View {
         }
         .font(Face.ui(11.5, .medium))
         .accessibilityElement(children: .combine)
+        .explained(String(localized: "The sums of the periods below; a refund lowers the expenses and a transfer counts in neither"))
     }
 
     private func tile(_ period: DuePeriod) -> some View {
