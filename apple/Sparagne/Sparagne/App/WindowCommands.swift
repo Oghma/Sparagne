@@ -41,6 +41,10 @@ enum WindowCommand: Equatable {
     case newHome
     /// «Modifica casa», for the home with this id.
     case editHome(Uuid)
+    /// The «Nuovo investimento» sheet.
+    case newHolding
+    /// «Modifica investimento», for the one with this id.
+    case editHolding(Uuid)
     /// Every transaction of the vault on screen as CSV.
     case exportAllTransactions
     /// A copy of the whole database file.

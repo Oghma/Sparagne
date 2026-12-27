@@ -146,6 +146,13 @@ struct HoldingDraft: Equatable, Sendable {
         return HoldingPrice(date: max(today, holding?.price?.date ?? today), price: typed, source: .manual)
     }
 
+    /// Under the price: who brings the next one.
+    var priceNote: String {
+        coinId == nil
+            ? String(localized: "In euros, as of today. You bring it up to date by typing it again.")
+            : String(localized: "In euros. CoinGecko brings it up to date; type one only to correct it.")
+    }
+
     /// What they are worth at the price typed.
     var value: Int64? {
         guard let quantity = ExactNumber.parse(quantity), let price = ExactNumber.parse(price, isPrice: true) else { return nil }

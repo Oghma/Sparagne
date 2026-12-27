@@ -159,7 +159,7 @@ struct TopBar: View {
                 .explained(String(localized: "Move money between flows or between wallets, just this once"))
             case .wealth:
                 NewWealthMenu()
-                    .explained(String(localized: "Add a loan or a home"))
+                    .explained(String(localized: "Add a loan, a home or an investment"))
             case .setup:
                 EmptyView()
             }
@@ -318,8 +318,8 @@ struct DuePill: View {
     }
 }
 
-/// «Nuovo» on the Patrimonio: a loan or a home, as the Vault menu and the
-/// palette offer them.
+/// «Nuovo» on the Patrimonio: a loan, a home or an investment, as the Vault
+/// menu and the palette offer them.
 private struct NewWealthMenu: View {
     @Environment(WindowCommands.self) private var commands
     var body: some View {
@@ -329,6 +329,9 @@ private struct NewWealthMenu: View {
             }
             Button(String(localized: "New home\u{2026}")) {
                 commands.send(.newHome)
+            }
+            Button(String(localized: "New investment\u{2026}")) {
+                commands.send(.newHolding)
             }
         } label: {
             HStack(spacing: 6) {

@@ -8,7 +8,8 @@ import SparagneCore
 final class HoldingPriceUpdater {
     /// Changed by the tests alone.
     @ObservationIgnored var service = CoinPrices.live
-    private(set) var isUpdating = false
+    private var rounds = 0
+    var isUpdating: Bool { rounds > 0 }
     /// The last round got no answer: said beside the button, never on an
     /// alert. The prices on screen stay, with their dates.
     private(set) var failed = false
@@ -31,21 +32,18 @@ final class HoldingPriceUpdater {
         return Set(coins.compactMap(\.details.coinId)).sorted()
     }
 
-    /// The service's prices of `coins`, or `nil` when it did not answer or
-    /// another round is still out.
+    /// The service's prices of `coins`, or `nil` when it did not answer.
     func fetch(_ coins: [String], now: Date) async -> [String: ExactDecimal]? {
-        guard !coins.isEmpty, !isUpdating else { return nil }
-        isUpdating = true
-        defer { isUpdating = false }
+        guard !coins.isEmpty else { return nil }
+        rounds += 1
+        defer { rounds -= 1 }
         do {
             let prices = try await service.prices(of: coins)
             for coin in coins { asked[coin] = now }
             failed = false
             return prices
         } catch {
-            // Closing the tab cancels the round: nothing went wrong.
-            guard !Task.isCancelled else { return nil }
-            CoreLog.failed("the coins' prices", error)
+            CoreLog.failed("the coins' prices", error, in: .app)
             failed = true
             return nil
         }

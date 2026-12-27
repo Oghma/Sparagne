@@ -1,14 +1,15 @@
 import SwiftUI
 import SparagneCore
 
-/// The Patrimonio tab: the wallets' money and the homes against what the
-/// loans and mortgages still owe, the homes and the loans in tables, and the
+/// The Patrimonio tab: the wallets' money, the homes and the investments
+/// against what the loans and mortgages still owe, each in its table, and the
 /// selected loan in an inspector. Everything is as of today: the tab ignores
-/// the month. With a PERSONA picked, the figures are that person's, homes
-/// and loans at their deed shares.
+/// the month. With a PERSONA picked, the figures are that person's, each
+/// thing at their share of it.
 struct WealthTab: View {
     let store: AppStore
     @Environment(WindowCommands.self) private var commands
+    private let preferences = AppPreferences.shared
 
     /// The user's pick in the table. `nil` until there is one, and then the
     /// inspector shows the first loan (`shown`), so the layout never jumps.
@@ -44,6 +45,7 @@ struct WealthTab: View {
                         shown: wealth
                     )
                     HouseTable(store: store, shown: wealth, today: today)
+                    HoldingTable(store: store, shown: wealth, today: today)
                     LoanTable(store: store, rows: visible, shown: wealth, today: today, selection: shown(visible)) {
                         picked = $0
                         picks += 1
@@ -67,6 +69,11 @@ struct WealthTab: View {
             for await _ in NotificationCenter.default.messages(of: Calendar.self, for: .calendarDayChanged) {
                 today = CoreDate.day(Date())
             }
+        }
+        // Opening the tab, a coin added, another vault or a new day asks for
+        // the prices whose turn it is.
+        .onChange(of: PriceRound(store: store, today: today, isOn: preferences.updatesCoinPrices), initial: true) { _, round in
+            if round.isOn { Task { await store.updateHoldingPrices(isAsked: false) } }
         }
         .onAppear { today = CoreDate.day(Date()) }
         // Another vault: the pick named a loan of the vault that is gone.
@@ -116,12 +123,27 @@ struct WealthTab: View {
     }
 }
 
+/// What makes the tab ask for the coins' prices again.
+private struct PriceRound: Equatable {
+    let vaultId: Uuid?
+    let coins: [String]
+    let today: NaiveDate
+    let isOn: Bool
+
+    init(store: AppStore, today: NaiveDate, isOn: Bool) {
+        vaultId = store.currentVault?.id
+        coins = store.holdings.filter { !$0.archived }.compactMap(\.details.coinId)
+        self.today = today
+        self.isOn = isOn
+    }
+}
+
 // MARK: - The cards
 
-/// Liquidità, Debito residuo and Patrimonio netto, three across: from the
-/// core's summary, the household's or the PERSONA's, the homes counted in
-/// the net worth and «liquido» under it; until the store has a summary, the
-/// wallets less the loans.
+/// Liquidità, Investimenti when there are any, Debito residuo and Patrimonio
+/// netto, side by side: from the core's summary, the household's or the
+/// PERSONA's, with «liquido» under the net worth; until the store has a
+/// summary, the wallets less the loans.
 struct WealthCards: View {
     /// The wallets and the loans' overview, as the tab had them before homes.
     let figures: WealthFigures
@@ -137,7 +159,7 @@ struct WealthCards: View {
                 }
             }
             if let person = shown.person, let household = shown.household {
-                Text(String(localized: "\(person)'s part: homes and loans at the deed's shares \u{00B7} together \(LedgerMoney.bare(household.netWorth))"))
+                Text(String(localized: "\(person)'s part: homes, investments and loans at their shares \u{00B7} together \(LedgerMoney.bare(household.netWorth))"))
                     .font(Face.ui(11.5))
                     .foregroundStyle(Ink.text3)
                     .padding(.leading, 2)
@@ -160,6 +182,14 @@ struct WealthCards: View {
                 : (figures.wallets.isEmpty ? nil : WealthText.wallets(figures.wallets)),
             help: String(localized: "What the wallets hold as of today, whatever month is shown")
         )
+        if totals.investments > 0 || totals.invested > 0 {
+            WealthCard(
+                title: String(localized: "Investments"),
+                value: LedgerMoney.bare(totals.investments),
+                caption: HoldingRow.summary(totals),
+                help: WealthHint.investments
+            )
+        }
         WealthCard(
             title: String(localized: "Remaining debt"),
             value: LedgerMoney.bare(totals.debt),
@@ -171,7 +201,7 @@ struct WealthCards: View {
             value: LedgerMoney.bare(totals.netWorth),
             tint: totals.netWorth < 0 ? Ink.negative : Ink.text,
             caption: String(localized: "liquid \(LedgerMoney.bare(totals.liquidNetWorth))"),
-            help: String(localized: "liquidity + homes \u{2212} debt; liquid: liquidity \u{2212} the loans on no home")
+            help: String(localized: "liquidity + homes + investments \u{2212} debt; liquid: liquidity \u{2212} the loans on no home")
         )
     }
 
@@ -203,7 +233,7 @@ struct WealthCards: View {
     }
 }
 
-/// One of the three figures: its title, the number, a line under it.
+/// One of the figures: its title, the number, a line under it.
 private struct WealthCard: View {
     let title: String
     let value: String

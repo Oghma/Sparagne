@@ -237,6 +237,12 @@ extension CommandPaletteModel {
                 String(localized: "New Home\u{2026}"),
                 ["home", "house", "casa", "immobile", "rogito", "patrimonio", "wealth"]
             ))
+            actions.append(ask(
+                .newHolding,
+                "holding.new",
+                String(localized: "New Investment\u{2026}"),
+                ["investment", "etf", "crypto", "bitcoin", "stock", "investimento", "azioni", "titoli", "patrimonio", "wealth"]
+            ))
             actions.append(contentsOf: kindActions(store: store))
         }
 

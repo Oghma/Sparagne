@@ -241,6 +241,21 @@ struct CommandPaletteTests {
         #expect(commands.latest?.command == .newHome)
     }
 
+    @Test("Nuovo investimento is found by what one buys, and asks the window for the sheet; not on a vault only read")
+    func newHoldingEntry() async throws {
+        let store = try await Self.store()
+        let commands = WindowCommands()
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: commands)
+        for query in ["etf", "bitcoin", "investimento"] {
+            #expect(CommandPaletteModel.filter(actions, query: query).first?.id == "holding.new")
+        }
+        await actions.first { $0.id == "holding.new" }?.run()
+        #expect(commands.latest?.command == .newHolding)
+
+        store.setReadOnlyVaults([try #require(store.currentVault).id])
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id == "holding.new" })
+    }
+
     @Test("A vault that is only read offers no new home")
     func newHomeNeedsWriting() async throws {
         let store = try await Self.store()

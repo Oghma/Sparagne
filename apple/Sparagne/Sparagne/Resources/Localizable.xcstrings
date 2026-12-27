@@ -443,18 +443,18 @@
         }
       }
     },
-    "%@'s part: homes and loans at the deed's shares · together %@": {
+    "%@'s part: homes, investments and loans at their shares · together %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@'s part: homes and loans at the deed's shares · together %2$@"
+            "value": "%1$@'s part: homes, investments and loans at their shares · together %2$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parte di %1$@: case e prestiti alla quota del rogito · insieme %2$@"
+            "value": "Parte di %1$@: case, investimenti e prestiti alle loro quote · insieme %2$@"
           }
         }
       }
@@ -475,6 +475,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, mese futuro"
+          }
+        }
+      }
+    },
+    "%@. It has not come for a few days.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Non arriva da qualche giorno."
+          }
+        }
+      }
+    },
+    "%@. It is over a month old: type the new one.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Ha più di un mese: scrivi quello nuovo."
           }
         }
       }
@@ -2039,6 +2059,16 @@
         }
       }
     },
+    "A coin: look it up by its symbol, and its price comes by itself once a day.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una crypto: cercala per simbolo, e il prezzo arriva da solo una volta al giorno."
+          }
+        }
+      }
+    },
     "A column with the wallet of each entry.": {
       "localizations": {
         "it": {
@@ -2075,16 +2105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una casa conta al prezzo del rogito: il patrimonio nella casa è il prezzo meno il mutuo ancora da pagare."
-          }
-        }
-      }
-    },
-    "A home or a loan has from 1 to 8 owners": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una casa o un prestito ha da 1 a 8 intestatari"
           }
         }
       }
@@ -2575,22 +2595,22 @@
         }
       }
     },
-    "Add a loan or a home": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi un prestito o una casa"
-          }
-        }
-      }
-    },
     "Add a loan or a mortgage to follow its debt: the bank charges the installments, Sparagne keeps count of what is left.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi un prestito o un mutuo per seguirne il debito: la banca addebita le rate, Sparagne tiene il conto di quanto resta."
+          }
+        }
+      }
+    },
+    "Add a loan, a home or an investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un prestito, una casa o un investimento"
           }
         }
       }
@@ -2691,6 +2711,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi entrata"
+          }
+        }
+      }
+    },
+    "Add investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi investimento"
           }
         }
       }
@@ -3015,6 +3045,16 @@
         }
       }
     },
+    "An ETF, a share or anything else: type how many you hold and the price, and the price again when you want it up to date.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ETF, un'azione o altro: scrivi quanti ne hai e il prezzo, e di nuovo il prezzo quando lo vuoi aggiornato."
+          }
+        }
+      }
+    },
     "An ISIN is two letters and ten characters, like IE00B4L5Y983": {
       "localizations": {
         "it": {
@@ -3111,6 +3151,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un'entrata"
+          }
+        }
+      }
+    },
+    "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. A coin's price comes by itself, the others you type.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un investimento resta fuori dal Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte. Il prezzo di una crypto arriva da solo, gli altri li scrivi tu."
           }
         }
       }
@@ -3421,6 +3471,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiedi a chi gestisce il server di creare l'account, poi accedi con quello."
+          }
+        }
+      }
+    },
+    "Asks CoinGecko for the coins' prices now; the others are typed by hand": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede ora a CoinGecko i prezzi delle crypto; gli altri si scrivono a mano"
           }
         }
       }
@@ -4161,6 +4221,16 @@
         }
       }
     },
+    "Choose the coin: more than one can have the same symbol.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli la crypto: più d'una può avere lo stesso simbolo."
+          }
+        }
+      }
+    },
     "Choose the date and amount columns": {
       "localizations": {
         "it": {
@@ -4257,6 +4327,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiude il periodo senza spostare nulla: le sue entrate restano a te e nessun periodo successivo le conta"
+          }
+        }
+      }
+    },
+    "Coin": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crypto"
+          }
+        }
+      }
+    },
+    "CoinGecko did not answer: the prices are the last ones known, with their dates": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoinGecko non ha risposto: i prezzi sono gli ultimi noti, con le loro date"
+          }
+        }
+      }
+    },
+    "CoinGecko does not answer now. Try again in a minute, or type the price by hand.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoinGecko ora non risponde. Riprova tra un minuto, o scrivi il prezzo a mano."
+          }
+        }
+      }
+    },
+    "CoinGecko knows no coin by that name. You can still type its price by hand.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoinGecko non conosce crypto con quel nome. Puoi comunque scrivere il prezzo a mano."
+          }
+        }
+      }
+    },
+    "Coins' prices": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi delle crypto"
           }
         }
       }
@@ -6411,6 +6531,16 @@
         }
       }
     },
+    "Gain or loss": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guadagno o perdita"
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "it": {
@@ -6721,6 +6851,16 @@
         }
       }
     },
+    "How many you hold: shares, or a part of a coin, with up to twelve decimals": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanti ne hai: quote, o una parte di una crypto, con al massimo dodici decimali"
+          }
+        }
+      }
+    },
     "How much of the amount lent has gone back, early repayments included": {
       "localizations": {
         "it": {
@@ -6817,6 +6957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ho un invito…"
+          }
+        }
+      }
+    },
+    "ISIN": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISIN"
           }
         }
       }
@@ -6987,6 +7137,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archiviate"
+          }
+        }
+      }
+    },
+    "In euros, as of today. You bring it up to date by typing it again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In euro, a oggi. Lo aggiorni riscrivendolo."
+          }
+        }
+      }
+    },
+    "In euros. CoinGecko brings it up to date; type one only to correct it.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In euro. Lo aggiorna CoinGecko; scrivilo solo per correggerlo."
           }
         }
       }
@@ -7237,6 +7407,16 @@
         }
       }
     },
+    "Invested": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Investito"
+          }
+        }
+      }
+    },
     "Investment Archiving": {
       "localizations": {
         "it": {
@@ -7273,6 +7453,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ripristino investimento"
+          }
+        }
+      }
+    },
+    "Investments": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Investimenti"
           }
         }
       }
@@ -7323,6 +7513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "È già di questo tipo"
+          }
+        }
+      }
+    },
+    "It counts in the net worth and stays out of the Ledger. Take the money moved to the broker out of its wallet with an expense, or it counts twice.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conta nel patrimonio netto e resta fuori dal Mastro. Togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte."
           }
         }
       }
@@ -8105,6 +8305,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accedi di nuovo per riprendere la sincronizzazione; le modifiche aspettano su questo Mac."
+          }
+        }
+      }
+    },
+    "Look up": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca"
           }
         }
       }
@@ -8919,6 +9129,16 @@
         }
       }
     },
+    "New Investment…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo investimento…"
+          }
+        }
+      }
+    },
     "New Loan…": {
       "localizations": {
         "it": {
@@ -9045,6 +9265,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova rata"
+          }
+        }
+      }
+    },
+    "New investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo investimento"
+          }
+        }
+      }
+    },
+    "New investment…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo investimento…"
           }
         }
       }
@@ -9939,6 +10179,16 @@
         }
       }
     },
+    "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for them. It gets the coins' ids and your address on the network, never how many you hold. Off, it is asked only when you press Update prices or look a coin up.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una volta al giorno, quando apri il Patrimonio, li chiede a CoinGecko (api.coingecko.com). Riceve gli id delle crypto e il tuo indirizzo di rete, mai quante ne hai. Spento, viene interpellato solo quando premi Aggiorna prezzi o cerchi una crypto."
+          }
+        }
+      }
+    },
     "Once a week Sparagne copies the database into its own folder and keeps the last four copies: File ▸ Restore from Backup… opens there. They are on this Mac: for a copy elsewhere, use Back Up Database…": {
       "localizations": {
         "it": {
@@ -10519,6 +10769,26 @@
         }
       }
     },
+    "Price": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzo"
+          }
+        }
+      }
+    },
+    "Price of one": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzo di uno"
+          }
+        }
+      }
+    },
     "Progress": {
       "localizations": {
         "it": {
@@ -10585,6 +10855,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimette le righe; Modifica ▸ Annulla (%@) fa lo stesso, anche dopo"
+          }
+        }
+      }
+    },
+    "Quantity": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantità"
           }
         }
       }
@@ -11709,6 +11989,16 @@
         }
       }
     },
+    "Sends the symbol, or without one the name, to CoinGecko to find the coin": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manda il simbolo, o se manca il nome, a CoinGecko per trovare la crypto"
+          }
+        }
+      }
+    },
     "Server": {
       "localizations": {
         "it": {
@@ -12319,6 +12609,16 @@
         }
       }
     },
+    "Sold, or no longer followed: out of the totals, its history kept": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venduto, o non più seguito: fuori dai totali, la sua storia resta"
+          }
+        }
+      }
+    },
     "Some banks write money out and money in under two columns, such as Debit and Credit.": {
       "localizations": {
         "it": {
@@ -12519,12 +12819,12 @@
         }
       }
     },
-    "Start with New at the top, to add a loan or a home: the wallets' balances are already counted.": {
+    "Start with New at the top, to add a loan, a home or an investment: the wallets' balances are already counted.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inizia da Nuovo in alto, per aggiungere un prestito o una casa: i saldi dei conti sono già contati."
+            "value": "Inizia da Nuovo in alto, per aggiungere un prestito, una casa o un investimento: i saldi dei conti sono già contati."
           }
         }
       }
@@ -12611,16 +12911,6 @@
         }
       }
     },
-    "Stock or other": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azione o altro"
-          }
-        }
-      }
-    },
     "Stop syncing on this Mac": {
       "localizations": {
         "it": {
@@ -12687,6 +12977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scambia Da e A"
+          }
+        }
+      }
+    },
+    "Symbol": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simbolo"
           }
         }
       }
@@ -13161,6 +13461,16 @@
         }
       }
     },
+    "The coin the prices are of: look up its symbol, then choose it here": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La crypto di cui arrivano i prezzi: cerca il suo simbolo, poi sceglila qui"
+          }
+        }
+      }
+    },
     "The column marking the two halves of a move between two of your accounts.": {
       "localizations": {
         "it": {
@@ -13247,6 +13557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il giorno del rogito: la casa conta da lì in poi"
+          }
+        }
+      }
+    },
+    "The day of the last price; marked when it is old": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il giorno dell'ultimo prezzo; segnato quando è vecchio"
           }
         }
       }
@@ -13637,6 +13957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'ultimo usato"
+          }
+        }
+      }
+    },
+    "The last price of one, in euros": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ultimo prezzo di uno, in euro"
           }
         }
       }
@@ -14121,6 +14451,16 @@
         }
       }
     },
+    "The quantity at the last price: it is what counts in the net worth": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quantità all'ultimo prezzo: è quello che conta nel patrimonio netto"
+          }
+        }
+      }
+    },
     "The recurring entries that record the installments, and the part each one pays": {
       "localizations": {
         "it": {
@@ -14553,6 +14893,16 @@
         }
       }
     },
+    "The value less what was invested, and how much that is in percent": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il valore meno quanto investito, e quanto fa in percentuale"
+          }
+        }
+      }
+    },
     "The vault already holds a transaction of the same amount, moving the money the same way as this row:": {
       "localizations": {
         "it": {
@@ -14729,6 +15079,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poi i flussi, a cosa servono i soldi: spesa, vacanze, emergenze. Per aggiungerne uno scrivi il nome nella riga vuota della tabella."
+          }
+        }
+      }
+    },
+    "There can be from 1 to 8 owners": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli intestatari possono essere da 1 a 8"
           }
         }
       }
@@ -15963,6 +16323,26 @@
         }
       }
     },
+    "Update prices": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiorna prezzi"
+          }
+        }
+      }
+    },
+    "Updated": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiornato"
+          }
+        }
+      }
+    },
     "Upfront fees": {
       "localizations": {
         "it": {
@@ -16493,6 +16873,16 @@
         }
       }
     },
+    "What the investments are worth at their last price, and what they gained on what was paid, where that is known": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto valgono gli investimenti all'ultimo prezzo, e quanto hanno guadagnato su quanto pagato, dove si sa"
+          }
+        }
+      }
+    },
     "What the line gets out of the total above, or out of the incomes so far while nothing is due": {
       "localizations": {
         "it": {
@@ -16683,12 +17073,12 @@
         }
       }
     },
-    "What you have and what you owe as of today: wallets, homes, loans and mortgages": {
+    "What you have and what you owe as of today: wallets, homes, investments, loans and mortgages": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quello che hai e quello che devi a oggi: conti, case, prestiti e mutui"
+            "value": "Quello che hai e quello che devi a oggi: conti, case, investimenti, prestiti e mutui"
           }
         }
       }
@@ -16699,6 +17089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quanto hai investito dev'essere un importo"
+          }
+        }
+      }
+    },
+    "What you paid for all of it, fees included if you like; without it there is no gain or loss": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto hai pagato in tutto, commissioni comprese se vuoi; senza, non c'è guadagno o perdita"
           }
         }
       }
@@ -17651,6 +18051,26 @@
         }
       }
     },
+    "at the last price known": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all'ultimo prezzo noto"
+          }
+        }
+      }
+    },
+    "at the last price known · at their share": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all'ultimo prezzo noto · alla loro quota"
+          }
+        }
+      }
+    },
     "at their share": {
       "localizations": {
         "it": {
@@ -18129,6 +18549,22 @@
         }
       }
     },
+    "holding.kind.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altro"
+          }
+        }
+      }
+    },
     "home value %@": {
       "localizations": {
         "it": {
@@ -18307,12 +18743,12 @@
         }
       }
     },
-    "liquidity + homes − debt; liquid: liquidity − the loans on no home": {
+    "liquidity + homes + investments − debt; liquid: liquidity − the loans on no home": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "liquidità + case − debito; liquido: liquidità − i prestiti senza casa"
+            "value": "liquidità + case + investimenti − debito; liquido: liquidità − i prestiti senza casa"
           }
         }
       }
@@ -18827,6 +19263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "più %@ di spese"
+          }
+        }
+      }
+    },
+    "prices not updated": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prezzi non aggiornati"
           }
         }
       }

@@ -132,6 +132,17 @@ private struct GeneralSettings: View {
             }
             .disabled(store?.currentVault == nil)
 
+            FormGroup(String(localized: "Investments")) {
+                SettingRow(
+                    label: String(localized: "Coins' prices"),
+                    note: String(localized: "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for them. It gets the coins' ids and your address on the network, never how many you hold. Off, it is asked only when you press Update prices or look a coin up.")
+                ) { note in
+                    FormSwitch(label: String(localized: "Coins' prices"), isOn: preferences.updatesCoinPrices, help: note) {
+                        preferences.updatesCoinPrices = $0
+                    }
+                }
+            }
+
             FormGroup(LedgerTab.ledger.label) {
                 SettingRow(
                     label: String(localized: "Search in"),

@@ -120,6 +120,8 @@ struct SparagneCommands: Commands {
                 .disabled(store?.canWrite != true)
             item(String(localized: "New Home\u{2026}"), .newHome)
                 .disabled(store?.canWrite != true)
+            item(String(localized: "New Investment\u{2026}"), .newHolding)
+                .disabled(store?.canWrite != true)
         }
 
         CommandGroup(replacing: .help) {

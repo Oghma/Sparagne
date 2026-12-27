@@ -66,8 +66,47 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         switch kind {
         case .etf: String(localized: "ETF")
         case .crypto: String(localized: "Crypto")
-        case .security: String(localized: "Stock or other")
+        case .security: String(localized: "holding.kind.other", defaultValue: "Other")
         }
+    }
+
+    /// Whether the price service has a price to give for one of them.
+    static func hasCoins(_ holdings: [HoldingView]) -> Bool {
+        holdings.contains { !$0.archived && $0.details.coinId != nil }
+    }
+
+    /// The name with the codes the row has no column for, then the owners.
+    static func identity(_ holding: HoldingView) -> String {
+        [holding.details.name, holding.details.symbol, holding.details.isin, OwnersText.list(holding.owners)]
+            .compactMap { $0 }
+            .joined(separator: " \u{00B7} ")
+    }
+
+    /// Under the date: where the price comes from, and that it is old.
+    var priceNote: String? {
+        guard let price = holding.price else { return nil }
+        let source = Self.source(price.source)
+        guard isStale else { return source }
+        return holding.details.coinId == nil
+            ? String(localized: "\(source). It is over a month old: type the new one.")
+            : String(localized: "\(source). It has not come for a few days.")
+    }
+
+    /// The row for VoiceOver, after its name.
+    var spoken: String {
+        var parts = [Self.kind(holding.details.holdingKind)]
+        if holding.archived { parts.append(String(localized: "home.archived", defaultValue: "archived")) }
+        parts.append("\(String(localized: "Quantity")) \(ExactNumber.shown(holding.details.quantity))")
+        if let price = holding.price {
+            parts.append(AccessibilityText.figure(String(localized: "Price"), amount: "\u{20AC}\(ExactNumber.shownPrice(price.price))"))
+        }
+        if let value { parts.append(AccessibilityText.figure(String(localized: "Value"), amount: LedgerMoney.amount(value))) }
+        if let gain {
+            parts.append(AccessibilityText.figure(String(localized: "Gain or loss"), amount: LedgerMoney.amount(gain)))
+        }
+        if let price = holding.price { parts.append(RecurringDayText.full(price.date)) }
+        if let priceNote { parts.append(priceNote) }
+        return parts.joined(separator: ", ")
     }
 
     /// `"+1.234,00 (+12,3%)"`, or a dash while a side of it is unknown.

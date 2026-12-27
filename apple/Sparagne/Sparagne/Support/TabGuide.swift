@@ -13,7 +13,7 @@ extension LedgerTab {
         case .ledger: String(localized: "The entries of the month, one per row, to write and correct")
         case .recurring: String(localized: "What repeats, such as rent, salary and subscriptions, to confirm when it falls due")
         case .allocation: String(localized: "Shares the money that came in among the flows, once per period")
-        case .wealth: String(localized: "What you have and what you owe as of today: wallets, homes, loans and mortgages")
+        case .wealth: String(localized: "What you have and what you owe as of today: wallets, homes, investments, loans and mortgages")
         case .setup: String(localized: "The vault's wallets, flows and categories, to create, rename and archive")
         }
     }
@@ -60,8 +60,9 @@ extension LedgerTab {
             ]
         case .wealth:
             [
-                String(localized: "Start with New at the top, to add a loan or a home: the wallets' balances are already counted."),
+                String(localized: "Start with New at the top, to add a loan, a home or an investment: the wallets' balances are already counted."),
                 String(localized: "Select a loan to see its installments, what is left to pay and its schedule, and to add a rate change or an early repayment."),
+                String(localized: "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. A coin's price comes by itself, the others you type."),
             ]
         case .setup:
             [

@@ -116,6 +116,8 @@ struct MainWindow: View {
         case loan(LoanSheetRequest)
         /// «Nuova casa» with `nil`, «Modifica casa» with the home's id.
         case asset(Uuid?)
+        /// «Nuovo investimento» with `nil`, «Modifica investimento» with its id.
+        case holding(Uuid?)
         /// What each tab is for, the quick-add grammar and the shortcuts, from
         /// the Help menu and the top bar.
         case help
@@ -135,6 +137,7 @@ struct MainWindow: View {
             case .newLoan: "newLoan"
             case .loan(let request): "loan-\(request)"
             case .asset(let id): "asset-\(id ?? "new")"
+            case .holding(let id): "holding-\(id ?? "new")"
             case .help: "help"
             }
         }
@@ -195,9 +198,12 @@ struct MainWindow: View {
             .onChange(of: store.loans) { _, loans in
                 if case .loan(let request) = sheet, !request.stands(in: loans) { sheet = nil }
             }
-            // The same for a home edited elsewhere out of the vault.
-            .onChange(of: store.assets) { _, assets in
-                if case .asset(let id?) = sheet, !assets.contains(where: { $0.id == id }) { sheet = nil }
+            // The same for a home or an investment.
+            .onChange(of: store.assets.map(\.id) + store.holdings.map(\.id)) { _, ids in
+                switch sheet {
+                case .asset(let id?), .holding(let id?): if !ids.contains(id) { sheet = nil }
+                default: break
+                }
             }
             // Back Up Database and Export All Transactions: file panels owned
             // by the exporter (`Support/VaultExporter.swift`).
@@ -257,6 +263,9 @@ struct MainWindow: View {
         case .moveBetweenWallets: if store.canWrite { sheet = .move(.wallet) }
         case .newLoan: if store.canWrite { sheet = .newLoan }
         case .newHome: if store.canWrite { sheet = .asset(nil) }
+        case .newHolding: if store.canWrite { sheet = .holding(nil) }
+        case .editHolding(let id):
+            if store.canWrite, store.holdings.contains(where: { $0.id == id }) { sheet = .holding(id) }
         case .editHome(let id):
             if store.canWrite, store.assets.contains(where: { $0.id == id }) { sheet = .asset(id) }
         case .loanSheet(let request):
@@ -298,6 +307,7 @@ struct MainWindow: View {
         case "movewallets": if store.canWrite { sheet = .move(.wallet) }
         case "newloan": if store.canWrite { sheet = .newLoan }
         case "newhome": if store.canWrite { sheet = .asset(nil) }
+        case "newinvestment": if store.canWrite { sheet = .holding(nil) }
         case "rejected": sheet = .rejected
         case "help": sheet = .help
         default: break
@@ -358,6 +368,10 @@ struct MainWindow: View {
             AssetSheet(store: store, asset: nil)
         case .asset(let id?):
             if let asset = store.assets.first(where: { $0.id == id }) { AssetSheet(store: store, asset: asset) }
+        case .holding(nil):
+            HoldingSheet(store: store, holding: nil)
+        case .holding(let id?):
+            if let holding = store.holdings.first(where: { $0.id == id }) { HoldingSheet(store: store, holding: holding) }
         }
     }
 

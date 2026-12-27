@@ -83,4 +83,39 @@ struct HoldingDraftTests {
         #expect(HoldingRow.isStale(Self.holding("e", price: price, coin: "b"), today: "2026-11-04"))
         #expect(!HoldingRow.isStale(Self.holding("e", price: price, coin: "b"), today: "2026-11-03"))
     }
+
+    @Test("An old price says what to do about it, by who brings it; VoiceOver reads the row whole")
+    func words() {
+        let price = HoldingPrice(date: "2026-11-01", price: "100.01", source: .manual)
+        func row(_ holding: HoldingView, on today: NaiveDate) -> HoldingRow {
+            HoldingRow.rows([holding], person: nil, parts: [], today: today)[0]
+        }
+        #expect(row(Self.holding("a", price: nil), on: "2026-12-20").priceNote == nil)
+        #expect(row(Self.holding("a", price: price), on: "2026-11-02").priceNote == String(localized: "Typed by hand"))
+        let old = row(Self.holding("a", price: price), on: "2026-12-20")
+        #expect(old.priceNote != row(Self.holding("a", price: price, coin: "b"), on: "2026-12-20").priceNote)
+        #expect(old.spoken.contains("20,00"))
+        #expect(old.spoken.contains(old.priceNote ?? "?"))
+        #expect(!HoldingRow.hasCoins([Self.holding("a", price: nil), Self.holding("b", price: nil, archived: true, coin: "b")]))
+        #expect(HoldingRow.hasCoins([Self.holding("b", price: nil, coin: "b")]))
+        #expect(HoldingRow.identity(Self.holding("a", price: nil)) == "a \u{00B7} elisa 50% \u{00B7} matteo 50%")
+    }
+
+    @Test("A search lists the coins to choose from, and says so when it finds none or gets no answer")
+    func search() async {
+        let search = CoinSearch()
+        #expect(search.title(of: "bitcoin") == "bitcoin")
+        await search.search("btc", on: CoinPrices(transport: FakePriceTransport(FakePriceTransport.json(
+            #"{"coins":[{"id":"bitcoin","name":"Bitcoin","symbol":"btc","market_cap_rank":1}]}"#
+        ))))
+        #expect(search.title(of: "bitcoin") == "Bitcoin \u{00B7} BTC")
+        #expect(search.title(of: nil) == String(localized: "Choose\u{2026}"))
+        let found = search.note
+        await search.search("zzz", on: CoinPrices(transport: FakePriceTransport(FakePriceTransport.json(#"{"coins":[]}"#))))
+        #expect(search.coins.isEmpty)
+        let none = search.note
+        await search.search("btc", on: CoinPrices(transport: FakePriceTransport(SyncResponse(status: 429))))
+        #expect(Set([found, none, search.note]).count == 3)
+        #expect(!search.isSearching)
+    }
 }

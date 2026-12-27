@@ -17,7 +17,7 @@ enum OwnersDraftError: DraftError, Equatable, Sendable {
     /// What is wrong with an owners list, in the sheets' words.
     var message: String {
         switch self {
-        case .count: String(localized: "A home or a loan has from 1 to 8 owners")
+        case .count: String(localized: "There can be from 1 to 8 owners")
         case .person: String(localized: "Choose each owner once")
         case .percent: String(localized: "Type each share in percent, like 33,33")
         case .sum: String(localized: "The shares must make 100%")
