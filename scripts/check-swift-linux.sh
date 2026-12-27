@@ -96,7 +96,6 @@ extract() {
 
 mkdir "${work_dir}/Extracted"
 
-extract App/SparagneApp.swift Notification.Name
 extract Support/AppShortcut.swift AppShortcut
 extract Support/Palette.swift Ink Color Metrics
 extract Support/VaultExporter.swift VaultExporter

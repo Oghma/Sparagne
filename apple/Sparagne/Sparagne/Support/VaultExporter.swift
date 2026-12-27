@@ -94,11 +94,12 @@ struct VaultExportHandlers: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .backupDatabase)) { _ in
-                Task { await backUp() }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .exportAllTransactions)) { _ in
-                Task { await exportAll() }
+            .onWindowCommand { command in
+                switch command {
+                case .backupDatabase: Task { await backUp() }
+                case .exportAllTransactions: Task { await exportAll() }
+                default: break
+                }
             }
             .alert(String(localized: "Backup saved"), item: $savedBackup) { url in
                 Button(String(localized: "Show in Finder")) {

@@ -9,6 +9,7 @@ struct TopBar: View {
     @FocusState.Binding var searchFocused: Bool
     /// Requests one of `MainWindow`'s sheets.
     let present: (MainWindow.SheetKind) -> Void
+    @Environment(WindowCommands.self) private var commands
 
     /// The traffic lights are hidden in full screen, and so is their room.
     @State private var isFullScreen = false
@@ -101,7 +102,7 @@ struct TopBar: View {
                 quickAddButton
             case .ledger:
                 TabActionButton(symbol: "square.and.arrow.down", title: String(localized: "Import\u{2026}")) {
-                    NotificationCenter.default.post(name: .importStatement, object: nil)
+                    commands.send(.importStatement)
                 }
                 .help(String(localized: "Import Statement\u{2026}"))
                 .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
@@ -114,7 +115,7 @@ struct TopBar: View {
                 // Between flows to start with; the sheet switches to the
                 // wallets.
                 TabActionButton(symbol: "arrow.left.arrow.right", title: String(localized: "Move\u{2026}")) {
-                    NotificationCenter.default.post(name: .moveBetweenFlows, object: nil)
+                    commands.send(.moveBetweenFlows)
                 }
             case .wealth:
                 NewWealthMenu()
@@ -126,7 +127,7 @@ struct TopBar: View {
 
     private var quickAddButton: some View {
         TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
-            NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
+            commands.send(.focusQuickAdd)
         }
     }
 
@@ -271,13 +272,14 @@ struct DuePill: View {
 /// «Nuovo» on the Patrimonio: a loan or a home, as the Vault menu and the
 /// palette offer them.
 private struct NewWealthMenu: View {
+    @Environment(WindowCommands.self) private var commands
     var body: some View {
         Menu {
             Button(String(localized: "New loan\u{2026}")) {
-                NotificationCenter.default.post(name: .newLoan, object: nil)
+                commands.send(.newLoan)
             }
             Button(String(localized: "New home\u{2026}")) {
-                NotificationCenter.default.post(name: .newHome, object: nil)
+                commands.send(.newHome)
             }
         } label: {
             HStack(spacing: 6) {

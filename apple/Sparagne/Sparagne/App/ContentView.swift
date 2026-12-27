@@ -6,6 +6,8 @@ struct ContentView: View {
     @Binding var store: AppStore?
     @Binding var engine: SyncEngine?
     @Binding var launchFailure: String?
+    /// This window's own; the menus act on the key window's.
+    @State private var commands = WindowCommands()
 
     var body: some View {
         Group {
@@ -22,6 +24,8 @@ struct ContentView: View {
             }
         }
         .followsSystemContrast()
+        .environment(commands)
+        .focusedSceneValue(commands)
         .task { await open() }
     }
 
@@ -175,34 +179,7 @@ struct MainWindow: View {
                 // the cache from the last round stands in meanwhile.
                 await engine?.refreshMembers(ofVault: store.currentVault?.id)
             }
-            .onPosted(.openManagement) { sheet = .manage }
-            // Never in place of a sheet being filled in.
-            .onPosted(.showHelp) { if sheet == nil { sheet = .help } }
-            // The Vault menu and the palette act on the vault on screen; the
-            // management sheet seeds the same sheets with the vault it shows.
-            .onPosted(.newVault) { sheet = .vault }
-            .onPosted(.renameVault) { if let vault = store.currentVault { sheet = .renameVault(vault) } }
-            .onPosted(.deleteVault) { if let vault = store.currentVault { sheet = .deleteVault(vault) } }
-            .onPosted(.leaveVault) { if let vault = store.currentVault { sheet = .leaveVault(vault) } }
-            .onPosted(.importStatement) { if store.currentVault != nil { sheet = .importStatement } }
-            .onPosted(.moveBetweenFlows) { if store.canWrite { sheet = .move(.flow) } }
-            .onPosted(.moveBetweenWallets) { if store.canWrite { sheet = .move(.wallet) } }
-            .onPosted(.newLoan) { if store.canWrite { sheet = .newLoan } }
-            .onPosted(.newHome) { if store.canWrite { sheet = .asset(nil) } }
-            .onReceive(NotificationCenter.default.publisher(for: .editHome)) { note in
-                guard store.canWrite, let id = note.object as? Uuid, store.assets.contains(where: { $0.id == id }) else { return }
-                sheet = .asset(id)
-            }
-            // The schedule is read; what writes, only where the vault may be
-            // written.
-            .onReceive(NotificationCenter.default.publisher(for: .loanSheet)) { note in
-                guard let request = note.object as? LoanSheetRequest, request.stands(in: store.loans) else { return }
-                if case .schedule = request {
-                    sheet = .loan(request)
-                } else if store.canWrite {
-                    sheet = .loan(request)
-                }
-            }
+            .onWindowCommand(perform: run)
             // A sync or another vault took the loan away under its sheet,
             // which would be left empty with no way out: it closes.
             .onChange(of: store.loans) { _, loans in
@@ -245,6 +222,41 @@ struct MainWindow: View {
             } message: { error in
                 Text(error.explanation)
             }
+    }
+
+    /// The commands that open one of the window's sheets. The Vault menu and
+    /// the palette act on the vault on screen; the management sheet seeds the
+    /// same sheets with the vault it shows.
+    private func run(_ command: WindowCommand) {
+        switch command {
+        case .openManagement: sheet = .manage
+        // Never in place of a sheet being filled in.
+        case .showHelp: if sheet == nil { sheet = .help }
+        case .newVault: sheet = .vault
+        case .renameVault: if let vault = store.currentVault { sheet = .renameVault(vault) }
+        case .deleteVault: if let vault = store.currentVault { sheet = .deleteVault(vault) }
+        case .leaveVault: if let vault = store.currentVault { sheet = .leaveVault(vault) }
+        case .importStatement: if store.currentVault != nil { sheet = .importStatement }
+        case .moveBetweenFlows: if store.canWrite { sheet = .move(.flow) }
+        case .moveBetweenWallets: if store.canWrite { sheet = .move(.wallet) }
+        case .newLoan: if store.canWrite { sheet = .newLoan }
+        case .newHome: if store.canWrite { sheet = .asset(nil) }
+        case .editHome(let id):
+            if store.canWrite, store.assets.contains(where: { $0.id == id }) { sheet = .asset(id) }
+        case .loanSheet(let request):
+            guard request.stands(in: store.loans) else { return }
+            // The schedule is read; what writes, only where the vault may be
+            // written.
+            if case .schedule = request {
+                sheet = .loan(request)
+            } else if store.canWrite {
+                sheet = .loan(request)
+            }
+        // `LedgerWindow`'s, the grid's and the exporter's.
+        case .focusQuickAdd, .openCommandPalette, .focusSearch, .exportCSV, .duplicateLastRow,
+             .exportAllTransactions, .backupDatabase:
+            break
+        }
     }
 
     /// The vault's name, for the Window menu.
@@ -347,12 +359,5 @@ struct MainWindow: View {
         case .createRecurring(let id):
             if let loan = store.loans.first(where: { $0.id == id }) { LoanRecurringSheet(store: store, loan: loan) }
         }
-    }
-}
-
-private extension View {
-    /// `action` whenever a menu item or the palette posts `name`.
-    func onPosted(_ name: Notification.Name, perform action: @escaping () -> Void) -> some View {
-        onReceive(NotificationCenter.default.publisher(for: name)) { _ in action() }
     }
 }

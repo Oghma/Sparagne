@@ -25,6 +25,7 @@ private enum LoanColumn {
 /// their part.
 struct LoanTable: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
     let rows: [LoanRow]
     let shown: WealthShown
     let today: NaiveDate
@@ -122,7 +123,7 @@ struct LoanTable: View {
         .accessibilityActions {
             if store.canWrite {
                 if !row.archived {
-                    Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(row.id).post() }
+                    Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(row.id))) }
                 }
                 Button(row.archived ? String(localized: "Restore") : String(localized: "Archive")) {
                     Task { await setArchived(row) }
@@ -232,10 +233,10 @@ struct LoanTable: View {
     @ViewBuilder
     private func menu(_ row: LoanRow) -> some View {
         if store.canWrite, !row.archived {
-            Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(row.id).post() }
-            Button(String(localized: "Add event\u{2026}")) { LoanSheetRequest.addEvent(row.id).post() }
+            Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(row.id))) }
+            Button(String(localized: "Add event\u{2026}")) { commands.send(.loanSheet(.addEvent(row.id))) }
         }
-        Button(String(localized: "Amortization schedule\u{2026}")) { LoanSheetRequest.schedule(row.id).post() }
+        Button(String(localized: "Amortization schedule\u{2026}")) { commands.send(.loanSheet(.schedule(row.id))) }
         if store.canWrite {
             Divider()
             if row.archived {
@@ -290,12 +291,12 @@ struct LoanTable: View {
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .background(hovered == Self.newRowId ? Ink.raised : .clear, in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle())
-        .onTapGesture { NotificationCenter.default.post(name: .newLoan, object: nil) }
+        .onTapGesture { commands.send(.newLoan) }
         .hoverId($hovered, Self.newRowId)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "New loan\u{2026}"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { NotificationCenter.default.post(name: .newLoan, object: nil) }
+        .accessibilityAction { commands.send(.newLoan) }
     }
 
     /// The hover key of «Nuovo prestito…», which no loan's id can be.

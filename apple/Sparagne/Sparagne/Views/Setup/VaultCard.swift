@@ -8,6 +8,7 @@ struct VaultCard: View {
     let engine: SyncEngine?
     /// Opens one of the window's sheets, here the sharing one.
     let present: (MainWindow.SheetKind) -> Void
+    @Environment(WindowCommands.self) private var commands
 
     /// What the server lists, or `nil` until it answers (or when it cannot):
     /// the card then shows the owner alone.
@@ -100,10 +101,10 @@ struct VaultCard: View {
                 .frame(width: 84, alignment: .leading)
                 .accessibilityHidden(true)
             Button(String(localized: "Export All Transactions\u{2026}")) {
-                NotificationCenter.default.post(name: .exportAllTransactions, object: nil)
+                commands.send(.exportAllTransactions)
             }
             Button(String(localized: "Back Up Database\u{2026}")) {
-                NotificationCenter.default.post(name: .backupDatabase, object: nil)
+                commands.send(.backupDatabase)
             }
             Spacer(minLength: 0)
         }
