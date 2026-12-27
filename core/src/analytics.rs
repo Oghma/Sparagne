@@ -26,6 +26,7 @@
 //! [`Core::year_breakdown`] reads it on purpose, for FONDO CASSA, and
 //! [`Core::balance_breakdown`] counts it as money that is there.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use crate::when::{OffsetDateTime, unix_seconds};
@@ -185,67 +186,21 @@ pub struct BucketTargetTotals {
     pub delta: i64,
 }
 
-/// What [`BucketPersonTotals`] is folded from; each group nets at the end,
-/// unfloored.
-#[derive(Default)]
-struct YearSlot {
-    income: i64,
-    opening: i64,
-    expense: i64,
-    refund: i64,
+/// The income, expense and refund of a group, a column each summing `amount`.
+fn sums(amount: &str) -> String {
+    ["income", "expense", "refund"]
+        .map(|kind| format!("SUM(CASE t.kind WHEN '{kind}' THEN {amount} ELSE 0 END)"))
+        .join(", ")
 }
 
-/// What [`BucketCategoryTotals`] is folded from; the bucket nets at the end.
-#[derive(Default)]
-struct CategorySlot {
-    name: String,
-    is_system: bool,
-    expense: i64,
-    refund: i64,
-    count: u32,
+/// `max(expense - refund, 0)`: see the module doc for the grain it is for.
+fn net(expense: i64, refund: i64) -> i64 {
+    (expense - refund).max(0)
 }
 
-fn totals(income: i64, expense: i64, refund: i64) -> PeriodTotals {
-    PeriodTotals {
-        income,
-        expense,
-        refund,
-        net_expense: (expense - refund).max(0),
-    }
-}
-
-/// Adds `amount` to the sum its `kind` counts in; a transfer counts in none.
-fn accumulate(
-    kind: TransactionKind,
-    amount: i64,
-    income: &mut i64,
-    expense: &mut i64,
-    refund: &mut i64,
-) {
-    match kind {
-        TransactionKind::Income => *income += amount,
-        TransactionKind::Expense => *expense += amount,
-        TransactionKind::Refund => *refund += amount,
-        TransactionKind::TransferWallet | TransactionKind::TransferFlow => {}
-    }
-}
-
-/// The element of `slots` that `matches`, pushed by `new` when there is none.
-/// A `Vec` rather than a map, so the output keeps the order rows first come in.
-fn find_or_push<T>(
-    slots: &mut Vec<T>,
-    matches: impl Fn(&T) -> bool,
-    new: impl FnOnce() -> T,
-) -> &mut T {
-    let index = slots.iter().position(matches).unwrap_or_else(|| {
-        slots.push(new());
-        slots.len() - 1
-    });
-    &mut slots[index]
-}
-
-/// Rejects boundaries that cannot describe consecutive half-open buckets.
-fn check_bounds(bounds: &[Timestamp], query: &str) -> Result<()> {
+/// `bounds` in Unix seconds, rejected when they cannot describe consecutive
+/// half-open buckets.
+fn edges(bounds: &[Timestamp], query: &str) -> Result<Vec<i64>> {
     if bounds.len() < 2 {
         return Err(DomainError::invalid_command(format!(
             "{query} needs at least two boundaries"
@@ -256,7 +211,7 @@ fn check_bounds(bounds: &[Timestamp], query: &str) -> Result<()> {
             "{query} boundaries must be strictly increasing"
         )));
     }
-    Ok(())
+    Ok(bounds.iter().map(|b| unix_seconds(*b)).collect())
 }
 
 /// The bucket `at` falls in: bucket `i` is `[edges[i], edges[i + 1])`, so a
@@ -269,29 +224,30 @@ fn bucket_of(edges: &[i64], at: i64) -> Option<usize> {
     (bucket + 1 < edges.len()).then_some(bucket)
 }
 
-/// Checks `bounds`, runs the query `build` makes for the outer range
-/// `[bounds[0], bounds[last])` and hands each row to `each` with the bucket
-/// its first column, `occurred_at`, falls in. Bucketed in Rust rather than in
-/// SQL: a year of a personal ledger is a few thousand rows, and the SQL stays
-/// free of a generated CASE ladder.
+/// Hands each row of `sql`, whose range is the outer one of `edges`, to `each`
+/// with the bucket its first column, `occurred_at`, falls in. Bucketed in Rust
+/// rather than in SQL: a year of a personal ledger is a few thousand rows, and
+/// the SQL stays free of a generated CASE ladder.
 fn bucketed(
     conn: &Connection,
-    bounds: &[Timestamp],
-    query: &str,
-    build: impl FnOnce(Timestamp, Timestamp) -> (String, Vec<Value>),
+    edges: &[i64],
+    sql: &str,
+    args: &[Value],
     mut each: impl FnMut(usize, &Row<'_>) -> Result<()>,
 ) -> Result<()> {
-    check_bounds(bounds, query)?;
-    let edges: Vec<i64> = bounds.iter().map(|b| unix_seconds(*b)).collect();
-    let (sql, args) = build(bounds[0], bounds[bounds.len() - 1]);
-    let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query(params_from_iter(args.iter()))?;
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query(params_from_iter(args))?;
     while let Some(row) = rows.next()? {
-        if let Some(bucket) = bucket_of(&edges, row.get(0)?) {
+        if let Some(bucket) = bucket_of(edges, row.get(0)?) {
             each(bucket, row)?;
         }
     }
     Ok(())
+}
+
+/// [`BucketPersonTotals::bucket`] and its likes.
+fn bucket_index(bucket: usize) -> u32 {
+    u32::try_from(bucket).unwrap_or(u32::MAX)
 }
 
 /// Narrows a [`scope`] to rows other than wallets' opening balances, for the
@@ -302,15 +258,22 @@ fn without_openings((mut sql, mut args): (String, Vec<Value>)) -> (String, Vec<V
     (sql, args)
 }
 
-/// `WHERE` shared by every aggregation: one vault, live rows, entries only,
-/// inside the range, optionally one person: who the rows are for
-/// (`transactions.person`), not who recorded them.
-fn scope(
+/// [`scope`] of a checked `[from, to)`, the opening balances left out.
+fn range_scope(
     vault_id: Uuid,
     from: Timestamp,
     to: Timestamp,
     person: Option<&str>,
-) -> (String, Vec<Value>) {
+) -> Result<(String, Vec<Value>)> {
+    check_range(from, to)?;
+    let range = [unix_seconds(from), unix_seconds(to)];
+    Ok(without_openings(scope(vault_id, &range, person)))
+}
+
+/// `WHERE` shared by every aggregation: one vault, live rows, entries only,
+/// from the first of `edges` to the last, optionally one person: who the rows are for
+/// (`transactions.person`), not who recorded them.
+fn scope(vault_id: Uuid, edges: &[i64], person: Option<&str>) -> (String, Vec<Value>) {
     let mut sql = String::from(
         " WHERE t.vault_id = ? AND t.voided_at IS NULL
             AND t.kind IN ('income', 'expense', 'refund')
@@ -318,8 +281,8 @@ fn scope(
     );
     let mut args = vec![
         blob(vault_id),
-        Value::Integer(unix_seconds(from)),
-        Value::Integer(unix_seconds(to)),
+        Value::Integer(edges[0]),
+        Value::Integer(edges[edges.len() - 1]),
     ];
     if let Some(person) = person {
         sql.push_str(" AND t.person = ?");
@@ -351,52 +314,28 @@ impl Core {
         from: Timestamp,
         to: Timestamp,
     ) -> Result<Vec<FlowPersonTotals>> {
-        check_range(from, to)?;
-        let (where_sql, args) = without_openings(scope(vault_id, from, to, None));
+        let (where_sql, args) = range_scope(vault_id, from, to, None)?;
         let sql = format!(
-            "SELECT l.target_id, t.person, t.kind, SUM(ABS(l.amount))
+            "SELECT l.target_id, t.person, {}
              FROM transactions t
              JOIN legs l ON l.transaction_id = t.id AND l.target_kind = 'flow'
              JOIN categories c ON c.id = t.category_id
              {where_sql}
-             GROUP BY l.target_id, t.person, t.kind
-             ORDER BY lower(t.person)"
+             GROUP BY l.target_id, t.person
+             ORDER BY lower(t.person)",
+            sums("ABS(l.amount)")
         );
-        let rows = query_all(&self.conn, &sql, params_from_iter(args.iter()), |r| {
-            Ok((
-                r.get::<_, Uuid>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, TransactionKind>(2)?,
-                r.get::<_, i64>(3)?,
-            ))
-        })?;
-
-        // Three kind rows collapse into one record per (flow, person); the
-        // SQL order keeps the output stable for the tests and the UI.
-        let mut out: Vec<FlowPersonTotals> = Vec::new();
-        for (flow_id, person, kind, amount) in rows {
-            let slot = find_or_push(
-                &mut out,
-                |f| f.flow_id == flow_id && f.person == person,
-                || FlowPersonTotals {
-                    flow_id,
-                    person: person.clone(),
-                    income: 0,
-                    expense: 0,
-                    refund: 0,
-                    net_expense: 0,
-                },
-            );
-            accumulate(
-                kind,
-                amount,
-                &mut slot.income,
-                &mut slot.expense,
-                &mut slot.refund,
-            );
-            slot.net_expense = (slot.expense - slot.refund).max(0);
-        }
-        Ok(out)
+        query_all(&self.conn, &sql, params_from_iter(args), |r| {
+            let (expense, refund) = (r.get(3)?, r.get(4)?);
+            Ok(FlowPersonTotals {
+                flow_id: r.get(0)?,
+                person: r.get(1)?,
+                income: r.get(2)?,
+                expense,
+                refund,
+                net_expense: net(expense, refund),
+            })
+        })
     }
 
     /// Envelope x person moves between envelopes over the range, voided ones
@@ -442,56 +381,33 @@ impl Core {
         to: Timestamp,
         person: Option<String>,
     ) -> Result<Vec<CategoryTotals>> {
-        check_range(from, to)?;
-        let (where_sql, args) = without_openings(scope(vault_id, from, to, person.as_deref()));
+        let (where_sql, args) = range_scope(vault_id, from, to, person.as_deref())?;
         let sql = format!(
-            "SELECT t.category_id, c.name, c.is_system, t.kind, SUM(t.amount), COUNT(*)
+            "SELECT t.category_id, c.name, c.is_system, COUNT(*), {}
              FROM transactions t JOIN categories c ON c.id = t.category_id
              {where_sql}
-             GROUP BY t.category_id, t.kind"
+             GROUP BY t.category_id",
+            sums("t.amount")
         );
-        let rows = query_all(&self.conn, &sql, params_from_iter(args.iter()), |r| {
-            Ok((
-                r.get::<_, Uuid>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, bool>(2)?,
-                r.get::<_, TransactionKind>(3)?,
-                r.get::<_, i64>(4)?,
-                r.get::<_, u32>(5)?,
-            ))
+        let mut out = query_all(&self.conn, &sql, params_from_iter(args), |r| {
+            let (expense, refund) = (r.get(5)?, r.get(6)?);
+            Ok(CategoryTotals {
+                category_id: r.get(0)?,
+                name: r.get(1)?,
+                is_system: r.get(2)?,
+                income: r.get(4)?,
+                expense,
+                refund,
+                net_expense: net(expense, refund),
+                count: r.get(3)?,
+            })
         })?;
-
-        let mut out: Vec<CategoryTotals> = Vec::new();
-        for (category_id, name, is_system, kind, amount, count) in rows {
-            let slot = find_or_push(
-                &mut out,
-                |c| c.category_id == category_id,
-                || CategoryTotals {
-                    category_id,
-                    name,
-                    is_system,
-                    income: 0,
-                    expense: 0,
-                    refund: 0,
-                    net_expense: 0,
-                    count: 0,
-                },
-            );
-            accumulate(
-                kind,
-                amount,
-                &mut slot.income,
-                &mut slot.expense,
-                &mut slot.refund,
-            );
-            slot.net_expense = (slot.expense - slot.refund).max(0);
-            slot.count += count;
-        }
-        out.sort_by(|a, b| {
-            b.net_expense
-                .cmp(&a.net_expense)
-                .then_with(|| b.income.cmp(&a.income))
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        out.sort_by_cached_key(|c| {
+            (
+                Reverse(c.net_expense),
+                Reverse(c.income),
+                c.name.to_lowercase(),
+            )
         });
         Ok(out)
     }
@@ -507,59 +423,30 @@ impl Core {
         to: Timestamp,
         person: Option<String>,
     ) -> Result<Vec<FlowCategoryTotals>> {
-        check_range(from, to)?;
-        let (where_sql, args) = without_openings(scope(vault_id, from, to, person.as_deref()));
+        let (where_sql, args) = range_scope(vault_id, from, to, person.as_deref())?;
         let sql = format!(
-            "SELECT l.target_id, t.category_id, c.name, c.is_system, t.kind, SUM(ABS(l.amount))
+            "SELECT l.target_id, t.category_id, c.name, c.is_system, {}
              FROM transactions t
              JOIN legs l ON l.transaction_id = t.id AND l.target_kind = 'flow'
              JOIN categories c ON c.id = t.category_id
              {where_sql} AND t.kind IN ('expense', 'refund')
-             GROUP BY l.target_id, t.category_id, t.kind"
+             GROUP BY l.target_id, t.category_id",
+            sums("ABS(l.amount)")
         );
-        let rows = query_all(&self.conn, &sql, params_from_iter(args.iter()), |r| {
-            Ok((
-                r.get::<_, Uuid>(0)?,
-                r.get::<_, Uuid>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, bool>(3)?,
-                r.get::<_, TransactionKind>(4)?,
-                r.get::<_, i64>(5)?,
-            ))
+        let mut out = query_all(&self.conn, &sql, params_from_iter(args), |r| {
+            let (expense, refund) = (r.get(5)?, r.get(6)?);
+            Ok(FlowCategoryTotals {
+                flow_id: r.get(0)?,
+                category_id: r.get(1)?,
+                name: r.get(2)?,
+                is_system: r.get(3)?,
+                expense,
+                refund,
+                net_expense: net(expense, refund),
+            })
         })?;
-
-        let mut out: Vec<FlowCategoryTotals> = Vec::new();
-        for (flow_id, category_id, name, is_system, kind, amount) in rows {
-            let slot = find_or_push(
-                &mut out,
-                |f| f.flow_id == flow_id && f.category_id == category_id,
-                || FlowCategoryTotals {
-                    flow_id,
-                    category_id,
-                    name,
-                    is_system,
-                    expense: 0,
-                    refund: 0,
-                    net_expense: 0,
-                },
-            );
-            let mut income = 0;
-            accumulate(
-                kind,
-                amount,
-                &mut income,
-                &mut slot.expense,
-                &mut slot.refund,
-            );
-            slot.net_expense = (slot.expense - slot.refund).max(0);
-        }
         out.retain(|f| f.expense != 0 || f.refund != 0);
-        out.sort_by(|a, b| {
-            b.net_expense
-                .cmp(&a.net_expense)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                .then_with(|| a.flow_id.cmp(&b.flow_id))
-        });
+        out.sort_by_cached_key(|f| (Reverse(f.net_expense), f.name.to_lowercase(), f.flow_id));
         Ok(out)
     }
 
@@ -573,33 +460,27 @@ impl Core {
         bounds: Vec<Timestamp>,
         person: Option<String>,
     ) -> Result<Vec<PeriodTotals>> {
-        let mut sums = vec![(0i64, 0i64, 0i64); bounds.len().saturating_sub(1)];
-        bucketed(
-            &self.conn,
-            &bounds,
-            "bucket_totals",
-            |from, to| {
-                let (where_sql, args) =
-                    without_openings(scope(vault_id, from, to, person.as_deref()));
-                let sql = format!(
-                    "SELECT t.occurred_at, t.kind, t.amount
-                     FROM transactions t JOIN categories c ON c.id = t.category_id
-                     {where_sql}"
-                );
-                (sql, args)
-            },
-            |bucket, row| {
-                let kind: TransactionKind = row.get(1)?;
-                if let Some((income, expense, refund)) = sums.get_mut(bucket) {
-                    accumulate(kind, row.get(2)?, income, expense, refund);
-                }
-                Ok(())
-            },
-        )?;
-        Ok(sums
-            .into_iter()
-            .map(|(income, expense, refund)| totals(income, expense, refund))
-            .collect())
+        let edges = edges(&bounds, "bucket_totals")?;
+        let (where_sql, args) = without_openings(scope(vault_id, &edges, person.as_deref()));
+        let sql = format!(
+            "SELECT t.occurred_at, t.kind, t.amount
+             FROM transactions t JOIN categories c ON c.id = t.category_id
+             {where_sql}"
+        );
+        let mut out = vec![PeriodTotals::default(); edges.len() - 1];
+        bucketed(&self.conn, &edges, &sql, &args, |bucket, row| {
+            let (kind, amount): (_, i64) = (row.get(1)?, row.get(2)?);
+            let sums = &mut out[bucket];
+            match kind {
+                TransactionKind::Income => sums.income += amount,
+                TransactionKind::Expense => sums.expense += amount,
+                TransactionKind::Refund => sums.refund += amount,
+                TransactionKind::TransferWallet | TransactionKind::TransferFlow => {}
+            }
+            sums.net_expense = net(sums.expense, sums.refund);
+            Ok(())
+        })?;
+        Ok(out)
     }
 
     /// Bucket x person breakdown behind the RIEPILOGO.
@@ -618,71 +499,47 @@ impl Core {
         vault_id: Uuid,
         bounds: Vec<Timestamp>,
     ) -> Result<Vec<BucketPersonTotals>> {
-        let mut slots: Vec<((usize, String), YearSlot)> = Vec::new();
-        bucketed(
-            &self.conn,
-            &bounds,
-            "year_breakdown",
-            |from, to| {
-                let (where_sql, args) = scope(vault_id, from, to, None);
-                let sql = format!(
-                    "SELECT t.occurred_at, t.person, t.kind, c.is_system, c.name_norm,
-                            ABS(l.amount)
-                     FROM transactions t
-                     JOIN legs l ON l.transaction_id = t.id AND l.target_kind = 'flow'
-                     JOIN categories c ON c.id = t.category_id
-                     {where_sql}"
-                );
-                (sql, args)
-            },
-            |bucket, row| {
-                let person: String = row.get(1)?;
-                let kind: TransactionKind = row.get(2)?;
-                let is_system: bool = row.get(3)?;
-                let category: String = row.get(4)?;
-                let amount: i64 = row.get(5)?;
-
-                let slot = &mut find_or_push(
-                    &mut slots,
-                    |((b, p), _)| *b == bucket && *p == person,
-                    || ((bucket, person.clone()), YearSlot::default()),
-                )
-                .1;
-                // An opening balance only ever feeds FONDO CASSA.
-                if is_system && category == OPENING_KEY {
-                    match kind {
-                        TransactionKind::Income => slot.opening += amount,
-                        TransactionKind::Expense => slot.opening -= amount,
-                        _ => {}
-                    }
-                    return Ok(());
-                }
-                accumulate(
-                    kind,
-                    amount,
-                    &mut slot.income,
-                    &mut slot.expense,
-                    &mut slot.refund,
-                );
-                Ok(())
-            },
-        )?;
-
-        let mut out: Vec<BucketPersonTotals> = slots
-            .into_iter()
-            .map(|((bucket, person), slot)| BucketPersonTotals {
-                bucket: u32::try_from(bucket).unwrap_or(u32::MAX),
-                person,
-                income: slot.income,
-                opening: slot.opening,
-                expense: slot.expense - slot.refund,
-            })
-            .collect();
-        out.sort_by(|a, b| {
-            a.bucket
-                .cmp(&b.bucket)
-                .then_with(|| a.person.to_lowercase().cmp(&b.person.to_lowercase()))
-        });
+        let edges = edges(&bounds, "year_breakdown")?;
+        let (where_sql, args) = scope(vault_id, &edges, None);
+        let sql = format!(
+            "SELECT t.occurred_at, t.person, t.kind, c.is_system AND c.name_norm = '{OPENING_KEY}',
+                    ABS(l.amount)
+             FROM transactions t
+             JOIN legs l ON l.transaction_id = t.id AND l.target_kind = 'flow'
+             JOIN categories c ON c.id = t.category_id
+             {where_sql}"
+        );
+        let mut out: Vec<BucketPersonTotals> = Vec::new();
+        bucketed(&self.conn, &edges, &sql, &args, |bucket, row| {
+            let bucket = bucket_index(bucket);
+            let person: String = row.get(1)?;
+            let amount: i64 = row.get(4)?;
+            let known = out
+                .iter()
+                .position(|s| s.bucket == bucket && s.person == person);
+            let index = known.unwrap_or(out.len());
+            if known.is_none() {
+                out.push(BucketPersonTotals {
+                    bucket,
+                    person,
+                    income: 0,
+                    opening: 0,
+                    expense: 0,
+                });
+            }
+            let slot = &mut out[index];
+            // An opening balance only ever feeds FONDO CASSA.
+            match (row.get(2)?, row.get(3)?) {
+                (TransactionKind::Income, true) => slot.opening += amount,
+                (TransactionKind::Expense, true) => slot.opening -= amount,
+                (TransactionKind::Income, false) => slot.income += amount,
+                (TransactionKind::Expense, false) => slot.expense += amount,
+                (TransactionKind::Refund, false) => slot.expense -= amount,
+                _ => {}
+            }
+            Ok(())
+        })?;
+        out.sort_by_cached_key(|s| (s.bucket, s.person.to_lowercase()));
         Ok(out)
     }
 
@@ -702,62 +559,40 @@ impl Core {
         bounds: Vec<Timestamp>,
         person: Option<String>,
     ) -> Result<Vec<BucketCategoryTotals>> {
-        let mut slots: BTreeMap<(usize, Uuid), CategorySlot> = BTreeMap::new();
-        bucketed(
-            &self.conn,
-            &bounds,
-            "category_bucket_totals",
-            |from, to| {
-                let (where_sql, args) =
-                    without_openings(scope(vault_id, from, to, person.as_deref()));
-                let sql = format!(
-                    "SELECT t.occurred_at, t.category_id, c.name, c.is_system, t.kind, t.amount
-                     FROM transactions t JOIN categories c ON c.id = t.category_id
-                     {where_sql} AND t.kind IN ('expense', 'refund')"
-                );
-                (sql, args)
-            },
-            |bucket, row| {
-                let category_id: Uuid = row.get(1)?;
-                let name: String = row.get(2)?;
-                let is_system: bool = row.get(3)?;
-                let kind: TransactionKind = row.get(4)?;
-                let amount: i64 = row.get(5)?;
+        let edges = edges(&bounds, "category_bucket_totals")?;
+        let (where_sql, args) = without_openings(scope(vault_id, &edges, person.as_deref()));
+        let sql = format!(
+            "SELECT t.occurred_at, t.category_id, c.name, c.is_system,
+                    CASE t.kind WHEN 'expense' THEN t.amount ELSE -t.amount END
+             FROM transactions t JOIN categories c ON c.id = t.category_id
+             {where_sql} AND t.kind IN ('expense', 'refund')"
+        );
+        let mut slots: BTreeMap<(usize, Uuid), BucketCategoryTotals> = BTreeMap::new();
+        bucketed(&self.conn, &edges, &sql, &args, |bucket, row| {
+            let category_id: Uuid = row.get(1)?;
+            let (name, is_system) = (row.get(2)?, row.get(3)?);
+            let slot = slots
+                .entry((bucket, category_id))
+                .or_insert_with(|| BucketCategoryTotals {
+                    bucket: bucket_index(bucket),
+                    category_id,
+                    name,
+                    is_system,
+                    net_expense: 0,
+                    count: 0,
+                });
+            slot.net_expense += row.get::<_, i64>(4)?;
+            slot.count += 1;
+            Ok(())
+        })?;
 
-                let slot = slots
-                    .entry((bucket, category_id))
-                    .or_insert_with(|| CategorySlot {
-                        name,
-                        is_system,
-                        ..CategorySlot::default()
-                    });
-                match kind {
-                    TransactionKind::Expense => slot.expense += amount,
-                    TransactionKind::Refund => slot.refund += amount,
-                    _ => {}
-                }
-                slot.count += 1;
-                Ok(())
-            },
-        )?;
-
-        let mut out: Vec<BucketCategoryTotals> = slots
-            .into_iter()
-            .map(|((bucket, category_id), slot)| BucketCategoryTotals {
-                bucket: u32::try_from(bucket).unwrap_or(u32::MAX),
-                category_id,
-                name: slot.name,
-                is_system: slot.is_system,
-                net_expense: (slot.expense - slot.refund).max(0),
-                count: slot.count,
-            })
-            .collect();
-        out.sort_by(|a, b| {
-            a.bucket
-                .cmp(&b.bucket)
-                .then_with(|| b.net_expense.cmp(&a.net_expense))
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                .then_with(|| a.category_id.cmp(&b.category_id))
+        let mut out: Vec<BucketCategoryTotals> = slots.into_values().collect();
+        for slot in &mut out {
+            slot.net_expense = slot.net_expense.max(0);
+        }
+        out.sort_by_cached_key(|s| {
+            let name = s.name.to_lowercase();
+            (s.bucket, Reverse(s.net_expense), name, s.category_id)
         });
         Ok(out)
     }
@@ -786,40 +621,31 @@ impl Core {
         bounds: Vec<Timestamp>,
         target: TargetKind,
     ) -> Result<Vec<BucketTargetTotals>> {
+        let edges = edges(&bounds, "balance_breakdown")?;
+        // Not `scope`: it keeps entries only, and here a transfer moves money
+        // like any other row.
+        let sql = "SELECT t.occurred_at, l.target_id, l.amount
+                   FROM transactions t
+                   JOIN legs l ON l.transaction_id = t.id AND l.target_kind = ?1
+                   WHERE t.vault_id = ?2 AND t.voided_at IS NULL
+                     AND t.occurred_at >= ?3 AND t.occurred_at < ?4";
+        let args = [
+            Value::Text(target.as_str().to_string()),
+            blob(vault_id),
+            Value::Integer(edges[0]),
+            Value::Integer(edges[edges.len() - 1]),
+        ];
         // The map's key order is the output order.
         let mut deltas: BTreeMap<(usize, Uuid), i64> = BTreeMap::new();
-        bucketed(
-            &self.conn,
-            &bounds,
-            "balance_breakdown",
-            // Not `scope`: it keeps entries only, and here a transfer moves
-            // money like any other row.
-            |from, to| {
-                let sql = "SELECT t.occurred_at, l.target_id, l.amount
-                           FROM transactions t
-                           JOIN legs l ON l.transaction_id = t.id AND l.target_kind = ?1
-                           WHERE t.vault_id = ?2 AND t.voided_at IS NULL
-                             AND t.occurred_at >= ?3 AND t.occurred_at < ?4";
-                let args = vec![
-                    Value::Text(target.as_str().to_string()),
-                    blob(vault_id),
-                    Value::Integer(unix_seconds(from)),
-                    Value::Integer(unix_seconds(to)),
-                ];
-                (sql.to_string(), args)
-            },
-            |bucket, row| {
-                let target_id: Uuid = row.get(1)?;
-                let amount: i64 = row.get(2)?;
-                *deltas.entry((bucket, target_id)).or_default() += amount;
-                Ok(())
-            },
-        )?;
+        bucketed(&self.conn, &edges, sql, &args, |bucket, row| {
+            *deltas.entry((bucket, row.get(1)?)).or_default() += row.get::<_, i64>(2)?;
+            Ok(())
+        })?;
 
         Ok(deltas
             .into_iter()
             .map(|((bucket, target_id), delta)| BucketTargetTotals {
-                bucket: u32::try_from(bucket).unwrap_or(u32::MAX),
+                bucket: bucket_index(bucket),
                 target_id,
                 delta,
             })
@@ -836,10 +662,9 @@ impl Core {
         person: Option<String>,
         limit: u32,
     ) -> Result<Vec<TopExpense>> {
-        check_range(from, to)?;
         // The opening's argument goes in before the LIMIT's: both are
         // positional.
-        let (where_sql, mut args) = without_openings(scope(vault_id, from, to, person.as_deref()));
+        let (where_sql, mut args) = range_scope(vault_id, from, to, person.as_deref())?;
         let sql = format!(
             "SELECT t.id, t.occurred_at, t.occurred_offset, t.note, c.name, c.is_system,
                     t.person, t.amount
@@ -849,7 +674,7 @@ impl Core {
              LIMIT ?"
         );
         args.push(Value::Integer(i64::from(limit)));
-        query_all(&self.conn, &sql, params_from_iter(args.iter()), |r| {
+        query_all(&self.conn, &sql, params_from_iter(args), |r| {
             Ok(TopExpense {
                 transaction_id: r.get(0)?,
                 occurred_at: to_fixed(r.get(1)?, r.get(2)?),

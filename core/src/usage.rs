@@ -30,7 +30,7 @@ pub struct RecentUsage {
 
 /// Sums of `transactions.amount` by kind over a `[from, to)` range, either
 /// end open.
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, uniffi::Record)]
 pub struct PeriodTotals {
     pub income: i64,
     pub expense: i64,

@@ -3,6 +3,7 @@
 //! owner shares. Every split is by largest remainder in `i128`, so each
 //! person's figures sum exactly to the household's on every device.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 
 use jiff::civil::Date;
@@ -246,12 +247,7 @@ fn people_by_name(people: BTreeMap<String, Acc>) -> Vec<PersonWealth> {
             }
         })
         .collect();
-    people.sort_by(|a, b| {
-        a.person
-            .to_lowercase()
-            .cmp(&b.person.to_lowercase())
-            .then_with(|| a.person.cmp(&b.person))
-    });
+    people.sort_by_cached_key(|p| (p.person.to_lowercase(), p.person.clone()));
     people
 }
 
@@ -362,17 +358,9 @@ pub(crate) fn split(amount: i64, owners: &[OwnerShare]) -> Vec<i64> {
     }
     let left = amount - parts.iter().sum::<i128>();
     let mut order: Vec<usize> = (0..owners.len()).collect();
-    order.sort_by(|&a, &b| {
-        remainders[b]
-            .cmp(&remainders[a])
-            .then_with(|| {
-                owners[a]
-                    .person
-                    .to_lowercase()
-                    .cmp(&owners[b].person.to_lowercase())
-            })
-            .then_with(|| owners[a].person.cmp(&owners[b].person))
-            .then_with(|| a.cmp(&b))
+    order.sort_by_cached_key(|&index| {
+        let person = &owners[index].person;
+        (Reverse(remainders[index]), person.to_lowercase(), person)
     });
     for &index in order.iter().take(usize::try_from(left).unwrap_or(0)) {
         parts[index] += 1;

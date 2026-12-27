@@ -114,13 +114,9 @@ pub struct TransactionView {
 /// One row of [`LEGS_SQL`]: the side, the wallet or flow, the signed amount.
 type LegRow = (TargetKind, Uuid, i64);
 
-/// Splits the legs of a transaction into the ids [`TransactionView`] exposes:
-/// `(wallet_id, flow_id, from_id, to_id)`.
-fn leg_shape(
-    kind: TransactionKind,
-    legs: &[LegRow],
-) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>, Option<Uuid>) {
-    if kind.is_transfer() {
+/// Sorts the legs of the transaction `view` shows into its ids.
+fn set_legs(view: &mut TransactionView, legs: &[LegRow]) {
+    if view.kind.is_transfer() {
         // Source = the negative leg, destination = the positive one; ordinal
         // order is the fallback for the degenerate zero-amount case.
         let pick = |sign: i64, fallback: usize| {
@@ -130,13 +126,13 @@ fn leg_shape(
                 .unwrap_or(fallback);
             legs.get(i).map(|&(_, id, _)| id)
         };
-        (None, None, pick(-1, 0), pick(1, 1))
+        (view.from_id, view.to_id) = (pick(-1, 0), pick(1, 1));
     } else {
         let on = |side: TargetKind| {
             legs.iter()
                 .find_map(|&(target, id, _)| (target == side).then_some(id))
         };
-        (on(TargetKind::Wallet), on(TargetKind::Flow), None, None)
+        (view.wallet_id, view.flow_id) = (on(TargetKind::Wallet), on(TargetKind::Flow));
     }
 }
 
@@ -148,13 +144,10 @@ pub(crate) const TRANSACTION_VIEW_COLUMNS: &str = "t.id, t.kind, t.occurred_at, 
 /// [`TRANSACTION_VIEW_COLUMNS`]; the ids its legs give are left to
 /// [`load_legs`].
 pub(crate) fn transaction_view(r: &rusqlite::Row<'_>) -> rusqlite::Result<TransactionView> {
-    let at: i64 = r.get(2)?;
-    let off: i32 = r.get(3)?;
-    let voided_at: Option<i64> = r.get(9)?;
     Ok(TransactionView {
         id: r.get(0)?,
         kind: r.get(1)?,
-        occurred_at: to_fixed(at, off),
+        occurred_at: to_fixed(r.get(2)?, r.get(3)?),
         amount: r.get(4)?,
         category_id: r.get(5)?,
         category: r.get(6)?,
@@ -162,7 +155,7 @@ pub(crate) fn transaction_view(r: &rusqlite::Row<'_>) -> rusqlite::Result<Transa
         note: r.get(8)?,
         person: r.get(11)?,
         created_by: r.get(10)?,
-        voided: voided_at.is_some(),
+        voided: r.get::<_, Option<i64>>(9)?.is_some(),
         wallet_id: None,
         flow_id: None,
         from_id: None,
@@ -174,7 +167,7 @@ pub(crate) fn transaction_view(r: &rusqlite::Row<'_>) -> rusqlite::Result<Transa
 pub(crate) const LEGS_SQL: &str =
     "SELECT target_kind, target_id, amount FROM legs WHERE transaction_id = ?1 ORDER BY ordinal";
 
-/// Fills in the ids [`leg_shape`] sorts out of the legs of `views`, with one
+/// Fills in the ids [`set_legs`] sorts out of the legs of `views`, with one
 /// prepared statement for the whole list.
 pub(crate) fn load_legs(conn: &rusqlite::Connection, views: &mut [TransactionView]) -> Result<()> {
     let mut stmt = conn.prepare(LEGS_SQL)?;
@@ -182,11 +175,7 @@ pub(crate) fn load_legs(conn: &rusqlite::Connection, views: &mut [TransactionVie
         let legs: Vec<LegRow> = stmt
             .query_map(params![view.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
             .collect::<rusqlite::Result<_>>()?;
-        let (wallet_id, flow_id, from_id, to_id) = leg_shape(view.kind, &legs);
-        view.wallet_id = wallet_id;
-        view.flow_id = flow_id;
-        view.from_id = from_id;
-        view.to_id = to_id;
+        set_legs(view, &legs);
     }
     Ok(())
 }
@@ -333,27 +322,15 @@ impl Core {
         )?;
         let mut rows = stmt.query(params![vault_id, target])?;
         let from = when::unix_seconds(from);
-        // Rows come grouped by target and in time order, so `running` only
-        // restarts when the target changes.
-        let mut current: Option<(Uuid, usize)> = None;
-        let mut running = 0_i64;
+        // Rows come in time order for each target.
+        let mut balances = vec![0_i64; ranges.len()];
         while let Some(row) = rows.next()? {
-            let target_id: Uuid = row.get(0)?;
-            let at: i64 = row.get(1)?;
-            let amount: i64 = row.get(2)?;
-            let index = match current {
-                Some((id, index)) if id == target_id => index,
-                _ => {
-                    running = 0;
-                    let Some(index) = ranges.iter().position(|r| r.target_id == target_id) else {
-                        current = None;
-                        continue;
-                    };
-                    current = Some((target_id, index));
-                    index
-                }
+            let (target_id, at): (Uuid, i64) = (row.get(0)?, row.get(1)?);
+            let Some(index) = ranges.iter().position(|r| r.target_id == target_id) else {
+                continue;
             };
-            running = running.saturating_add(amount);
+            let running = balances[index].saturating_add(row.get(2)?);
+            balances[index] = running;
             let range = &mut ranges[index];
             if at < from {
                 range.balance = running;
@@ -418,9 +395,7 @@ impl Core {
             sql.push_str(&format!(
                 " AND (t.occurred_at {cmp} ? OR (t.occurred_at = ? AND t.id {cmp} ?))"
             ));
-            args.push(Value::Integer(at));
-            args.push(Value::Integer(at));
-            args.push(blob(id));
+            args.extend([Value::Integer(at), Value::Integer(at), blob(id)]);
         }
         let direction = if filter.ascending { "ASC" } else { "DESC" };
         sql.push_str(&format!(
@@ -432,7 +407,7 @@ impl Core {
 
         // The raw `occurred_at` goes into the cursor.
         let mut rows: Vec<(TransactionView, i64)> =
-            query_all(&self.conn, &sql, params_from_iter(args.iter()), |r| {
+            query_all(&self.conn, &sql, params_from_iter(args), |r| {
                 Ok((transaction_view(r)?, r.get(2)?))
             })?;
 
@@ -535,19 +510,10 @@ pub(crate) fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
     refuse_if(from >= to, "invalid range: from must be < to")
 }
 
-/// Log rows matching a `WHERE` clause, ordered by local seq.
+/// Log rows decoded; `clauses` is everything after the `FROM`.
 ///
 /// Takes a bare connection so the sync rebase can read the log from inside the
 /// transaction that is rewriting it.
-pub(crate) fn log_records(
-    conn: &rusqlite::Connection,
-    where_clause: &str,
-    args: impl rusqlite::Params,
-) -> Result<Vec<CommandRecord>> {
-    read_log(conn, &format!("WHERE {where_clause} ORDER BY seq"), args)
-}
-
-/// Log rows decoded; `clauses` is everything after the `FROM`.
 pub(crate) fn read_log(
     conn: &rusqlite::Connection,
     clauses: &str,
@@ -595,9 +561,8 @@ pub(crate) fn to_fixed(secs: i64, offset_secs: i32) -> OffsetDateTime {
 }
 
 fn parse_cursor(cursor: &str) -> Result<(i64, Uuid)> {
-    let bad = || DomainError::InvalidCursor("invalid transactions cursor".to_string());
-    let (at, id) = cursor.split_once('.').ok_or_else(bad)?;
-    let at: i64 = at.parse().map_err(|_| bad())?;
-    let id = Uuid::parse_str(id).map_err(|_| bad())?;
-    Ok((at, id))
+    cursor
+        .split_once('.')
+        .and_then(|(at, id)| Some((at.parse().ok()?, Uuid::parse_str(id).ok()?)))
+        .ok_or_else(|| DomainError::InvalidCursor("invalid transactions cursor".to_string()))
 }
