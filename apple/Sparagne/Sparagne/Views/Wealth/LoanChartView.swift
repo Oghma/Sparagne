@@ -93,18 +93,7 @@ struct LoanChartView: View {
                 }
             }
         }
-        .chartYAxis {
-            AxisMarks(position: .leading, values: Array(stride(from: scale.lower, through: scale.upper, by: scale.step))) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Ink.line)
-                AxisValueLabel {
-                    if let amount = value.as(Double.self) {
-                        Text(ChartScale.compact(Int(amount)))
-                            .font(Face.small)
-                            .foregroundStyle(Ink.text3)
-                    }
-                }
-            }
-        }
+        .chartYAxis { ChartAxes.money(scale, position: .leading) }
         .chartLegend(.hidden)
         .chartPlotStyle { $0.frame(height: 110) }
         // Room for the years under the plot, and for «oggi» over it, clear

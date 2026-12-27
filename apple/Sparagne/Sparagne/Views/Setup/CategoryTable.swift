@@ -324,7 +324,7 @@ private struct CategoryRowView: View {
             }
         } else {
             HStack(spacing: 3) {
-                ForEach(aliases, id: \.self) { AliasChip(text: $0) }
+                ForEach(aliases, id: \.self) { SetupTag(text: $0, font: Face.footnote, tint: Ink.text2) }
             }
             .clipped()
         }

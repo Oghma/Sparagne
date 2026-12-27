@@ -119,35 +119,22 @@ struct SetupRow<Content: View>: View {
     }
 }
 
-/// A small label in a `raised` pill, "system" or "archived"; not `fixed`, it shortens with "…".
+/// A small label in a `raised` pill, "system", "archived" or an alias; not `fixed`, it shortens with "…".
 struct SetupTag: View {
     let text: String
     var fixed = true
+    var font = Face.ui(10, .semibold)
+    var tint = Ink.text3
 
     var body: some View {
         Text(text)
-            .font(Face.ui(10, .semibold))
-            .foregroundStyle(Ink.text3)
+            .font(font)
+            .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, 5)
             .frame(height: Metrics.scaled(16))
             .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
             .fixedSize(horizontal: fixed, vertical: fixed)
-    }
-}
-
-/// An alias as a chip.
-struct AliasChip: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(Face.footnote)
-            .foregroundStyle(Ink.text2)
-            .padding(.horizontal, 5)
-            .frame(height: Metrics.scaled(16))
-            .background(Ink.raised, in: RoundedRectangle(cornerRadius: 4))
-            .fixedSize()
     }
 }
 
@@ -194,29 +181,15 @@ struct SetupArchiveCell: View {
         GridCell(width: SetupColumn.action) {
             // Always laid out: a cell with nothing in it loses its width, and
             // the row's columns would move when the icon appears.
-            button
-                .opacity(shown ? 1 : 0)
-                .allowsHitTesting(shown)
-                .accessibilityHidden(!shown)
-        }
-    }
-
-    @ViewBuilder
-    private var button: some View {
-        if archived {
             SetupIconButton(
-                symbol: "tray.and.arrow.up",
-                help: ControlHint.restoreArchived,
-                label: String(localized: "Restore \(name)"),
+                symbol: archived ? "tray.and.arrow.up" : "archivebox",
+                help: archived ? ControlHint.restoreArchived : archiveHelp,
+                label: archived ? String(localized: "Restore \(name)") : String(localized: "Archive \(name)"),
                 action: action
             )
-        } else {
-            SetupIconButton(
-                symbol: "archivebox",
-                help: archiveHelp,
-                label: String(localized: "Archive \(name)"),
-                action: action
-            )
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(shown)
+            .accessibilityHidden(!shown)
         }
     }
 }

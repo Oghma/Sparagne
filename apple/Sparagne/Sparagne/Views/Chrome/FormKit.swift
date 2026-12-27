@@ -271,13 +271,15 @@ struct FormTextField: View {
 struct FormMenu<Items: View>: View {
     let label: String
     let value: String
+    /// Outlined in the accent: the menu the keyboard is on.
+    var focused = false
     @ViewBuilder var items: Items
 
     var body: some View {
         Menu {
             items
         } label: {
-            FormBox {
+            FormBox(focused: focused) {
                 Text(value).lineLimit(1)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down")

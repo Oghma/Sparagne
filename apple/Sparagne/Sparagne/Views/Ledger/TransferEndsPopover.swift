@@ -76,10 +76,9 @@ struct TransferEndsPopover: View {
     /// ticked.
     private func menu(_ side: TransferEnds.Side, _ ends: TransferEnds) -> some View {
         let label = side == .from ? String(localized: "From") : String(localized: "To")
-        let value = ends.name(of: ends[side])
         return VStack(alignment: .leading, spacing: 4) {
             SectionLabel(text: label)
-            Menu {
+            FormMenu(label: label, value: ends.name(of: ends[side]), focused: focused && self.side == side) {
                 Picker(label, selection: pick(side)) {
                     ForEach(ends.options) { option in
                         Text(option.name).tag(option.id)
@@ -87,19 +86,7 @@ struct TransferEndsPopover: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-            } label: {
-                FormBox(focused: focused && self.side == side) {
-                    Text(value).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Ink.text3)
-                }
-                .contentShape(Rectangle())
             }
-            .plainMenu()
-            .accessibilityLabel(label)
-            .accessibilityValue(value)
         }
         .frame(width: Metrics.scaled(160))
     }
