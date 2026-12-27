@@ -6753,6 +6753,54 @@
         }
       }
     },
+    "Home Archiving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Archiving"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviazione casa"
+          }
+        }
+      }
+    },
+    "Home Change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica casa"
+          }
+        }
+      }
+    },
+    "Home Restoring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Restoring"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino casa"
+          }
+        }
+      }
+    },
     "Home value": {
       "localizations": {
         "en": {
@@ -7861,6 +7909,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liquidità"
+          }
+        }
+      }
+    },
+    "Loan Archiving": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Archiving"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "archiviazione prestito"
+          }
+        }
+      }
+    },
+    "Loan Change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Change"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica prestito"
+          }
+        }
+      }
+    },
+    "Loan Restoring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loan Restoring"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristino prestito"
           }
         }
       }
@@ -9933,6 +10029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niente da distribuire: il piano è in pausa."
+          }
+        }
+      }
+    },
+    "Nothing was changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was changed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato cambiato nulla"
           }
         }
       }
@@ -15901,6 +16013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che lasciano gli altri, per fare 100%"
+          }
+        }
+      }
+    },
+    "What this step is about was changed again, on this Mac or another. Undoing or redoing it now would undo that too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this step is about was changed again, on this Mac or another. Undoing or redoing it now would undo that too."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel frattempo qualcosa è cambiato di nuovo, su questo Mac o su un altro. Annullare o ripetere adesso annullerebbe anche quello."
           }
         }
       }

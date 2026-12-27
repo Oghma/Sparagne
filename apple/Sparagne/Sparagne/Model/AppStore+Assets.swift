@@ -5,8 +5,9 @@ import SparagneCore
 /// home sheet and the loan's owners send, each one batch, and the loader of
 /// `assets` and `wealthSummary`, which every `reload()` refreshes.
 ///
-/// Like loans, homes have no undo: every write goes through
-/// `apply(envelopes:in:)`, refused before the core on a vault only read.
+/// Refused before the core on a vault only read. Like a loan's, an edit, an
+/// archiving and a restoring are each a step of Edit ▸ Undo
+/// (`applyUndoable`); a new home is not, since the core deletes none.
 extension AppStore {
     /// «Nuova casa»: `CreateAsset`, then `SetLoanAsset` when the draft names
     /// a loan. Says whether it went through; a draft that does not read
@@ -30,7 +31,7 @@ extension AppStore {
         if let loanId = draft.loanId {
             envelopes.append(await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loanId, assetId: asset.id)))
         }
-        return await apply(envelopes: envelopes, in: vault.id)
+        return await applyUndoable(envelopes, named: nil, in: vault.id)
     }
 
     /// «Modifica casa»: `UpdateAsset` with what changed, and the mortgage
@@ -55,7 +56,7 @@ extension AppStore {
             }
         }
         guard !envelopes.isEmpty else { return true }
-        return await apply(envelopes: envelopes, in: vault.id)
+        return await applyUndoable(envelopes, named: String(localized: "Home Change"), in: vault.id)
     }
 
     /// The first active loan on `asset`, as the home sheet shows it.
@@ -70,14 +71,17 @@ extension AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         guard archived != asset.archived else { return true }
         let command: Command = archived ? .archiveAsset(assetId: asset.id) : .restoreAsset(assetId: asset.id)
-        return await apply([command], in: vault.id)
+        let name = archived ? String(localized: "Home Archiving") : String(localized: "Home Restoring")
+        return await applyUndoable([await core.envelope(vaultId: vault.id, command)], named: name, in: vault.id)
     }
 
-    /// «Intestato a» of a loan on no home.
+    /// «Intestato a» of a loan on no home. The first owners a loan gets, or
+    /// their confirmation, leave no undo step: the core cannot unset them.
     @discardableResult
     func setLoanOwners(_ loan: LoanView, owners: [OwnerShare]) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
-        return await apply([.setLoanOwners(loanId: loan.id, owners: owners)], in: vault.id)
+        let set = await core.envelope(vaultId: vault.id, .setLoanOwners(loanId: loan.id, owners: owners))
+        return await applyUndoable([set], named: Self.loanChangeName, in: vault.id)
     }
 
     /// «Conferma» on a loan whose owners wait to be confirmed: saves the
@@ -92,7 +96,8 @@ extension AppStore {
     func setLoanAsset(_ loan: LoanView, assetId: Uuid?) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         guard assetId != loan.assetId else { return true }
-        return await apply([.setLoanAsset(loanId: loan.id, assetId: assetId)], in: vault.id)
+        let set = await core.envelope(vaultId: vault.id, .setLoanAsset(loanId: loan.id, assetId: assetId))
+        return await applyUndoable([set], named: Self.loanChangeName, in: vault.id)
     }
 
     // MARK: - Loading

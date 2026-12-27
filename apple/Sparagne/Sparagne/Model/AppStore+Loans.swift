@@ -30,9 +30,11 @@ struct LoanLedgerTarget: Equatable, Sendable {
 /// the same batch (`UpdateRecurring` of its part of the installment and the
 /// end date), so Spese fisse and the Ricorrenze tab say the current parts.
 ///
-/// Loans have no undo, like the recurring templates they drive: every write
-/// goes through `apply(envelopes:in:)`, one batch on the vault on screen,
-/// refused before the core on a vault only read.
+/// Every write is one batch on the vault on screen, refused before the core
+/// on a vault only read, and one step of Edit ▸ Undo where it can be put back
+/// exactly (`applyUndoable`): the edits of a loan, its home and its payers,
+/// its archiving and restoring. Not a new loan nor its events: the core
+/// deletes no loan, and an event written again is another one.
 extension AppStore {
     /// «Crea prestito» and «Salva» of the loan sheet: the draft as one
     /// batch, a new loan's `[CreateRecurring?, CreateLoan, SetLoanAsset?,
@@ -115,7 +117,7 @@ extension AppStore {
         if !payers.isEmpty {
             envelopes.append(await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers)))
         }
-        return await applyLoanWrite(envelopes, terms: terms, events: [], payers: payers, in: vault.id)
+        return await applyLoanWrite(envelopes, named: nil, terms: terms, events: [], payers: payers, in: vault.id)
     }
 
     /// Saves the loan's name, note and terms as edited, and its home,
@@ -147,6 +149,7 @@ extension AppStore {
         guard !envelopes.isEmpty else { return true }
         return await applyLoanWrite(
             envelopes,
+            named: Self.loanChangeName,
             terms: terms,
             events: loan.events,
             payers: links.payers ?? loan.payers,
@@ -201,6 +204,7 @@ extension AppStore {
         envelopes.append(add)
         return await applyLoanWrite(
             envelopes,
+            named: nil,
             terms: loan.terms,
             events: events,
             schedule: schedule,
@@ -225,7 +229,7 @@ extension AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         let remove = await core.envelope(vaultId: vault.id, .removeLoanEvent(loanId: loan.id, eventId: eventId))
         let events = loan.events.filter { $0.id != eventId }
-        return await applyLoanWrite([remove], terms: loan.terms, events: events, payers: loan.payers, in: vault.id)
+        return await applyLoanWrite([remove], named: nil, terms: loan.terms, events: events, payers: loan.payers, in: vault.id)
     }
 
     /// Links the loan to one expense template, which pays the whole
@@ -245,7 +249,14 @@ extension AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         guard payers != loan.payers else { return true }
         let set = await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers))
-        return await applyLoanWrite([set], terms: loan.terms, events: loan.events, payers: payers, in: vault.id)
+        return await applyLoanWrite(
+            [set],
+            named: Self.loanChangeName,
+            terms: loan.terms,
+            events: loan.events,
+            payers: payers,
+            in: vault.id
+        )
     }
 
     /// Makes the loan's template from its schedule and links it as the one
@@ -261,7 +272,7 @@ extension AppStore {
             vaultId: vault.id,
             .setLoanPayers(loanId: loan.id, payers: [LoanPayer(recurringId: template.id, part: .rest)])
         )
-        return await apply(envelopes: [template, link], in: vault.id)
+        return await applyUndoable([template, link], named: nil, in: vault.id)
     }
 
     /// Archives the loan, or restores it; a restored loan drives its
@@ -270,10 +281,23 @@ extension AppStore {
     func setLoanArchived(_ loan: LoanView, _ archived: Bool) async -> Bool {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         guard archived != loan.archived else { return true }
-        if archived { return await apply([.archiveLoan(loanId: loan.id)], in: vault.id) }
+        if archived {
+            let archive = await core.envelope(vaultId: vault.id, .archiveLoan(loanId: loan.id))
+            return await applyUndoable([archive], named: String(localized: "Loan Archiving"), in: vault.id)
+        }
         let restore = await core.envelope(vaultId: vault.id, .restoreLoan(loanId: loan.id))
-        return await applyLoanWrite([restore], terms: loan.terms, events: loan.events, payers: loan.payers, in: vault.id)
+        return await applyLoanWrite(
+            [restore],
+            named: String(localized: "Loan Restoring"),
+            terms: loan.terms,
+            events: loan.events,
+            payers: loan.payers,
+            in: vault.id
+        )
     }
+
+    /// What Edit ▸ Undo calls an edit of a loan, its home, owners or payers.
+    static var loanChangeName: String { String(localized: "Loan Change") }
 
     /// One saved loan's whole schedule, `nil` when the core refuses.
     func loanSchedule(_ loanId: Uuid) async -> LoanSchedule? {
@@ -356,7 +380,8 @@ extension AppStore {
     /// `envelopes` with, for each of `payers` whose template is still
     /// active, the `UpdateRecurring` that brings it in line with the
     /// schedule of `terms` and `events` (the loan as the batch leaves it):
-    /// its part of the installment, and the end. Then applied as one batch.
+    /// its part of the installment, and the end. Then applied as one batch,
+    /// the undo step `name` when it has one (`applyUndoable`).
     /// `known` is that schedule when the caller already has it. A schedule
     /// the core cannot work out is its refusal, on the alert, and nothing is
     /// written.
@@ -366,6 +391,7 @@ extension AppStore {
     /// through: it would otherwise keep coming due on a debt already paid.
     private func applyLoanWrite(
         _ envelopes: [CommandEnvelope],
+        named name: String?,
         terms: LoanTerms,
         events: [LoanEventView],
         schedule known: LoanSchedule? = nil,
@@ -390,7 +416,7 @@ extension AppStore {
                 ))
             }
         }
-        let applied = await apply(envelopes: envelopes, in: vaultId)
+        let applied = await applyUndoable(envelopes, named: name, in: vaultId)
         if applied, pauses {
             presentedError = AppError(
                 code: "paused",
