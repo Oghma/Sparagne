@@ -77,17 +77,18 @@ With both set the list wins, and the log says so at start.
 
 ## 3. First start
 
-1. `cd server/deploy && cp .env.example .env`, then set `DOMAIN`,
-   `SPARAGNE_VERSION` (the release to run, §3.2) and the other variables.
-2. In `Caddyfile`, replace `sparagne.example.com` with the real domain.
-3. `docker compose up -d` (pulls `ghcr.io/oghma/sparagne-server` at the
+1. `cd server/deploy && cp .env.example .env`, then set `DOMAIN` (the real
+   domain: `compose.yml` hands it to Caddy, whose `Caddyfile` needs no
+   edit), `SPARAGNE_VERSION` (the release to run, §3.2) and the other
+   variables.
+2. `docker compose up -d` (pulls `ghcr.io/oghma/sparagne-server` at the
    version in `.env` and starts `sparagne` + `caddy`). The host only needs
    `server/deploy/` and Docker: no sources, no Rust.
-4. Check `curl https://your-domain/health` → `{"status":"ok"}`.
-5. Create the accounts you need: with `SPARAGNE_ALLOW_REGISTRATION=true`
+3. Check `curl https://your-domain/health` → `{"status":"ok"}`.
+4. Create the accounts you need: with `SPARAGNE_ALLOW_REGISTRATION=true`
    (the default) from the app's sign-up screen or `POST /auth/register`; in
    any case with the CLI (§3.1).
-6. Close registration: set `SPARAGNE_ALLOW_REGISTRATION=false` in `.env`,
+5. Close registration: set `SPARAGNE_ALLOW_REGISTRATION=false` in `.env`,
    then `docker compose up -d` again (it recreates only the `sparagne`
    container with the new variable). From then on, new accounts are created
    with the CLI only (§3.1). **Sharing a vault does not create accounts**:
@@ -305,6 +306,11 @@ or manual migration, only the normal start (§6).
      compose up -d sparagne` (Caddy stays as it is). From an install that
      built the image from the sources, before 2.0.0: also update
      `compose.yml` and add `SPARAGNE_VERSION` to `.env` (`.env.example`).
+     From a `compose.yml` that did not pass `DOMAIN` to Caddy (the domain
+     was written in `Caddyfile` by hand): with the new `compose.yml` and
+     `Caddyfile`, check that `DOMAIN` in `.env` is the real domain, since
+     nothing read it before, and run `docker compose up -d` once without a
+     service name, so Caddy is recreated with it.
    - Compose from the sources: `git pull`, then `docker compose -f
      compose.yml -f compose.build.yml up -d --build sparagne`.
    - Without Docker: `sh /root/update.sh` (§3.3), which takes this backup

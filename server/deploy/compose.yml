@@ -1,7 +1,6 @@
 # Run from server/deploy/:
 #
 #   cp .env.example .env   # edit DOMAIN, SPARAGNE_VERSION and the rest
-#   # edit Caddyfile: replace sparagne.example.com with the real domain
 #   docker compose up -d
 #
 # The server is the release image from GHCR. To build it from this checkout
@@ -52,6 +51,9 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      # The site address in the Caddyfile.
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
