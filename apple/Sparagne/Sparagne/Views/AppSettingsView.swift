@@ -1,10 +1,12 @@
+import AppKit
 import SwiftUI
 
 /// The part of Settings that is about this Mac rather than the account: how
-/// large the text is, and whether it notifies what is due.
+/// large the text is, whether it notifies what is due, and its own backups.
 struct AppSettingsView: View {
     @Bindable private var display = DisplaySettings.shared
     private let reminders = DueReminders.shared
+    private let backups = AutomaticBackups.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -31,6 +33,34 @@ struct AppSettingsView: View {
                     FormNote(
                         String(localized: "macOS does not let Sparagne notify you: allow it in System Settings, under Notifications."),
                         tone: .warning
+                    )
+                }
+            }
+
+            FormGroup(String(localized: "Backups")) {
+                FormRow(String(localized: "Automatic backup")) {
+                    HStack(spacing: 8) {
+                        FormSwitch(label: String(localized: "Automatic backup"), isOn: backups.isOn) { on in
+                            Task { await backups.setOn(on) }
+                        }
+                        Spacer(minLength: 8)
+                        if backups.last != nil, let folder = backups.folder {
+                            Button(String(localized: "Show in Finder")) {
+                                NSWorkspace.shared.activateFileViewerSelecting([folder])
+                            }
+                            .buttonStyle(.chrome(.bordered, small: true))
+                        }
+                    }
+                }
+                if let last = backups.last {
+                    FormValueRow(String(localized: "Last one"), value: RecurringDayText.full(last))
+                }
+                FormNote(String(localized: "Once a week Sparagne copies the database into its own folder and keeps the last four copies: File \u{25B8} Restore from Backup\u{2026} opens there. They are on this Mac: for a copy elsewhere, use Back Up Database\u{2026}"))
+                if let failure = backups.failure {
+                    FormNote(
+                        String(localized: "The last automatic backup did not go through."),
+                        tone: .warning,
+                        detail: failure
                     )
                 }
             }

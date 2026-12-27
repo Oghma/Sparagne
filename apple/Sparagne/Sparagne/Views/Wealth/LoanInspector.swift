@@ -7,6 +7,7 @@ import SparagneCore
 /// unlinks it acts at once.
 struct LoanInspector: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
     let loan: LoanView
     /// The core's, for a loan not archived; an archived one's is worked out
     /// from its schedule.
@@ -56,7 +57,7 @@ struct LoanInspector: View {
             }
         } footer: {
             Button {
-                LoanSheetRequest.schedule(loan.id).post()
+                commands.send(.loanSheet(.schedule(loan.id)))
             } label: {
                 Text(String(localized: "Amortization schedule\u{2026}")).frame(maxWidth: .infinity)
             }
@@ -99,8 +100,8 @@ struct LoanInspector: View {
     private var moreMenu: some View {
         Menu {
             if !loan.archived {
-                Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
-                Button(String(localized: "Add event\u{2026}")) { LoanSheetRequest.addEvent(loan.id).post() }
+                Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(loan.id))) }
+                Button(String(localized: "Add event\u{2026}")) { commands.send(.loanSheet(.addEvent(loan.id))) }
                 Divider()
                 Button(String(localized: "Archive"), role: .destructive) {
                     $working.run { await store.setLoanArchived(loan, true) }
@@ -199,7 +200,7 @@ struct LoanInspector: View {
                         Text(home.name).fontWeight(.semibold).foregroundStyle(Ink.text).lineLimit(1)
                         if store.canWrite, !home.archived {
                             Button(String(localized: "Open home")) {
-                                NotificationCenter.default.post(name: .editHome, object: home.id)
+                                commands.send(.editHome(home.id))
                             }
                             .buttonStyle(.chrome(.ghost, small: true))
                         }
@@ -245,7 +246,7 @@ struct LoanInspector: View {
                         .disabled(working)
                     }
                     if editable {
-                        Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
+                        Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(loan.id))) }
                             .buttonStyle(.chrome(.ghost, small: true))
                     }
                 }
@@ -319,7 +320,7 @@ struct LoanInspector: View {
             }
             if editable {
                 Button {
-                    LoanSheetRequest.addEvent(loan.id).post()
+                    commands.send(.loanSheet(.addEvent(loan.id)))
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus")
@@ -419,11 +420,11 @@ struct LoanInspector: View {
                     if payers.isEmpty {
                         linkMenu
                         Button(String(localized: "Create recurring entry\u{2026}")) {
-                            LoanSheetRequest.createRecurring(loan.id).post()
+                            commands.send(.loanSheet(.createRecurring(loan.id)))
                         }
                         .buttonStyle(.chrome(small: true))
                     } else {
-                        Button(String(localized: "Who pays\u{2026}")) { LoanSheetRequest.edit(loan.id).post() }
+                        Button(String(localized: "Who pays\u{2026}")) { commands.send(.loanSheet(.edit(loan.id))) }
                             .buttonStyle(.chrome(small: true))
                         Button(String(localized: "Unlink\u{2026}")) { confirmingUnlink = true }
                         .buttonStyle(.chrome(small: true))

@@ -98,7 +98,7 @@ enum SummaryText {
     // MARK: - Things to do
 
     /// A chip of the strip under the heading: `"2 ricorrenze da decidere"`,
-    /// `"Riparto in attesa · dom 27 set · 2 precedenti"`, `"14 righe senza
+    /// `"Riparto in attesa · dom 27 set · 2 precedenti"`, `"14 movimenti senza
     /// categoria"`. The period is written as the Riparto's due card writes
     /// it (`RecurringDayText.weekday`).
     ///

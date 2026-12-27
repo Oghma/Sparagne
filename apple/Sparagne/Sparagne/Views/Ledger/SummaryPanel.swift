@@ -141,6 +141,7 @@ struct SavingsHero: View {
 struct PersonMatrix: View {
     let summary: LedgerSummary
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
 
     private var people: [String] { summary.people }
 
@@ -164,10 +165,10 @@ struct PersonMatrix: View {
                     if store.canWrite {
                         HStack(spacing: 6) {
                             Button(String(localized: "Add a row")) {
-                                NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
+                                commands.send(.focusQuickAdd)
                             }
                             Button(String(localized: "Import\u{2026}")) {
-                                NotificationCenter.default.post(name: .importStatement, object: nil)
+                                commands.send(.importStatement)
                             }
                             .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
                         }

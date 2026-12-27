@@ -124,7 +124,7 @@ struct CommandPaletteTests {
         let current = try #require(store.currentVault)
         let other = try #require(store.vaults.first { $0.id != current.id })
 
-        let ids = CommandPaletteModel.ledgerActions(store: store, engine: nil).map(\.id)
+        let ids = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).map(\.id)
         #expect(ids.contains("vault.\(other.id)"))
         #expect(!ids.contains("vault.\(current.id)"))
     }
@@ -135,7 +135,7 @@ struct CommandPaletteTests {
         let twins = store.vaults.filter { $0.name.lowercased() == "casa" }
         #expect(twins.count == 2)
 
-        let titles = CommandPaletteModel.ledgerActions(store: store, engine: nil).map(\.title)
+        let titles = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).map(\.title)
         for twin in twins {
             #expect(titles.contains(String(localized: "Vault: \("\(twin.name) (matteo)")")))
         }
@@ -147,13 +147,13 @@ struct CommandPaletteTests {
     func vaultLifecycleEntries() async throws {
         let store = try TestStore.fresh()
         await store.bootstrap()
-        let before = CommandPaletteModel.ledgerActions(store: store, engine: nil).map(\.id)
+        let before = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).map(\.id)
         #expect(before.contains("vault.new"))
         #expect(!before.contains("vault.rename"))
         #expect(!before.contains("vault.delete"))
 
         await store.createVault(name: "Casa", walletName: "Conto", openingBalance: 0)
-        let after = CommandPaletteModel.ledgerActions(store: store, engine: nil).map(\.id)
+        let after = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).map(\.id)
         #expect(after.contains("vault.new"))
         #expect(after.contains("vault.rename"))
         #expect(after.contains("vault.delete"))
@@ -164,7 +164,7 @@ struct CommandPaletteTests {
         let store = try await Self.store(also: ["Lavoro"])
         let other = try #require(store.vaults.first { $0.id != store.currentVault?.id })
 
-        let model = CommandPaletteModel(actions: CommandPaletteModel.ledgerActions(store: store, engine: nil))
+        let model = CommandPaletteModel(actions: CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()))
         let entry = try #require(model.actions.first { $0.id == "vault.\(other.id)" })
         await entry.run()
         #expect(store.currentVault?.id == other.id)
@@ -174,7 +174,7 @@ struct CommandPaletteTests {
     func tabEntries() async throws {
         let store = try await Self.store()
 
-        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands())
         let tabIds = actions.map(\.id).filter { $0.hasPrefix("tab.") }
         #expect(tabIds == ["tab.summary", "tab.ledger", "tab.recurring", "tab.allocation", "tab.wealth", "tab.setup"])
 
@@ -191,7 +191,7 @@ struct CommandPaletteTests {
     func toggleEntries() async throws {
         let store = try await Self.store()
 
-        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands())
         for id in ["toggle.voided", "toggle.transfers", "toggle.wallet"] {
             #expect(actions.contains { $0.id == id })
         }
@@ -199,7 +199,7 @@ struct CommandPaletteTests {
         #expect(store.showWalletColumn)
 
         // Rebuilt after the flip, the entry offers the opposite.
-        let again = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let again = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands())
         let wallet = try #require(again.first { $0.id == "toggle.wallet" })
         #expect(wallet.title == String(localized: "Hide Wallet Column"))
     }
@@ -207,32 +207,29 @@ struct CommandPaletteTests {
     @Test("Nuovo prestito is an entry found by its Italian words, and asks the window for the sheet")
     func newLoanEntry() async throws {
         let store = try await Self.store()
-        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let commands = WindowCommands()
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: commands)
         let entry = try #require(actions.first { $0.id == "loan.new" })
         #expect(entry.title == String(localized: "New Loan\u{2026}"))
         #expect(CommandPaletteModel.filter(actions, query: "mutuo").first?.id == "loan.new")
         #expect(CommandPaletteModel.filter(actions, query: "prestito").first?.id == "loan.new")
 
-        let box = Box()
-        let observer = NotificationCenter.default.addObserver(forName: .newLoan, object: nil, queue: nil) { _ in
-            MainActor.assumeIsolated { box.value = "posted" }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
         await entry.run()
-        #expect(box.value == "posted")
+        #expect(commands.latest?.command == .newLoan)
     }
 
     @Test("A vault that is only read offers no new loan")
     func newLoanNeedsWriting() async throws {
         let store = try await Self.store()
         store.setReadOnlyVaults([try #require(store.currentVault).id])
-        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id == "loan.new" })
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id == "loan.new" })
     }
 
     @Test("Nuova casa is an entry found by its Italian words, and asks the window for the sheet")
     func newHomeEntry() async throws {
         let store = try await Self.store()
-        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil)
+        let commands = WindowCommands()
+        let actions = CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: commands)
         let entry = try #require(actions.first { $0.id == "home.new" })
         #expect(entry.title == String(localized: "New Home\u{2026}"))
         #expect(CommandPaletteModel.filter(actions, query: "casa").first?.id == "home.new")
@@ -240,26 +237,21 @@ struct CommandPaletteTests {
         // «mutuo» stays the loan's.
         #expect(CommandPaletteModel.filter(actions, query: "mutuo").first?.id == "loan.new")
 
-        let box = Box()
-        let observer = NotificationCenter.default.addObserver(forName: .newHome, object: nil, queue: nil) { _ in
-            MainActor.assumeIsolated { box.value = "posted" }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
         await entry.run()
-        #expect(box.value == "posted")
+        #expect(commands.latest?.command == .newHome)
     }
 
     @Test("A vault that is only read offers no new home")
     func newHomeNeedsWriting() async throws {
         let store = try await Self.store()
         store.setReadOnlyVaults([try #require(store.currentVault).id])
-        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id == "home.new" })
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id == "home.new" })
     }
 
     @Test("Without a sync engine there is no sync entry")
     func syncEntryNeedsAnEngine() async throws {
         let store = try await Self.store()
-        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id == "sync.now" })
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id == "sync.now" })
     }
 
     // MARK: - Changing the kind
@@ -292,12 +284,12 @@ struct CommandPaletteTests {
         let store = try await Self.store()
         await store.addRow(day: Date(), flowId: nil, category: "Spesa", note: "coop", amount: 1_250)
         store.tab = .ledger
-        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id.hasPrefix("kind.") })
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id.hasPrefix("kind.") })
 
         // A row picked, but the Mastro is not on screen.
         let row = try #require(store.rows.first)
         store.toggleSelection(row.id)
         store.tab = .summary
-        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil).contains { $0.id.hasPrefix("kind.") })
+        #expect(!CommandPaletteModel.ledgerActions(store: store, engine: nil, commands: WindowCommands()).contains { $0.id.hasPrefix("kind.") })
     }
 }

@@ -283,7 +283,7 @@ struct MoveSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Aggiungi flusso… or wallet…: the targets that are neither the source
+    /// Aggiungi flusso… or conto…: the targets that are neither the source
     /// nor a line yet. Picking one adds its line and puts the cursor in its
     /// amount.
     private func addRow(_ targets: [MoveTarget]) -> some View {

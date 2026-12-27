@@ -25,6 +25,7 @@ private enum LoanColumn {
 /// their part.
 struct LoanTable: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
     let rows: [LoanRow]
     let shown: WealthShown
     let today: NaiveDate
@@ -122,7 +123,7 @@ struct LoanTable: View {
         .archivableRowActions(
             archived: row.archived,
             canWrite: store.canWrite,
-            edit: { LoanSheetRequest.edit(row.id).post() },
+            edit: { commands.send(.loanSheet(.edit(row.id))) },
             toggleArchived: { Task { await setArchived(row) } }
         )
     }
@@ -228,10 +229,10 @@ struct LoanTable: View {
     @ViewBuilder
     private func menu(_ row: LoanRow) -> some View {
         if store.canWrite, !row.archived {
-            Button(String(localized: "Edit\u{2026}")) { LoanSheetRequest.edit(row.id).post() }
-            Button(String(localized: "Add event\u{2026}")) { LoanSheetRequest.addEvent(row.id).post() }
+            Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(row.id))) }
+            Button(String(localized: "Add event\u{2026}")) { commands.send(.loanSheet(.addEvent(row.id))) }
         }
-        Button(String(localized: "Amortization schedule\u{2026}")) { LoanSheetRequest.schedule(row.id).post() }
+        Button(String(localized: "Amortization schedule\u{2026}")) { commands.send(.loanSheet(.schedule(row.id))) }
         if store.canWrite {
             Divider()
             if row.archived {
@@ -275,7 +276,7 @@ struct LoanTable: View {
     /// «Nuovo prestito…»: the sheet, as the top bar's button opens it.
     private var newRow: some View {
         SetupNewRow(title: String(localized: "New loan\u{2026}")) {
-            NotificationCenter.default.post(name: .newLoan, object: nil)
+            commands.send(.newLoan)
         }
     }
 }

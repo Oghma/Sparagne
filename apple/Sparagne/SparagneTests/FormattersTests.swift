@@ -48,7 +48,7 @@ private enum TestCatalog {
             language: "it",
             plurals: [
                 "%lld to confirm": ("%lld da confermare", "%lld da confermare"),
-                "%lld transactions deleted": ("Transazione eliminata", "%lld transazioni eliminate"),
+                "%lld transactions deleted": ("Movimento eliminato", "%lld movimenti eliminati"),
                 "Every %lld weeks": ("Ogni settimana", "Ogni %lld settimane"),
             ],
             strings: [
@@ -76,8 +76,8 @@ struct CountTextTests {
         let catalog = try TestCatalog.italian()
         #expect(CountText.toConfirm(1, bundle: catalog, locale: Self.italian) == "1 da confermare")
         #expect(CountText.toConfirm(3, bundle: catalog, locale: Self.italian) == "3 da confermare")
-        #expect(CountText.voided(1, bundle: catalog, locale: Self.italian) == "Transazione eliminata")
-        #expect(CountText.voided(3, bundle: catalog, locale: Self.italian) == "3 transazioni eliminate")
+        #expect(CountText.voided(1, bundle: catalog, locale: Self.italian) == "Movimento eliminato")
+        #expect(CountText.voided(3, bundle: catalog, locale: Self.italian) == "3 movimenti eliminati")
     }
 }
 

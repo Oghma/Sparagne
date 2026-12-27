@@ -90,6 +90,8 @@ struct OnboardingSheet: View {
             FormRow(String(localized: "Opening balance")) {
                 FormTextField(label: String(localized: "Opening balance"), text: $openingBalance, prompt: MoneyPrompt.zero)
             }
+            // The core's `Currency` has the euro alone, and a vault's cannot be changed.
+            FormNote(String(localized: "Amounts are in euro; other currencies are not supported yet."))
         }
         if offersAccount {
             FormNote(

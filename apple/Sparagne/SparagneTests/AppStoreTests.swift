@@ -813,7 +813,7 @@ struct ErrorMessagesTests {
         // Sync: the server's codes and the transport's own two.
         "offline", "unauthorized", "forbidden", "author_mismatch",
         "registration_disabled", "invalid_request", "invalid_response",
-        "invalid_server_url", "server_error", "not_a_member",
+        "invalid_server_url", "server_error", "not_a_member", "unknown_user",
     ]
 
     @Test("Every documented error code maps to a non-empty localized summary")
@@ -833,7 +833,7 @@ struct ErrorMessagesTests {
             "invalid_command", "invalid_cursor", "storage_error",
             "offline", "unauthorized", "forbidden", "author_mismatch",
             "registration_disabled", "invalid_request", "invalid_response",
-            "invalid_server_url", "server_error", "not_a_member",
+            "invalid_server_url", "server_error", "not_a_member", "unknown_user",
         ] {
             let recovery = ErrorMessages.recovery(for: code)
             #expect(recovery != nil && recovery != general, "nothing to do for \(code)")

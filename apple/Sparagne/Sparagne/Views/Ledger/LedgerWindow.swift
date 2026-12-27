@@ -64,43 +64,15 @@ struct LedgerWindow: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .focusQuickAdd)) { _ in
-            openPanel(asPalette: false)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
-            openPanel(asPalette: true)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .focusSearch)) { _ in
-            // The Riepilogo has no field, so ⌘F goes to the Mastro's: the
-            // tab has to switch and lay out before the field can take focus.
-            // The other tabs have their own, already on screen.
-            if store.tab == .summary { store.tab = .ledger }
-            Task {
-                await Task.yield()
-                searchFocused = true
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .exportCSV)) { _ in
-            Task {
-                // Every row of the month, or of the search past it, not only
-                // the pages scrolled to so far: a month past one page would
-                // otherwise be cut short.
-                let searching = store.showsSearchResults
-                if searching { await store.loadAllSearchResults() } else { await store.loadAll() }
-                // The export carries the columns the grid is showing, so a
-                // file opened next to the window has the same shape.
-                exportDocument = CSVDocument(text: LedgerCSV.render(
-                    searching ? store.searchRows : store.rows,
-                    wallet: store.showWalletColumn
-                ))
-                exportFileName = LedgerCSV.fileName(
-                    vault: store.currentVault?.name ?? "",
-                    month: store.month,
-                    scope: searching ? store.searchScope : .month,
-                    direction: store.direction,
-                    flow: store.flowFilterName
-                )
-                showsCSVExporter = true
+        .onWindowCommand { command in
+            switch command {
+            case .focusQuickAdd: openPanel(asPalette: false)
+            case .openCommandPalette: openPanel(asPalette: true)
+            case .focusSearch: focusSearch()
+            case .exportCSV: exportCSV()
+            // The sheets are `MainWindow`'s, the file panels the exporter's,
+            // the new line the grid's.
+            default: break
             }
         }
         .onAppear { store.attach(undoManager: undoManager) }
@@ -136,6 +108,41 @@ struct LedgerWindow: View {
         if opensPalette != asPalette { store.quickAddText = "" }
         opensPalette = asPalette
         showsQuickAdd = true
+    }
+
+    /// ⌘F. The Riepilogo has no field, so it goes to the Mastro's: the tab has
+    /// to switch and lay out before the field can take focus. The other tabs
+    /// have their own, already on screen.
+    private func focusSearch() {
+        if store.tab == .summary { store.tab = .ledger }
+        Task {
+            await Task.yield()
+            searchFocused = true
+        }
+    }
+
+    /// ⌥⌘E: every row of the month, or of the search past it, not only the
+    /// pages scrolled to so far: a month past one page would otherwise be cut
+    /// short.
+    private func exportCSV() {
+        Task {
+            let searching = store.showsSearchResults
+            if searching { await store.loadAllSearchResults() } else { await store.loadAll() }
+            // The export carries the columns the grid is showing, so a
+            // file opened next to the window has the same shape.
+            exportDocument = CSVDocument(text: LedgerCSV.render(
+                searching ? store.searchRows : store.rows,
+                wallet: store.showWalletColumn
+            ))
+            exportFileName = LedgerCSV.fileName(
+                vault: store.currentVault?.name ?? "",
+                month: store.month,
+                scope: searching ? store.searchScope : .month,
+                direction: store.direction,
+                flow: store.flowFilterName
+            )
+            showsCSVExporter = true
+        }
     }
 
     @ViewBuilder

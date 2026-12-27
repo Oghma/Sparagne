@@ -19,6 +19,7 @@ private enum HouseColumn {
 /// top bar's «Nuovo» adds the first.
 struct HouseTable: View {
     let store: AppStore
+    @Environment(WindowCommands.self) private var commands
     let shown: WealthShown
     let today: NaiveDate
 
@@ -141,7 +142,7 @@ struct HouseTable: View {
 
     private func edit(_ asset: AssetView) {
         guard store.canWrite, !asset.archived else { return }
-        NotificationCenter.default.post(name: .editHome, object: asset.id)
+        commands.send(.editHome(asset.id))
     }
 
     @ViewBuilder
@@ -180,7 +181,7 @@ struct HouseTable: View {
 
     private var newRow: some View {
         SetupNewRow(title: String(localized: "New home\u{2026}")) {
-            NotificationCenter.default.post(name: .newHome, object: nil)
+            commands.send(.newHome)
         }
     }
 }

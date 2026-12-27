@@ -131,6 +131,8 @@ fn budgetbakers_wallet() -> StatementMapping {
         description_rules: Vec::new(),
         account_column: Some("account".to_string()),
         transfer_column: Some("transfer".to_string()),
+        debit_column: None,
+        credit_column: None,
     }
 }
 
@@ -169,6 +171,8 @@ fn card_transactions() -> StatementMapping {
         description_rules: Vec::new(),
         account_column: None,
         transfer_column: None,
+        debit_column: None,
+        credit_column: None,
     }
 }
 

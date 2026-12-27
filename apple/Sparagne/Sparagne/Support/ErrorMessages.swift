@@ -50,6 +50,8 @@ nonisolated enum ErrorMessages {
         // One command of a push, not the push: it put a row or a template on
         // someone outside the vault. `summary(for:detail:)` names them.
         case "not_a_member": String(localized: "Not a member of this vault")
+        // The app's own reading of a `not_found` (`ServerError.unknownUser`).
+        case "unknown_user": String(localized: "No account with this username on this server")
         case "registration_disabled": String(localized: "This server is not accepting new accounts")
         case "invalid_request": String(localized: "The server refused the request")
         case "invalid_response": String(localized: "The server answered something unexpected")
@@ -132,6 +134,8 @@ nonisolated enum ErrorMessages {
             String(localized: "The changes waiting here are signed with another name. Log out and log in again to sign them with this account.")
         case "not_a_member":
             String(localized: "Share the vault with them first, or put the row on someone who belongs to it.")
+        case "unknown_user":
+            String(localized: "Check the spelling. If they have no account yet, they sign up first: New Account… in Account & Server on their Mac, with this server's address. If the server does not accept new accounts, whoever runs it can add them, with: sparagne-server user add <name>")
         case "registration_disabled":
             String(localized: "Ask whoever runs the server to create the account, then log in with it.")
         // A field the server does not take, or a command it does not know.
@@ -210,7 +214,7 @@ nonisolated enum ErrorMessages {
         let isNewer = error.message.contains("is newer than this core")
         let recovery = isNewer
             ? recovery(for: error)
-            : String(localized: "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place.")
+            : String(localized: "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, restore your last backup.")
         return explained(recovery, details: error.message) ?? error.message
     }
 

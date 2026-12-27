@@ -275,7 +275,7 @@ struct AllocationPlanTable: View {
 
     // MARK: - The empty row
 
-    /// "Aggiungi busta…": pick an envelope, a rule and its value, then ↩.
+    /// "Aggiungi flusso…": pick an envelope, a rule and its value, then ↩.
     /// The first line of a vault without a plan creates it.
     private func newLineRow(names: NameBook) -> some View {
         let active = rows.newLine.flowId != nil || focus == .newLine

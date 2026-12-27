@@ -57,7 +57,8 @@ both use the same database (below).
 
 ### First launch and account
 
-The first launch asks for a vault and its first wallet. On a second Mac, or
+The first launch asks for a vault and its first wallet; amounts are in euro, the
+only currency for now. On a second Mac, or
 when someone shared a vault with you, choose I Already Have an Account…
 instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
@@ -67,6 +68,11 @@ Without a server the app keeps everything on this Mac. To sync later, open Setti
 `/health`) and log in, or make a new account, whose password is typed twice.
 There is no recovery by mail: a lost password is replaced on the server with
 `sparagne-server user passwd <name>` (above).
+
+A vault is shared by its owner (Share… in the vault's menu) with a username
+that already has an account on the same server. For one that has none the
+sheet says so: that person makes an account first, or, with registration
+closed, whoever runs the server adds it with `sparagne-server user add <name>`.
 
 ## Layout
 
@@ -327,8 +333,10 @@ exporting the same header share them, wallet included). For a bank it does
 not know it guesses the date, amount and description columns from their names,
 in Italian or English, and how they are written from their values: check them,
 and change what is wrong (the date formats are shown as they would write a
-date of the file). A file with money out and money in under two columns has no
-single amount to read, and the page says so. The columns only some banks have
+date of the file). Amount in says whether the amount is in one column or, as
+several Italian banks write it, in two (Dare and Avere, Uscite and Entrate,
+Debit and Credit): money out goes out whatever its sign, and a row with an
+amount in both or in neither is marked invalid. The columns only some banks have
 (type, status, currency, account…) are under Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
@@ -399,9 +407,34 @@ in [docs/STATEMENTS.md](docs/STATEMENTS.md).
 File › Export All Transactions… writes every transaction of the vault as CSV,
 voided rows and transfers included. File › Back Up Database… saves a
 consistent copy, `Sparagne <date>.sqlite`. Both are also buttons of the Setup
-tab's Vault card. To restore it, quit Sparagne,
-delete `sparagne.sqlite-wal` and `sparagne.sqlite-shm` if present, and replace
-`sparagne.sqlite` with the backup renamed. The database lives in
+tab's Vault card.
+
+Sparagne also makes a backup by itself once a week, at a launch or at midnight
+while it is open, and keeps the last four: `Sparagne auto <date>.sqlite`, in
+the `Backups` folder beside the database (below). Settings turns it off, says
+when the last one was made and why one failed. They are on the same disk as
+the database, so they help against a mistake or a broken file, not against a
+lost Mac: for that, save a copy elsewhere with Back Up Database…
+
+File › Restore from Backup… puts one back, whole: every vault on this Mac, not
+one of them. The file is checked first (a damaged one, another program's or
+one written by a newer Sparagne is refused and nothing changes; an older one
+is brought up to date; the panel opens on the automatic ones), then Sparagne says what is in it and asks. It quits
+and opens again on the backup, and the database replaced is moved to
+`Backups/Sparagne before restore <date> <time>.sqlite`, beside the new one: it
+is a backup like any other, to go back to or to delete by hand. When the
+database does not open at all, the window that says so has the same command.
+
+A restore does not undo what a server has. The server keeps the whole history
+of a synced vault, so at the next sync the restored copy sends what was still
+waiting when the backup was made (the server recognises what it already got,
+and nothing is written twice) and receives everything that came after,
+changes made on this Mac included. A backup therefore brings back a vault that
+never synced, or a database that broke; the entries never synced after the
+backup are only in the database kept aside. A vault deleted on the server
+goes again too, and one no longer shared comes back read-only.
+
+The database lives in
 `~/Library/Containers/it.oghma.sparagne/Data/Library/Application Support/Sparagne/`
 for a signed (sandboxed) build and in `~/Library/Application Support/Sparagne/`
 for an unsigned one; `lsof -p $(pgrep -x Sparagne) | grep sqlite` tells which.

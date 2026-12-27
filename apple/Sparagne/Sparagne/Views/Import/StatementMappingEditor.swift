@@ -280,14 +280,31 @@ struct StatementMappingEditor: View {
             FormRow(Self.required(String(localized: "Date"))) {
                 requiredColumn(String(localized: "Date"), $model.mapping.dateColumn)
             }
-            FormRow(Self.required(String(localized: "Amount"))) {
-                requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
-            }
-            if let split = model.splitAmounts {
-                FormNote(
-                    String(localized: "“\(split.moneyOut)” and “\(split.moneyIn)” hold money out and money in apart, and the import reads one amount column: export the statement with a single signed amount, if the bank offers it."),
-                    tone: .warning
+            FormRow(String(localized: "Amount in")) {
+                FormPicker(
+                    label: String(localized: "Amount in"),
+                    selection: Binding(
+                        get: { model.mapping.splitsAmount },
+                        set: { model.setSplitsAmount($0) }
+                    ),
+                    options: [false, true],
+                    title: { split in
+                        split ? String(localized: "Two columns, out and in") : String(localized: "One column")
+                    }
                 )
+                .help(String(localized: "Some banks write money out and money in under two columns, such as Debit and Credit."))
+            }
+            if model.mapping.splitsAmount {
+                FormRow(Self.required(String(localized: "Money out"))) {
+                    requiredColumn(String(localized: "Money out"), $model.mapping.moneyOutColumn)
+                }
+                FormRow(Self.required(String(localized: "Money in"))) {
+                    requiredColumn(String(localized: "Money in"), $model.mapping.moneyInColumn)
+                }
+            } else {
+                FormRow(Self.required(String(localized: "Amount"))) {
+                    requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
+                }
             }
             FormRow(String(localized: "Description")) { descriptionColumns }
             advancedToggle
@@ -355,7 +372,7 @@ struct StatementMappingEditor: View {
         }
     }
 
-    /// The two columns the core cannot do without carry a star.
+    /// The columns the core cannot do without carry a star.
     private static func required(_ label: String) -> String {
         label + " *"
     }
@@ -433,13 +450,16 @@ struct StatementMappingEditor: View {
                     .help(String(localized: "A strftime pattern, for example:") + " %d.%m.%Y %H:%M")
                 }
             }
-            FormRow(String(localized: "Amount sign")) {
-                FormPicker(
-                    label: String(localized: "Amount sign"),
-                    selection: $model.mapping.amountSign,
-                    options: [AmountSign.outflowNegative, .outflowPositive],
-                    title: Self.signLabel
-                )
+            // Two columns say which way the money goes themselves.
+            if !model.mapping.splitsAmount {
+                FormRow(String(localized: "Amount sign")) {
+                    FormPicker(
+                        label: String(localized: "Amount sign"),
+                        selection: $model.mapping.amountSign,
+                        options: [AmountSign.outflowNegative, .outflowPositive],
+                        title: Self.signLabel
+                    )
+                }
             }
             FormRow(String(localized: "Decimal comma")) {
                 FormSwitch(label: String(localized: "Decimal comma"), isOn: model.mapping.decimalComma) {

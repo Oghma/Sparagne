@@ -18,6 +18,7 @@ struct QuickAddOverlay: View {
     let asPalette: Bool
     @Binding var isPresented: Bool
 
+    @Environment(WindowCommands.self) private var commands
     @FocusState private var focused: Bool
     @State private var palette = CommandPaletteModel()
     /// What the vault's history files the line's note under, when the line
@@ -258,7 +259,7 @@ struct QuickAddOverlay: View {
     }
 
     private func refreshActions() {
-        palette.actions = CommandPaletteModel.ledgerActions(store: store, engine: engine)
+        palette.actions = CommandPaletteModel.ledgerActions(store: store, engine: engine, commands: commands)
         palette.query = query
     }
 

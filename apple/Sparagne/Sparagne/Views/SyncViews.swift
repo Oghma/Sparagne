@@ -168,17 +168,19 @@ struct ShareVaultSheet: View {
     }
 
     /// Runs a member change, then reloads the list from the server so the
-    /// sheet never guesses what the server did.
+    /// sheet never guesses what the server did. What went wrong is written
+    /// last: a list that loads clears the message.
     private func act(_ work: @MainActor @escaping () async throws -> Void) {
         busy = true
         Task {
+            var failure: String?
             do {
                 try await work()
-                message = nil
             } catch {
-                message = ErrorMessages.text(for: error)
+                failure = ErrorMessages.text(for: error)
             }
             await load()
+            if let failure { message = failure }
             busy = false
         }
     }
