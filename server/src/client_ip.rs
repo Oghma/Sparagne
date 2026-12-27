@@ -43,21 +43,16 @@ pub struct InvalidCidr;
 impl Cidr {
     #[must_use]
     pub fn contains(&self, ip: IpAddr) -> bool {
-        match (self.addr, ip.to_canonical()) {
-            (IpAddr::V4(net), IpAddr::V4(ip)) => {
-                let mask = u32::MAX
-                    .checked_shl(u32::from(32 - self.prefix))
-                    .unwrap_or(0);
-                (u32::from(net) ^ u32::from(ip)) & mask == 0
-            }
-            (IpAddr::V6(net), IpAddr::V6(ip)) => {
-                let mask = u128::MAX
-                    .checked_shl(u32::from(128 - self.prefix))
-                    .unwrap_or(0);
-                (u128::from(net) ^ u128::from(ip)) & mask == 0
-            }
-            _ => false,
-        }
+        let ip = ip.to_canonical();
+        // An IPv4 address stands in the top bits, so its prefix counts alike.
+        let bits = |ip| match ip {
+            IpAddr::V4(ip) => u128::from(u32::from(ip)) << 96,
+            IpAddr::V6(ip) => u128::from(ip),
+        };
+        let mask = u128::MAX
+            .checked_shl(128 - u32::from(self.prefix))
+            .unwrap_or(0);
+        self.addr.is_ipv4() == ip.is_ipv4() && (bits(self.addr) ^ bits(ip)) & mask == 0
     }
 }
 
@@ -83,11 +78,9 @@ impl FromStr for Cidr {
             return Err(InvalidCidr);
         }
         let addr = written.to_canonical();
-        if addr.is_ipv4() && written.is_ipv6() {
-            // `::ffff:a.b.c.d/n`: the IPv4 network under the 96 mapped bits.
-            let prefix = prefix.checked_sub(96).ok_or(InvalidCidr)?;
-            return Ok(Self { addr, prefix });
-        }
+        // `::ffff:a.b.c.d/n`: the IPv4 network under the 96 mapped bits.
+        let mapped = if addr.is_ipv4() { width - 32 } else { 0 };
+        let prefix = prefix.checked_sub(mapped).ok_or(InvalidCidr)?;
         Ok(Self { addr, prefix })
     }
 }
@@ -135,13 +128,8 @@ impl fmt::Display for TrustedProxies {
             Self::None => f.write_str("none"),
             Self::Any => f.write_str("any"),
             Self::Only(proxies) => {
-                for (i, proxy) in proxies.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, "{proxy}")?;
-                }
-                Ok(())
+                let shown: Vec<String> = proxies.iter().map(Cidr::to_string).collect();
+                f.write_str(&shown.join(","))
             }
         }
     }

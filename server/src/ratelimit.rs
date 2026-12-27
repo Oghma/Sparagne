@@ -50,16 +50,12 @@ impl Bucket {
     }
 
     fn expired(&self, now: Instant) -> bool {
-        match self.blocked_until {
-            Some(until) => until <= now,
-            None => self.window_ends <= now,
-        }
+        self.blocked_until.unwrap_or(self.window_ends) <= now
     }
 
     fn blocked_for(&self, now: Instant) -> Option<Duration> {
-        self.blocked_until
-            .filter(|until| *until > now)
-            .map(|until| until - now)
+        let left = self.blocked_until?.saturating_duration_since(now);
+        (!left.is_zero()).then_some(left)
     }
 }
 
@@ -122,7 +118,9 @@ impl RateLimiter {
         for (key, max) in keys {
             hit(&mut buckets, key, max, window, now);
         }
-        prune(&mut buckets, now);
+        if buckets.len() > PRUNE_ABOVE {
+            buckets.retain(|_, bucket| !bucket.expired(now));
+        }
         Ok(())
     }
 
@@ -151,12 +149,6 @@ fn hit(buckets: &mut HashMap<Key, Bucket>, key: Key, max: u32, window: Duration,
     }
 }
 
-fn prune(buckets: &mut HashMap<Key, Bucket>, now: Instant) {
-    if buckets.len() > PRUNE_ABOVE {
-        buckets.retain(|_, bucket| !bucket.expired(now));
-    }
-}
-
 /// Whole seconds, rounded up, so `Retry-After` never says "now" too early.
 fn too_many(wait: Duration) -> ApiError {
     let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
@@ -167,10 +159,7 @@ fn too_many(wait: Duration) -> ApiError {
 /// limit applies to the /64 rather than to each of its addresses.
 fn network(ip: IpAddr) -> IpAddr {
     match ip.to_canonical() {
-        IpAddr::V6(v6) => {
-            let prefix = u128::from(v6) & !((1_u128 << 64) - 1);
-            IpAddr::V6(Ipv6Addr::from(prefix))
-        }
+        IpAddr::V6(v6) => Ipv6Addr::from_bits(v6.to_bits() >> 64 << 64).into(),
         v4 => v4,
     }
 }

@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::{
     auth::{CurrentUser, normalize_username},
-    db::now,
+    db::{ServerDb, User, now},
     error::{ApiError, ApiResult},
     extract::{Json, Path},
     state::AppState,
@@ -46,9 +46,7 @@ pub async fn set(
         .run(move |state| {
             let db = state.db();
             require_owner(&db, vault_id, user.id)?;
-            let Some(target) = db.user_by_username(&username)? else {
-                return Err(ApiError::not_found());
-            };
+            let target = known(&db, &username)?;
             if db.membership(vault_id, target.id)? == Some(MemberRole::Owner) {
                 return Err(ApiError::forbidden());
             }
@@ -77,13 +75,9 @@ pub async fn remove(
                 };
             }
             require_owner(&db, vault_id, user.id)?;
-            let Some(target) = db.user_by_username(&username)? else {
-                return Err(ApiError::not_found());
-            };
-            match db.membership(vault_id, target.id)? {
-                None => return Err(ApiError::not_found()),
-                Some(MemberRole::Owner) => return Err(ApiError::forbidden()),
-                Some(_) => {}
+            let target = known(&db, &username)?;
+            if membership(&db, vault_id, target.id)? == MemberRole::Owner {
+                return Err(ApiError::forbidden());
             }
             db.remove_membership(vault_id, target.id)
         })
@@ -91,7 +85,12 @@ pub async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn require_owner(db: &crate::db::ServerDb, vault_id: Uuid, user_id: Uuid) -> ApiResult<()> {
+fn known(db: &ServerDb, username: &str) -> ApiResult<User> {
+    db.user_by_username(username)?
+        .ok_or_else(ApiError::not_found)
+}
+
+fn require_owner(db: &ServerDb, vault_id: Uuid, user_id: Uuid) -> ApiResult<()> {
     if membership(db, vault_id, user_id)? == MemberRole::Owner {
         Ok(())
     } else {

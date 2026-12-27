@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 use crate::{
     client_ip::ClientIp,
-    db::now,
+    db::{ServerDb, User, now},
     error::{ApiError, ApiResult},
     extract::Json,
     state::AppState,
@@ -85,11 +85,11 @@ pub async fn register(
     validate_password(&credentials.password)?;
     let response = state
         .run(move |state| {
-            let hash = hash_password(state, &credentials.password)?;
+            let hash = hash_with(state.argon(), &credentials.password)?;
             let now = now();
             let db = state.db();
             let user = db.insert_user(&username, &hash, now)?;
-            issue_token(state, &db, &user.id, &user.username, now)
+            issue_token(state, &db, user, now)
         })
         .await?;
     Ok((StatusCode::CREATED, Json(response)))
@@ -119,7 +119,7 @@ pub async fn login(
             };
             state.limiter().login_succeeded(&user.username, from);
             let now = now();
-            issue_token(state, &state.db(), &user.id, &user.username, now)
+            issue_token(state, &state.db(), user, now)
         })
         .await?;
     Ok(Json(response))
@@ -162,14 +162,12 @@ pub async fn change_password(
     begin_login(&state, &user.username, from)?;
     state
         .run(move |state| {
-            let Some((_, hash)) = state.db().user_with_hash(&user.username)? else {
-                return Err(ApiError::unauthorized());
-            };
-            if !verify_password(state, &request.current_password, &hash) {
-                return Err(ApiError::unauthorized());
-            }
+            let found = state.db().user_with_hash(&user.username)?;
+            found
+                .filter(|(_, hash)| verify_password(state, &request.current_password, hash))
+                .ok_or_else(ApiError::unauthorized)?;
             state.limiter().login_succeeded(&user.username, from);
-            let new_hash = hash_password(state, &request.new_password)?;
+            let new_hash = hash_with(state.argon(), &request.new_password)?;
             let db = state.db();
             db.set_password_hash(user.id, &new_hash)?;
             db.delete_tokens_of_user(user.id, Some(&user.token_hash))?;
@@ -179,21 +177,15 @@ pub async fn change_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn issue_token(
-    state: &AppState,
-    db: &crate::db::ServerDb,
-    user_id: &Uuid,
-    username: &str,
-    now: i64,
-) -> ApiResult<TokenResponse> {
+fn issue_token(state: &AppState, db: &ServerDb, user: User, now: i64) -> ApiResult<TokenResponse> {
     db.purge_expired_tokens(now)?;
     let token = new_token();
     let expires_at = now.saturating_add(state.config().token_ttl_seconds());
-    db.insert_token(&digest(&token), *user_id, now, expires_at)?;
+    db.insert_token(&digest(&token), user.id, now, expires_at)?;
     Ok(TokenResponse {
         token,
         expires_at,
-        username: username.to_string(),
+        username: user.username,
     })
 }
 
@@ -231,10 +223,6 @@ pub fn validate_password(password: &str) -> ApiResult<()> {
         )));
     }
     Ok(())
-}
-
-fn hash_password(state: &AppState, password: &str) -> ApiResult<String> {
-    hash_with(state.argon(), password)
 }
 
 /// An argon2id PHC string for `password`, salted afresh.

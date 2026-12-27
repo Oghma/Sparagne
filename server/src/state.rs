@@ -125,9 +125,8 @@ impl AppState {
         T: Send + 'static,
     {
         let state = self.clone();
-        match tokio::task::spawn_blocking(move || work(&state)).await {
-            Ok(result) => result,
-            Err(err) => Err(ApiError::internal(err.to_string())),
-        }
+        tokio::task::spawn_blocking(move || work(&state))
+            .await
+            .map_err(|err| ApiError::internal(err.to_string()))?
     }
 }
