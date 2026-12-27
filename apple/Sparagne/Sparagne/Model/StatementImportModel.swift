@@ -297,12 +297,13 @@ final class StatementImportModel {
     // MARK: - Reading the file
 
     /// Reads the file the user picked. The URL comes from `.fileImporter`, so
-    /// it is security scoped under the sandbox.
+    /// it is security scoped under the sandbox; the read itself, slow on a
+    /// network volume, is off the main actor like the decoding.
     func open(_ url: URL) async {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let data = try Data(contentsOf: url)
+            let data = try await Task.detached { try Data(contentsOf: url) }.value
             await load(data: data, fileName: url.lastPathComponent)
         } catch {
             problem = StatementImportProblem(error)
