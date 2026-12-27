@@ -8,12 +8,6 @@ import Testing
 /// a vault of several, against the real core. Every assertion reads what
 /// the core holds after the command.
 struct RecurringKindStoreTests {
-    private static var today: NaiveDate { CoreDate.day(Date()) }
-
-    private static func day(_ offset: Int) throws -> NaiveDate {
-        try #require(NaiveDay.adding(offset, to: today))
-    }
-
     private static func template(_ store: AppStore, _ id: Uuid) throws -> RecurringView {
         try #require(store.recurringTemplates.first { $0.id == id })
     }
@@ -30,20 +24,15 @@ struct RecurringKindStoreTests {
         #expect(store.dueDates(of: template.id).isEmpty)
     }
 
-    private static func outbox(_ store: AppStore) async throws -> UInt32 {
-        let vaultId = try #require(store.currentVault).id
-        return try await store.core.read { try $0.syncState(vaultId: vaultId) }.outbox
-    }
-
     // MARK: - The change
 
     @Test("The template is archived and its copy of the other kind, for the same owner, starts after the last period decided")
     func expenseBecomesIncome() async throws {
         let store = try await RecurringFixture.store()
-        let gym = try await RecurringFixture.dailyExpense(store, until: try Self.day(30), owner: "elisa")
+        let gym = try await RecurringFixture.dailyExpense(store, until: try TestDay.fromToday(30), owner: "elisa")
         await Self.decideAll(store, gym)
-        #expect(await store.recurringKindStart(gym.id) == .success(try Self.day(1)))
-        let before = try await Self.outbox(store)
+        #expect(await store.recurringKindStart(gym.id) == .success(try TestDay.fromToday(1)))
+        let before = try await TestStore.outbox(store)
 
         let id = try #require(await store.changeRecurringKind(gym.id))
 
@@ -54,17 +43,17 @@ struct RecurringKindStoreTests {
         #expect(copy.owner == "elisa")
         #expect(copy.enabled)
         #expect(!copy.archived)
-        #expect(copy.schedule == Schedule(frequency: .daily, interval: 1, startDate: try Self.day(1), endDate: try Self.day(30)))
+        #expect(copy.schedule == Schedule(frequency: .daily, interval: 1, startDate: try TestDay.fromToday(1), endDate: try TestDay.fromToday(30)))
         // No period comes due twice: the copy's first is tomorrow.
         #expect(store.pendingRecurringItems.isEmpty)
         // One batch: the archive and the copy, each its own command.
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
     }
 
     @Test("An income with nothing decided becomes an expense from the schedule's first period")
     func incomeBecomesExpense() async throws {
         let store = try await RecurringFixture.store()
-        let start = try Self.day(10)
+        let start = try TestDay.fromToday(10)
         let salary = try #require(await store.createRecurring(
             kind: .income,
             amount: 240_000,
@@ -89,24 +78,24 @@ struct RecurringKindStoreTests {
     func pausedStaysPaused() async throws {
         let store = try await RecurringFixture.store()
         let gym = try await RecurringFixture.dailyExpense(store)
-        await store.executeRecurring(gym.id, periodDate: try Self.day(-2))
+        await store.executeRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
         await store.setRecurringEnabled(gym.id, false)
         // Paused, nothing is due: yesterday and today wait for it to run.
         #expect(store.pendingRecurringItems.isEmpty)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         let id = try #require(await store.changeRecurringKind(gym.id))
 
         #expect(store.presentedError == nil)
         let copy = try Self.template(store, id)
-        let yesterday = try Self.day(-1)
+        let yesterday = try TestDay.fromToday(-1)
         #expect(!copy.enabled)
         #expect(copy.schedule.startDate == yesterday)
-        #expect(try await Self.outbox(store) == before + 3)
+        #expect(try await TestStore.outbox(store) == before + 3)
 
         // Resumed, the copy has the two periods the template had left.
         await store.setRecurringEnabled(id, true)
-        #expect(store.dueDates(of: id) == [yesterday, Self.today])
+        #expect(store.dueDates(of: id) == [yesterday, TestDay.today])
     }
 
     @Test("A paused template with a period never decided before its last one decided keeps the kind until it is resumed and decided")
@@ -115,25 +104,25 @@ struct RecurringKindStoreTests {
         let gym = try await RecurringFixture.dailyExpense(store)
         // Today recorded from the due sheet, the two days before left, then
         // paused: a copy from tomorrow would never bring those two back.
-        await store.executeRecurring(gym.id, periodDate: Self.today)
+        await store.executeRecurring(gym.id, periodDate: TestDay.today)
         await store.setRecurringEnabled(gym.id, false)
         #expect(await store.recurringKindStart(gym.id) == .failure(.periodsBehindPaused))
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.changeRecurringKind(gym.id) == nil)
 
         #expect(store.presentedError?.message == RecurringKindChange.Refusal.periodsBehindPaused.reason)
         #expect(!(try Self.template(store, gym.id).archived))
         #expect(store.recurringTemplates.count == 1)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
         store.presentedError = nil
 
         // Resumed, they are waiting like any period; decided, the kind changes.
         await store.setRecurringEnabled(gym.id, true)
         #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
-        await store.skipRecurring(gym.id, periodDate: try Self.day(-2))
-        await store.skipRecurring(gym.id, periodDate: try Self.day(-1))
-        #expect(await store.recurringKindStart(gym.id) == .success(try Self.day(1)))
+        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
+        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-1))
+        #expect(await store.recurringKindStart(gym.id) == .success(try TestDay.fromToday(1)))
     }
 
     // MARK: - Refused
@@ -143,18 +132,18 @@ struct RecurringKindStoreTests {
         let store = try await RecurringFixture.store()
         let gym = try await RecurringFixture.dailyExpense(store)
         #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.changeRecurringKind(gym.id) == nil)
 
         #expect(store.presentedError?.message == RecurringKindChange.Refusal.pendingPeriods.reason)
         #expect(!(try Self.template(store, gym.id).archived))
         #expect(store.recurringTemplates.count == 1)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
         // One period left waiting is enough.
         store.presentedError = nil
-        await store.skipRecurring(gym.id, periodDate: try Self.day(-2))
-        await store.skipRecurring(gym.id, periodDate: try Self.day(-1))
+        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
+        await store.skipRecurring(gym.id, periodDate: try TestDay.fromToday(-1))
         #expect(await store.recurringKindStart(gym.id) == .failure(.pendingPeriods))
     }
 
@@ -173,7 +162,7 @@ struct RecurringKindStoreTests {
     @Test("A vault only read, an archived template and a schedule with no period left keep the kind")
     func otherRefusals() async throws {
         let store = try await RecurringFixture.store()
-        let gym = try await RecurringFixture.dailyExpense(store, until: try Self.day(-1))
+        let gym = try await RecurringFixture.dailyExpense(store, until: try TestDay.fromToday(-1))
         await Self.decideAll(store, gym)
         #expect(await store.recurringKindStart(gym.id) == .failure(.noPeriodsLeft))
 
@@ -200,7 +189,7 @@ struct RecurringKindStoreTests {
         #expect(store.wallets.count == 2)
         #expect(store.lacksWallet(gym))
 
-        await store.executeRecurring(gym.id, periodDate: try Self.day(-2))
+        await store.executeRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
         #expect(store.presentedError != nil)
         #expect(store.dueDates(of: gym.id).count == 3)
         store.presentedError = nil
@@ -208,12 +197,12 @@ struct RecurringKindStoreTests {
         // A new template lands on the default wallet now, and so does a
         // duplicate of one without.
         let wallet = try #require(store.defaultWalletId)
-        #expect(RecurringDraft(today: Self.today, walletId: store.defaultWalletId).walletId == wallet)
-        #expect(RecurringDraft(duplicating: gym, today: Self.today, defaultWalletId: store.defaultWalletId).walletId == wallet)
+        #expect(RecurringDraft(today: TestDay.today, walletId: store.defaultWalletId).walletId == wallet)
+        #expect(RecurringDraft(duplicating: gym, today: TestDay.today, defaultWalletId: store.defaultWalletId).walletId == wallet)
 
         await store.updateRecurring(gym.id, patch: RecurringPatch(walletId: wallet))
         #expect(!store.lacksWallet(try Self.template(store, gym.id)))
-        await store.executeRecurring(gym.id, periodDate: try Self.day(-2))
+        await store.executeRecurring(gym.id, periodDate: try TestDay.fromToday(-2))
         #expect(store.presentedError == nil)
     }
 
@@ -235,7 +224,7 @@ struct RecurringKindStoreTests {
         #expect(store.wallets.count == 2)
         let from = try #require(store.wallets.first { $0.name == "Cash" }).id
         let to = try #require(store.wallets.first { $0.name == "Contanti" }).id
-        let start = try #require(NaiveDay.adding(-2, to: today))
+        let start = try #require(NaiveDay.adding(-2, to: TestDay.today))
         let id = try #require(await store.createRecurring(
             kind: .expense,
             amount: 5_000,
@@ -243,7 +232,7 @@ struct RecurringKindStoreTests {
             flowId: nil,
             category: "Bills",
             note: "Gym",
-            schedule: Schedule(frequency: .daily, interval: 1, startDate: start, endDate: try day(30)),
+            schedule: Schedule(frequency: .daily, interval: 1, startDate: start, endDate: try TestDay.fromToday(30)),
             owner: "elisa"
         ))
         let gym = try template(store, id)
@@ -310,14 +299,14 @@ struct RecurringKindStoreTests {
         await Self.decideAll(store, gym)
         await store.createWallet(name: "Contanti", openingBalance: 0)
         let to = try #require(store.wallets.first { $0.name == "Contanti" }).id
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.recurringKindStart(gym.id, to: .expense) == .failure(.sameKind))
         #expect(await store.recurringKindStart(gym.id, to: .transferWallet, toWalletId: to) == .failure(.needsSourceWallet))
         #expect(await store.changeRecurringKind(gym.id, to: .transferWallet, toWalletId: to) == nil)
         #expect(store.presentedError != nil)
         #expect(!(try Self.template(store, gym.id).archived))
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
     }
 
     @Test("A transfer template is recorded without a person, as the author's row, and moves the wallets only")
@@ -330,7 +319,7 @@ struct RecurringKindStoreTests {
             flowId: nil,
             category: nil,
             note: "Risparmio",
-            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try Self.day(-40), endDate: nil),
+            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try TestDay.fromToday(-40), endDate: nil),
             toWalletId: to
         ))
         let saved = try Self.template(store, id)
@@ -359,7 +348,7 @@ struct RecurringKindStoreTests {
             flowId: nil,
             category: nil,
             note: "Risparmio",
-            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try Self.day(-40), endDate: nil),
+            schedule: Schedule(frequency: .monthly(day: 1), interval: 1, startDate: try TestDay.fromToday(-40), endDate: nil),
             toWalletId: to
         ))
         // "tester" is the author, so it never counts as having left.

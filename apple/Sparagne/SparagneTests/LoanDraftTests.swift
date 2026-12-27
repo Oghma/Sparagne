@@ -9,13 +9,9 @@ import Testing
 /// A plain struct, so none of this needs a vault; the TAEG and the contract's
 /// installment go through the core's loan math.
 struct LoanDraftTests {
-    private static func day(_ text: NaiveDate) throws -> Date {
-        try #require(CoreDate.localDay(text))
-    }
-
     /// 200.000,00 at 3,125% for 25 years from 5 March 2026, no fees.
     private static func mortgage() throws -> LoanDraft {
-        var draft = LoanDraft(firstDue: try day("2026-03-05"))
+        var draft = LoanDraft(firstDue: try TestDay.local("2026-03-05"))
         draft.name = "Mutuo"
         draft.principal = "200.000,00"
         draft.rate = "3,125"

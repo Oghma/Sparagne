@@ -8,10 +8,6 @@ import Testing
 /// an early repayment, the field each mistake lands on, and the dates the
 /// loan's terms allow.
 struct LoanEventDraftTests {
-    private static func day(_ text: NaiveDate) throws -> Date {
-        try #require(CoreDate.localDay(text))
-    }
-
     /// Twelve installments from 31 January 2026: the last one on 31 December,
     /// February's on the 28th.
     private static let terms = LoanTerms(
@@ -25,14 +21,14 @@ struct LoanEventDraftTests {
     )
 
     private static func rateChange(on date: NaiveDate = "2026-06-30") throws -> LoanEventDraft {
-        var draft = LoanEventDraft(date: try day(date))
+        var draft = LoanEventDraft(date: try TestDay.local(date))
         draft.kind = .rateChange
         draft.rate = "4,5"
         return draft
     }
 
     private static func prepayment(on date: NaiveDate = "2026-06-30") throws -> LoanEventDraft {
-        var draft = LoanEventDraft(date: try day(date))
+        var draft = LoanEventDraft(date: try TestDay.local(date))
         draft.amount = "2.000,00"
         draft.fee = "20"
         return draft

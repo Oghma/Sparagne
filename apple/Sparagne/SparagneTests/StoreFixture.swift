@@ -91,6 +91,23 @@ enum TestStore {
     }
 }
 
+// MARK: - Days
+
+/// The days the tests write: counted from today, or read from their text.
+enum TestDay {
+    static var today: NaiveDate { CoreDate.day(Date()) }
+
+    /// The day `offset` days after today, before it when negative.
+    static func fromToday(_ offset: Int, sourceLocation: SourceLocation = #_sourceLocation) throws -> NaiveDate {
+        try #require(NaiveDay.adding(offset, to: today), sourceLocation: sourceLocation)
+    }
+
+    /// The local midnight of `text`, like `2026-03-05`: what a date picker holds.
+    static func local(_ text: NaiveDate, sourceLocation: SourceLocation = #_sourceLocation) throws -> Date {
+        try #require(CoreDate.localDay(text), sourceLocation: sourceLocation)
+    }
+}
+
 // MARK: - Finding what the store holds
 
 extension TestStore {
@@ -115,6 +132,12 @@ extension TestStore {
     /// Unallocated.
     static func unallocated(in store: AppStore, sourceLocation: SourceLocation = #_sourceLocation) throws -> FlowView {
         try #require(store.flows.first { $0.isUnallocated }, sourceLocation: sourceLocation)
+    }
+
+    /// How many commands of the vault on screen wait to go up.
+    static func outbox(_ store: AppStore, sourceLocation: SourceLocation = #_sourceLocation) async throws -> UInt32 {
+        let vaultId = try #require(store.currentVault, sourceLocation: sourceLocation).id
+        return try await store.core.read { try $0.syncState(vaultId: vaultId) }.outbox
     }
 
     // MARK: - The Mastro's household

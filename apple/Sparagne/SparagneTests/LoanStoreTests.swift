@@ -12,12 +12,6 @@ import Testing
 /// The schedule's own figures are core/tests/loans.rs's; here they are read
 /// back from the core and compared with what the store wrote.
 struct LoanStoreTests {
-    private static var today: NaiveDate { CoreDate.day(Date()) }
-
-    private static func day(_ offset: Int) throws -> NaiveDate {
-        try #require(NaiveDay.adding(offset, to: today))
-    }
-
     /// Vault `Casa`, wallet `Conto` at 1.000,00, envelope `Casa` allowed
     /// below zero.
     private static func vault() async throws -> AppStore {
@@ -45,11 +39,6 @@ struct LoanStoreTests {
         LoanLedgerTarget(walletId: nil, flowId: try TestStore.flow("Casa", in: store).id, category: "Prestiti", owner: nil)
     }
 
-    private static func outbox(_ store: AppStore) async throws -> UInt32 {
-        let vaultId = try #require(store.currentVault).id
-        return try await store.core.read { try $0.syncState(vaultId: vaultId) }.outbox
-    }
-
     private static func loan(_ store: AppStore, _ name: String) throws -> LoanView {
         try #require(store.loans.first { $0.name == name })
     }
@@ -66,7 +55,7 @@ struct LoanStoreTests {
     /// What the template should say for `schedule` now: the installment
     /// after today with its fee, and the last due date.
     private static func expected(_ schedule: LoanSchedule) throws -> (amount: Int64, end: NaiveDate) {
-        let row = try #require(schedule.rows.first { $0.dueDate > today } ?? schedule.rows.last)
+        let row = try #require(schedule.rows.first { $0.dueDate > TestDay.today } ?? schedule.rows.last)
         return (row.payment + row.fee, try #require(schedule.rows.last?.dueDate))
     }
 
@@ -99,8 +88,8 @@ struct LoanStoreTests {
     @Test("A loan with a new template is one batch: an expense of the installment and its fee, monthly on the first due day, to the last one")
     func createWithTemplate() async throws {
         let store = try await Self.vault()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
-        let before = try await Self.outbox(store)
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.createLoan(name: "Cucina", note: "Tasso fisso", terms: terms, payment: .create(try Self.target(store))))
 
@@ -123,7 +112,7 @@ struct LoanStoreTests {
             endDate: try Self.expected(schedule).end
         ))
         // CreateRecurring, CreateLoan and the SetLoanPayers that links them.
-        #expect(try await Self.outbox(store) == before + 3)
+        #expect(try await TestStore.outbox(store) == before + 3)
         // What it records, due date by due date, is the schedule's.
         let first = try #require(schedule.rows.first)
         #expect(store.installmentAmount(recurringId: template.id, periodDate: first.dueDate) == 20_188)
@@ -134,22 +123,22 @@ struct LoanStoreTests {
     @Test("A loan the core refuses leaves no template behind: the two go in one batch")
     func createIsOneBatch() async throws {
         let store = try await Self.vault()
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
-        #expect(!(await store.createLoan(name: "  ", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store)))))
+        #expect(!(await store.createLoan(name: "  ", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .create(try Self.target(store)))))
 
         #expect(store.presentedError != nil)
         #expect(store.loans.isEmpty)
         #expect(store.recurringTemplates.isEmpty)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
     }
 
     @Test("A loan linked to a template typed by hand takes it over: its amount and end become the schedule's")
     func createLinked() async throws {
         let store = try await Self.vault()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         let typed = try await Self.handTemplate(store, from: terms.firstDue)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .link([LoanPayer(recurringId: typed.id, part: .rest)])))
 
@@ -164,13 +153,13 @@ struct LoanStoreTests {
         #expect(template.note == "Rata cucina")
         // CreateLoan, SetLoanPayers and the UpdateRecurring that brings the
         // template in line.
-        #expect(try await Self.outbox(store) == before + 3)
+        #expect(try await TestStore.outbox(store) == before + 3)
     }
 
     @Test("A loan without a template, linked later, then unlinked; the template made from the inspector")
     func linkLater() async throws {
         let store = try await Self.vault()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none))
         #expect(try Self.loan(store, "Cucina").payers.first?.recurringId == nil)
         #expect(store.recurringTemplates.isEmpty)
@@ -198,15 +187,15 @@ struct LoanStoreTests {
     @Test("An event that changes the installment updates the template in the same batch, and removing it restores it")
     func eventMovesTemplate() async throws {
         let store = try await Self.vault()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(try Self.target(store))))
         let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         #expect(try Self.template(store, templateId).amount == 20_188)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         // 2.000,00 repaid before the first installment, the end kept: every
         // installment is lower.
-        let repayment = LoanEvent.prepayment(date: Self.today, amount: 200_000, mode: .lower, fee: 0)
+        let repayment = LoanEvent.prepayment(date: TestDay.today, amount: 200_000, mode: .lower, fee: 0)
         #expect(await store.addLoanEvent(repayment, to: try Self.loan(store, "Cucina"), expense: nil))
 
         #expect(store.presentedError == nil)
@@ -215,7 +204,7 @@ struct LoanStoreTests {
         let lowered = try Self.expected(try await Self.schedule(store, loan))
         #expect(lowered.amount < 20_188)
         #expect(try Self.template(store, templateId).amount == lowered.amount)
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
 
         let eventId = try #require(loan.events.first?.id)
         #expect(await store.removeLoanEvent(eventId, from: loan))
@@ -223,18 +212,18 @@ struct LoanStoreTests {
         #expect(store.presentedError == nil)
         #expect(try Self.loan(store, "Cucina").events.isEmpty)
         #expect(try Self.template(store, templateId).amount == 20_188)
-        #expect(try await Self.outbox(store) == before + 4)
+        #expect(try await TestStore.outbox(store) == before + 4)
     }
 
     @Test("Shortening the loan moves the template's end; an edit that changes nothing writes nothing")
     func editMovesEnd() async throws {
         let store = try await Self.vault()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(try Self.target(store))))
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.updateLoan(try Self.loan(store, "Cucina"), name: "Cucina", note: nil, terms: terms))
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
 
         var shorter = terms
         shorter.months = 48
@@ -248,13 +237,13 @@ struct LoanStoreTests {
         #expect(template.schedule.endDate == expected.end)
         #expect(template.amount == expected.amount)
         #expect(template.amount > 20_188)
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
     }
 
     @Test("An archived loan stays in the list and no longer sets its template's amount; a restored one drives its template again")
     func archiveAndRestore() async throws {
         let store = try await Self.vault()
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store))))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .create(try Self.target(store))))
 
         #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), true))
         #expect(store.presentedError == nil)
@@ -278,9 +267,9 @@ struct LoanStoreTests {
     @Test("An early repayment recorded in the Mastro is one expense of the amount and its penalty, on its day, before the event, in one batch")
     func prepaymentExpense() async throws {
         let store = try await Self.vault()
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .none))
-        let before = try await Self.outbox(store)
-        let repayment = LoanEvent.prepayment(date: Self.today, amount: 50_000, mode: .shorten, fee: 1_000)
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
+        let before = try await TestStore.outbox(store)
+        let repayment = LoanEvent.prepayment(date: TestDay.today, amount: 50_000, mode: .shorten, fee: 1_000)
 
         #expect(await store.addLoanEvent(repayment, to: try Self.loan(store, "Cucina"), expense: try Self.target(store)))
 
@@ -292,55 +281,55 @@ struct LoanStoreTests {
         #expect(row.amount == 51_000)
         #expect(row.flowId == (try TestStore.flow("Casa", in: store).id))
         #expect(row.category == "Prestiti")
-        #expect(CoreDate.date(row.occurredAt).map { CoreDate.day($0) } == Self.today)
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(CoreDate.date(row.occurredAt).map { CoreDate.day($0) } == TestDay.today)
+        #expect(try await TestStore.outbox(store) == before + 2)
     }
 
     @Test("A repayment the core refuses records no expense either")
     func refusedRepaymentRecordsNothing() async throws {
         let store = try await Self.vault()
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .none))
-        let before = try await Self.outbox(store)
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
+        let before = try await TestStore.outbox(store)
         // Twenty years after a five-year loan's first installment.
-        let late = LoanEvent.prepayment(date: try Self.day(7_300), amount: 50_000, mode: .shorten, fee: 0)
+        let late = LoanEvent.prepayment(date: try TestDay.fromToday(7_300), amount: 50_000, mode: .shorten, fee: 0)
 
         #expect(!(await store.addLoanEvent(late, to: try Self.loan(store, "Cucina"), expense: try Self.target(store))))
 
         #expect(store.presentedError != nil)
         #expect(try Self.loan(store, "Cucina").events.isEmpty)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
     }
 
     @Test("A repayment above the debt left writes nothing and says the debt; the whole debt repays the loan with its expense")
     func repaymentAboveTheDebt() async throws {
         let store = try await Self.vault()
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .none))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
         // Before the first installment the debt is the amount borrowed, less
         // what was repaid before it.
-        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: Self.today) == 1_000_000)
-        let first = LoanEvent.prepayment(date: Self.today, amount: 200_000, mode: .lower, fee: 0)
+        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: TestDay.today) == 1_000_000)
+        let first = LoanEvent.prepayment(date: TestDay.today, amount: 200_000, mode: .lower, fee: 0)
         #expect(await store.addLoanEvent(first, to: try Self.loan(store, "Cucina"), expense: nil))
-        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: Self.today) == 800_000)
-        let before = try await Self.outbox(store)
+        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: TestDay.today) == 800_000)
+        let before = try await TestStore.outbox(store)
         let rowsBefore = try await Self.everyRow(store).count
 
-        let tooMuch = LoanEvent.prepayment(date: Self.today, amount: 900_000, mode: .shorten, fee: 5_000)
+        let tooMuch = LoanEvent.prepayment(date: TestDay.today, amount: 900_000, mode: .shorten, fee: 5_000)
         #expect(!(await store.addLoanEvent(tooMuch, to: try Self.loan(store, "Cucina"), expense: try Self.target(store))))
 
         #expect(store.presentedError?.message == LoanText.aboveResidual(800_000))
         store.presentedError = nil
         #expect(try Self.loan(store, "Cucina").events.count == 1)
         #expect(try await Self.everyRow(store).count == rowsBefore)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
 
         // The whole debt and its penalty: one expense, the loan paid off.
-        let payoff = LoanEvent.prepayment(date: Self.today, amount: 800_000, mode: .shorten, fee: 5_000)
+        let payoff = LoanEvent.prepayment(date: TestDay.today, amount: 800_000, mode: .shorten, fee: 5_000)
         #expect(await store.addLoanEvent(payoff, to: try Self.loan(store, "Cucina"), expense: try Self.target(store)))
         #expect(store.presentedError == nil)
         #expect(try await Self.everyRow(store).contains { $0.amount == 805_000 && $0.kind == .expense })
-        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: Self.today) == 0)
+        #expect(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: TestDay.today) == 0)
         // Once paid off, any repayment is too much.
-        let after = LoanEvent.prepayment(date: try Self.day(40), amount: 100, mode: .shorten, fee: 0)
+        let after = LoanEvent.prepayment(date: try TestDay.fromToday(40), amount: 100, mode: .shorten, fee: 0)
         #expect(!(await store.addLoanEvent(after, to: try Self.loan(store, "Cucina"), expense: nil)))
         #expect(store.presentedError?.message == LoanText.aboveResidual(0))
     }
@@ -352,7 +341,7 @@ struct LoanStoreTests {
         let store = try await Self.vault()
         // A loan running for 45 days: two installments due, the first on
         // its first day.
-        let start = try Self.day(-45)
+        let start = try TestDay.fromToday(-45)
         let typed = try await Self.handTemplate(store, from: start)
         #expect(store.dueDates(of: typed.id).count == 2)
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: start), payment: .link([LoanPayer(recurringId: typed.id, part: .rest)])))
@@ -391,7 +380,7 @@ struct LoanStoreTests {
 
     /// The day `day` of the month `offset` months from today's.
     private static func month(_ offset: Int, day: Int) throws -> NaiveDate {
-        let parts = try #require(NaiveDay.components(today))
+        let parts = try #require(NaiveDay.components(TestDay.today))
         let index = parts.year * 12 + parts.month - 1 + offset
         return String(format: "%04d-%02d-%02d", index / 12, index % 12 + 1, day)
     }
@@ -447,7 +436,7 @@ struct LoanStoreTests {
     @Test("A weekly template, or one every other month, cannot be linked: its periods would not meet the installments")
     func onlyMonthlyTemplatesLink() async throws {
         let store = try await Self.vault()
-        let start = try Self.day(10)
+        let start = try TestDay.fromToday(10)
         let weekly = try #require(await store.createRecurring(
             kind: .expense, amount: 5_000, walletId: nil, flowId: nil, category: "Spesa", note: "Spesa",
             schedule: Schedule(frequency: .weekly(weekday: 1), interval: 1, startDate: start, endDate: nil)
@@ -466,18 +455,18 @@ struct LoanStoreTests {
         let store = try await Self.vault()
         // Running for 45 days: the template made now starts with the next
         // installment, after today.
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(-45)), payment: .none))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(-45)), payment: .none))
         #expect(await store.createLoanRecurring(for: try Self.loan(store, "Cucina"), target: try Self.target(store)))
         let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
         let made = try Self.template(store, templateId)
-        #expect(made.schedule.startDate > Self.today)
+        #expect(made.schedule.startDate > TestDay.today)
         #expect(made.enabled)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         // The whole debt repaid today: the loan ends with the installment
         // already behind, before the template's first period.
-        let residual = try #require(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: Self.today))
-        let payoff = LoanEvent.prepayment(date: Self.today, amount: residual, mode: .shorten, fee: 0)
+        let residual = try #require(await store.residualDebt(of: try Self.loan(store, "Cucina"), on: TestDay.today))
+        let payoff = LoanEvent.prepayment(date: TestDay.today, amount: residual, mode: .shorten, fee: 0)
         #expect(await store.addLoanEvent(payoff, to: try Self.loan(store, "Cucina"), expense: nil))
 
         let notice = try #require(store.presentedError)
@@ -489,7 +478,7 @@ struct LoanStoreTests {
         #expect(template.schedule == made.schedule)
         #expect(store.dueDates(of: templateId).isEmpty)
         // AddLoanEvent and the pause, one batch.
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
     }
 
     // MARK: - The template's kind
@@ -497,7 +486,7 @@ struct LoanStoreTests {
     @Test("A template a loan records through cannot change kind, and the menu says why")
     func kindChangeRefused() async throws {
         let store = try await Self.vault()
-        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try Self.day(10)), payment: .create(try Self.target(store))))
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .create(try Self.target(store))))
         let templateId = try #require(try Self.loan(store, "Cucina").payers.first?.recurringId)
 
         #expect(await store.recurringKindStart(templateId) == .failure(.linkedToLoan))
@@ -514,23 +503,23 @@ struct LoanStoreTests {
         let store = try await Self.vault()
         let vault = try #require(store.currentVault)
         store.setReadOnlyVaults([vault.id])
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         let loan = LoanView(
             id: "loan",
             name: "Cucina",
             note: nil,
             terms: terms,
-            events: [LoanEventView(id: "event", event: .prepayment(date: Self.today, amount: 100, mode: .shorten, fee: 0))],
+            events: [LoanEventView(id: "event", event: .prepayment(date: TestDay.today, amount: 100, mode: .shorten, fee: 0))],
             payers: [LoanPayer(recurringId: "template", part: .rest)],
             archived: false,
             createdBy: "matteo"
         )
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
         let writes: [(String, () async -> Bool)] = [
             ("create", { await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none) }),
             ("create with template", { await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(LoanLedgerTarget(walletId: nil, flowId: nil, category: "", owner: nil))) }),
             ("update", { await store.updateLoan(loan, name: "Altro", note: nil, terms: terms) }),
-            ("add event", { await store.addLoanEvent(.prepayment(date: Self.today, amount: 100, mode: .lower, fee: 0), to: loan, expense: nil) }),
+            ("add event", { await store.addLoanEvent(.prepayment(date: TestDay.today, amount: 100, mode: .lower, fee: 0), to: loan, expense: nil) }),
             ("remove event", { await store.removeLoanEvent("event", from: loan) }),
             ("link", { await store.linkLoan(loan, to: nil) }),
             ("link the same", { await store.linkLoan(loan, to: "template") }),
@@ -543,6 +532,6 @@ struct LoanStoreTests {
             store.presentedError = nil
         }
         #expect(store.loans.isEmpty)
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
     }
 }

@@ -9,17 +9,6 @@ import Testing
 /// in one batch, what the reload brings back, and every payer's template
 /// kept at its part of the installment.
 struct HouseStoreTests {
-    private static var today: NaiveDate { CoreDate.day(Date()) }
-
-    private static func day(_ offset: Int) throws -> NaiveDate {
-        try #require(NaiveDay.adding(offset, to: today))
-    }
-
-    private static func outbox(_ store: AppStore) async throws -> UInt32 {
-        let vaultId = try #require(store.currentVault).id
-        return try await store.core.read { try $0.syncState(vaultId: vaultId) }.outbox
-    }
-
     /// 10.000,00 at 7,5% in 60 months, 1,50 of fee per installment: 201,88
     /// each with the fee.
     private static func kitchen(firstDue: NaiveDate) -> LoanTerms {
@@ -36,7 +25,7 @@ struct HouseStoreTests {
 
     /// The kitchen loan's form, due in ten days.
     private static func draft(name: String = "Cucina") throws -> LoanDraft {
-        var draft = LoanDraft(firstDue: try #require(CoreDate.localDay(try day(10))))
+        var draft = LoanDraft(firstDue: try #require(CoreDate.localDay(try TestDay.fromToday(10))))
         draft.name = name
         draft.principal = "10.000,00"
         draft.rate = "7,5"
@@ -97,7 +86,7 @@ struct HouseStoreTests {
         let store = try await TestStore.make()
         #expect(await store.saveLoan(try Self.draft(name: "Mutuo"), editing: nil, initial: try Self.draft(name: "Mutuo")))
         let mortgage = try Self.loan(store, "Mutuo")
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         var home = AssetDraft(today: try #require(CoreDate.localDay("2024-02-14")), owner: "matteo")
         home.value = "250.000,00"
@@ -106,7 +95,7 @@ struct HouseStoreTests {
         #expect(await store.createAsset(home))
 
         #expect(store.presentedError == nil)
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
         let asset = try #require(store.assets.first)
         #expect(asset.name == String(localized: "Home"))
         #expect(asset.value == 25_000_000)
@@ -136,16 +125,16 @@ struct HouseStoreTests {
 
         var same = AssetDraft(asset: asset)
         same.loanId = store.mortgage(of: asset)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
         #expect(await store.updateAsset(asset, draft: same))
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
 
         var edit = same
         edit.name = "Casa al mare"
         edit.loanId = nil
         #expect(await store.updateAsset(asset, draft: edit))
         #expect(store.presentedError == nil)
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
         #expect(store.assets.first?.name == "Casa al mare")
         #expect(try Self.loan(store, "Mutuo").assetId == nil)
 
@@ -160,11 +149,11 @@ struct HouseStoreTests {
     @Test("A draft that does not read writes nothing")
     func badHomeWritesNothing() async throws {
         let store = try await TestStore.make()
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
         var home = AssetDraft(today: Date(), owner: "matteo")
         home.value = "0"
         #expect(!(await store.createAsset(home)))
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
         #expect(store.assets.isEmpty)
     }
 
@@ -173,9 +162,9 @@ struct HouseStoreTests {
     @Test("A new loan paid by two templates is one batch: the loan, its owners, its payers and each template at its part")
     func newLoanWithTwoPayers() async throws {
         let store = try await TestStore.make()
-        let start = try Self.day(10)
+        let start = try TestDay.fromToday(10)
         let elisa = try await Self.template(store, "Rata Elisa", amount: 20_188, from: start, owner: "elisa")
-        let matteo = try await Self.template(store, "Rata Matteo", amount: 15_000, from: try Self.day(16), owner: "matteo")
+        let matteo = try await Self.template(store, "Rata Matteo", amount: 15_000, from: try TestDay.fromToday(16), owner: "matteo")
         var draft = try Self.draft()
         draft.payment = .link
         draft.owners = Self.halves()
@@ -183,7 +172,7 @@ struct HouseStoreTests {
             PayersDraft.Row(recurringId: elisa.id, kind: .rest),
             PayersDraft.Row(recurringId: matteo.id, kind: .fixed, text: "150,00"),
         ]
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
 
         #expect(await store.saveLoan(draft, editing: nil, initial: draft))
 
@@ -197,18 +186,18 @@ struct HouseStoreTests {
         #expect(loan.ownersSet)
         // CreateLoan, SetLoanOwners, SetLoanPayers, and both templates
         // brought to the loan's end (Elisa's also to her part).
-        #expect(try await Self.outbox(store) == before + 5)
+        #expect(try await TestStore.outbox(store) == before + 5)
         #expect(try Self.amount(store, elisa.id) == 5_188)
         #expect(try Self.amount(store, matteo.id) == 15_000)
         #expect(store.installmentAmount(recurringId: elisa.id, periodDate: start) == 5_188)
-        #expect(store.installmentAmount(recurringId: matteo.id, periodDate: try Self.day(16)) == 15_000)
+        #expect(store.installmentAmount(recurringId: matteo.id, periodDate: try TestDay.fromToday(16)) == 15_000)
         #expect(store.linkableRecurring(for: nil).allSatisfy { $0.id != elisa.id && $0.id != matteo.id })
     }
 
     @Test("Adding a payer to a saved loan sends only the payers and the templates in line; nothing changed writes nothing")
     func editPayers() async throws {
         let store = try await TestStore.make()
-        let start = try Self.day(10)
+        let start = try TestDay.fromToday(10)
         let elisa = try await Self.template(store, "Rata Elisa", amount: 20_188, from: start, owner: "elisa")
         let matteo = try await Self.template(store, "Rata Matteo", amount: 15_000, from: start, owner: "matteo")
         var new = try Self.draft()
@@ -219,16 +208,16 @@ struct HouseStoreTests {
 
         let loan = try Self.loan(store, "Cucina")
         let initial = LoanDraft(loan: loan)
-        var before = try await Self.outbox(store)
+        var before = try await TestStore.outbox(store)
         #expect(await store.saveLoan(initial, editing: loan, initial: initial))
-        #expect(try await Self.outbox(store) == before)
+        #expect(try await TestStore.outbox(store) == before)
 
         var edit = initial
         edit.payers.rows.append(PayersDraft.Row(recurringId: matteo.id, kind: .fixed, text: "150,00"))
         #expect(await store.saveLoan(edit, editing: loan, initial: initial))
         #expect(store.presentedError == nil)
         // SetLoanPayers, Elisa's amount, Matteo's end.
-        #expect(try await Self.outbox(store) == before + 3)
+        #expect(try await TestStore.outbox(store) == before + 3)
         #expect(try Self.loan(store, "Cucina").payers.count == 2)
         #expect(try Self.amount(store, elisa.id) == 5_188)
 
@@ -236,9 +225,9 @@ struct HouseStoreTests {
         let saved = try Self.loan(store, "Cucina")
         var rate = LoanDraft(loan: saved)
         rate.rate = "9"
-        before = try await Self.outbox(store)
+        before = try await TestStore.outbox(store)
         #expect(await store.saveLoan(rate, editing: saved, initial: LoanDraft(loan: saved)))
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
         #expect(try Self.amount(store, matteo.id) == 15_000)
         #expect(try Self.amount(store, elisa.id) > 5_188)
 
@@ -257,10 +246,10 @@ struct HouseStoreTests {
 
         var new = try Self.draft()
         new.assetId = asset.id
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
         #expect(await store.saveLoan(new, editing: nil, initial: new))
         // CreateLoan and SetLoanAsset: no owners on a home.
-        #expect(try await Self.outbox(store) == before + 2)
+        #expect(try await TestStore.outbox(store) == before + 2)
         let loan = try Self.loan(store, "Cucina")
         #expect(loan.assetId == asset.id)
         #expect(loan.owners == asset.owners)
@@ -278,17 +267,17 @@ struct HouseStoreTests {
     @Test("Owners to confirm: Save with them as shown confirms them, and so does «Confirm»")
     func confirmOwners() async throws {
         let store = try await TestStore.make()
-        let terms = Self.kitchen(firstDue: try Self.day(10))
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .none))
         #expect(await store.createLoan(name: "Auto", note: nil, terms: terms, payment: .none))
         let kitchen = try Self.loan(store, "Cucina")
         #expect(!kitchen.ownersSet)
 
         let initial = LoanDraft(loan: kitchen)
-        let before = try await Self.outbox(store)
+        let before = try await TestStore.outbox(store)
         #expect(await store.saveLoan(initial, editing: kitchen, initial: initial))
         #expect(store.presentedError == nil)
-        #expect(try await Self.outbox(store) == before + 1)
+        #expect(try await TestStore.outbox(store) == before + 1)
         let confirmed = try Self.loan(store, "Cucina")
         #expect(confirmed.ownersSet)
         #expect(confirmed.owners == kitchen.owners)
@@ -302,7 +291,7 @@ struct HouseStoreTests {
     @Test("A payer whose part is zero has nothing due, Registra tutte goes through, and its amount is out of the monthly totals")
     func zeroPart() async throws {
         let store = try await TestStore.make()
-        let start = try Self.day(-40)
+        let start = try TestDay.fromToday(-40)
         let matteo = try await Self.template(store, "Matteo", amount: 50_000, from: start, owner: "matteo")
         let elisa = try await Self.template(store, "Elisa", amount: 10_000, from: start, owner: "elisa")
         // Matteo's fixed part takes the whole installment: Elisa's is zero.
