@@ -18,9 +18,16 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
     /// it is about: a person nobody here goes by, or several that match.
     private let headline: String?
 
-    /// The localized headline for `code` (`ErrorMessages.swift`); the alert
-    /// keeps `message`, the Rust `Display` text, as its secondary detail.
+    /// What can be done about it, when `message` is the core's English text;
+    /// `nil` when the app wrote `message` itself, for the user to read.
+    private let recovery: String?
+
+    /// The localized headline for `code` (`ErrorMessages.swift`).
     var summary: String { headline ?? ErrorMessages.summary(for: code) }
+
+    /// The alert's text under `summary`: `recovery` with the core's own words
+    /// as its details, or the app's `message`.
+    var explanation: String { ErrorMessages.explained(recovery, details: message) ?? "" }
 
     var errorDescription: String? { summary }
 
@@ -29,17 +36,19 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
         message: String,
         candidates: [String] = [],
         ambiguousFragment: String? = nil,
-        headline: String? = nil
+        headline: String? = nil,
+        recovery: String? = nil
     ) {
         self.code = code
         self.message = message
         self.candidates = candidates
         self.ambiguousFragment = ambiguousFragment
         self.headline = headline
+        self.recovery = recovery
     }
 
     init(_ error: DomainError) {
-        self.init(code: error.code, message: error.message)
+        self.init(code: error.code, message: error.message, recovery: ErrorMessages.recovery(for: error))
     }
 
     /// `line` is the quick-add line the error is about. An ambiguous name
@@ -56,6 +65,10 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
             }
         case .UnknownName(let kind, let name) where kind == "person":
             headline = ErrorMessages.unknownPerson(name)
+        case .UnknownName(let kind, let name) where kind == "wallet":
+            headline = String(localized: "No wallet matches “\(name)”")
+        case .UnknownName(let kind, let name) where kind == "flow":
+            headline = String(localized: "No flow matches “\(name)”")
         default:
             break
         }
@@ -64,7 +77,8 @@ struct AppError: Identifiable, Equatable, Sendable, LocalizedError {
             message: error.message,
             candidates: error.candidates,
             ambiguousFragment: fragment,
-            headline: headline
+            headline: headline,
+            recovery: ErrorMessages.recovery(for: error)
         )
     }
 }
@@ -485,7 +499,7 @@ final class AppStore {
         }
     }
     /// The optional WALLET column. Display only: it
-    /// changes what the grid draws and what ⌘E writes, never what is loaded,
+    /// changes what the grid draws and what ⌥⌘E writes, never what is loaded,
     /// so it does not reload.
     var showWalletColumn: Bool {
         didSet {
@@ -1009,7 +1023,7 @@ final class AppStore {
     }
 
     /// Every remaining page of the month, for what must see all of it and
-    /// not just what has been scrolled to: the ⌘E export.
+    /// not just what has been scrolled to: the ⌥⌘E export.
     func loadAll() async {
         while let cursor = nextCursor {
             await loadMore()

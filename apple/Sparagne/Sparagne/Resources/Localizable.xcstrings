@@ -1889,6 +1889,38 @@
         }
       }
     },
+    "+1800 salary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1800 salary"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1800 stipendio"
+          }
+        }
+      }
+    },
+    "-12.50 pizza": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-12.50 pizza"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-12,50 pizza"
+          }
+        }
+      }
+    },
     "-12.50 pizza #food @cash >groceries": {
       "localizations": {
         "en": {
@@ -1905,6 +1937,86 @@
         }
       }
     },
+    "-30 #food": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 #food"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 #cibo"
+          }
+        }
+      }
+    },
+    "-30 >groceries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 >groceries"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 >spesa"
+          }
+        }
+      }
+    },
+    "-30 @cash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 @cash"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 @contanti"
+          }
+        }
+      }
+    },
+    "-30 pizza !elisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 pizza !elisa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 pizza !elisa"
+          }
+        }
+      }
+    },
+    "-30 pizza yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 pizza yesterday"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-30 pizza ieri"
+          }
+        }
+      }
+    },
     "0 for now": {
       "localizations": {
         "en": {
@@ -1917,6 +2029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "0 per ora"
+          }
+        }
+      }
+    },
+    "A > at the start of the line lists the commands, as %@ does.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A > at the start of the line lists the commands, as %@ does."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un > all'inizio della riga elenca i comandi, come %@."
           }
         }
       }
@@ -2017,6 +2145,22 @@
         }
       }
     },
+    "A line takes one # category, one @ wallet, one > flow and one ! person; a transfer takes two @ or two >.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A line takes one # category, one @ wallet, one > flow and one ! person; a transfer takes two @ or two >."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una riga ha una sola categoria #, un solo wallet @, un solo flusso > e una sola persona !; un trasferimento ha due @ o due >."
+          }
+        }
+      }
+    },
     "A loan has at most 8 payers": {
       "localizations": {
         "en": {
@@ -2081,6 +2225,22 @@
         }
       }
     },
+    "A newer Sparagne wrote this database. Update Sparagne on this Mac to open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A newer Sparagne wrote this database. Update Sparagne on this Mac to open it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo database è stato scritto da una versione più recente di Sparagne. Aggiorna Sparagne su questo Mac per aprirlo."
+          }
+        }
+      }
+    },
     "A percentage goes from 0,01 to 100": {
       "localizations": {
         "en": {
@@ -2125,6 +2285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tasso va da 0 al 50%"
+          }
+        }
+      }
+    },
+    "A refund": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A refund"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un rimborso"
           }
         }
       }
@@ -2237,6 +2413,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un trasferimento non cambia tipo"
+          }
+        }
+      }
+    },
+    "A transfer from the first flow to the second": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer from the first flow to the second"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trasferimento dal primo flusso al secondo"
+          }
+        }
+      }
+    },
+    "A transfer from the first wallet to the second": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer from the first wallet to the second"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trasferimento dal primo wallet al secondo"
+          }
+        }
+      }
+    },
+    "A transfer needs two different ones.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer needs two different ones."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per un trasferimento ne servono due diversi."
           }
         }
       }
@@ -2461,6 +2685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi una riga"
+          }
+        }
+      }
+    },
+    "Add a row to the selection, or take it out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a row to the selection, or take it out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunge una riga alla selezione, o la toglie"
           }
         }
       }
@@ -3009,6 +3249,38 @@
         }
       }
     },
+    "An expense; the sign may be left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An expense; the sign may be left out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una spesa; il segno si può omettere"
+          }
+        }
+      }
+    },
+    "An income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'entrata"
+          }
+        }
+      }
+    },
     "An opening balance cannot change kind": {
       "localizations": {
         "en": {
@@ -3085,6 +3357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qualsiasi wallet"
+          }
+        }
+      }
+    },
+    "Anything else on the line is the note. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything else on the line is the note. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto il resto della riga è la nota. Del nome di un wallet, di un flusso o di una persona basta una parte: @con trova Contanti."
           }
         }
       }
@@ -3309,6 +3597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come rimborso"
+          }
+        }
+      }
+    },
+    "Ask whoever runs the server to create the account, then log in with it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask whoever runs the server to create the account, then log in with it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi a chi gestisce il server di creare l'account, poi accedi con quello."
           }
         }
       }
@@ -3993,6 +4297,102 @@
         }
       }
     },
+    "Check that the address in Account & Server is a Sparagne server's, and that the server and this app are up to date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the address in Account & Server is a Sparagne server's, and that the server and this app are up to date."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla che l'indirizzo in Account e server sia quello di un server Sparagne, e che il server e questa app siano aggiornati."
+          }
+        }
+      }
+    },
+    "Check the connection, and the server address in Account & Server. What you write stays on this Mac until the server answers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the connection, and the server address in Account & Server. What you write stays on this Mac until the server answers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla la connessione e l'indirizzo del server in Account e server. Quello che scrivi resta su questo Mac finché il server non risponde."
+          }
+        }
+      }
+    },
+    "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the free space on the disk, then quit Sparagne and open it again. If it goes on, put your last backup in the database's place."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla lo spazio libero sul disco, poi esci da Sparagne e riaprilo. Se continua, metti il tuo ultimo backup al posto del database."
+          }
+        }
+      }
+    },
+    "Check the spelling: a part of the name is enough.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the spelling: a part of the name is enough."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla come è scritto: basta una parte del nome."
+          }
+        }
+      }
+    },
+    "Check the spelling: a part of the name is enough. Archived ones do not count.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the spelling: a part of the name is enough. Archived ones do not count."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla come è scritto: basta una parte del nome. Quelli in archivio non contano."
+          }
+        }
+      }
+    },
+    "Check what you typed. If it was syncing, the server may be older than this app: whoever runs it should update it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check what you typed. If it was syncing, the server may be older than this app: whoever runs it should update it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla quello che hai scritto. Se stava sincronizzando, il server potrebbe essere più vecchio di questa app: chi lo gestisce dovrebbe aggiornarlo."
+          }
+        }
+      }
+    },
     "Choose Another File…": {
       "localizations": {
         "en": {
@@ -4069,6 +4469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli ogni intestatario una volta sola"
+          }
+        }
+      }
+    },
+    "Choose one, or type more of its name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one, or type more of its name."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegline uno, oppure scrivi una parte più lunga del nome."
           }
         }
       }
@@ -4365,6 +4781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Correggi Quando e Inizio qui a destra, poi premi di nuovo ↩ sulla riga."
+          }
+        }
+      }
+    },
+    "Correct it in Account & Server: it is written like https://sparagne.example.com.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct it in Account & Server: it is written like https://sparagne.example.com."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correggilo in Account e server: si scrive come https://sparagne.example.com."
           }
         }
       }
@@ -4937,6 +5369,38 @@
         }
       }
     },
+    "Delete the selected rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the selected rows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina le righe selezionate"
+          }
+        }
+      }
+    },
+    "Delete the selected rows, or the row of the selected cell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the selected rows, or the row of the selected cell"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina le righe selezionate, o la riga della cella selezionata"
+          }
+        }
+      }
+    },
     "Delete vault": {
       "localizations": {
         "en": {
@@ -5125,6 +5589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dettaglio"
+          }
+        }
+      }
+    },
+    "Details: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dettagli: %@"
           }
         }
       }
@@ -6121,6 +6601,22 @@
         }
       }
     },
+    "Extend the selection to a row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend the selection to a row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estende la selezione fino a una riga"
+          }
+        }
+      }
+    },
     "Extra interest": {
       "localizations": {
         "en": {
@@ -6785,6 +7281,22 @@
         }
       }
     },
+    "Go to the next or the previous cell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the next or the previous cell"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va alla cella successiva o alla precedente"
+          }
+        }
+      }
+    },
     "Grows with each installment. The value is the deed's, it does not follow the market.": {
       "localizations": {
         "en": {
@@ -6941,6 +7453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Case"
+          }
+        }
+      }
+    },
+    "How to write a line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to write a line"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come si scrive una riga"
           }
         }
       }
@@ -7513,6 +8041,22 @@
         }
       }
     },
+    "It is already there, perhaps in the archive or added from another Mac. If it is a name, choose another one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is already there, perhaps in the archive or added from another Mac. If it is a name, choose another one."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'è già, magari in archivio o aggiunto da un altro Mac. Se è un nome, scegline un altro."
+          }
+        }
+      }
+    },
     "It is the balance a wallet or a flow started from: type its amount without a sign.": {
       "localizations": {
         "en": {
@@ -7525,6 +8069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "È il saldo con cui è partito un wallet o un flusso: scrivi l’importo senza segno."
+          }
+        }
+      }
+    },
+    "It may have been changed or deleted in the meantime, here or on another Mac. Look at the list again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It may have been changed or deleted in the meantime, here or on another Mac. Look at the list again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potrebbe essere stato modificato o eliminato nel frattempo, qui o su un altro Mac. Ricontrolla l'elenco."
           }
         }
       }
@@ -7605,6 +8165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il titolare non è più membro"
+          }
+        }
+      }
+    },
+    "Its state does not allow it, perhaps because something changed in the meantime. Look at it again, then retry.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its state does not allow it, perhaps because something changed in the meantime. Look at it again, then retry."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo stato in cui si trova non lo permette, forse perché qualcosa è cambiato nel frattempo. Ricontrollalo, poi riprova."
           }
         }
       }
@@ -7845,6 +8421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esci dal vault…"
+          }
+        }
+      }
+    },
+    "Leave only one on the line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave only one on the line."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lasciane una sola nella riga."
           }
         }
       }
@@ -8169,6 +8761,22 @@
         }
       }
     },
+    "Log in again in Account & Server. Your changes wait on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in again in Account & Server. Your changes wait on this Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi di nuovo in Account e server. Le tue modifiche aspettano su questo Mac."
+          }
+        }
+      }
+    },
     "Log in again to resume syncing; your changes wait on this Mac.": {
       "localizations": {
         "en": {
@@ -8373,6 +8981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Membri"
+          }
+        }
+      }
+    },
+    "Menus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu"
           }
         }
       }
@@ -8753,6 +9377,22 @@
         }
       }
     },
+    "Move between the cells": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move between the cells"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta tra le celle"
+          }
+        }
+      }
+    },
     "Move between wallets": {
       "localizations": {
         "en": {
@@ -8781,6 +9421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spostala qui"
+          }
+        }
+      }
+    },
+    "Move the open line of the plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the open line of the plan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta la riga aperta del piano"
           }
         }
       }
@@ -9821,6 +10477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun wallet può contenere tanto."
+          }
+        }
+      }
+    },
+    "No wallet matches “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No wallet matches “%@”"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun wallet corrisponde a “%@”"
           }
         }
       }
@@ -11005,6 +11677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collega prestito a casa"
+          }
+        }
+      }
+    },
+    "Put the cell back as it was, or clear the selection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the cell back as it was, or clear the selection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riporta la cella com'era, o annulla la selezione"
           }
         }
       }
@@ -12313,6 +13001,22 @@
         }
       }
     },
+    "Say where the money leaves and where it goes: tw> 100 @bank @cash, or tf> 50 >unallocated >groceries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say where the money leaves and where it goes: tw> 100 @bank @cash, or tf> 50 >unallocated >groceries"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indica da dove partono i soldi e dove vanno: tw> 100 @banca @contanti, oppure tf> 50 >unallocated >spesa"
+          }
+        }
+      }
+    },
     "Search Setup": {
       "localizations": {
         "en": {
@@ -12373,6 +13077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seleziona"
+          }
+        }
+      }
+    },
+    "Select every row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select every row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona tutte le righe"
           }
         }
       }
@@ -12649,6 +13369,22 @@
         }
       }
     },
+    "Share the vault with them first, or put the row on someone who belongs to it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share the vault with them first, or put the row on someone who belongs to it."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi prima il vault con questa persona, oppure intesta la riga a chi ne fa parte."
+          }
+        }
+      }
+    },
     "Shares of the value: %@": {
       "localizations": {
         "en": {
@@ -12677,6 +13413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condividi…"
+          }
+        }
+      }
+    },
+    "Shortcuts and Syntax": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts and Syntax"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorciatoie e sintassi"
           }
         }
       }
@@ -13061,6 +13813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alcune modifiche sono state rifiutate"
+          }
+        }
+      }
+    },
+    "Someone already has that username. Choose another one, or log in if it is yours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone already has that username. Choose another one, or log in if it is yours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel nome utente è già preso. Scegline un altro, oppure accedi se è il tuo."
           }
         }
       }
@@ -13817,6 +14585,22 @@
         }
       }
     },
+    "The amount comes first, after its sign if there is one: -12.50 pizza": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The amount comes first, after its sign if there is one: -12.50 pizza"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'importo va per primo, dopo il segno se c'è: -12,50 pizza"
+          }
+        }
+      }
+    },
     "The amount must be above zero": {
       "localizations": {
         "en": {
@@ -13845,6 +14629,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "La categoria della banca sceglie solo una delle tue con lo stesso nome o alias; non ne crea mai una."
+          }
+        }
+      }
+    },
+    "The category": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The category"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La categoria"
+          }
+        }
+      }
+    },
+    "The changes waiting here are signed with another name. Log out and log in again to sign them with this account.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes waiting here are signed with another name. Log out and log in again to sign them with this account."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modifiche in attesa sono firmate con un altro nome. Esci dall'account e accedi di nuovo per firmarle con questo."
           }
         }
       }
@@ -13897,6 +14713,38 @@
         }
       }
     },
+    "The database on this Mac could not be read or written. Check the free space on the disk, save a copy with File ▸ Back Up Database…, then quit Sparagne and open it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The database on this Mac could not be read or written. Check the free space on the disk, save a copy with File ▸ Back Up Database…, then quit Sparagne and open it again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile leggere o scrivere il database su questo Mac. Controlla lo spazio libero sul disco, salva una copia con File ▸ Backup del database…, poi esci da Sparagne e riaprilo."
+          }
+        }
+      }
+    },
+    "The day; also 5/9/2026, 2026-09-05, yesterday or -3d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day; also 5/9/2026, 2026-09-05, yesterday or -3d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il giorno; anche 5/9/2026, 2026-09-05, ieri o -3d"
+          }
+        }
+      }
+    },
     "The deed price must be an amount above zero": {
       "localizations": {
         "en": {
@@ -13945,6 +14793,22 @@
         }
       }
     },
+    "The figure is out of range or not written as a number: use digits and at most two decimals.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The figure is out of range or not written as a number: use digits and at most two decimals."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cifra è fuori dai limiti o non è scritta come un numero: usa le cifre e al massimo due decimali."
+          }
+        }
+      }
+    },
     "The first allocation counts the incomes from the start date; the later ones those that arrived after the last allocation, shared out or skipped.": {
       "localizations": {
         "en": {
@@ -13977,6 +14841,22 @@
         }
       }
     },
+    "The flow holds less than this and cannot go below zero. Move money into it first, or allow it to go below zero in Setup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow holds less than this and cannot go below zero. Move money into it first, or allow it to go below zero in Setup."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso contiene meno di così e non può andare sotto zero. Prima spostaci dei soldi, oppure consentigli di andare sotto zero nel Setup."
+          }
+        }
+      }
+    },
     "The flow to move from is no longer there": {
       "localizations": {
         "en": {
@@ -13989,6 +14869,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il flusso di partenza non c'è più"
+          }
+        }
+      }
+    },
+    "The flow would hold more than its cap. Put less into it, or raise the cap in Setup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow would hold more than its cap. Put less into it, or raise the cap in Setup."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso supererebbe il suo tetto. Mettici meno, oppure alza il tetto nel Setup."
+          }
+        }
+      }
+    },
+    "The flow; without it, the last one used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow; without it, the last one used"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso; senza, l'ultimo usato"
           }
         }
       }
@@ -14041,6 +14953,22 @@
         }
       }
     },
+    "The list changed while it was loading. Go to another month and back to read it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list changed while it was loading. Go to another month and back to read it again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'elenco è cambiato mentre si caricava. Vai a un altro mese e torna indietro per rileggerlo."
+          }
+        }
+      }
+    },
     "The loan now ends before the recurring entry's first period: it no longer comes due. Link another one, or archive it.": {
       "localizations": {
         "en": {
@@ -14085,6 +15013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "I soldi cambiano wallet, non flusso: i flussi restano come sono."
+          }
+        }
+      }
+    },
+    "The name is empty, reserved, or that of an archived category. Choose another one, or restore the category in Setup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is empty, reserved, or that of an archived category. Choose another one, or restore the category in Setup."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nome è vuoto, riservato o di una categoria in archivio. Scegline un altro, oppure ripristina la categoria nel Setup."
           }
         }
       }
@@ -14313,6 +15257,22 @@
         }
       }
     },
+    "The server could not read or write its data. Try again later; if it goes on, whoever runs it should check its log and its free space.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server could not read or write its data. Try again later; if it goes on, whoever runs it should check its log and its free space."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server non è riuscito a leggere o scrivere i suoi dati. Riprova più tardi; se continua, chi lo gestisce dovrebbe controllare il log e lo spazio libero."
+          }
+        }
+      }
+    },
     "The server did not accept them, so they are not in your balances.": {
       "localizations": {
         "en": {
@@ -14377,6 +15337,22 @@
         }
       }
     },
+    "The server knows no such user or vault, or this account may not see it. Check the spelling, and that the vault is still shared with you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server knows no such user or vault, or this account may not see it. Check the spelling, and that the vault is still shared with you."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server non conosce quell'utente o quel vault, oppure questo account non può vederlo. Controlla come è scritto, e che il vault sia ancora condiviso con te."
+          }
+        }
+      }
+    },
     "The server refused the request": {
       "localizations": {
         "en": {
@@ -14389,6 +15365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il server ha rifiutato la richiesta"
+          }
+        }
+      }
+    },
+    "The server sent something this version cannot read, probably from a newer Sparagne. Update Sparagne on this Mac, then sync again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server sent something this version cannot read, probably from a newer Sparagne. Update Sparagne on this Mac, then sync again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server ha mandato qualcosa che questa versione non sa leggere, probabilmente da uno Sparagne più recente. Aggiorna Sparagne su questo Mac, poi sincronizza di nuovo."
           }
         }
       }
@@ -14537,6 +15529,22 @@
         }
       }
     },
+    "The vault's amounts are all in its own currency.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault's amounts are all in its own currency."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli importi del vault sono tutti nella sua valuta."
+          }
+        }
+      }
+    },
     "The wallet to move from is no longer there": {
       "localizations": {
         "en": {
@@ -14549,6 +15557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il wallet di partenza non c'è più"
+          }
+        }
+      }
+    },
+    "The wallet; without it, the last one used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallet; without it, the last one used"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il wallet; senza, l'ultimo usato"
           }
         }
       }
@@ -15409,6 +16433,38 @@
         }
       }
     },
+    "Try again later. If it goes on, whoever runs the server should check its log.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again later. If it goes on, whoever runs the server should check its log."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova più tardi. Se continua, chi gestisce il server dovrebbe controllare il log."
+          }
+        }
+      }
+    },
+    "Try again. If it happens again, quit Sparagne and open it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again. If it happens again, quit Sparagne and open it again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova. Se succede ancora, esci da Sparagne e riaprilo."
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "en": {
@@ -15425,18 +16481,18 @@
         }
       }
     },
-    "Type a command: this vault is read-only": {
+    "Type a command": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type a command: this vault is read-only"
+            "value": "Type a command"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi un comando: questo vault è in sola lettura"
+            "value": "Scrivi un comando"
           }
         }
       }
@@ -15517,6 +16573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi quanto dura il prestito"
+          }
+        }
+      }
+    },
+    "Type into the selected cell; any character replaces what it says": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type into the selected cell; any character replaces what it says"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrive nella cella selezionata; un carattere qualsiasi ne sostituisce il contenuto"
           }
         }
       }
@@ -15729,6 +16801,22 @@
         }
       }
     },
+    "Unallocated cannot be renamed, capped or archived, a cap must be above zero, and a flow has to be empty before it is archived.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unallocated cannot be renamed, capped or archived, a cap must be above zero, and a flow has to be empty before it is archived."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non allocato non si può rinominare, archiviare o dotare di un tetto; un tetto deve essere maggiore di zero, e un flusso va svuotato prima di archiviarlo."
+          }
+        }
+      }
+    },
     "Unallocated would go to %@: the total is more than it holds.": {
       "localizations": {
         "en": {
@@ -15789,6 +16877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annulla riparto"
+          }
+        }
+      }
+    },
+    "Undo and redo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo and redo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla e ripristina"
           }
         }
       }
@@ -16433,6 +17537,22 @@
         }
       }
     },
+    "Who it is for, when it is not you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who it is for, when it is not you"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per chi è, quando non sei tu"
+          }
+        }
+      }
+    },
     "Who pays the installments": {
       "localizations": {
         "en": {
@@ -16593,6 +17713,38 @@
         }
       }
     },
+    "Write it above zero, with at most two decimals and nothing between the thousands: 1250.50": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it above zero, with at most two decimals and nothing between the thousands: 1250.50"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivilo maggiore di zero, con al massimo due decimali e senza separare le migliaia: 1250,50"
+          }
+        }
+      }
+    },
+    "Write the day as 5/9, 5/9/2026, 2026-09-05, yesterday or -3d.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the day as 5/9, 5/9/2026, 2026-09-05, yesterday or -3d."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il giorno come 5/9, 5/9/2026, 2026-09-05, ieri o -3d."
+          }
+        }
+      }
+    },
     "Wrong username or password": {
       "localizations": {
         "en": {
@@ -16749,6 +17901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La password è stata cambiata. I tuoi altri dispositivi sono stati disconnessi e devono accedere di nuovo con la nuova password."
+          }
+        }
+      }
+    },
+    "Your role in this vault does not allow it, or only its owner may do it. The owner can change your role.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your role in this vault does not allow it, or only its owner may do it. The owner can change your role."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo ruolo in questo vault non lo permette, oppure può farlo solo il proprietario. Il proprietario può cambiare il tuo ruolo."
           }
         }
       }
@@ -18761,6 +19929,22 @@
         }
       }
     },
+    "r 20 shoes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r 20 shoes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "r 20 scarpe"
+          }
+        }
+      }
+    },
     "recent": {
       "localizations": {
         "en": {
@@ -19033,6 +20217,22 @@
         }
       }
     },
+    "tf> 50 >unallocated >groceries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tf> 50 >unallocated >groceries"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tf> 50 >unallocated >spesa"
+          }
+        }
+      }
+    },
     "the amount follows the schedule": {
       "localizations": {
         "en": {
@@ -19301,6 +20501,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "trasferimento verso"
+          }
+        }
+      }
+    },
+    "tw> 100 @bank @cash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tw> 100 @bank @cash"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tw> 100 @banca @contanti"
+          }
+        }
+      }
+    },
+    "tw> takes two @ wallets, tf> takes two > flows, and neither takes a category or a person.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tw> takes two @ wallets, tf> takes two > flows, and neither takes a category or a person."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tw> vuole due wallet @, tf> vuole due flussi >, e nessuno dei due ha una categoria o una persona."
           }
         }
       }
@@ -19657,6 +20889,22 @@
         }
       }
     },
+    "⇧ click": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧ click"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧ clic"
+          }
+        }
+      }
+    },
     "≈ %@ by year end": {
       "localizations": {
         "en": {
@@ -19669,6 +20917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "≈ %@ a fine anno"
+          }
+        }
+      }
+    },
+    "⌘ click": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ click"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ clic"
           }
         }
       }

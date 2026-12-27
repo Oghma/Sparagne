@@ -1,7 +1,7 @@
 import Foundation
 import SparagneCore
 
-/// The ledger's CSV export (⌘E) of the rows on screen, quoted as RFC 4180 says, with CRLF lines.
+/// The ledger's CSV export (⌥⌘E) of the rows on screen, quoted as RFC 4180 says, with CRLF lines.
 nonisolated enum LedgerCSV {
     static let header = "date,kind,envelope,category,description,person,amount,voided"
     /// With the optional WALLET column on, the file carries it in the same

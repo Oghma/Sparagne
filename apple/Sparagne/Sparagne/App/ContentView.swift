@@ -45,7 +45,7 @@ struct ContentView: View {
             await opened.bootstrap()
             sync?.start()
         } catch {
-            launchFailure = error.localizedDescription
+            launchFailure = ErrorMessages.launchFailure(error)
         }
     }
 }
@@ -80,6 +80,8 @@ struct MainWindow: View {
         case loan(LoanSheetRequest)
         /// «Nuova casa» with `nil`, «Modifica casa» with the home's id.
         case asset(Uuid?)
+        /// The quick-add grammar and the shortcuts, from the Help menu.
+        case help
 
         var id: String {
             switch self {
@@ -96,6 +98,7 @@ struct MainWindow: View {
             case .newLoan: "newLoan"
             case .loan(let request): "loan-\(request)"
             case .asset(let id): "asset-\(id ?? "new")"
+            case .help: "help"
             }
         }
     }
@@ -161,6 +164,8 @@ struct MainWindow: View {
                 await engine?.refreshMembers(ofVault: store.currentVault?.id)
             }
             .onPosted(.openManagement) { sheet = .manage }
+            // Never in place of a sheet being filled in.
+            .onPosted(.showHelp) { if sheet == nil { sheet = .help } }
             // The Vault menu and the palette act on the vault on screen; the
             // management sheet seeds the same sheets with the vault it shows.
             .onPosted(.newVault) { sheet = .vault }
@@ -226,7 +231,7 @@ struct MainWindow: View {
                     Button(String(localized: "Cancel"), role: .cancel) {}
                 }
             } message: { error in
-                Text(error.message)
+                Text(error.explanation)
             }
     }
 
@@ -254,6 +259,7 @@ struct MainWindow: View {
         case "newloan": if store.canWrite { sheet = .newLoan }
         case "newhome": if store.canWrite { sheet = .asset(nil) }
         case "rejected": sheet = .rejected
+        case "help": sheet = .help
         default: break
         }
     }
@@ -306,6 +312,8 @@ struct MainWindow: View {
             LoanSheet(store: store)
         case .loan(let request):
             loanSheet(request)
+        case .help:
+            HelpSheet()
         case .asset(nil):
             AssetSheet(store: store, asset: nil)
         case .asset(let id?):

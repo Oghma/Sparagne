@@ -49,7 +49,7 @@ extension AppStore {
 
 extension AppStore {
     /// The name of the flow the Mastro is filtered to, as the filter bar and
-    /// the ⌘E file name write it; `nil` with no flow filter.
+    /// the ⌥⌘E file name write it; `nil` with no flow filter.
     var flowFilterName: String? {
         guard let flowFilter, let flow = flows.first(where: { $0.id == flowFilter }) else { return nil }
         return flowName(flow)

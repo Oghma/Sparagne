@@ -24,27 +24,25 @@ struct SparagneApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {
-                // ⌘K is the only way into the command palette, so a vault
-                // that is only read keeps it, under the name of what the
-                // panel then is (`QuickAddOverlay.commandsOnly`).
-                post(
-                    store?.canWrite == false
-                        ? String(localized: "Command Palette\u{2026}")
-                        : String(localized: "Quick Add\u{2026}"),
-                    .focusQuickAdd
-                )
-                .keyboardShortcut("k", modifiers: .command)
+                post(AppShortcut.quickAdd.title, .focusQuickAdd)
+                    .appShortcut(.quickAdd)
+                    .disabled(store?.canWrite == false)
 
-                post(String(localized: "Duplicate Last Row"), .duplicateLastRow)
-                    .keyboardShortcut("d", modifiers: .command)
+                // Not only a `>` typed in the quick-add line: a vault that is
+                // only read has no line, and keeps its commands.
+                post(AppShortcut.commandPalette.title, .openCommandPalette)
+                    .appShortcut(.commandPalette)
+
+                post(AppShortcut.duplicateLastRow.title, .duplicateLastRow)
+                    .appShortcut(.duplicateLastRow)
                     .disabled(store?.canWrite == false)
             }
 
             // The standard View menu: the column is a property of the view,
             // not of the ledger's filters.
             CommandGroup(after: .toolbar) {
-                Toggle(String(localized: "Show Wallet Column"), isOn: storeToggle(\.showWalletColumn))
-                    .keyboardShortcut("w", modifiers: [.command, .shift])
+                Toggle(AppShortcut.showWalletColumn.title, isOn: storeToggle(\.showWalletColumn))
+                    .appShortcut(.showWalletColumn)
                     .disabled(store == nil)
                 // The widths dragged in the ledger's header.
                 Button(String(localized: "Reset Column Widths")) { store?.resetLedgerColumns() }
@@ -61,12 +59,12 @@ struct SparagneApp: App {
             }
 
             CommandGroup(after: .importExport) {
-                post(String(localized: "Import Statement\u{2026}"), .importStatement)
-                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                post(AppShortcut.importStatement.title, .importStatement)
+                    .appShortcut(.importStatement)
                     .disabled(store?.currentVault == nil || store?.isReadOnly == true)
 
-                post(String(localized: "Export CSV\u{2026}"), .exportCSV)
-                    .keyboardShortcut("e", modifiers: .command)
+                post(AppShortcut.exportCSV.title, .exportCSV)
+                    .appShortcut(.exportCSV)
 
                 post(String(localized: "Export All Transactions\u{2026}"), .exportAllTransactions)
                     .disabled(store?.currentVault == nil)
@@ -78,24 +76,24 @@ struct SparagneApp: App {
             }
 
             CommandMenu(String(localized: "Ledger")) {
-                Button(String(localized: "Previous Month")) { store?.stepMonth(by: -1) }
-                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                Button(AppShortcut.previousMonth.title) { store?.stepMonth(by: -1) }
+                .appShortcut(.previousMonth)
 
-                Button(String(localized: "Next Month")) { store?.stepMonth(by: 1) }
-                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-
-                Divider()
-
-                post(String(localized: "Find\u{2026}"), .focusSearch)
-                    .keyboardShortcut("f", modifiers: .command)
+                Button(AppShortcut.nextMonth.title) { store?.stepMonth(by: 1) }
+                .appShortcut(.nextMonth)
 
                 Divider()
 
-                Toggle(String(localized: "Show Deleted"), isOn: storeToggle(\.showVoided))
-                    .keyboardShortcut("v", modifiers: [.command, .shift])
+                post(AppShortcut.find.title, .focusSearch)
+                    .appShortcut(.find)
+
+                Divider()
+
+                Toggle(AppShortcut.showDeleted.title, isOn: storeToggle(\.showVoided))
+                    .appShortcut(.showDeleted)
                     .disabled(store == nil)
-                Toggle(String(localized: "Show Transfers"), isOn: storeToggle(\.showTransfers))
-                    .keyboardShortcut("t", modifiers: [.command, .shift])
+                Toggle(AppShortcut.showTransfers.title, isOn: storeToggle(\.showTransfers))
+                    .appShortcut(.showTransfers)
                     .disabled(store == nil)
             }
 
@@ -113,11 +111,11 @@ struct SparagneApp: App {
 
                 Divider()
 
-                post(String(localized: "Manage\u{2026}"), .openManagement)
-                    .keyboardShortcut("m", modifiers: [.command, .shift])
+                post(AppShortcut.manage.title, .openManagement)
+                    .appShortcut(.manage)
 
-                Button(String(localized: "Wallets, Flows & Categories\u{2026}")) { store?.tab = .setup }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
+                Button(AppShortcut.setup.title) { store?.tab = .setup }
+                .appShortcut(.setup)
 
                 Button(String(localized: "New Recurring\u{2026}")) { store?.requestNewRecurring() }
                 .disabled(store?.canWrite != true)
@@ -130,6 +128,11 @@ struct SparagneApp: App {
                     .disabled(store?.canWrite != true)
                 post(String(localized: "New Home\u{2026}"), .newHome)
                     .disabled(store?.canWrite != true)
+            }
+
+            CommandGroup(replacing: .help) {
+                post(AppShortcut.help.title, .showHelp)
+                    .appShortcut(.help)
             }
         }
 
@@ -164,13 +167,17 @@ struct SparagneApp: App {
 extension Notification.Name {
     /// ⌘K: opens the quick-add line over the grid.
     static let focusQuickAdd = Notification.Name("it.oghma.sparagne.focusQuickAdd")
+    /// ⇧⌘P: opens the same panel as the command palette alone.
+    static let openCommandPalette = Notification.Name("it.oghma.sparagne.openCommandPalette")
+    /// ⌘?: the page with the quick-add grammar and the shortcuts.
+    static let showHelp = Notification.Name("it.oghma.sparagne.showHelp")
     /// ⌘F: focuses the search field of the ledger header.
     static let focusSearch = Notification.Name("it.oghma.sparagne.focusSearch")
     /// ⌘D: copies the last row of the month into the empty line.
     static let duplicateLastRow = Notification.Name("it.oghma.sparagne.duplicateLastRow")
     /// ⌘⇧M: opens the management sheet.
     static let openManagement = Notification.Name("it.oghma.sparagne.openManagement")
-    /// ⌘E: exports the rows on screen as CSV.
+    /// ⌥⌘E: exports the rows on screen as CSV.
     static let exportCSV = Notification.Name("it.oghma.sparagne.exportCSV")
     /// Vault menu and palette: the onboarding sheet again, for another vault.
     static let newVault = Notification.Name("it.oghma.sparagne.newVault")
