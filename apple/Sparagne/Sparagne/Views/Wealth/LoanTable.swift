@@ -229,13 +229,13 @@ struct LoanTable: View {
     /// nothing takes no room.
     @ViewBuilder
     private func warningCell(_ row: LoanRow) -> some View {
-        if row.issues.isEmpty {
+        if row.warnings.isEmpty {
             Text(verbatim: "")
         } else {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Ink.warning)
-                .help(row.issues.map(WealthText.issue).joined(separator: "\n"))
+                .help(row.warnings.map(WealthText.warning).joined(separator: "\n"))
         }
     }
 
@@ -281,7 +281,7 @@ struct LoanTable: View {
         if let end = row.end {
             parts.append(AccessibilityText.figure(String(localized: "End"), amount: WealthText.monthYear(end)))
         }
-        return (parts + row.issues.map(WealthText.issue)).joined(separator: ", ")
+        return (parts + row.warnings.map(WealthText.warning)).joined(separator: ", ")
     }
 
     // MARK: - The last row

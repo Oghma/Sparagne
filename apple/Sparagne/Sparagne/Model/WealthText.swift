@@ -58,13 +58,7 @@ enum WealthText {
 
     // MARK: - Warnings
 
-    /// One issue as a sentence, for the table's icon and the inspector.
-    static func issue(_ issue: LoanIssue) -> String {
-        switch issue {
-        case .schedule(let warning): self.warning(warning)
-        }
-    }
-
+    /// One warning as a sentence, for the table's icon and the inspector.
     static func warning(_ warning: LoanWarning) -> String {
         switch warning {
         case .installmentBelowInterest(let number):
