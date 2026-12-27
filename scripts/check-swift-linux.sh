@@ -112,18 +112,15 @@ extract Views/Ledger/CategoryCompletion.swift \
     CategoryCandidate CategoryCompletion CategoryCompletionModel FloatingList
 extract Views/Ledger/CommandPalette.swift PaletteAction CommandPaletteModel
 extract Views/Ledger/EnvelopeSelect.swift EnvelopeChoice EnvelopeChoiceModel
+extract Views/Ledger/GridCell.swift GridColumn
+extract Views/Ledger/LedgerAccessibility.swift LedgerAccessibility
 extract Views/Ledger/LedgerColumns.swift LedgerColumn LedgerColumnWidths
-extract Views/Ledger/LedgerRow.swift GridColumn LedgerAccessibility
 extract Views/Ledger/SelectionBar.swift ChangeKindMenu/change
 extract Views/Ledger/SummaryPanel.swift SummaryPanel/width
 extract Views/Ledger/TransferEndsPopover.swift TransferEnds
 extract Views/QuickAdd/QuickAddPanel.swift QuickAddSave
 extract Views/Recurring/RecurringControls.swift RecurringAmount
 extract Views/Recurring/RecurringTab.swift RecurringTab/inspectorWidth
-extract Views/Setup/CategoryTable.swift CategoryDraft
-extract Views/Setup/EnvelopeTable.swift \
-    EnvelopeField EnvelopeCapKind EnvelopeDraftError EnvelopePatch EnvelopeDraft
-extract Views/Setup/WalletTable.swift WalletField WalletDraft
 extract Views/Sheets.swift VaultNaming
 extract Views/Summary/CashFlowSankeyCard.swift \
     CashFlowSankeyCard/Period CashFlowSankeyCard/periodTitle

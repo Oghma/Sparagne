@@ -21,7 +21,7 @@ struct StatementMappingStore {
     /// is the same file.
     static func key(vaultId: Uuid, headers: [String]) -> String {
         let header = headers
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .map { $0.trimmed.lowercased() }
             .joined(separator: ",")
         return "\(vaultId)|\(header)"
     }

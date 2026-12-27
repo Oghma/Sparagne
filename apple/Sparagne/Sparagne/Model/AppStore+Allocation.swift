@@ -24,7 +24,7 @@ extension AppStore {
     /// read.
     func loadAllocationRuns() async {
         guard let vault = currentVault, allocationPlan != nil else {
-            allocationRuns = []
+            tabLists.allocationRuns = []
             return
         }
         let limit = Self.allocationRunsLimit
@@ -33,7 +33,7 @@ extension AppStore {
               }),
               currentVault?.id == vault.id
         else { return }
-        allocationRuns = runs
+        tabLists.allocationRuns = runs
     }
 
     /// `lines` worked out on `total` against the envelopes as they are now,

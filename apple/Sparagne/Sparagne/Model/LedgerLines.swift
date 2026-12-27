@@ -52,7 +52,7 @@ enum LedgerLines {
         timeZone: TimeZone = .current
     ) -> [LedgerLine] {
         let prefix = String(format: "%04d-%02d-", month.year, month.month)
-        let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = search.trimmed
         let pending = due
             .filter { period in
                 period.date.hasPrefix(prefix)

@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// One envelope of the "Flussi" table: its balance at the month's end and its year by person.
-struct EnvelopeYearRow: Identifiable, Hashable, Sendable {
+nonisolated struct EnvelopeYearRow: Identifiable, Hashable, Sendable {
     let id: Uuid
     let name: String
     let isUnallocated: Bool
@@ -24,7 +24,7 @@ struct EnvelopeYearRow: Identifiable, Hashable, Sendable {
 }
 
 /// The "Flussi" table: every active envelope, Unallocated first.
-struct EnvelopeYear: Hashable, Sendable {
+nonisolated struct EnvelopeYear: Hashable, Sendable {
     /// The vault's people, the columns of the expense split.
     let people: [String]
     let rows: [EnvelopeYearRow]

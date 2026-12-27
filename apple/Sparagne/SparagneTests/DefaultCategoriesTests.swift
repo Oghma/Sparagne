@@ -27,7 +27,6 @@ struct DefaultCategoriesTests {
     func createdWithTheVault(language: String) async throws {
         let list = DefaultCategories.list(for: language)
         let store = try await TestStore.make(defaultCategories: list)
-        await store.loadCategoryManagement()
 
         #expect(store.presentedError == nil)
         let own = store.windowCategories.filter { !$0.isSystem }
@@ -53,7 +52,6 @@ struct DefaultCategoriesTests {
     @Test("A vault made without a wallet still gets its categories")
     func withoutAWallet() async throws {
         let store = try await TestStore.make(vault: "Home", wallet: "  ", opening: 0, defaultCategories: DefaultCategories.english)
-        await store.loadCategoryManagement()
 
         #expect(store.presentedError == nil)
         #expect(store.wallets.isEmpty)
@@ -73,7 +71,6 @@ struct DefaultCategoriesTests {
     @Test("A store given no list makes a vault with the system categories only")
     func noList() async throws {
         let store = try await TestStore.make(opening: 0)
-        await store.loadCategoryManagement()
 
         #expect(store.presentedError == nil)
         #expect(store.windowCategories.allSatisfy { $0.isSystem })

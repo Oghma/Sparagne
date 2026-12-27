@@ -33,7 +33,7 @@ extension AppStore {
     ///
     /// Synchronous, like `resolveWallet`: the names are already loaded.
     func resolvePerson(named text: String) throws -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = text.trimmed
         let needle = trimmed.lowercased()
         guard !needle.isEmpty else { return nil }
         // The name as written wins over one that differs only in case: a
@@ -82,7 +82,7 @@ extension AppStore {
     /// no list (logged out, a demo database, a list not heard yet) nothing
     /// is held back: no server will check, or the next round will tell.
     nonisolated static func ownerHasLeft(_ owner: String, members: [String]?, author: String) -> Bool {
-        let name = owner.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = owner.trimmed
         guard let members, !members.isEmpty, !name.isEmpty else { return false }
         return name.lowercased() != author.lowercased() && !members.contains(name)
     }
@@ -105,7 +105,7 @@ extension AppStore {
     static func distinct(_ names: [String]) -> [String] {
         var seen = Set<String>()
         return names.filter { name in
-            !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && seen.insert(name).inserted
+            !name.isBlank && seen.insert(name).inserted
         }
     }
 

@@ -16,11 +16,11 @@ extension AppStore {
     /// behind it, so it runs here rather than on `CoreActor`.
     func loadUpcomingRecurring(today: NaiveDate = CoreDate.day(Date())) async {
         guard currentVault != nil else {
-            upcomingRecurring = []
+            tabLists.upcomingRecurring = []
             return
         }
         // A period of a zero part records nothing: it is not on the agenda.
-        upcomingRecurring = RecurringAgenda.build(
+        tabLists.upcomingRecurring = RecurringAgenda.build(
             templates: recurringTemplates,
             today: today,
             days: Self.agendaDays,

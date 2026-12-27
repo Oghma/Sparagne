@@ -1,4 +1,5 @@
 import SwiftUI
+import SparagneCore
 
 // The pieces every form of the app is drawn with: the
 // Ricorrenze inspector, the modal sheets and the Settings window. One
@@ -361,6 +362,86 @@ struct FormSwitch: View {
     }
 }
 
+// MARK: - Where the money goes
+
+/// The Wallet row of a form: a wallet, or "Any wallet" (`nil`) while the
+/// vault offers it (`RecurringDraft.offersAnyWallet`), off when `mayClear`
+/// says the form cannot go back to it.
+struct WalletMenuRow: View {
+    let store: AppStore
+    @Binding var walletId: Uuid?
+    /// The menu's width as designed; `nil` fills the row.
+    var width: CGFloat?
+    var mayClear: () -> Bool = { true }
+
+    var body: some View {
+        FormRow(String(localized: "Wallet")) {
+            FormMenu(
+                label: String(localized: "Wallet"),
+                value: walletId.map { store.names.wallet($0) ?? TransactionRow.placeholder }
+                    ?? String(localized: "Any wallet")
+            ) {
+                if RecurringDraft.offersAnyWallet(wallets: store.wallets.count) {
+                    Button(String(localized: "Any wallet")) { walletId = nil }
+                        .disabled(!mayClear())
+                    Divider()
+                }
+                ForEach(store.wallets, id: \.id) { wallet in
+                    Button(wallet.name) { walletId = wallet.id }
+                }
+            }
+            .frame(width: width.map { Metrics.scaled($0) })
+        }
+    }
+}
+
+/// The Flow row of a form: a flow, or Unallocated (`nil`), off when
+/// `mayClear` says the form cannot go back to it.
+struct FlowMenuRow: View {
+    let store: AppStore
+    @Binding var flowId: Uuid?
+    /// The menu's width as designed; `nil` fills the row.
+    var width: CGFloat?
+    var mayClear: () -> Bool = { true }
+
+    var body: some View {
+        FormRow(String(localized: "Flow")) {
+            FormMenu(
+                label: String(localized: "Flow"),
+                value: flowId.map { store.names.flow($0) ?? TransactionRow.placeholder } ?? NameBook.unallocatedLabel
+            ) {
+                Button(NameBook.unallocatedLabel) { flowId = nil }
+                    .disabled(!mayClear())
+                Divider()
+                ForEach(store.flows.filter { !$0.isUnallocated }, id: \.id) { flow in
+                    Button(flow.name) { flowId = flow.id }
+                }
+            }
+            .frame(width: width.map { Metrics.scaled($0) })
+        }
+    }
+}
+
+/// One end of a transfer between wallets, "From" or "To": any wallet but
+/// `other`, the one at the other end. None is not on offer: a transfer
+/// names both.
+struct TransferEndMenuRow: View {
+    let label: String
+    let store: AppStore
+    @Binding var walletId: Uuid?
+    let other: Uuid?
+
+    var body: some View {
+        FormRow(label) {
+            FormMenu(label: label, value: walletId.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder) {
+                ForEach(store.wallets.filter { $0.id != other }, id: \.id) { wallet in
+                    Button(wallet.name) { walletId = wallet.id }
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Sheets
 
 /// A sheet of the window: its title at 15 semibold with an optional line in
@@ -422,6 +503,25 @@ struct FormSheet<Content: View, Footer: View>: View {
         .background(Ink.sheet)
         .presentationBackground(Ink.sheet)
         .environment(\.formMetrics, .sheet)
+    }
+}
+
+/// The line at the left of a sheet's footer, before its buttons: what is
+/// missing or what saving does, in `text3`, or what is wrong, in `negative`.
+/// It keeps its place without a note, so the buttons stay at the right.
+struct FormFooterNote: View {
+    let note: DraftNote?
+
+    init(_ note: DraftNote?) {
+        self.note = note
+    }
+
+    var body: some View {
+        Text(note?.text ?? "")
+            .font(Face.ui(11.5))
+            .foregroundStyle(note?.isMistake == true ? Ink.negative : Ink.text3)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

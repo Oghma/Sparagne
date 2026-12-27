@@ -77,7 +77,7 @@ extension AppStore {
 
     /// A text is searched past the month on screen.
     var isSearchingWide: Bool {
-        searchScope != .month && !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        searchScope != .month && !searchText.isBlank
     }
 
     /// The results are on screen in place of the grid. They stay until the

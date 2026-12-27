@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// One line of the months x categories grid.
-struct CategoryHeatRow: Identifiable, Hashable, Sendable {
+nonisolated struct CategoryHeatRow: Identifiable, Hashable, Sendable {
     /// The category, `nil` on the "other" line.
     let categoryId: Uuid?
     let name: String
@@ -16,7 +16,7 @@ struct CategoryHeatRow: Identifiable, Hashable, Sendable {
 }
 
 /// The RIEPILOGO's months x categories grid, each cell shaded against the heaviest.
-struct CategoryHeat: Hashable, Sendable {
+nonisolated struct CategoryHeat: Hashable, Sendable {
     /// In the order of the category list.
     let rows: [CategoryHeatRow]
     /// The months up to the one on screen: the columns with a figure.

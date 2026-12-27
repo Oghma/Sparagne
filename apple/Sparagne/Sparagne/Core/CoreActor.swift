@@ -27,6 +27,9 @@ actor CoreActor {
     /// push; refusing here keeps it from ever entering the log.
     private var readOnlyVaults: Set<Uuid> = []
 
+    /// What the writes changed so far, for `load` to read again only that.
+    private var changes = VaultChanges()
+
     /// Awaited before every call into the core. `nil` in the app; the tests
     /// pass one to hold a call in flight and prove that a caller on the main
     /// actor is not blocked while the core works.
@@ -91,7 +94,9 @@ actor CoreActor {
 
     /// Any read the core answers in one call, such as
     /// `core.read { try $0.snapshot(vaultId: id) }`. Writes go through the
-    /// methods below, which refuse a read-only vault and tell the engine.
+    /// methods below, which refuse a read-only vault, tell the engine and
+    /// note what changed; one made here would leave a stale number on screen
+    /// until the next full load.
     @discardableResult
     func read<T: Sendable>(_ body: @Sendable (CoreHandle) throws -> T) async rethrows -> T {
         try await visit(body)
@@ -127,11 +132,19 @@ actor CoreActor {
     // MARK: - Writes
 
     /// Every write goes through here: refused on a read-only vault before
-    /// the core sees it, and the engine told once it went through. `vaultId`
-    /// is `nil` for a vault not there yet.
-    private func write<T: Sendable>(vaultId: Uuid?, _ body: (CoreHandle) throws -> T) async throws -> T {
+    /// the core sees it, what it changes noted, and the engine told once it
+    /// went through. `vaultId` is `nil` for a vault not there yet.
+    private func write<T: Sendable>(
+        vaultId: Uuid?,
+        changing facts: VaultFacts,
+        _ body: (CoreHandle) throws -> T
+    ) async throws -> T {
         if let vaultId { try ensureWritable(vaultId) }
-        let result = try await visit(body)
+        let result = try await visit { handle in
+            // Refused too: an import keeps the rows before the one it failed on.
+            defer { if let vaultId { changes.note(facts, in: vaultId) } }
+            return try body(handle)
+        }
         onExecuted?()
         return result
     }
@@ -139,7 +152,7 @@ actor CoreActor {
     /// Addresses a command to a vault and applies it.
     @discardableResult
     func execute(vaultId: Uuid, _ command: Command) async throws -> Receipt {
-        try await write(vaultId: vaultId) { handle in
+        try await write(vaultId: vaultId, changing: command.changes) { handle in
             try handle.execute(envelope: newEnvelope(vaultId: vaultId, author: author, command: command))
         }
     }
@@ -147,7 +160,7 @@ actor CoreActor {
     /// `CreateVault` lives outside any vault log, so it has its own envelope.
     @discardableResult
     func createVault(name: String, currency: Currency = .eur) async throws -> Receipt {
-        try await write(vaultId: nil) { handle in
+        try await write(vaultId: nil, changing: .everything) { handle in
             try handle.execute(envelope: createVaultEnvelope(author: author, name: name, currency: currency))
         }
     }
@@ -158,7 +171,7 @@ actor CoreActor {
     @discardableResult
     func executeBatch(vaultId: Uuid, _ commands: [Command]) async throws -> [Receipt] {
         guard !commands.isEmpty else { return [] }
-        return try await write(vaultId: vaultId) { handle in
+        return try await write(vaultId: vaultId, changing: VaultFacts(commands.map(\.changes))) { handle in
             try handle.executeBatch(
                 envelopes: commands.map { newEnvelope(vaultId: vaultId, author: author, command: $0) }
             )
@@ -175,7 +188,9 @@ actor CoreActor {
     /// Applies an envelope minted with `envelope(vaultId:_:)`.
     @discardableResult
     func execute(envelope: CommandEnvelope) async throws -> Receipt {
-        try await write(vaultId: envelope.vaultId) { try $0.execute(envelope: envelope) }
+        try await write(vaultId: envelope.vaultId, changing: envelope.command.changes) {
+            try $0.execute(envelope: envelope)
+        }
     }
 
     /// Envelopes minted with `envelope(vaultId:_:)`, as one batch like
@@ -185,7 +200,9 @@ actor CoreActor {
     @discardableResult
     func executeBatch(envelopes: [CommandEnvelope]) async throws -> [Receipt] {
         guard let first = envelopes.first else { return [] }
-        return try await write(vaultId: first.vaultId) { try $0.executeBatch(envelopes: envelopes) }
+        return try await write(vaultId: first.vaultId, changing: VaultFacts(envelopes.map(\.command.changes))) {
+            try $0.executeBatch(envelopes: envelopes)
+        }
     }
 
     /// Imports a bank or card statement, one command per row
@@ -198,7 +215,7 @@ actor CoreActor {
         options: StatementOptions,
         overrides: [StatementRowOverride]
     ) async throws -> StatementReport {
-        try await write(vaultId: vaultId) { handle in
+        try await write(vaultId: vaultId, changing: .everything) { handle in
             try handle.importStatement(
                 vaultId: vaultId,
                 author: author,
@@ -288,148 +305,40 @@ actor CoreActor {
         }
     }
 
-    // MARK: - Composite loads
+    // MARK: - The window's load
     //
-    // The window needs a dozen queries to draw one month. Asking for them one
-    // await at a time would cost a dozen hops and let a sync land in the
+    // The window needs thirty queries to draw one month. Asking for them one
+    // await at a time would cost as many hops and let a sync land in the
     // middle; one visit answers them all from the same view of the log.
 
-    /// Everything `AppStore.reload()` draws, read in one visit.
+    /// Everything `AppStore` draws of a vault (`VaultLoad`), read in one visit.
     ///
-    /// The month and the month before come from a single `bucket_totals` call
-    /// with three boundaries, which is the only totals query that takes a
-    /// person, so the whole window honours the PERSONA filter. The envelope x
-    /// person matrices stay unfiltered on purpose: they *are* the per-person
-    /// breakdown, and filtering them would blank every column but one.
-    ///
-    /// The RIEPILOGO's year reads `[yearFrom, yearTo)`, January up to the end
-    /// of the month on screen, for the categories, the top expenses and the
-    /// envelopes; the bucketed queries take the same `yearBounds` as the year
-    /// breakdown, so bucket 0 is everything before January in all of them.
-    func load(_ request: VaultLoadRequest) async throws -> VaultLoad {
+    /// `earlier` is a load to keep the parts of that no write has touched
+    /// since (`VaultSection.reads`); without one, or for another request (a
+    /// month, a filter, another day), everything is read.
+    func load(_ request: VaultLoadRequest, keeping earlier: VaultLoad? = nil) async throws -> VaultLoad {
         try await visit { handle in
-            let vaultId = request.vaultId
+            let kept = earlier.flatMap { $0.request == request ? $0 : nil }
+            func part<Part>(
+                _ section: VaultSection,
+                _ path: KeyPath<VaultLoad, Part>,
+                _ read: (CoreHandle, VaultLoadRequest) throws -> Part
+            ) throws -> Part {
+                if let kept, changes.isUnchanged(section, of: request.vaultId, since: kept.revision) {
+                    return kept[keyPath: path]
+                }
+                return try read(handle, request)
+            }
             return VaultLoad(
-                snapshot: try handle.snapshot(vaultId: vaultId),
-                categories: try handle.categories(vaultId: vaultId, includeArchived: false),
-                page: try handle.listTransactions(
-                    vaultId: vaultId,
-                    filter: request.filter,
-                    limit: request.limit,
-                    cursor: nil
-                ),
-                people: try handle.people(vaultId: vaultId),
-                latest: try handle.listTransactions(
-                    vaultId: vaultId,
-                    filter: TransactionFilter(),
-                    limit: Self.latestLimit,
-                    cursor: nil
-                ),
-                pendingRecurring: try handle.pendingRecurring(vaultId: vaultId, today: request.today),
-                allocationPlan: try handle.allocationPlan(vaultId: vaultId),
-                pendingAllocation: try handle.pendingAllocation(vaultId: vaultId, today: request.today),
-                allocationBase: try handle.allocationBase(vaultId: vaultId),
-                loans: try handle.loans(vaultId: vaultId),
-                loanOverview: try handle.loanOverview(vaultId: vaultId, today: request.today),
-                linkedInstallments: try handle.linkedInstallments(vaultId: vaultId),
-                assets: try handle.assets(vaultId: vaultId),
-                // The Patrimonio falls back to the loans' own figures
-                // without it: a summary the core cannot work out must not
-                // blank the whole window.
-                wealthSummary: CoreLog.attempt("wealthSummary") {
-                    try handle.wealthSummary(vaultId: vaultId, today: request.today)
-                },
-                flowPerson: try handle.flowPersonTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo
-                ),
-                flowTransfers: try handle.flowTransferTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo
-                ),
-                categoryTotals: try handle.categoryTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo,
-                    person: request.person
-                ),
-                monthPair: try handle.bucketTotals(
-                    vaultId: vaultId,
-                    bounds: [request.previousStart, request.monthFrom, request.monthTo],
-                    person: request.person
-                ),
-                trailing: try handle.bucketTotals(
-                    vaultId: vaultId,
-                    bounds: request.trailingBounds,
-                    person: request.person
-                ),
-                year: try handle.yearBreakdown(vaultId: vaultId, bounds: request.yearBounds),
-                yearCategories: try handle.categoryTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person
-                ),
-                yearTopExpenses: try handle.topExpenses(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person,
-                    limit: Self.topExpensesLimit
-                ),
-                yearFlowPerson: try handle.flowPersonTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo
-                ),
-                yearFlowTransfers: try handle.flowTransferTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo
-                ),
-                previousYear: try handle.yearBreakdown(vaultId: vaultId, bounds: request.previousYearBounds),
-                recurringTemplates: try handle.listRecurring(vaultId: vaultId, includeArchived: true),
-                categoryBuckets: try handle.categoryBucketTotals(
-                    vaultId: vaultId,
-                    bounds: request.yearBounds,
-                    person: request.person
-                ),
-                flowBalances: try handle.balanceBreakdown(
-                    vaultId: vaultId,
-                    bounds: request.yearBounds,
-                    target: .flow
-                ),
-                monthFlowCategories: try handle.flowCategoryTotals(
-                    vaultId: vaultId,
-                    from: request.monthFrom,
-                    to: request.monthTo,
-                    person: request.person
-                ),
-                yearFlowCategories: try handle.flowCategoryTotals(
-                    vaultId: vaultId,
-                    from: request.yearFrom,
-                    to: request.yearTo,
-                    person: request.person
-                )
-            )
-        }
-    }
-
-    /// How many of the year's heaviest expenses the RIEPILOGO lists.
-    static let topExpensesLimit: UInt32 = 10
-
-    /// How many entries `VaultLoad.latest` holds: more than a new vault has
-    /// wallets, each with one opening balance at most.
-    private static let latestLimit: UInt32 = 20
-
-    /// The management list (archived included) and the aliases, together.
-    func categoryManagement(vaultId: Uuid) async throws -> CategoryManagement {
-        try await visit { handle in
-            CategoryManagement(
-                categories: try handle.categories(vaultId: vaultId, includeArchived: true),
-                aliases: try handle.aliases(vaultId: vaultId)
+                request: request,
+                revision: changes.revision,
+                snapshot: try part(.accounts, \.snapshot) { try $0.snapshot(vaultId: $1.vaultId) },
+                categories: try part(.categories, \.categories, CategoryManagement.init),
+                rows: try part(.rows, \.rows, VaultLoad.Rows.init),
+                figures: try part(.figures, \.figures, VaultLoad.Figures.init),
+                recurring: try part(.recurring, \.recurring, VaultLoad.Recurring.init),
+                allocation: try part(.allocation, \.allocation, VaultLoad.Allocation.init),
+                wealth: try part(.wealth, \.wealth, VaultLoad.Wealth.init)
             )
         }
     }
@@ -439,6 +348,26 @@ actor CoreActor {
     // The core writes and reads every sync body; `SyncEngine` only carries
     // the strings to the server and back.
 
+    /// A step of a sync that can change a vault: a page pulled, the answer to
+    /// a push, an outbox refused.
+    func integrate(vaultId: Uuid, _ step: @Sendable (CoreHandle) throws -> SyncReport) async throws -> SyncReport {
+        try await visit { handle in
+            var changed = true
+            defer { if changed { changes.note(.everything, in: vaultId) } }
+            let report = try step(handle)
+            changed = report.confirmed > 0 || report.received > 0 || report.rebased || !report.rejected.isEmpty
+            return report
+        }
+    }
+
+    /// The vault leaves this device, its log included; nothing is sent.
+    func forget(vaultId: Uuid) async throws {
+        try await visit { handle in
+            _ = try handle.forgetVault(vaultId: vaultId)
+            changes.note(.everything, in: vaultId)
+        }
+    }
+
     /// After a login: every vault's outbox is re-signed with the account's
     /// username, the deleted vaults' included, or
     /// their deletion would be refused as another author's for ever.
@@ -446,6 +375,7 @@ actor CoreActor {
         try await visit { handle in
             for vaultId in try handle.vaults().map(\.id) + handle.deletedVaults() {
                 try handle.relabelOutbox(vaultId: vaultId, author: name)
+                changes.note(.everything, in: vaultId)
             }
         }
     }
@@ -501,109 +431,6 @@ actor CoreActor {
 }
 
 // MARK: - What a visit returns
-
-/// What `CoreActor.load` needs to know about the window on screen, in one value.
-struct VaultLoadRequest: Sendable {
-    let vaultId: Uuid
-    let filter: TransactionFilter
-    let limit: UInt32
-    /// `[from, to)` of the month on screen.
-    let monthFrom: UtcDateTime
-    let monthTo: UtcDateTime
-    /// The start of the month before, for the "+4,2% vs luglio" line.
-    let previousStart: UtcDateTime
-    /// Thirteen boundaries: the twelve months ending with this one.
-    let trailingBounds: [UtcDateTime]
-    /// Fourteen boundaries: the epoch plus the thirteen month starts, so
-    /// bucket 0 is everything before January.
-    let yearBounds: [UtcDateTime]
-    /// The thirteen month starts of the year before, so bucket 0 is its
-    /// January: the last twelve months of any month reach into it.
-    let previousYearBounds: [UtcDateTime]
-    /// `[January 1st, the end of the month on screen)` of the year on screen:
-    /// the range of the RIEPILOGO's categories, top expenses and envelopes.
-    let yearFrom: UtcDateTime
-    let yearTo: UtcDateTime
-    /// The PERSONA filter; `nil` is everybody.
-    let person: String?
-    /// Today in the system timezone, for the recurring periods that are due.
-    let today: NaiveDate
-}
-
-/// Everything one visit to the core gives `AppStore.reload()`.
-struct VaultLoad: Sendable {
-    let snapshot: VaultSnapshot
-    let categories: [CategoryView]
-    let page: Page
-    /// The persons of the live rows (`people()`), the PERSONA filter's segments.
-    let people: [String]
-    /// The latest live entries of any month and person, transfers left out:
-    /// whether the vault has more than its wallets' opening balances
-    /// (`AppStore.hasActivity`).
-    let latest: Page
-    let pendingRecurring: [PendingRecurring]
-    /// The vault's allocation plan, `nil` until one is made.
-    let allocationPlan: AllocationPlanView?
-    /// The plan's period waiting for a decision today, if any.
-    let pendingAllocation: PendingAllocation?
-    /// The incomes the next allocation would share out.
-    let allocationBase: AllocationBase
-    /// Every loan, archived included, by name: the Patrimonio tab.
-    let loans: [LoanView]
-    /// Every active loan as of `today`: residual, progress, next installment.
-    let loanOverview: [LoanOverview]
-    /// Each payer template's part of each due date: what its period is
-    /// recorded with.
-    let linkedInstallments: [LinkedInstallment]
-    /// Every home, archived included, by name.
-    let assets: [AssetView]
-    /// The Patrimonio's figures as of `today`, the household's and each
-    /// person's; `nil` when the core could not work them out.
-    let wealthSummary: WealthSummary?
-    let flowPerson: [FlowPersonTotals]
-    /// The moves between envelopes of the month on screen, by envelope and
-    /// person: with `flowPerson`, what the RIEPILOGO's flow cards say came in
-    /// and went out.
-    let flowTransfers: [FlowTransferTotals]
-    let categoryTotals: [CategoryTotals]
-    /// `[the month before, the month]`, from the three-bound bucket query.
-    let monthPair: [PeriodTotals]
-    let trailing: [PeriodTotals]
-    let year: [BucketPersonTotals]
-    /// The year so far (`[yearFrom, yearTo)`) by category, heaviest first,
-    /// for the PERSONA filter: the RIEPILOGO's categories and its count of
-    /// rows without one.
-    let yearCategories: [CategoryTotals]
-    /// The year's heaviest expenses, largest first, for the PERSONA filter.
-    let yearTopExpenses: [TopExpense]
-    /// The envelope x person matrix of the year so far, unfiltered.
-    let yearFlowPerson: [FlowPersonTotals]
-    /// The moves between envelopes of the year so far, by envelope and person.
-    let yearFlowTransfers: [FlowTransferTotals]
-    /// `year_breakdown` over `previousYearBounds`: the year before by month
-    /// and person, for the rate and the average of the last twelve months.
-    let previousYear: [BucketPersonTotals]
-    /// Every template, archived included: the fixed costs card reads the
-    /// enabled ones, the Ricorrenze tab the lot.
-    let recurringTemplates: [RecurringView]
-    /// Bucket x category net expense on `yearBounds`, for the PERSONA filter.
-    let categoryBuckets: [BucketCategoryTotals]
-    /// Bucket x envelope signed movement on `yearBounds`: summed up, each
-    /// envelope's balance at the end of every month.
-    let flowBalances: [BucketTargetTotals]
-    /// Envelope x category net expense of the month on screen, for the
-    /// PERSONA filter: the cash-flow Sankey's ribbons from the flows to the
-    /// categories.
-    let monthFlowCategories: [FlowCategoryTotals]
-    /// The same over the year so far (`[yearFrom, yearTo)`).
-    let yearFlowCategories: [FlowCategoryTotals]
-}
-
-/// The two lists the Categories table reads together.
-struct CategoryManagement: Sendable {
-    let categories: [CategoryView]
-    let aliases: [AliasView]
-}
 
 /// One rejected command with the vault it belongs to, so the sheet can dismiss it.
 struct RejectedEntry: Sendable, Equatable {

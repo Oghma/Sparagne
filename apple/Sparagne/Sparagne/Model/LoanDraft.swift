@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// Which field of a loan form is wrong, and why, for the form to point at.
-struct LoanDraftError: Error, Equatable, Sendable {
+struct LoanDraftError: DraftError, Equatable, Sendable {
     enum Field: Equatable, Sendable {
         case name, principal, rate, duration, firstDue, installment, upfrontFees, installmentFee, payment
         case date, amount, fee
@@ -11,6 +11,8 @@ struct LoanDraftError: Error, Equatable, Sendable {
     let field: Field
     /// Already localized.
     let message: String
+
+    var faultyField: Field? { field }
 }
 
 /// The «Nuovo prestito» form as typed: every cell a string until it is
@@ -284,9 +286,35 @@ struct LoanLinks: Equatable, Sendable {
 }
 
 /// Why the home, owners or payers of a loan form cannot be sent.
-enum LoanLinksError: Error, Equatable, Sendable {
+enum LoanLinksError: DraftError, Equatable, Sendable {
     case owners(OwnersDraftError)
     case payers(PayersDraftError)
+
+    var faultyField: Never? { nil }
+
+    var message: String {
+        switch self {
+        case .owners(let error): error.message
+        case .payers(let error): error.message
+        }
+    }
+}
+
+extension LoanDraft: TypedDraft {
+    typealias Failure = LoanDraftError
+
+    func typed(_ field: LoanDraftError.Field) -> String? {
+        switch field {
+        case .name: name
+        case .principal: principal
+        case .rate: rate
+        case .duration: duration
+        case .installment: installment
+        case .upfrontFees: upfrontFees
+        case .installmentFee: installmentFee
+        case .firstDue, .payment, .date, .amount, .fee: nil
+        }
+    }
 }
 
 /// The «Aggiungi evento» form as typed.
@@ -374,6 +402,20 @@ struct LoanEventDraft: Equatable, Sendable {
             }
             let penalty = try LoanMoney.read(fee, field: .fee, currency: currency, blank: nil, rule: .notNegative)
             return .prepayment(date: day, amount: repaid, mode: mode, fee: penalty)
+        }
+    }
+}
+
+extension LoanEventDraft: TypedDraft {
+    typealias Failure = LoanDraftError
+
+    func typed(_ field: LoanDraftError.Field) -> String? {
+        switch field {
+        case .rate: rate
+        case .installment: installment
+        case .amount: amount
+        case .fee: fee
+        case .name, .principal, .duration, .firstDue, .upfrontFees, .installmentFee, .payment, .date: nil
         }
     }
 }

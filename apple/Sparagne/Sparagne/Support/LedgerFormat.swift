@@ -107,7 +107,7 @@ nonisolated enum MoneyInput {
 }
 
 /// Dates as the ledger writes them (`01 ago`, `AGOSTO 2026`), in the user's locale.
-enum LedgerDate {
+nonisolated enum LedgerDate {
     /// `"01 ago"`.
     static func day(_ date: Date, calendar: Calendar = .current, locale: Locale = .autoupdatingCurrent) -> String {
         let components = calendar.dateComponents([.day, .month], from: date)

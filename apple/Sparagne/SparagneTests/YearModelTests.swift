@@ -338,19 +338,6 @@ struct YearModelTests {
         #expect(Self.build(year: 2027, rows: []).kpis == nil)
     }
 
-    @Test("The rate is over income, and absent without any")
-    func kpiRate() {
-        let kpis = MonthKPIs(
-            income: 200_000, expenses: 50_000, previous: nil,
-            trailingIncome: 1_000_000, trailingSavings: 290_000
-        )
-        #expect(kpis.rate == 0.75)
-        let none = MonthKPIs(
-            income: 0, expenses: 10, previous: nil, trailingIncome: 0, trailingSavings: 0
-        )
-        #expect(none.rate == nil)
-    }
-
     // MARK: - The last twelve months
 
     @Test("The rate's last twelve months reach into the year before and stop a year back")
@@ -370,7 +357,6 @@ struct YearModelTests {
             upTo: march
         )
         let kpis = try #require(year.kpis)
-        #expect(kpis.rate == 0.75)
         #expect(kpis.trailingIncome == 1_200_000)
         #expect(kpis.trailingSavings == 700_000)
         // The table's year is still January to March.

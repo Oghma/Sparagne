@@ -158,8 +158,8 @@ struct LoanLinkTests {
         // Every one due: the last one's part.
         #expect(LinkedInstallment.idle(installments, today: "2026-06-01") == ["elisa"])
         let templates = [Self.template("matteo"), Self.template("elisa", amount: 22_020)]
-        #expect(AppStore.counted(templates, idle: ["elisa"]).map(\.id) == ["matteo"])
-        #expect(AppStore.counted(templates, idle: []) == templates)
+        #expect(LinkedInstallment.counted(templates, idle: ["elisa"]).map(\.id) == ["matteo"])
+        #expect(LinkedInstallment.counted(templates, idle: []) == templates)
     }
 
     @Test("A template starting after the loan's end is paused rather than ended: the core would refuse that end")

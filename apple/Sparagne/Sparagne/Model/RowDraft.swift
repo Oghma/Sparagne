@@ -8,7 +8,9 @@ struct NoteSuggestion: Equatable, Sendable {
 }
 
 /// A cell that refused what was typed: the grid reports `underlying` and focuses `field`.
-struct RowDraftError: Error {
+struct RowDraftError: CellDraftError {
+    typealias Field = RowField
+
     let field: RowField
     let underlying: Error
 }

@@ -79,7 +79,7 @@ enum SheetStatus {
     /// A payer template whose part is zero for now (`idle`) is active, and
     /// costs nothing a month.
     private static func recurring(_ templates: [RecurringView], idle: Set<Uuid>) -> [StatusItem] {
-        let monthly = RecurringMonthly.totals(AppStore.counted(templates, idle: idle))
+        let monthly = RecurringMonthly.totals(LinkedInstallment.counted(templates, idle: idle))
         return [
             StatusItem(
                 label: String(localized: "Active"),

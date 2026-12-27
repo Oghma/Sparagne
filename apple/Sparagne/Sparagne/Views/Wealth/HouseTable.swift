@@ -132,16 +132,12 @@ struct HouseTable: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(asset.name)
         .accessibilityValue(spoken(asset, figures: figures))
-        .accessibilityActions {
-            if store.canWrite {
-                if !asset.archived {
-                    Button(String(localized: "Edit\u{2026}")) { edit(asset) }
-                }
-                Button(asset.archived ? String(localized: "Restore") : String(localized: "Archive")) {
-                    Task { await store.setAssetArchived(asset, !asset.archived) }
-                }
-            }
-        }
+        .archivableRowActions(
+            archived: asset.archived,
+            canWrite: store.canWrite,
+            edit: { edit(asset) },
+            toggleArchived: { Task { await store.setAssetArchived(asset, !asset.archived) } }
+        )
     }
 
     private func edit(_ asset: AssetView) {
@@ -184,26 +180,8 @@ struct HouseTable: View {
     // MARK: - The last row
 
     private var newRow: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "plus")
-                .font(.system(size: 10, weight: .bold))
-                .accessibilityHidden(true)
-            Text(String(localized: "New home\u{2026}"))
+        SetupNewRow(title: String(localized: "New home\u{2026}")) {
+            commands.send(.newHome)
         }
-        .font(Face.row)
-        .foregroundStyle(hovered == Self.newRowId ? Ink.text2 : Ink.text3)
-        .padding(.horizontal, Metrics.cellPad)
-        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-        .background(hovered == Self.newRowId ? Ink.raised : .clear, in: RoundedRectangle(cornerRadius: 4))
-        .contentShape(Rectangle())
-        .onTapGesture { commands.send(.newHome) }
-        .hoverId($hovered, Self.newRowId)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "New home\u{2026}"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { commands.send(.newHome) }
     }
-
-    /// The hover key of «Nuova casa…», which no home's id can be.
-    private static let newRowId: Uuid = "new"
 }

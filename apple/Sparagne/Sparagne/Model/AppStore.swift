@@ -122,7 +122,7 @@ struct PendingUndo: Identifiable, Equatable, Sendable, UndoCountdown {
 }
 
 /// One recurring period: a template and the day it fell due.
-struct DuePeriod: Identifiable, Hashable, Sendable {
+nonisolated struct DuePeriod: Identifiable, Hashable, Sendable {
     let template: RecurringView
     let date: NaiveDate
 
@@ -139,6 +139,16 @@ extension RecurringPatch {
     /// Same rule as `TransactionPatch.isEmpty`: `UpdateRecurring` refuses an
     /// empty patch.
     var isEmpty: Bool { self == RecurringPatch() }
+}
+
+/// Which rows the Mastro lists.
+struct LedgerFilters: Equatable, Sendable {
+    var month = MonthKey(Date())
+    var direction: LedgerDirection = .expenses
+    /// `nil` is everybody.
+    var person: String?
+    /// `nil` is every flow.
+    var flow: Uuid?
 }
 
 /// Everything the window shows and everything it can do; the domain state is query results.
@@ -197,9 +207,6 @@ final class AppStore {
         // Nor can the cell being typed into be saved, nor the new line
         // registered: the Mastro has nothing open any more.
         if isReadOnly, !wasReadOnly { ledgerEditor.reset() }
-        // Nor are the strip's periods to decide, when the role arrives after
-        // the load.
-        rebuildSummaryTodo()
     }
 
     /// Whether the vault on screen is read-only for this account.
@@ -224,63 +231,37 @@ final class AppStore {
     }
 
     // MARK: Loaded data
+    //
+    // One stored value for each group of `VaultData`, which the views read by
+    // field (`AppStore+Loaded.swift`): a load that changes one leaves whoever
+    // shows only the others alone.
 
-    private(set) var snapshot: VaultSnapshot? {
-        didSet { names = NameBook(snapshot: snapshot) }
+    private(set) var accounts = VaultData.Accounts()
+    /// `categories` is the pickers' list.
+    private(set) var categoryData = VaultData.Categories()
+    private(set) var ledger = VaultData.Ledger()
+    private(set) var figures = VaultData.Figures()
+    private(set) var recurring = VaultData.Recurring()
+    private(set) var allocation = VaultData.Allocation()
+    private(set) var wealth = VaultData.Wealth()
+    /// What the tabs load for themselves; written by their loaders, in other
+    /// files.
+    var tabLists = TabLists()
+
+    /// Puts `data` on screen, every group of it.
+    private func show(_ data: VaultData) {
+        accounts = data.accounts
+        categoryData = data.categories
+        ledger = data.ledger
+        figures = data.figures
+        recurring = data.recurring
+        allocation = data.allocation
+        wealth = data.wealth
     }
-    /// The snapshot's wallets and envelopes by id, archived ones included:
-    /// built once a load, not once a row.
-    private(set) var names = NameBook(snapshot: nil)
-    private(set) var categories: [CategoryView] = []
-    private(set) var transactions: [TransactionView] = []
-    private(set) var nextCursor: String?
-    private(set) var allRows: [TransactionRow] = []
-    /// The persons of the vault's live rows (`people()`): the PERSONA
-    /// segmented control, and the names the summaries break down by. Who
-    /// may be named on a new row is `assignablePeople`, a different list:
-    /// a member who never had a row is in that one only, a former member
-    /// with rows left behind in this one only.
-    private(set) var peopleInRows: [String] = []
-    /// The vault has a live income, expense or refund, in any year, besides
-    /// the opening balances of its wallets. Without one the Riepilogo shows
-    /// the first steps instead of its tables.
-    private(set) var hasActivity = false
-    /// Everything the ledger's summary panel draws.
-    private(set) var summary: LedgerSummary?
-    /// Everything the RIEPILOGO draws: the year of `month`, up to `month`.
-    private(set) var year: YearSummary?
+
     /// When the last command was applied, for the status bar's "saved at".
     private(set) var savedAt: Date?
 
-    // MARK: The RIEPILOGO beyond its table
-    //
-    // Read with the year, from the same visit, so none of them describes a
-    // different month, person or vault from the table.
-
-    /// The year's categories, heaviest first, eight and "other".
-    private(set) var yearCategories: [CategoryShare] = []
-    /// The months x categories grid.
-    private(set) var categoryHeat: CategoryHeat?
-    /// Every active envelope's year.
-    private(set) var envelopeYear: EnvelopeYear?
-    /// Every active flow at the end of the month on screen, in the order its
-    /// cards are drawn.
-    private(set) var flowCards: [FlowCard] = []
-    /// The cash-flow Sankey of the month on screen, for the PERSONA filter,
-    /// `nil` when the month earned and spent nothing.
-    private(set) var sankeyMonth: CashFlowSankey?
-    /// The same for the year so far.
-    private(set) var sankeyYear: CashFlowSankey?
-    /// What the recurring expenses commit a month, `nil` without any.
-    private(set) var fixedCosts: FixedCosts?
-    /// The strip of things to do; empty, it is not drawn.
-    private(set) var summaryTodo: [SummaryTodoItem] = []
-    /// The year's category totals as the core gave them, for the strip's
-    /// count of rows without a category when the strip is redone without a
-    /// load (a role that changed).
-    @ObservationIgnored private var yearCategoryTotals: [CategoryTotals] = []
-    /// The year's heaviest expenses, largest first.
-    private(set) var topExpenses: [TopExpense] = []
     /// A row the Mastro's grid scrolls to (`reveal`), and then sets back to
     /// `nil`: not `private(set)`, the grid consumes it. It does so only once
     /// the row is among `rows`; a load of the list on screen that does not
@@ -288,70 +269,12 @@ final class AppStore {
     /// back to `nil` itself, and so does another vault.
     var revealedRow: Uuid?
 
-    /// Active and archived categories, for the Categories table;
-    /// `categories` above stays active-only, for pickers.
-    private(set) var windowCategories: [CategoryView] = []
-    private(set) var categoryAliases: [AliasView] = []
-
-    /// The categories used in the last 90 days, most recent first: the tier
-    /// the CATEGORY cells' list puts first (`CategoryCompletion`).
-    private(set) var recentCategoryIds: [Uuid] = []
     /// Whether a write may have changed what is recent since the last load
     /// (`loadCategoryCompletion`).
     @ObservationIgnored private var completionIsStale = true
 
-    // MARK: Recurring
+    // MARK: Toasts and notices
 
-    /// Periods still waiting for a decision, refreshed on every `reload()`
-    /// so the top bar's due pill (`DuePill`, `Views/Chrome/TopBar.swift`), the
-    /// Ricorrenze tab and the Mastro's pending rows stay current without a
-    /// separate poll.
-    private(set) var pendingRecurringItems: [PendingRecurring] = []
-    /// Every template, active and archived, refreshed on every `reload()`.
-    private(set) var recurringTemplates: [RecurringView] = []
-    /// The periods of the next days, soonest first, for the Ricorrenze tab's
-    /// agenda. Written only by that tab's loader (`AppStore+Recurring.swift`),
-    /// hence not `private(set)`: an extension in another file has to set it.
-    var upcomingRecurring: [DuePeriod] = []
-
-    // MARK: Allocation
-
-    /// The vault's allocation plan, `nil` until one is made; with the period
-    /// waiting for a decision and the incomes it would share out, refreshed
-    /// on every `reload()` like the due recurring periods, so the Riparto
-    /// tab's count and card follow a sync.
-    private(set) var allocationPlan: AllocationPlanView?
-    private(set) var pendingAllocation: PendingAllocation?
-    private(set) var allocationBase = AllocationBase(total: 0, incomes: [])
-
-    // MARK: Loans
-
-    /// Every loan of the vault, archived included, by name, refreshed on
-    /// every `reload()` like the plan: the Patrimonio tab.
-    private(set) var loans: [LoanView] = []
-    /// Every active loan as of today: residual, progress, next installment.
-    private(set) var loanOverview: [LoanOverview] = []
-    /// The amount a linked template's due date is recorded with, by template
-    /// and due date: what `execution()` sends as `ExecuteRecurring.amount`.
-    private(set) var linkedInstallments: [LinkedInstallment] = [] {
-        didSet { installmentsByPeriod = LinkedInstallment.index(linkedInstallments) }
-    }
-    /// `linkedInstallments` by template and month (`LinkedInstallment.key`),
-    /// for `installmentAmount`, which every due row asks.
-    private(set) var installmentsByPeriod: [String: Int64] = [:]
-
-    // MARK: Homes and net worth
-
-    /// Every home of the vault, archived included, by name. Written only by
-    /// the loader in `AppStore+Assets.swift`, hence not `private(set)`.
-    var assets: [AssetView] = []
-    /// The Patrimonio figures as of today, for the household and each
-    /// person; `nil` until loaded. Written like `assets`.
-    var wealthSummary: WealthSummary?
-
-    /// The plan's decided periods, most recent first. Written only by the
-    /// loader in `AppStore+Allocation.swift`, hence not `private(set)`.
-    var allocationRuns: [AllocationRunView] = []
     /// The last Distribuisci, while its toast offers to undo it.
     var allocationUndo: AllocationUndo?
     /// A reopen on its way: the toast's Annulla and the history's go one at
@@ -366,32 +289,35 @@ final class AppStore {
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
 
-    /// Rows per category id over the last 12 months, voided excluded: the
-    /// usage column of the SETUP categories. Written only by its loader
-    /// (`AppStore+Usage.swift`), so not `private(set)` for the same reason.
-    var categoryUsage: [Uuid: Int] = [:]
-
     // MARK: Filters and view state
 
-    /// The month the ledger reads and writes. Changing
-    /// it reloads the rows and every aggregate together, so the panel never
-    /// describes a different month from the table.
+    /// Which rows the Mastro lists, set through `month`, `direction`,
+    /// `person` and `flowFilter`. The search is not one of them: whoever
+    /// reads a filter would be redrawn at every keystroke.
+    private var filters = LedgerFilters()
+
+    /// Changes one filter as the user does. The Mastro's cell being typed
+    /// into is saved first, while the rows it belongs to are still the ones
+    /// loaded, and its new line registered if it has an amount
+    /// (`LedgerEditor.finish`); the new line then starts over on the new
+    /// list. A save refused is lost, its error on the alert.
     ///
-    /// A `didSet` cannot await, so it queues the reload; `settle()` is how a
+    /// A setter cannot await, so the reload is queued; `settle()` is how a
     /// caller waits for the queue to drain.
-    ///
-    /// The Mastro's cell being typed into is saved first, while the rows it
-    /// belongs to are still the ones loaded, and its new line registered if
-    /// it has an amount (`LedgerEditor.finish`); the new line then starts
-    /// over on the new month. A save refused is lost, its error on the alert.
-    var month = MonthKey(Date()) {
-        willSet { if newValue != month { ledgerEditor.finish() } }
-        didSet {
-            if month != oldValue {
-                ledgerEditor.reset()
-                filtersChanged()
-            }
-        }
+    private func pick<Value: Equatable>(_ filter: WritableKeyPath<LedgerFilters, Value>, _ value: Value) {
+        guard value != filters[keyPath: filter] else { return }
+        ledgerEditor.finish()
+        filters[keyPath: filter] = value
+        ledgerEditor.reset()
+        filtersChanged()
+    }
+
+    /// The month the ledger reads and writes. Changing it reloads the rows
+    /// and every aggregate together, so the panel never describes a different
+    /// month from the table.
+    var month: MonthKey {
+        get { filters.month }
+        set { pick(\.month, newValue) }
     }
 
     /// ⌥⌘← and ⌥⌘→, and the palette: `months` back (negative) or forward.
@@ -418,46 +344,27 @@ final class AppStore {
         recurringFocus = id
         tab = .recurring
     }
-    /// USCITE or ENTRATE. The Mastro's cell is saved first and the new line
-    /// starts over, as with the month.
-    var direction: LedgerDirection = .expenses {
-        willSet { if newValue != direction { ledgerEditor.finish() } }
-        didSet {
-            if direction != oldValue {
-                ledgerEditor.reset()
-                filtersChanged()
-            }
-        }
+
+    /// USCITE or ENTRATE.
+    var direction: LedgerDirection {
+        get { filters.direction }
+        set { pick(\.direction, newValue) }
     }
-    /// The PERSONA filter: `nil` is everybody. The Mastro's cell is saved
-    /// first and the new line starts over, as with the month, when the user
-    /// changes it. A filter the reload clears, because a sync took the
-    /// person's last row away, leaves the cell being typed into alone: the
-    /// rows that went are `LedgerEditor.rowsChanged`'s to deal with.
+    /// The PERSONA filter: `nil` is everybody. Cleared by the reload that no
+    /// longer finds the person among the vault's rows (`dropStaleFilters`).
     var person: String? {
-        willSet { if newValue != person, !clearingStaleFilter { ledgerEditor.finish() } }
-        didSet {
-            if person != oldValue {
-                if !clearingStaleFilter { ledgerEditor.reset() }
-                filtersChanged()
-            }
-        }
+        get { filters.person }
+        set { pick(\.person, newValue) }
     }
-    /// The Mastro's flow filter: `nil` is every flow. Like PERSONA, a change
-    /// saves the cell first and starts the new line over, which then lands
+    /// The Mastro's flow filter: `nil` is every flow. The new line then lands
     /// on the flow picked (`RowDraft.blank`). The moves to and from the flow
     /// are listed in either direction, whatever the Trasferimenti chip says
     /// (`filter`). Not remembered: flow ids belong to one vault, and a vault
     /// switch clears it; so does a reload that no longer finds the flow
-    /// among the active ones.
+    /// among the active ones (`dropStaleFilters`).
     var flowFilter: Uuid? {
-        willSet { if newValue != flowFilter, !clearingStaleFilter { ledgerEditor.finish() } }
-        didSet {
-            if flowFilter != oldValue {
-                if !clearingStaleFilter { ledgerEditor.reset() }
-                filtersChanged()
-            }
-        }
+        get { filters.flow }
+        set { pick(\.flow, newValue) }
     }
     /// Which of the two views is on screen; no reload, the data is the same.
     /// The window opens on the RIEPILOGO.
@@ -563,12 +470,9 @@ final class AppStore {
     @ObservationIgnored private(set) var loadGeneration = 0
     /// The reload whose rows are on screen, by its `loadGeneration`.
     @ObservationIgnored private(set) var deliveredGeneration = 0
-    /// A PERSONA or flow filter the reload found stale is being cleared: the
-    /// store's doing, not the user's, so the Mastro's cell is left as it is.
-    @ObservationIgnored private var clearingStaleFilter = false
-    /// The filter the rows on screen were loaded with. The next page has to
-    /// continue that query, not whatever the search field says now.
-    @ObservationIgnored private var loadedFilter: TransactionFilter?
+    /// The load on screen: the next page has to continue its filter, not
+    /// whatever the search field says now.
+    @ObservationIgnored private var loaded: VaultLoad?
     /// The next page on its way, if any (`loadMore`).
     @ObservationIgnored private var pageLoad: Task<Void, Never>?
 
@@ -747,21 +651,11 @@ final class AppStore {
         defaults.set(vault.id, forKey: Self.lastVaultKey)
         lastWalletId = nil
         lastFlowId = nil
-        // The vault being left's: the tabs load their own lists again, and
-        // the templates come with the reload below.
-        windowCategories = []
-        categoryAliases = []
-        recentCategoryIds = []
-        recurringTemplates = []
-        upcomingRecurring = []
-        allocationRuns = []
-        categoryUsage = [:]
+        // The vault being left's: the tabs load their own lists again.
+        tabLists = .empty
         selection.clear()
-        // It names a flow of the vault being left; the reload below fetches
-        // the whole month, so the queued one only repeats it.
-        clearingStaleFilter = true
-        flowFilter = nil
-        clearingStaleFilter = false
+        // It names a flow of the vault being left.
+        filters.flow = nil
         // It names a row of the vault being left.
         revealedRow = nil
         searchResults = nil
@@ -778,80 +672,39 @@ final class AppStore {
         ledgerEditor.reset()
     }
 
-    /// Snapshot, categories, the summary aggregates and the first page of
-    /// transactions: one visit to the core, one consistent window.
+    /// Everything on screen, read again in one visit to the core: one
+    /// consistent window.
     func reload() async {
+        await load(keeping: nil)
+    }
+
+    /// The load on screen brought up to date after a write: only what may
+    /// have changed since is read again (`CoreActor.load`). What the window
+    /// shows is worked out from the whole of it, off the main actor.
+    private func load(keeping earlier: VaultLoad?) async {
+        // Counted without a vault too: the load of one that has just gone
+        // must not bring it back.
+        loadGeneration += 1
+        let generation = loadGeneration
         guard let vault = currentVault else {
-            snapshot = nil
-            categories = []
-            transactions = []
-            allRows = []
-            nextCursor = nil
-            loadedFilter = nil
-            peopleInRows = []
-            hasActivity = false
-            summary = nil
-            year = nil
-            yearCategories = []
-            categoryHeat = nil
-            envelopeYear = nil
-            flowCards = []
-            sankeyMonth = nil
-            sankeyYear = nil
-            fixedCosts = nil
-            summaryTodo = []
-            yearCategoryTotals = []
-            topExpenses = []
-            pendingRecurringItems = []
-            recurringTemplates = []
-            allocationPlan = nil
-            pendingAllocation = nil
-            allocationBase = AllocationBase(total: 0, incomes: [])
-            loans = []
-            loanOverview = []
-            linkedInstallments = []
-            clearWealth()
+            loaded = nil
+            show(.empty)
+            tabLists = .empty
             searchResults = nil
             ledgerEditor.rowsChanged()
             return
         }
-        loadGeneration += 1
-        let generation = loadGeneration
         completionIsStale = true
-        let request = loadRequest(vaultId: vault.id)
+        let request = VaultLoadRequest(vaultId: vault.id, month: month, filter: filter, limit: Self.pageSize, person: person)
         await guarded {
-            let loaded = try await core.load(request)
+            let load = try await core.load(request, keeping: earlier)
+            let data = await VaultData.build(load)
             // A newer month asked for its own load while this one was in the
             // air: the answer on the table is the stale one, so drop it.
             guard generation == loadGeneration else { return }
             deliveredGeneration = generation
-            snapshot = loaded.snapshot
-            categories = loaded.categories
-            transactions = loaded.page.items
-            nextCursor = loaded.page.nextCursor
-            loadedFilter = request.filter
-            peopleInRows = loaded.people
-            // More than a page of openings alone is no vault starting out.
-            hasActivity = loaded.latest.nextCursor != nil || loaded.latest.items.contains {
-                !TransactionRow.isOpening($0.category, isSystem: $0.categoryIsSystem)
-            }
-            // Before the due list, which leaves out the periods of a zero part.
-            linkedInstallments = loaded.linkedInstallments
-            pendingRecurringItems = recordable(loaded.pendingRecurring)
-            // Every template, archived included, as the Ricorrenze tab lists
-            // them: a sync that brings one keeps that tab current too.
-            recurringTemplates = loaded.recurringTemplates
-            allocationPlan = loaded.allocationPlan
-            pendingAllocation = loaded.pendingAllocation
-            allocationBase = loaded.allocationBase
-            loans = loaded.loans
-            loanOverview = loaded.loanOverview
-            takeWealth(from: loaded)
-            summary = Self.summary(month: month, from: loaded)
-            let year = Self.year(month: month, from: loaded, person: person, today: MonthKey(Date()))
-            self.year = year
-            loadYearExtras(from: loaded, year: year)
-            rebuildRows()
+            loaded = load
+            show(data)
             // A sync or a void can take selected rows away: they must not
             // ride along, unseen, in the next bulk action.
             selection.retain(Set(rows.map(\.id)))
@@ -866,142 +719,24 @@ final class AppStore {
             if let id = revealedRow, request.filter == filter, !rows.contains(where: { $0.id == id }) {
                 revealedRow = nil
             }
-            // A person who has left the vault's history must not stay
-            // selected, or the ledger shows an empty month with no way back.
-            // Clearing it queues the reload that fetches the whole month.
-            if let person, !peopleInRows.contains(person) {
-                clearingStaleFilter = true
-                self.person = nil
-                clearingStaleFilter = false
-            }
-            // The same for a flow archived or deleted since it was picked.
-            if let flowFilter, !flows.contains(where: { $0.id == flowFilter }) {
-                clearingStaleFilter = true
-                self.flowFilter = nil
-                clearingStaleFilter = false
-            }
+            dropStaleFilters()
         }
         await loadSearchResults()
     }
 
-    /// The window on screen, as the core wants it.
-    private func loadRequest(vaultId: Uuid) -> VaultLoadRequest {
-        let bounds = month.bounds()
-        let trailing = month.trailingYear()
-        let epoch = CoreDate.utcString(Date(timeIntervalSince1970: 0))
-        let yearBounds = MonthKey.yearBounds(month.year)
-        return VaultLoadRequest(
-            vaultId: vaultId,
-            filter: filter,
-            limit: Self.pageSize,
-            monthFrom: bounds.from,
-            monthTo: bounds.to,
-            previousStart: CoreDate.utcString(month.adding(months: -1).start()),
-            trailingBounds: trailing.bounds,
-            yearBounds: [epoch] + yearBounds,
-            previousYearBounds: MonthKey.yearBounds(month.year - 1),
-            yearFrom: yearBounds[0],
-            yearTo: bounds.to,
-            person: person,
-            today: CoreDate.day(Date())
-        )
-    }
-
-    /// The panel's six aggregates, as they came back from one visit.
-    private static func summary(month: MonthKey, from loaded: VaultLoad) -> LedgerSummary {
-        let empty = PeriodTotals(income: 0, expense: 0, refund: 0, netExpense: 0)
-        return LedgerSummary(
-            month: month,
-            flowPerson: loaded.flowPerson,
-            categories: loaded.categoryTotals,
-            totals: loaded.monthPair.count > 1 ? loaded.monthPair[1] : empty,
-            previous: loaded.monthPair.first ?? empty,
-            trailing: loaded.trailing,
-            trailingMonths: month.trailingYear().months
-        )
-    }
-
-    /// The RIEPILOGO's year: the `year_breakdown` rows of the same visit,
-    /// folded into the table the view draws. `today` is a parameter, not the
-    /// clock, so the function stays pure.
-    ///
-    /// Every wallet goes in, archived ones too: one emptied in March still
-    /// held money in January, and its column says so.
-    private static func year(
-        month: MonthKey,
-        from loaded: VaultLoad,
-        person: String?,
-        today: MonthKey
-    ) -> YearSummary {
-        YearSummary.build(
-            year: month.year,
-            upTo: month,
-            rows: loaded.year,
-            previousRows: loaded.previousYear,
-            vaultPeople: loaded.people,
-            person: person,
-            today: today
-        )
-    }
-
-    /// Everything the RIEPILOGO draws besides its table, from the same visit
-    /// and for the same month and person. After `pendingRecurringItems`,
-    /// which the strip of things to do counts.
-    private func loadYearExtras(from loaded: VaultLoad, year: YearSummary) {
-        yearCategories = SummaryCategories.rows(loaded.yearCategories)
-        categoryHeat = CategoryHeat.build(buckets: loaded.categoryBuckets, shares: yearCategories, upTo: month)
-        // The envelopes are the family's whatever PERSONA says, in the table
-        // and on the cards: their figures come from the unfiltered matrices,
-        // and so do the table's columns, every person of the vault's rows in
-        // the core's order.
-        envelopeYear = EnvelopeYear.build(
-            flows: flows,
-            flowPerson: loaded.yearFlowPerson,
-            transfers: loaded.yearFlowTransfers,
-            balances: loaded.flowBalances,
-            upTo: month,
-            people: loaded.people
-        )
-        flowCards = FlowCard.cards(
-            flows: flows,
-            month: EnvelopeYear.build(
-                flows: flows,
-                flowPerson: loaded.flowPerson,
-                transfers: loaded.flowTransfers,
-                balances: loaded.flowBalances,
-                upTo: month,
-                people: []
-            )
-        )
-        // Archived flows included: one archived in the year still spent in it.
-        let allFlows = loaded.snapshot.flows
-        sankeyMonth = CashFlowSankey.build(
-            income: loaded.categoryTotals,
-            expenses: loaded.monthFlowCategories,
-            flows: allFlows
-        )
-        sankeyYear = CashFlowSankey.build(
-            income: loaded.yearCategories,
-            expenses: loaded.yearFlowCategories,
-            flows: allFlows
-        )
-        // Under PERSONA, `year.person` keeps the templates to that person's.
-        fixedCosts = FixedCosts.build(templates: Self.counted(loaded.recurringTemplates, idle: idlePayers()), year: year)
-        yearCategoryTotals = loaded.yearCategories
-        rebuildSummaryTodo()
-        topExpenses = loaded.yearTopExpenses
-    }
-
-    /// The strip from what is loaded: only what this account can act on, so
-    /// a vault it only reads has no periods to decide, recurring or of the
-    /// allocation plan. The rows without a category follow PERSONA, like the
-    /// lookup their chip opens (`revealFirstUncategorized`).
-    private func rebuildSummaryTodo() {
-        summaryTodo = SummaryTodo.items(
-            dueRecurring: actionableDueCount,
-            pendingAllocation: isReadOnly ? nil : pendingAllocation,
-            yearCategories: yearCategoryTotals
-        )
+    /// Clears the filters that name what is gone, or the ledger would show an
+    /// empty month with no way back: a person who has left the vault's
+    /// history, a flow archived or deleted since it was picked. The list is
+    /// loaded again whole. The store's doing, not the user's, so the Mastro's
+    /// cell is left as it is: the rows that went are
+    /// `LedgerEditor.rowsChanged`'s to deal with.
+    private func dropStaleFilters() {
+        var kept = filters
+        if let person, !peopleInRows.contains(person) { kept.person = nil }
+        if let flowFilter, !flows.contains(where: { $0.id == flowFilter }) { kept.flow = nil }
+        guard kept != filters else { return }
+        filters = kept
+        filtersChanged()
     }
 
     /// The row `reveal` asked for, selected alone once its month is on
@@ -1022,7 +757,7 @@ final class AppStore {
             await inFlight.value
             return
         }
-        guard let vault = currentVault, let cursor = nextCursor, let filter = loadedFilter else { return }
+        guard let vault = currentVault, let cursor = nextCursor, let filter = loaded?.request.filter else { return }
         let generation = loadGeneration
         let load = Task { [weak self] in
             guard let self else { return }
@@ -1033,9 +768,8 @@ final class AppStore {
                 // A reload landed meanwhile: its first page replaced the rows
                 // this one would continue.
                 guard generation == loadGeneration, cursor == nextCursor else { return }
-                transactions.append(contentsOf: page.items)
-                nextCursor = page.nextCursor
-                rebuildRows()
+                ledger.append(page, names: names)
+                loaded?.rows.page = Page(items: transactions, nextCursor: nextCursor)
             }
         }
         pageLoad = load
@@ -1062,7 +796,7 @@ final class AppStore {
     /// What the Mastro's filters and its search ask for, between two moments;
     /// `nil` for no limit on that side.
     func listFilter(from: UtcDateTime?, to: UtcDateTime?, ascending: Bool) -> TransactionFilter {
-        let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = searchText.trimmed
         // Transfers belong to neither direction; the View menu adds them to
         // whichever one is showing rather than replacing it. Under a flow
         // filter the moves in and out of the flow are always there: they are
@@ -1086,10 +820,6 @@ final class AppStore {
             person: person,
             ascending: ascending
         )
-    }
-
-    private func rebuildRows() {
-        allRows = transactions.map { TransactionRow(view: $0, names: names) }
     }
 
     // MARK: - Vault and entity creation
@@ -1118,7 +848,7 @@ final class AppStore {
     /// id, and the id is the command's.
     private func firstContents(of vaultId: Uuid, walletName: String, openingBalance: Int64) async -> [CommandEnvelope] {
         var envelopes: [CommandEnvelope] = []
-        let wallet = walletName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let wallet = walletName.trimmed
         if !wallet.isEmpty {
             let command = Command.createWallet(
                 name: wallet,
@@ -1240,8 +970,8 @@ final class AppStore {
         return await written(in: vault.id) { try await core.execute(vaultId: vault.id, command) }
     }
 
-    /// `work` written to `vaultId`, then shown: by the reload when that vault
-    /// is on screen, or by `show`. Every write goes through here, so every
+    /// `work` written to `vaultId`, then shown: by reading again what it
+    /// changed when that vault is on screen, or by `show`. Every write goes through here, so every
     /// one that goes through moves "saved at". `nil` when the core refused
     /// it, with the alert up.
     @discardableResult
@@ -1257,7 +987,7 @@ final class AppStore {
             if let show {
                 try await show()
             } else if vaultId == currentVault?.id {
-                await reload()
+                await load(keeping: loaded)
             }
         }
         return result
@@ -1272,23 +1002,8 @@ final class AppStore {
 
     // MARK: - Category management (the SETUP tab)
 
-    /// Loads both the management list (archived included) and the aliases;
-    /// called when the SETUP tab appears.
-    func loadCategoryManagement() async {
-        guard let vault = currentVault else {
-            windowCategories = []
-            categoryAliases = []
-            return
-        }
-        await guarded {
-            let management = try await core.categoryManagement(vaultId: vault.id)
-            windowCategories = management.categories
-            categoryAliases = management.aliases
-        }
-    }
-
-    /// What the CATEGORY cells complete from besides `categories`: the aliases,
-    /// and the categories used in the last 90 days.
+    /// What the CATEGORY cells complete from besides `categories` and the
+    /// aliases: the categories used in the last 90 days.
     /// Loaded when a cell takes the caret, and only again after a reload:
     /// most reloads are never followed by typing a category.
     ///
@@ -1302,23 +1017,19 @@ final class AppStore {
         guard let usage = await quietly("recentUsage", {
                   try await core.read { try $0.recentUsage(vaultId: vault.id, since: from, limit: 50) }
               }),
-              let aliases = await quietly("aliases", {
-                  try await core.read { try $0.aliases(vaultId: vault.id) }
-              }),
               currentVault?.id == vault.id
         else {
             completionIsStale = true
             return
         }
-        recentCategoryIds = usage.categories
-        categoryAliases = aliases
+        tabLists.recentCategoryIds = usage.categories
     }
 
     /// The category the vault's history files `note` under, learned by the
     /// core from past notes over the last year (`suggest_categories`); `nil`
     /// when it has nothing to say. Only ever offered, never applied unseen.
     func suggestedCategory(forNote note: String) async -> String? {
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = note.trimmed
         guard let vault = currentVault, !trimmed.isEmpty else { return nil }
         let since = Calendar.current.date(byAdding: .year, value: -1, to: Date()) ?? Date()
         let suggestions = await quietly("suggestCategories") {
@@ -1335,7 +1046,7 @@ final class AppStore {
     /// or any core error. Used as a live, non-blocking hint while typing
     /// (suggest, don't block).
     func similarCategories(name: String) async -> [CategoryView] {
-        guard let vault = currentVault, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        guard let vault = currentVault, !name.isBlank else { return [] }
         let similar = await quietly("similarCategories") {
             try await core.read { try $0.similarCategories(vaultId: vault.id, name: name) }
         }
@@ -1352,59 +1063,40 @@ final class AppStore {
 
     @discardableResult
     func createCategory(name: String) async -> Bool {
-        await categoryCommand(.createCategory(name: name))
+        await command(.createCategory(name: name)) != nil
     }
 
     /// System categories cannot be renamed; the core refuses it.
     @discardableResult
     func renameCategory(_ categoryId: Uuid, name: String) async -> Bool {
-        await categoryCommand(.renameCategory(categoryId: categoryId, name: name))
+        await command(.renameCategory(categoryId: categoryId, name: name)) != nil
     }
 
     @discardableResult
     func archiveCategory(_ categoryId: Uuid) async -> Bool {
-        await categoryCommand(.archiveCategory(categoryId: categoryId))
+        await command(.archiveCategory(categoryId: categoryId)) != nil
     }
 
     @discardableResult
     func restoreCategory(_ categoryId: Uuid) async -> Bool {
-        await categoryCommand(.restoreCategory(categoryId: categoryId))
+        await command(.restoreCategory(categoryId: categoryId)) != nil
     }
 
     @discardableResult
     func addAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await categoryCommand(.addAlias(categoryId: categoryId, alias: alias))
+        await command(.addAlias(categoryId: categoryId, alias: alias)) != nil
     }
 
     @discardableResult
     func removeAlias(categoryId: Uuid, alias: String) async -> Bool {
-        await categoryCommand(.removeAlias(categoryId: categoryId, alias: alias))
+        await command(.removeAlias(categoryId: categoryId, alias: alias)) != nil
     }
 
     /// Refused when `previewCategoryMerge` reports conflicts; repoints every
     /// transaction of `sourceId` to `targetId` and deletes the source.
     @discardableResult
     func mergeCategory(sourceId: Uuid, targetId: Uuid) async -> Bool {
-        await categoryCommand(.mergeCategory(sourceId: sourceId, targetId: targetId))
-    }
-
-    /// A category command, then the refresh of the picker list and the
-    /// management table together; says whether the core took it. A full
-    /// `reload()` because a rename propagates its denormalized name onto
-    /// transactions and a merge repoints them: the loaded transactions page
-    /// can be stale, not just the category lists.
-    private func categoryCommand(_ command: Command) async -> Bool {
-        guard let vault = currentVault, await self.command(command) != nil else { return false }
-        // A failed refetch leaves the lists as they were until the tab
-        // loads them again: the write itself went through.
-        let refetched = await quietly("categoryManagement") {
-            try await core.categoryManagement(vaultId: vault.id)
-        }
-        if let management = refetched {
-            windowCategories = management.categories
-            categoryAliases = management.aliases
-        }
-        return true
+        await command(.mergeCategory(sourceId: sourceId, targetId: targetId)) != nil
     }
 
     // MARK: - Recurring
@@ -1640,13 +1332,13 @@ final class AppStore {
         guard let vault = currentVault, amount > 0, !refusedAsReadOnly() else { return }
         let rowKind = kind ?? direction.newRowKind
         let typedIn = list ?? direction
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNote = note.trimmed
         let envelope = flowId ?? defaultFlowId
         let entry = Entry(
             amount: amount,
             walletId: walletId ?? defaultWalletId,
             flowId: envelope,
-            category: category?.trimmingCharacters(in: .whitespacesAndNewlines),
+            category: category?.trimmed,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
             occurredAt: Self.stamp(day: day, likeTimeOf: Date()),
             person: explicitPerson(person)
@@ -1680,7 +1372,7 @@ final class AppStore {
     /// "Matteo" and the username "matteo" of the synced rows are one person,
     /// and the line resolves `!Matteo` to the username (`folded`).
     func explicitPerson(_ person: String?) -> String? {
-        guard let trimmed = person?.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard let trimmed = person?.trimmed,
               !trimmed.isEmpty, trimmed.lowercased() != currentAuthor.lowercased()
         else { return nil }
         return trimmed
@@ -1713,7 +1405,7 @@ final class AppStore {
     /// Synchronous on purpose: the names come from the loaded snapshot, not
     /// from the core, so a cell can be validated while it is being typed.
     func resolveWallet(named text: String) throws -> Uuid? {
-        let needle = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let needle = text.trimmed.lowercased()
         guard !needle.isEmpty else { return nil }
         if let exact = wallets.first(where: { $0.name.lowercased() == needle }) { return exact.id }
         let match = try Self.uniqueMatch(needle, in: wallets, by: { $0.name.lowercased() }) {
@@ -1762,7 +1454,7 @@ final class AppStore {
     @discardableResult
     func submit(quickAdd input: String) async -> Bool {
         guard let vault = currentVault else { return false }
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = input.trimmed
         // The line stays as typed, and nothing is resolved against the core:
         // a viewer is told, not left wondering why the row never came.
         guard !trimmed.isEmpty, !refusedAsReadOnly() else { return false }

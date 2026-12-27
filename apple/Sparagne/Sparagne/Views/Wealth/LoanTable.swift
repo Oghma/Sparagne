@@ -120,16 +120,12 @@ struct LoanTable: View {
         .accessibilityValue(spoken(row))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { select(row.id) }
-        .accessibilityActions {
-            if store.canWrite {
-                if !row.archived {
-                    Button(String(localized: "Edit\u{2026}")) { commands.send(.loanSheet(.edit(row.id))) }
-                }
-                Button(row.archived ? String(localized: "Restore") : String(localized: "Archive")) {
-                    Task { await setArchived(row) }
-                }
-            }
-        }
+        .archivableRowActions(
+            archived: row.archived,
+            canWrite: store.canWrite,
+            edit: { commands.send(.loanSheet(.edit(row.id))) },
+            toggleArchived: { Task { await setArchived(row) } }
+        )
     }
 
     // MARK: - Homes, owners and parts
@@ -279,26 +275,8 @@ struct LoanTable: View {
 
     /// «Nuovo prestito…»: the sheet, as the top bar's button opens it.
     private var newRow: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "plus")
-                .font(.system(size: 10, weight: .bold))
-                .accessibilityHidden(true)
-            Text(String(localized: "New loan\u{2026}"))
+        SetupNewRow(title: String(localized: "New loan\u{2026}")) {
+            commands.send(.newLoan)
         }
-        .font(Face.row)
-        .foregroundStyle(hovered == Self.newRowId ? Ink.text2 : Ink.text3)
-        .padding(.horizontal, Metrics.cellPad)
-        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-        .background(hovered == Self.newRowId ? Ink.raised : .clear, in: RoundedRectangle(cornerRadius: 4))
-        .contentShape(Rectangle())
-        .onTapGesture { commands.send(.newLoan) }
-        .hoverId($hovered, Self.newRowId)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "New loan\u{2026}"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { commands.send(.newLoan) }
     }
-
-    /// The hover key of «Nuovo prestito…», which no loan's id can be.
-    private static let newRowId: Uuid = "new"
 }

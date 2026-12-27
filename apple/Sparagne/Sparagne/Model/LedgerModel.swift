@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// One calendar month; its range arithmetic is here, so the core only gets UTC instants.
-struct MonthKey: Hashable, Sendable, Identifiable {
+nonisolated struct MonthKey: Hashable, Sendable, Identifiable {
     let year: Int
     /// 1...12.
     let month: Int
@@ -251,7 +251,7 @@ enum LedgerTab: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// Everything the ledger's summary panel draws, loaded together so it describes one month.
-struct LedgerSummary: Sendable {
+nonisolated struct LedgerSummary: Equatable, Sendable {
     /// The month these figures cover.
     let month: MonthKey
     /// Envelope x person, straight from `flow_person_totals`.

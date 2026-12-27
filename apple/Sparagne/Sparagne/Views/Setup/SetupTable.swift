@@ -237,6 +237,63 @@ struct SetupArchivedRow<Cells: View>: View {
     }
 }
 
+/// The last row of a table whose lines are made in a sheet, "New loan…":
+/// a plus and its words, raised under the pointer.
+struct SetupNewRow: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "plus")
+                .font(.system(size: 10, weight: .bold))
+                .accessibilityHidden(true)
+            Text(title)
+        }
+        .font(Face.row)
+        .foregroundStyle(hovered ? Ink.text2 : Ink.text3)
+        .padding(.horizontal, Metrics.cellPad)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .background(hovered ? Ink.raised : .clear, in: RoundedRectangle(cornerRadius: 4))
+        .newRowButton(title, action: action)
+        .onHover { hovered = $0 }
+    }
+}
+
+extension View {
+    /// A "New…" row as a button: a click anywhere on it, and one stop for
+    /// VoiceOver, whatever its cells show.
+    func newRowButton(_ title: String, action: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
+    }
+
+    /// What VoiceOver offers on a row read as one element, which its icon and
+    /// its menu cannot say: Edit while it is running, and Archive or Restore.
+    /// None in a vault only read.
+    func archivableRowActions(
+        archived: Bool,
+        canWrite: Bool,
+        edit: @escaping () -> Void,
+        toggleArchived: @escaping () -> Void
+    ) -> some View {
+        accessibilityActions {
+            if canWrite {
+                if !archived {
+                    Button(String(localized: "Edit\u{2026}"), action: edit)
+                }
+                Button(archived ? String(localized: "Restore") : String(localized: "Archive"), action: toggleArchived)
+            }
+        }
+    }
+}
+
 // MARK: - Editing by rows
 
 /// A cell that can hold the caret in a table edited by rows: its row, `nil`

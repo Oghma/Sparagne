@@ -425,7 +425,7 @@ final class StatementImportModel {
 
     /// An account as the core compares them: trimmed, whatever the case.
     nonisolated static func accountKey(_ account: String) -> String {
-        account.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        account.trimmed.lowercased()
     }
 
     /// Where an account's rows go; `nil` is the file's wallet.
@@ -768,8 +768,8 @@ final class StatementImportModel {
     @discardableResult
     func makeRule(from row: StatementRow) -> Int {
         let kind = action(for: row)
-        let category = categoryText(for: row).trimmingCharacters(in: .whitespacesAndNewlines)
-        let note = noteText(for: row).trimmingCharacters(in: .whitespacesAndNewlines)
+        let category = categoryText(for: row).trimmed
+        let note = noteText(for: row).trimmed
         let rule = StatementDescriptionRule(
             contains: row.payee,
             action: kind,
@@ -1284,11 +1284,11 @@ final class StatementImportModel {
             if tickedOff { override.skip = true }
             let written = !tickedOff && (row.status == .new || Self.replaces(row))
             if written, Self.takesCategory(row) {
-                let text = categoryText(for: row).trimmingCharacters(in: .whitespacesAndNewlines)
+                let text = categoryText(for: row).trimmed
                 if !text.isEmpty, text != row.category { override.category = text }
             }
             if written, let typed = edits.notes[row.line] {
-                let note = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                let note = typed.trimmed
                 if !note.isEmpty, note != row.note { override.note = note }
             }
             return override == untouched ? nil : override

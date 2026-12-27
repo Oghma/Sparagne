@@ -175,15 +175,3 @@ struct OwnersField: View {
     /// The core takes at most eight owners.
     static let maxOwners = 8
 }
-
-/// What is wrong with an owners list, in the sheets' words.
-enum OwnersFieldText {
-    static func error(_ error: OwnersDraftError) -> String {
-        switch error {
-        case .count: String(localized: "A home or a loan has from 1 to 8 owners")
-        case .person: String(localized: "Choose each owner once")
-        case .percent: String(localized: "Type each share in percent, like 33,33")
-        case .sum: String(localized: "The shares must make 100%")
-        }
-    }
-}

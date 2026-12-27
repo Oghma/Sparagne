@@ -81,7 +81,9 @@ struct MoveSheet: View {
                 indented: false
             )
         } footer: {
-            reason(check)
+            // What keeps Sposta greyed out: in grey while the draft is only
+            // incomplete, in red when something is wrong.
+            FormFooterNote(check.problem(side: draft.side).flatMap { DraftNote($0) })
             FormCancelButton { dismiss() }
                 .disabled(moving)
             FormPrimaryButton(title: moveTitle(check)) {
@@ -367,38 +369,6 @@ struct MoveSheet: View {
     }
 
     // MARK: - The footer
-
-    /// What keeps Sposta greyed out, at the footer's left: guidance in grey
-    /// while the draft is only incomplete, in red when something is wrong.
-    private func reason(_ check: MoveCheck) -> some View {
-        let name = { (id: Uuid) in check.rows.first { $0.targetId == id }?.target?.name ?? TransactionRow.placeholder }
-        let words: (String, Bool)? = switch check.blocker {
-        case nil:
-            nil
-        case .noLines:
-            (isFlows ? String(localized: "Add a flow to move money to") : String(localized: "Add a wallet to move money to"), false)
-        case .line(let targetId, .empty):
-            (String(localized: "Type an amount for \(name(targetId))"), false)
-        case .line(_, .gone):
-            (String(localized: "Remove the line that is no longer there"), true)
-        case .line(let targetId, _):
-            (String(localized: "Fix \(name(targetId)) to move"), true)
-        case .sourceShort:
-            (String(localized: "Lower the amounts to move"), true)
-        case .sourceGone:
-            (
-                isFlows
-                    ? String(localized: "The flow to move from is no longer there")
-                    : String(localized: "The wallet to move from is no longer there"),
-                true
-            )
-        }
-        return Text(words?.0 ?? "")
-            .font(Face.ui(11.5))
-            .foregroundStyle(words?.1 == true ? Ink.negative : Ink.text3)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
 
     private func moveTitle(_ check: MoveCheck) -> String {
         check.total > 0

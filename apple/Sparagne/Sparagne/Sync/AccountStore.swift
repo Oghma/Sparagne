@@ -172,12 +172,12 @@ final class AccountStore {
 
     /// Something is typed in the address field, valid or not.
     var hasServerAddress: Bool {
-        !serverURLText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !serverURLText.isBlank
     }
 
     /// The base URL, when the field holds one with a scheme and a host.
     var baseURL: URL? {
-        let trimmed = serverURLText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = serverURLText.trimmed
         guard !trimmed.isEmpty, let url = URL(string: trimmed), url.scheme != nil, url.host() != nil
         else { return nil }
         return url
@@ -197,7 +197,7 @@ final class AccountStore {
     }
 
     private static func author(chosen: String) -> String {
-        let trimmed = chosen.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = chosen.trimmed
         return trimmed.isEmpty ? systemAuthor : trimmed
     }
 
