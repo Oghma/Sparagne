@@ -306,6 +306,10 @@ two different splits of the same loan: the first says whose account the
 installments leave, the second whose debt it is. The progress is by date,
 since the bank debits by itself and installments from before Sparagne count;
 "recorded X of Y" next to it checks the ledger, counting by month, per payer.
+An installment deleted and then restored is no longer counted there: it comes
+back as a new row without its link to the recurring period, which stays decided
+and cannot be recorded again. The app says so when it happens; the debt does
+not change.
 Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
 before the homes, the owners and the payers (§8.5).

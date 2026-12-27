@@ -192,6 +192,19 @@ struct MainWindow: View {
                 }
             }
             .motion(.default, value: store.kindMoveNotice)
+            // A restored installment its loan no longer counts: only a note,
+            // after every toast that offers something.
+            .overlay(alignment: .bottom) {
+                if store.pendingUndo == nil, store.allocationUndo?.vaultId != store.currentVault?.id,
+                   store.moveUndo?.vaultId != store.currentVault?.id,
+                   store.kindMoveNotice?.vaultId != store.currentVault?.id,
+                   let notice = store.restoredInstallment, notice.vaultId == store.currentVault?.id {
+                    RestoredInstallmentToast(notice: notice, store: store)
+                        .padding(.bottom, 48)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .motion(.default, value: store.restoredInstallment)
             .onChange(of: store.needsOnboarding) { _, needed in
                 if needed {
                     sheet = .vault

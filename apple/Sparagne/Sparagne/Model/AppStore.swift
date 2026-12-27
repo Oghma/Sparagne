@@ -288,6 +288,9 @@ final class AppStore {
     /// The last kind change that took rows out of the list on screen, while
     /// its toast offers to show them (`AppStore+KindChange.swift`).
     var kindMoveNotice: KindMoveNotice?
+    /// The note about restored rows a loan no longer counts as installments
+    /// (`RestoredInstallment.swift`).
+    var restoredInstallment: RestoredInstallment?
 
     // MARK: Filters and view state
 

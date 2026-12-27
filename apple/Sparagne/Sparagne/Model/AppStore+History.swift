@@ -39,6 +39,7 @@ extension AppStore {
                     guard let self, let id = target.rows.first else { return }
                     guard await apply([.voidTransaction(transactionId: id)], in: vaultId) else { return }
                     if kindMoveNotice?.transactionId == id { kindMoveNotice = nil }
+                    forgetRestoredInstallment(of: [id])
                 },
                 redo: { [weak self] in
                     guard let created = await self?.applyMinted(command, in: vaultId) else { return }

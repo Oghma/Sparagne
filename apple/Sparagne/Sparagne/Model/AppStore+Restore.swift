@@ -5,7 +5,8 @@ import SparagneCore
 extension AppStore {
     // The core has no un-void: a deleted row comes back as a new row with the same fields,
     // under a new id, and the deleted one stays in the history, struck through. What was
-    // tied to the old id (a recurring period, a statement import) does not follow it.
+    // tied to the old id (a recurring period, a statement import) does not follow it; for a
+    // loan's installment, `noticeRestoredInstallments` says so.
 
     /// Whether Restore is offered on `row`: a deleted one the core would take
     /// again (`RowCopy`), in a vault that may be written.
@@ -28,6 +29,7 @@ extension AppStore {
         // The delete's own step would bring the row back a second time.
         history.forget(rows: [rowId])
         recordAddedRow(command, id: created, vaultId: vault.id, name: String(localized: "Restore Row"))
+        await noticeRestoredInstallments([rowId], as: [created], in: vault.id)
         return created
     }
 
@@ -45,7 +47,7 @@ extension AppStore {
         history.voidWritten(waiting, rows: Set(pending.ids)) { target in
             LedgerStep(
                 name: String(localized: "Delete Transactions"),
-                undo: { [weak self] in await self?.bringBack(trail, target: target, in: pending.vaultId) },
+                undo: { [weak self] in await self?.bringBack(trail, of: pending.ids, target: target, in: pending.vaultId) },
                 redo: { [weak self] in await self?.deleteAgain(trail, target: target, in: pending.vaultId) }
             )
         }
@@ -53,8 +55,9 @@ extension AppStore {
 
     /// Undo: every row again, in one batch, each under a new id the step
     /// follows. Refused, the step goes: redoing it would delete rows that are
-    /// deleted already. Restore still takes them one at a time.
-    private func bringBack(_ trail: DeletedRows, target: LedgerHistory.Target, in vaultId: Uuid) async {
+    /// deleted already. Restore still takes them one at a time. `deleted` are
+    /// the rows' first ids, which a recurring period still names.
+    private func bringBack(_ trail: DeletedRows, of deleted: [Uuid], target: LedgerHistory.Target, in vaultId: Uuid) async {
         var envelopes: [CommandEnvelope] = []
         for command in trail.commands {
             envelopes.append(await core.envelope(vaultId: vaultId, command))
@@ -65,6 +68,7 @@ extension AppStore {
         }
         trail.ids = envelopes.map(\.id)
         target.rows = Set(trail.ids)
+        await noticeRestoredInstallments(Set(deleted), as: target.rows, in: vaultId)
     }
 
     /// Redo: the rows deleted at once, with no toast, and read again, since a
@@ -77,6 +81,7 @@ extension AppStore {
             return
         }
         trail.commands = deleted
+        forgetRestoredInstallment(of: Set(trail.ids))
     }
 
     /// The commands that write the rows of `ids` again, in that order, read
