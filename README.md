@@ -36,7 +36,8 @@ Accounts can also be managed from the command line, which is the way to add
 them once registration is closed: `sparagne-server user add <name>` and
 `user passwd <name>` read the password from the first line of stdin
 (`passwd` also logs the account out everywhere), `user list` prints every
-account, `user revoke <name>` revokes its tokens. They work on the data
+account, `user revoke <name>` revokes its tokens; `invite list` and `invite
+revoke <id>` do the same for the invites to vaults. They work on the data
 directory of a running server, e.g.
 `printf '%s\n' "$PW" | docker compose exec -T sparagne sparagne-server user add alice`.
 
@@ -73,6 +74,18 @@ A vault is shared by its owner (Share… in the vault's menu) with a username
 that already has an account on the same server. For one that has none the
 sheet says so: that person makes an account first, or, with registration
 closed, whoever runs the server adds it with `sparagne-server user add <name>`.
+
+Or with a link, which needs no username and no account beforehand: Create Invite
+Link, in the same sheet, makes one for an editor or a viewer, to send by any
+channel. The other person pastes it (the whole message will do) in I Have an
+Invite…, on the first launch or in Settings › Account & Server, sees which vault
+it is, who invites and on which server, then makes an account or logs in, and the
+vault arrives. The server's address is in the link. An invite works once, for
+three days, for anyone who has the link; the sheet lists the ones waiting, which
+can be cancelled, and who used the others. It makes accounts even with
+registration closed, unless the server says otherwise
+(`SPARAGNE_INVITE_REGISTRATION`, `docs/DEPLOY.md` §2.2). The link is made to be
+pasted: opened in a browser, it shows a page that says so.
 
 ## Layout
 
@@ -344,11 +357,15 @@ Because the commands are new, upgrade every Mac that syncs before creating a
 loan or recording a linked installment (`docs/DEPLOY.md` §8.4), and again
 before the homes, the owners and the payers (§8.5).
 
-⌘Z takes back an edit of a loan or a home (terms, payers and their templates,
-home, owners), an archiving and a restoring, each as a whole; if any of it was
-changed again since, here or on another Mac, it says so and changes nothing. It
-does not take back a new loan or home (the core deletes none: archive it), a
-loan's event (remove it from the inspector) or a loan's first owners.
+⌘Z takes back whatever is done to a loan or a home, each as a whole: a new one,
+an edit (terms, payers and their templates, home, owners), an event added or
+removed (with the expense recorded for an early repayment), an archiving and a
+restoring. If any of it was changed again since, here or on another Mac, it says
+so and changes nothing; so it does for a new loan or an event once an installment
+was recorded or skipped after it. A template made with a loan is archived rather
+than deleted. Not taken back: letting go of an archived payer or an archived
+home, which cannot be linked again, and the owners given to a loan as it leaves
+its home. Every Mac must run the new version first (`docs/DEPLOY.md` §8.7).
 
 Limits: monthly installments only; French amortization only (no Italian
 or German schedules); the disbursement is not recorded (a mortgage goes to

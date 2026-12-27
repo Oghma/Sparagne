@@ -26,6 +26,11 @@ actor FakeServerTransport: SyncTransport {
     private var garbledPulls: Set<Uuid> = []
     /// Seconds of `Retry-After` on every login and register, when set.
     private var rateLimit: Int?
+    /// A server from before invites does not know their routes.
+    private var knowsInvites = true
+    /// Whether an invite makes accounts.
+    private var invitesRegister = true
+    private var invites: [Invite] = []
     /// Membership removals answer `500`.
     private var failingRemovals = false
 
@@ -52,6 +57,18 @@ actor FakeServerTransport: SyncTransport {
 
     func setFailingRemovals(_ value: Bool) {
         failingRemovals = value
+    }
+
+    func setKnowsInvites(_ value: Bool) {
+        knowsInvites = value
+    }
+
+    func setInvitesRegister(_ value: Bool) {
+        invitesRegister = value
+    }
+
+    func expireInvites() {
+        for index in invites.indices { invites[index].expired = true }
     }
 
     /// Runs once, when the next `GET /vaults/{id}/members` arrives and
@@ -139,6 +156,7 @@ actor FakeServerTransport: SyncTransport {
         if parts.count == 4, parts[0] == "vaults", parts[2] == "members", request.method == "DELETE" {
             return try removeMember(request, vaultId: parts[1], username: parts[3])
         }
+        if knowsInvites, let answer = try inviteRoute(request, parts: parts) { return answer }
         return Self.failure(404, "not_found")
     }
 
@@ -325,6 +343,109 @@ actor FakeServerTransport: SyncTransport {
         case .some: memberships[vaultId]?.removeValue(forKey: username)
         }
         return SyncResponse(status: 204)
+    }
+
+    // MARK: - Invites
+
+    private struct Invite {
+        let id: Uuid
+        let token: String
+        let vaultId: Uuid
+        let role: MemberRole
+        let by: String
+        var expired = false
+        var usedBy: String?
+    }
+
+    private static let inviteExpiry: Int64 = 4_102_444_800
+
+    private func inviteRoute(_ request: SyncRequest, parts: [String]) throws -> SyncResponse? {
+        if parts.count >= 3, parts[0] == "vaults", parts[2] == "invites" {
+            guard let user = caller(request) else { return Self.failure(401, "unauthorized") }
+            guard let mine = memberships[parts[1]]?[user] else { return Self.failure(404, "not_found") }
+            guard mine == .owner else { return Self.failure(403, "forbidden") }
+            if request.method == "DELETE" {
+                guard let index = invites.firstIndex(where: { $0.id == parts[3] && $0.vaultId == parts[1] }) else {
+                    return Self.failure(404, "invite_invalid")
+                }
+                guard invites[index].usedBy == nil else { return Self.failure(410, "invite_used") }
+                invites.remove(at: index)
+                return SyncResponse(status: 204)
+            }
+            return request.method == "POST"
+                ? try createInvite(request, vaultId: parts[1], by: user)
+                : try Self.encode(invites.filter { $0.vaultId == parts[1] }.map(Self.entry))
+        }
+        guard parts.count == 2, parts[0] == "invites", let body = request.body,
+              let fields = try JSONSerialization.jsonObject(with: body) as? [String: String]
+        else { return nil }
+        if parts[1] == "accept", caller(request) == nil { return Self.failure(401, "unauthorized") }
+        guard let index = invites.firstIndex(where: { $0.token == fields["token"] }),
+              let vault = try core.vault(vaultId: invites[index].vaultId)
+        else { return Self.failure(404, "invite_invalid") }
+        let invite = invites[index]
+        if parts[1] == "accept", let user = caller(request), memberships[vault.id]?[user] != nil {
+            return Self.failure(409, "already_member")
+        }
+        if invite.usedBy != nil { return Self.failure(410, "invite_used") }
+        if invite.expired { return Self.failure(410, "invite_expired") }
+        switch parts[1] {
+        case "preview":
+            return try Self.encode(
+                InvitePreview(
+                    vaultName: vault.name,
+                    invitedBy: invite.by,
+                    role: invite.role,
+                    expiresAt: Self.inviteExpiry,
+                    mayRegister: invitesRegister
+                )
+            )
+        case "accept":
+            guard let user = caller(request) else { return nil }
+            memberships[vault.id]?[user] = invite.role
+            invites[index].usedBy = user
+            return SyncResponse(status: 204)
+        case "register":
+            guard invitesRegister else { return Self.failure(403, "registration_disabled") }
+            let made = try register(request)
+            if made.status == 201 {
+                let user = AccountRules.normalize(username: fields["username"] ?? "")
+                memberships[vault.id]?[user] = invite.role
+                invites[index].usedBy = user
+            }
+            return made
+        default:
+            return nil
+        }
+    }
+
+    private func createInvite(_ request: SyncRequest, vaultId: Uuid, by user: String) throws -> SyncResponse {
+        guard let body = request.body,
+              let fields = try JSONSerialization.jsonObject(with: body) as? [String: String],
+              let role = fields["role"].flatMap(MemberRole.init(rawValue:)), role != .owner
+        else { return Self.failure(400, "invalid_request") }
+        let invite = Invite(
+            id: UUID().uuidString.lowercased(),
+            token: "invite-\(invites.count + 1)",
+            vaultId: vaultId,
+            role: role,
+            by: user
+        )
+        invites.append(invite)
+        return try Self.encode(
+            CreatedInvite(id: invite.id, token: invite.token, expiresAt: Self.inviteExpiry),
+            status: 201
+        )
+    }
+
+    private static func entry(_ invite: Invite) -> InviteEntry {
+        InviteEntry(
+            id: invite.id,
+            role: invite.role,
+            state: invite.usedBy != nil ? .used : invite.expired ? .expired : .pending,
+            expiresAt: inviteExpiry,
+            usedBy: invite.usedBy
+        )
     }
 
     // MARK: - Plumbing

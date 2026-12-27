@@ -79,9 +79,12 @@ struct ServerAddressForm: View {
 
 /// Logging in, or making a new account: the same two fields, and for a new
 /// account the password typed twice, since nobody but the server's keeper
-/// can give another one.
+/// can give another one. With an `invite` whoever logs in joins its vault too,
+/// on its server; that starts from a new account, where the invite may make
+/// one.
 struct AccountLoginForm: View {
     let engine: SyncEngine
+    var invite: InviteRedemption? = nil
 
     @State private var username = ""
     @State private var password = ""
@@ -113,25 +116,34 @@ struct AccountLoginForm: View {
                             .keyboardShortcut(.defaultAction)
                             .disabled(!canRegister)
                             .explained(String(localized: "Make the account on the server and log in"))
-                        Button(String(localized: "Cancel")) { setRegistering(false) }
-                            .buttonStyle(.chrome(.ghost))
+                        Button(invite == nil ? String(localized: "Cancel") : String(localized: "I Have an Account")) {
+                            setRegistering(false)
+                        }
+                        .buttonStyle(.chrome(.ghost))
                     } else {
                         Button(String(localized: "Log In")) { authenticate() }
                             .buttonStyle(.chrome(.primary))
                             .keyboardShortcut(.defaultAction)
                             .disabled(!canLogIn)
                             .explained(String(localized: "Sync this Mac's vaults with the account's"))
-                        Button(String(localized: "New Account\u{2026}")) { setRegistering(true) }
-                            .buttonStyle(.chrome(.bordered))
-                            .explained(String(localized: "Make a new account on this server"))
+                        if mayRegister {
+                            Button(String(localized: "New Account\u{2026}")) { setRegistering(true) }
+                                .buttonStyle(.chrome(.bordered))
+                                .explained(String(localized: "Make a new account on this server"))
+                        }
                     }
                     if busy { ProgressView().controlSize(.small) }
                 }
                 .disabled(busy)
             }
-            if let message = engine.authMessage {
+            if let failure = invite?.failure {
+                FormNote(failure.headline, tone: .negative, detail: failure.detail)
+            } else if invite == nil, let message = engine.authMessage {
                 // The server's own English, as the detail.
                 FormNote(message, tone: .negative, detail: engine.authDetail)
+            }
+            if !mayRegister {
+                FormNote(String(localized: "This server does not make accounts from an invite: ask whoever runs it for one, then log in with it here."))
             }
             FormNote(
                 registering
@@ -139,21 +151,32 @@ struct AccountLoginForm: View {
                     : String(localized: "Forgot the password? Whoever runs the server can set a new one, with: sparagne-server user passwd <name>")
             )
         }
-        .onAppear { username = engine.account.lastUsername }
+        .onAppear {
+            // A new account is not the one that logged in here last.
+            registering = invite != nil && mayRegister
+            username = registering ? "" : engine.account.lastUsername
+        }
     }
 
     /// The name as the server will read it: trimmed and lowercased.
     private var normalizedUsername: String { AccountRules.normalize(username: username) }
 
+    /// Whether to offer a new account: always without an invite, since only
+    /// the server's answer to one says whether it takes any.
+    private var mayRegister: Bool { invite?.preview?.mayRegister ?? true }
+
+    /// An invite brings its own.
+    private var hasServer: Bool { invite != nil || engine.account.hasServerAddress }
+
     private var canLogIn: Bool {
-        engine.account.hasServerAddress && !normalizedUsername.isEmpty && !password.isEmpty
+        hasServer && !normalizedUsername.isEmpty && !password.isEmpty
     }
 
     /// Register holds the server's rules up front; logging in only needs
     /// something in every field, as an existing account logs in whatever the
     /// form thinks of its name.
     private var canRegister: Bool {
-        engine.account.hasServerAddress
+        hasServer
             && AccountRules.isValidUsername(normalizedUsername)
             && AccountRules.isValidPassword(password)
             && confirmation == password
@@ -184,7 +207,9 @@ struct AccountLoginForm: View {
         let secret = password
         busy = true
         Task {
-            if registering {
+            if let invite {
+                await invite.join(username: name, password: secret, registering: registering)
+            } else if registering {
                 await engine.register(username: name, password: secret)
             } else {
                 await engine.logIn(username: name, password: secret)

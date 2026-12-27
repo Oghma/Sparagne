@@ -80,9 +80,7 @@ pub async fn register(
         return Err(ApiError::registration_disabled());
     }
     state.limiter().begin_register(from, Instant::now())?;
-    let username = normalize_username(&credentials.username);
-    validate_username(&username)?;
-    validate_password(&credentials.password)?;
+    let username = new_account(&credentials)?;
     let response = state
         .run(move |state| {
             let hash = hash_with(state.argon(), &credentials.password)?;
@@ -93,6 +91,15 @@ pub async fn register(
         })
         .await?;
     Ok((StatusCode::CREATED, Json(response)))
+}
+
+/// The normalized username of an account about to be made, once it and the
+/// password pass the rules.
+pub(crate) fn new_account(credentials: &Credentials) -> ApiResult<String> {
+    let username = normalize_username(&credentials.username);
+    validate_username(&username)?;
+    validate_password(&credentials.password)?;
+    Ok(username)
 }
 
 /// `POST /auth/login`. The limits are checked before any hashing: a locked
@@ -177,7 +184,12 @@ pub async fn change_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn issue_token(state: &AppState, db: &ServerDb, user: User, now: i64) -> ApiResult<TokenResponse> {
+pub(crate) fn issue_token(
+    state: &AppState,
+    db: &ServerDb,
+    user: User,
+    now: i64,
+) -> ApiResult<TokenResponse> {
     db.purge_expired_tokens(now)?;
     let token = new_token();
     let expires_at = now.saturating_add(state.config().token_ttl_seconds());
@@ -240,14 +252,14 @@ fn verify_password(state: &AppState, password: &str, hash: &str) -> bool {
         .is_ok()
 }
 
-fn new_token() -> String {
+pub(crate) fn new_token() -> String {
     let mut bytes = [0u8; TOKEN_BYTES];
     rand::rng().fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
 /// Lowercase hex sha256, the shape tokens are stored in.
-fn digest(token: &str) -> String {
+pub(crate) fn digest(token: &str) -> String {
     Sha256::digest(token.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))

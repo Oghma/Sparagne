@@ -177,6 +177,55 @@ struct ServerE2ETests {
         #expect(bob.engine.serverVaults.first?.name == alice.store.currentVault?.name)
     }
 
+    @Test("An invite brings somebody with no account into the vault, and works once")
+    func inviteMakesAnAccount() async throws {
+        let server = try #require(E2EServer.url)
+        let root = try Self.temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suffix = E2EServer.suffix()
+        let alice = try await Self.owner(server: server, root: root, suffix: suffix)
+        let vaultId = try #require(alice.vaultId)
+        let invites = VaultInvites(engine: alice.engine, vaultId: vaultId)
+        await invites.create(role: .editor)
+        let link = try #require(invites.fresh?.link, "\(invites.failure ?? "no message")")
+
+        let dave = try await Peer(server: server, root: root, name: "dave")
+        let invite = InviteRedemption(engine: dave.engine)
+        invite.pasted = link
+        await invite.look()
+        #expect(invite.preview?.vaultName == "Casa \(suffix)")
+        #expect(invite.preview?.invitedBy == alice.username)
+        await invite.join(username: "d\(suffix)", password: Peer.password, registering: true)
+        #expect(invite.failure == nil)
+        #expect(dave.vaultId == vaultId)
+        #expect(dave.serverRole(vaultId) == .editor)
+        #expect(dave.store.snapshot == alice.store.snapshot)
+
+        await invites.load()
+        #expect(invites.entries.map(\.usedBy) == ["d\(suffix)"])
+        let erin = try await Peer(server: server, root: root, name: "erin")
+        let again = InviteRedemption(engine: erin.engine)
+        again.pasted = link
+        await again.look()
+        #expect(again.failure?.headline == ErrorMessages.summary(for: "invite_used"))
+
+        // One for somebody who has an account, then one cancelled.
+        try await erin.register("e\(suffix)")
+        await invites.create(role: .viewer)
+        again.pasted = try #require(invites.fresh?.link)
+        await again.look()
+        #expect(again.step == .join)
+        await again.accept()
+        #expect(erin.serverRole(vaultId) == .viewer)
+        await invites.create(role: .viewer)
+        let cancelled = try #require(invites.fresh?.link)
+        await invites.revoke(try #require(invites.entries.first { $0.state == .pending }))
+        #expect(invites.failure == nil)
+        again.pasted = cancelled
+        await again.look()
+        #expect(again.failure?.headline == ErrorMessages.summary(for: "invite_invalid"))
+    }
+
     @Test("A viewer writes nothing, a demoted editor's change is refused, and the owner's changes still arrive")
     func viewerCannotPush() async throws {
         let server = try #require(E2EServer.url)

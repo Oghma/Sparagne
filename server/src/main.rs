@@ -1,6 +1,6 @@
 //! `sparagne-server` binary. With no arguments, or `serve`, it reads the
-//! environment and serves the router; `sparagne-server user …` manages the
-//! accounts in the same data directory (`admin.rs`).
+//! environment and serves the router; `sparagne-server user …` and
+//! `invite …` manage the accounts and the invites in the same data directory (`admin.rs`).
 
 use std::{net::SocketAddr, process::ExitCode};
 
@@ -74,6 +74,8 @@ async fn serve_until_shutdown() -> Result<(), Box<dyn std::error::Error>> {
         %bind,
         data_dir,
         allow_registration = config.allow_registration,
+        invite_registration = config.invite_registration,
+        invite_ttl_days = config.invite_ttl_days,
         token_ttl_days = config.token_ttl_days,
         trust_proxy = %config.trusted_proxies,
         login_max_failures = config.login_max_failures,

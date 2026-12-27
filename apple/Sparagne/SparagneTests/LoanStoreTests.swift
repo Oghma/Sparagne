@@ -566,13 +566,11 @@ struct LoanStoreTests {
         #expect(try Self.template(store, template.id) == changed)
     }
 
-    @Test("Archiving a loan and restoring it are each undone; a new loan and an event are not steps")
+    @Test("Archiving a loan and restoring it are each undone")
     func undoArchive() async throws {
         let store = try await Self.vault()
         let manager = try LedgerHistoryTests.attachManager(to: store)
         #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
-        #expect(!manager.canUndo)
-
         #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), true))
         manager.undo()
         await store.settle()
@@ -586,15 +584,157 @@ struct LoanStoreTests {
         await store.settle()
         #expect(store.presentedError == nil)
         #expect(try Self.loan(store, "Cucina").archived)
+    }
 
-        #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), false))
-        #expect(await store.addLoanEvent(
-            .prepayment(date: TestDay.today, amount: 100, mode: .lower, fee: 0),
-            to: try Self.loan(store, "Cucina"),
-            expense: nil
-        ))
-        // The event changed the loan the earlier steps are about.
+    @Test("⌘Z on a new loan deletes it, archives the template made with it and frees one linked to it; redo makes it again, and the steps after it follow")
+    func undoNewLoan() async throws {
+        let store = try await Self.vault()
+        let terms = Self.kitchen(firstDue: try TestDay.fromToday(10))
+        let typed = try await Self.handTemplate(store, from: terms.firstDue)
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+
+        // Linked to a template that was there: it gets its amount and end back.
+        #expect(await store.createLoan(name: "Auto", note: nil, terms: terms, payment: .link([LoanPayer(recurringId: typed.id, part: .rest)])))
+        #expect(manager.undoActionName == String(localized: "Add Loan"))
+        #expect(try Self.template(store, typed.id) != typed)
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(store.loans.isEmpty)
+        #expect(try Self.template(store, typed.id) == typed)
+
+        // With a template of its own, then two more steps about it.
+        #expect(await store.createLoan(name: "Cucina", note: "Tasso fisso", terms: terms, payment: .create(try Self.target(store))))
+        let made = try Self.loan(store, "Cucina")
+        let templateId = try #require(made.payers.first?.recurringId)
+        let repayment = LoanEvent.prepayment(date: TestDay.today, amount: 200_000, mode: .lower, fee: 0)
+        #expect(await store.addLoanEvent(repayment, to: made, expense: nil))
+        #expect(await store.setLoanArchived(try Self.loan(store, "Cucina"), true))
+        for _ in 0..<3 { manager.undo() }
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(store.loans.isEmpty)
+        let vault = try #require(store.currentVault)
+        let archived = try await store.core.read { try $0.listRecurring(vaultId: vault.id, includeArchived: true) }
+        #expect(archived.first { $0.id == templateId }?.archived == true)
+
+        for _ in 0..<3 { manager.redo() }
+        await store.settle()
+        #expect(store.presentedError == nil)
+        let again = try Self.loan(store, "Cucina")
+        #expect(again.id != made.id)
+        #expect(again.archived)
+        #expect(again.note == "Tasso fisso")
+        #expect(again.events.map(\.event) == [repayment])
+        #expect(again.payers == made.payers)
+        #expect(!(try Self.template(store, templateId).archived))
+
+        for _ in 0..<3 { manager.undo() }
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(store.loans.isEmpty)
+    }
+
+    @Test("A new loan whose first installment was recorded since stays: the alert says why and the step goes")
+    func undoNewLoanInUse() async throws {
+        let store = try await Self.vault()
+        let terms = Self.kitchen(firstDue: TestDay.today)
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: terms, payment: .create(try Self.target(store))))
+        let loan = try Self.loan(store, "Cucina")
+        let templateId = try #require(loan.payers.first?.recurringId)
+        let vault = try #require(store.currentVault)
+        #expect(await store.apply([.skipRecurring(recurringId: templateId, periodDate: TestDay.today)], in: vault.id))
+        let before = try await TestStore.outbox(store)
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError != nil)
+        #expect(try await TestStore.outbox(store) == before)
+        #expect(try Self.loan(store, "Cucina") == loan)
         #expect(!manager.canUndo)
+        #expect(!manager.canRedo)
+    }
+
+    @Test("The template made from the inspector is one step: undo takes it off the loan and archives it, redo links the same one")
+    func undoLoanRecurring() async throws {
+        let store = try await Self.vault()
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .none))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        #expect(await store.createLoanRecurring(for: try Self.loan(store, "Cucina"), target: try Self.target(store)))
+        let linked = try Self.loan(store, "Cucina")
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina").payers.isEmpty)
+        #expect(store.recurringTemplates.allSatisfy { $0.archived })
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina") == linked)
+        #expect(try Self.template(store, linked.payers.first?.recurringId).archived == false)
+    }
+
+    @Test("An early repayment and its expense go together, and redo brings the same expense back")
+    func undoAddedEvent() async throws {
+        let store = try await Self.vault()
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .create(try Self.target(store))))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let loan = try Self.loan(store, "Cucina")
+        let template = try Self.template(store, loan.payers.first?.recurringId)
+        let repayment = LoanEvent.prepayment(date: TestDay.today, amount: 50_000, mode: .lower, fee: 0)
+        #expect(await store.addLoanEvent(repayment, to: loan, expense: try Self.target(store)))
+        #expect(manager.undoActionName == String(localized: "Add Loan Event"))
+        let expense = try #require(try await Self.everyRow(store).first { $0.amount == 50_000 })
+
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina") == loan)
+        #expect(try Self.template(store, template.id) == template)
+        #expect(!store.transactions.contains { $0.id == expense.id && !$0.voided })
+
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina").events.map(\.event) == [repayment])
+        #expect(try await Self.everyRow(store).first { $0.id == expense.id }?.voided == false)
+    }
+
+    @Test("A removed event comes back in its place among those of its day, and the steps before the removal still find it")
+    func undoRemovedEvent() async throws {
+        let store = try await Self.vault()
+        #expect(await store.createLoan(name: "Cucina", note: nil, terms: Self.kitchen(firstDue: try TestDay.fromToday(10)), payment: .create(try Self.target(store))))
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        // Same day: which one is first changes what each leaves to repay.
+        let first = LoanEvent.prepayment(date: TestDay.today, amount: 200_000, mode: .lower, fee: 0)
+        let second = LoanEvent.prepayment(date: TestDay.today, amount: 100_000, mode: .shorten, fee: 0)
+        #expect(await store.addLoanEvent(first, to: try Self.loan(store, "Cucina"), expense: nil))
+        #expect(await store.addLoanEvent(second, to: try Self.loan(store, "Cucina"), expense: nil))
+        let loan = try Self.loan(store, "Cucina")
+        #expect(loan.events.map(\.event) == [first, second])
+        let rows = try await Self.schedule(store, loan).rows.map(\.residual)
+
+        #expect(await store.removeLoanEvent(try #require(loan.events.first).id, from: loan))
+        #expect(manager.undoActionName == String(localized: "Remove Loan Event"))
+        manager.undo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        let back = try Self.loan(store, "Cucina")
+        #expect(back.events.map(\.event) == [first, second])
+        #expect(try await Self.schedule(store, back).rows.map(\.residual) == rows)
+
+        manager.redo()
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina").events.map(\.event) == [second])
+
+        // The removal, then both additions.
+        for _ in 0..<3 { manager.undo() }
+        await store.settle()
+        #expect(store.presentedError == nil)
+        #expect(try Self.loan(store, "Cucina").events.isEmpty)
     }
 
     @Test("A template changed since stops the undo: nothing is written, the alert says why and the step goes")

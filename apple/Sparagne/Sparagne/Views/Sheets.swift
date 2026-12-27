@@ -20,11 +20,15 @@ struct OnboardingSheet: View {
     @State private var walletName = String(localized: "Cash")
     @State private var openingBalance = ""
     @State private var page: Page = .vault
+    /// Made when its page opens.
+    @State private var invite: InviteRedemption?
 
     enum Page {
         case vault
         /// The login, then the wait for the account's vaults.
         case account
+        /// A link to somebody's vault, with or without an account.
+        case invite
     }
 
     /// Zero when blank, `nil` while the text is not an amount.
@@ -46,12 +50,21 @@ struct OnboardingSheet: View {
         FormSheet(title, subtitle: subtitle) {
             if let engine, page == .account {
                 accountPage(engine)
+            } else if let engine, page == .invite, let invite {
+                InviteForm(engine: engine, invite: invite)
+                    // The vault closes the sheet as it arrives; until then,
+                    // or if it does not, the account's page says why.
+                    .onChange(of: invite.step) { _, step in
+                        if case .joined = step { page = .account }
+                    }
             } else {
                 vaultFields
             }
         } footer: {
             if let engine, page == .account {
                 accountButtons(engine)
+            } else if page == .invite {
+                FormCancelButton(title: String(localized: "Back")) { page = .vault }
             } else {
                 vaultButtons
             }
@@ -60,12 +73,16 @@ struct OnboardingSheet: View {
 
     private var title: String {
         if page == .account { return String(localized: "Log In to Your Account") }
+        if page == .invite { return String(localized: "Use an Invite") }
         return isFirstRun ? String(localized: "Welcome to Sparagne") : String(localized: "New Vault")
     }
 
     private var subtitle: String? {
         if page == .account {
             return String(localized: "Your vaults arrive from the server as soon as you log in.")
+        }
+        if page == .invite {
+            return String(localized: "Someone sent you a link to their vault. Paste it here.")
         }
         // The three concepts, once, before the first one is named.
         return isFirstRun
@@ -112,6 +129,13 @@ struct OnboardingSheet: View {
         if offersAccount {
             Button(String(localized: "I Already Have an Account\u{2026}")) { page = .account }
                 .buttonStyle(.chrome(.bordered))
+            if let engine {
+                Button(String(localized: "I Have an Invite\u{2026}")) {
+                    invite = InviteRedemption(engine: engine)
+                    page = .invite
+                }
+                .buttonStyle(.chrome(.bordered))
+            }
         }
         if !isFirstRun {
             FormCancelButton { dismiss() }

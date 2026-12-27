@@ -822,6 +822,7 @@ struct ErrorMessagesTests {
         "offline", "unauthorized", "forbidden", "author_mismatch",
         "registration_disabled", "invalid_request", "invalid_response",
         "invalid_server_url", "server_error", "not_a_member", "unknown_user",
+        "invite_invalid", "invite_expired", "invite_used", "invites_unsupported",
     ]
 
     @Test("Every documented error code maps to a non-empty localized summary")
@@ -842,6 +843,7 @@ struct ErrorMessagesTests {
             "offline", "unauthorized", "forbidden", "author_mismatch",
             "registration_disabled", "invalid_request", "invalid_response",
             "invalid_server_url", "server_error", "not_a_member", "unknown_user",
+            "invite_invalid", "invite_expired", "invite_used", "invites_unsupported",
         ] {
             let recovery = ErrorMessages.recovery(for: code)
             #expect(recovery != nil && recovery != general, "nothing to do for \(code)")

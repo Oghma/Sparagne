@@ -32,9 +32,8 @@ struct LoanLedgerTarget: Equatable, Sendable {
 ///
 /// Every write is one batch on the vault on screen, refused before the core
 /// on a vault only read, and one step of Edit ▸ Undo where it can be put back
-/// exactly (`applyUndoable`): the edits of a loan, its home and its payers,
-/// its archiving and restoring. Not a new loan nor its events: the core
-/// deletes no loan, and an event written again is another one.
+/// exactly (`applyUndoable`). A template made with a loan is archived by the
+/// undo, not deleted: the core deletes none, and redo restores it.
 extension AppStore {
     /// «Crea prestito» and «Salva» of the loan sheet: the draft as one
     /// batch, a new loan's `[CreateRecurring?, CreateLoan, SetLoanAsset?,
@@ -117,7 +116,7 @@ extension AppStore {
         if !payers.isEmpty {
             envelopes.append(await core.envelope(vaultId: vault.id, .setLoanPayers(loanId: loan.id, payers: payers)))
         }
-        return await applyLoanWrite(envelopes, named: nil, terms: terms, events: [], payers: payers, in: vault.id)
+        return await applyLoanWrite(envelopes, named: String(localized: "Add Loan"), terms: terms, events: [], payers: payers, in: vault.id)
     }
 
     /// Saves the loan's name, note and terms as edited, and its home,
@@ -204,7 +203,7 @@ extension AppStore {
         envelopes.append(add)
         return await applyLoanWrite(
             envelopes,
-            named: nil,
+            named: String(localized: "Add Loan Event"),
             terms: loan.terms,
             events: events,
             schedule: schedule,
@@ -229,7 +228,14 @@ extension AppStore {
         guard let vault = currentVault, !refusedAsReadOnly() else { return false }
         let remove = await core.envelope(vaultId: vault.id, .removeLoanEvent(loanId: loan.id, eventId: eventId))
         let events = loan.events.filter { $0.id != eventId }
-        return await applyLoanWrite([remove], named: nil, terms: loan.terms, events: events, payers: loan.payers, in: vault.id)
+        return await applyLoanWrite(
+            [remove],
+            named: String(localized: "Remove Loan Event"),
+            terms: loan.terms,
+            events: events,
+            payers: loan.payers,
+            in: vault.id
+        )
     }
 
     /// Links the loan to one expense template, which pays the whole
@@ -272,7 +278,7 @@ extension AppStore {
             vaultId: vault.id,
             .setLoanPayers(loanId: loan.id, payers: [LoanPayer(recurringId: template.id, part: .rest)])
         )
-        return await applyUndoable([template, link], named: nil, in: vault.id)
+        return await applyUndoable([template, link], named: Self.loanChangeName, in: vault.id)
     }
 
     /// Archives the loan, or restores it; a restored loan drives its
@@ -364,7 +370,7 @@ extension AppStore {
     /// active, the `UpdateRecurring` that brings it in line with the
     /// schedule of `terms` and `events` (the loan as the batch leaves it):
     /// its part of the installment, and the end. Then applied as one batch,
-    /// the undo step `name` when it has one (`applyUndoable`).
+    /// the undo step `name` (`applyUndoable`).
     /// `known` is that schedule when the caller already has it. A schedule
     /// the core cannot work out is its refusal, on the alert, and nothing is
     /// written.
@@ -374,7 +380,7 @@ extension AppStore {
     /// through: it would otherwise keep coming due on a debt already paid.
     private func applyLoanWrite(
         _ envelopes: [CommandEnvelope],
-        named name: String?,
+        named name: String,
         terms: LoanTerms,
         events: [LoanEventView],
         schedule known: LoanSchedule? = nil,

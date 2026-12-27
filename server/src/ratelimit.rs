@@ -1,6 +1,6 @@
 //! In-memory brakes on guessing passwords and on mass registration
 //! (`docs/DEPLOY.md` §2): logins count per username and per client address,
-//! registrations per address. A bucket counts hits in a window that opens
+//! invites with the address's logins, registrations per address. A bucket counts hits in a window that opens
 //! with its first hit; the hit that reaches the limit blocks the key for a
 //! whole window, during which the request is `429` before any password is
 //! hashed. A login counts when it starts, so a burst of parallel guesses
@@ -90,8 +90,20 @@ impl RateLimiter {
     /// The password was right: the username starts over and the address gets
     /// its hit back.
     pub fn login_succeeded(&self, username: &str, from: IpAddr) {
+        self.lock().remove(&Key::Username(username.to_string()));
+        self.address_succeeded(from);
+    }
+
+    /// Starts the use of an invite from `from`. It counts as a login there:
+    /// a token nobody issued is a guess like a wrong password.
+    pub fn begin_invite(&self, from: IpAddr, now: Instant) -> ApiResult<()> {
+        self.begin_login(None, from, now)
+    }
+
+    /// What was presented from `from` was right: the address gets its hit
+    /// back.
+    pub fn address_succeeded(&self, from: IpAddr) {
         let mut buckets = self.lock();
-        buckets.remove(&Key::Username(username.to_string()));
         if let Some(bucket) = buckets.get_mut(&Key::LoginFrom(network(from))) {
             bucket.hits = bucket.hits.saturating_sub(1);
             if bucket.hits < self.config.ip_max_failures {

@@ -10,7 +10,7 @@ use common::{
     *,
 };
 use jiff::ToSpan;
-use rusqlite::{Connection, types::Value};
+use rusqlite::Connection;
 use sparagne_core::{
     Command, CommandEnvelope, Core, Currency, DomainError, FlowMode, TransactionPatch,
     loan::{LoanPayer, PayerPart},
@@ -24,31 +24,6 @@ fn void(transaction_id: Uuid) -> Command {
 
 fn restore(transaction_id: Uuid) -> Command {
     Command::RestoreTransaction { transaction_id }
-}
-
-/// Every row of every table but the log, rowids included.
-fn tables(db: &TempDb) -> Vec<String> {
-    let conn = Connection::open(db.path()).unwrap();
-    let names: Vec<String> = conn
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'commands' ORDER BY name")
-        .unwrap()
-        .query_map([], |r| r.get(0))
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    let mut out = Vec::new();
-    for name in names {
-        let mut stmt = conn
-            .prepare(&format!("SELECT rowid, * FROM {name} ORDER BY rowid"))
-            .unwrap();
-        let columns = stmt.column_count();
-        let mut rows = stmt.query([]).unwrap();
-        while let Some(row) = rows.next().unwrap() {
-            let values: Vec<Value> = (0..columns).map(|i| row.get(i).unwrap()).collect();
-            out.push(format!("{name} {values:?}"));
-        }
-    }
-    out
 }
 
 fn ids(db: &TempDb, sql: &str) -> Vec<Uuid> {
