@@ -79,16 +79,22 @@ struct StatementReview: View {
             GridCell(width: ReviewColumn.line, alignment: .trailing) {
                 heading("#", spoken: String(localized: "Number"))
             }
+            .explained(String(localized: "The line of the file"))
             GridCell(width: ReviewColumn.date) { heading(String(localized: "Date")) }
             if model.mapping.accountColumn != nil {
                 GridCell(width: ReviewColumn.account) { heading(String(localized: "Statement account")) }
             }
             GridCell { heading(String(localized: "Description")) }
+                .explained(String(localized: "The note the transaction gets: click to change it, the bank's own text shows on hover"))
             GridCell(width: ReviewColumn.amount, alignment: .trailing) { heading(String(localized: "Amount")) }
             GridCell(width: ReviewColumn.kind) { heading(String(localized: "Kind")) }
+                .explained(String(localized: "What the row is taken for: click to change it, a transfer and skip among the choices"))
             GridCell(width: ReviewColumn.status) { heading(String(localized: "Status")) }
+                .explained(String(localized: "What the import does with the row; the ? beside it says why"))
             GridCell(width: ReviewColumn.category) { heading(String(localized: "Category")) }
+                .explained(String(localized: "The category, completed as you type, a new name making a new one; for a transfer, the other wallet"))
             GridCell(width: ReviewColumn.envelope) { heading(String(localized: "Flow")) }
+                .explained(String(localized: "The flow the row goes in, the file's unless you pick another"))
         }
     }
 
@@ -695,6 +701,9 @@ private struct IncludeBox: View {
         .accessibilityRepresentation {
             Toggle(String(localized: "Import"), isOn: Binding(get: { isOn }, set: set))
         }
+        .help(isOn
+            ? String(localized: "The row is imported: click to leave it out")
+            : String(localized: "The row is left out: click to import it"))
     }
 }
 

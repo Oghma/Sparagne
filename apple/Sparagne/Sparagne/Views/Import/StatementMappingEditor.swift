@@ -78,7 +78,10 @@ struct StatementMappingEditor: View {
         // The core reads no envelope as Unallocated.
         let flows: [Uuid?] = model.store.flows.map { $0.isUnallocated ? nil : Optional($0.id) }
         return FormGroup(String(localized: "Target")) {
-            FormRow(String(localized: "Wallet")) {
+            FormRow(
+                String(localized: "Wallet"),
+                help: String(localized: "The account or card the file comes from: its rows are written there")
+            ) {
                 FormPicker(
                     label: String(localized: "Wallet"),
                     selection: $model.walletId,
@@ -86,7 +89,10 @@ struct StatementMappingEditor: View {
                     title: model.store.names.walletChoice
                 )
             }
-            FormRow(String(localized: "Flow")) {
+            FormRow(
+                String(localized: "Flow"),
+                help: String(localized: "The flow the rows start in; each row can be given another in the preview")
+            ) {
                 FormPicker(label: String(localized: "Flow"), selection: $model.flowId, options: flows, title: flowName)
             }
             FormRow(String(localized: "Duplicates also in")) { alsoCheck }
@@ -306,7 +312,10 @@ struct StatementMappingEditor: View {
                     requiredColumn(String(localized: "Amount"), $model.mapping.amountColumn)
                 }
             }
-            FormRow(String(localized: "Description")) { descriptionColumns }
+            FormRow(
+                String(localized: "Description"),
+                help: String(localized: "The columns that make the note; several are joined with a space, in the order you tick them")
+            ) { descriptionColumns }
             advancedToggle
             if showsAdvanced { advancedColumns }
         }
@@ -338,17 +347,27 @@ struct StatementMappingEditor: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(showsAdvanced ? String(localized: "Expanded") : String(localized: "Collapsed"))
+        .explained(String(localized: "Columns most files do without: type, status, currency, bank category, account"))
     }
 
     private var advancedColumns: some View {
         Group {
-            FormRow(String(localized: "Type")) {
+            FormRow(
+                String(localized: "Type"),
+                help: String(localized: "The column naming the kind of operation: the rules under Types read it")
+            ) {
                 optionalColumn(String(localized: "Type"), $model.mapping.typeColumn)
             }
-            FormRow(String(localized: "Status")) {
+            FormRow(
+                String(localized: "Status"),
+                help: String(localized: "The column saying whether a row went through: rows with some statuses can be skipped")
+            ) {
                 optionalColumn(String(localized: "Status"), $model.mapping.statusColumn)
             }
-            FormRow(String(localized: "Currency")) {
+            FormRow(
+                String(localized: "Currency"),
+                help: String(localized: "The column with the currency: rows not in the vault's are left out as invalid")
+            ) {
                 optionalColumn(String(localized: "Currency"), $model.mapping.currencyColumn)
             }
             FormRow(String(localized: "Bank category")) {
@@ -452,7 +471,10 @@ struct StatementMappingEditor: View {
             }
             // Two columns say which way the money goes themselves.
             if !model.mapping.splitsAmount {
-                FormRow(String(localized: "Amount sign")) {
+                FormRow(
+                    String(localized: "Amount sign"),
+                    help: String(localized: "How the file writes spending: most banks with a minus, some cards without")
+                ) {
                     FormPicker(
                         label: String(localized: "Amount sign"),
                         selection: $model.mapping.amountSign,
@@ -462,7 +484,11 @@ struct StatementMappingEditor: View {
                 }
             }
             FormRow(String(localized: "Decimal comma")) {
-                FormSwitch(label: String(localized: "Decimal comma"), isOn: model.mapping.decimalComma) {
+                FormSwitch(
+                    label: String(localized: "Decimal comma"),
+                    isOn: model.mapping.decimalComma,
+                    help: String(localized: "On for amounts such as 1.234,56, off for 1,234.56")
+                ) {
                     model.chooseDecimalComma($0)
                 }
             }
@@ -486,6 +512,7 @@ struct StatementMappingEditor: View {
         VStack(alignment: .leading, spacing: metrics.rowSpacing) {
             HStack(spacing: 8) {
                 FormGroupLabel(String(localized: "Types"))
+                    .help(String(localized: "What each row becomes, by its value in the type column; by sign, the amount's sign says expense or income"))
                 Spacer(minLength: 8)
                 if model.mapping.typeColumn != nil { addRuleMenu }
             }
@@ -632,6 +659,7 @@ struct StatementMappingEditor: View {
                         Text(verbatim: "+ \(value)")
                     }
                     .buttonStyle(.chrome(.ghost, small: true))
+                    .explained(String(localized: "Skips the rows with this status"))
                 }
             }
         }
@@ -703,6 +731,7 @@ struct LookalikeNotes: View {
                         }
                         .buttonStyle(.chrome(.ghost, small: true))
                         .fixedSize()
+                        .explained(String(localized: "Compares the file with that wallet too, so rows typed there by hand are not imported twice"))
                         // Not while a sync round or the import runs: the
                         // plan on screen is about to be compared or written.
                         .disabled(model.isLocked)
@@ -951,5 +980,6 @@ private struct StatusField: View {
                 add(text)
                 text = ""
             }
+            .explained(String(localized: "Type a status and \u{21A9} to skip its rows"))
     }
 }

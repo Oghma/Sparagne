@@ -70,6 +70,7 @@ private struct RejectedRow: View {
             Spacer(minLength: 8)
             Button(String(localized: "Dismiss"), action: dismiss)
                 .buttonStyle(.chrome(.ghost, small: true))
+                .explained(String(localized: "Takes it off this list; nothing else changes, as it is not in the balances already"))
         }
         .padding(.horizontal, Metrics.cardPad)
         .padding(.vertical, 8)
@@ -95,6 +96,10 @@ struct ShareVaultSheet: View {
 
     var body: some View {
         FormSheet(String(localized: "Share Vault"), subtitle: vault.name, width: 460) {
+            FormNote(
+                String(localized: "Whoever you add needs an account on the same server as you. An editor adds and changes everything as you do; a viewer only reads. Only you can share the vault or remove someone."),
+                indented: false
+            )
             FormGroup(String(localized: "Members")) {
                 Panel(padding: 0) {
                     ScrollView {
@@ -120,6 +125,7 @@ struct ShareVaultSheet: View {
                     title: \.label
                 )
                 .frame(width: Metrics.scaled(120))
+                .explained(String(localized: "An editor may change the vault, a viewer only reads it"))
                 Button(String(localized: "Add")) {
                     let username = trimmedUsername
                     act {
@@ -129,6 +135,7 @@ struct ShareVaultSheet: View {
                 }
                 .buttonStyle(.chrome(.bordered))
                 .disabled(trimmedUsername.isEmpty || busy)
+                .explained(String(localized: "Shares the vault with them; adding someone already here changes their role"))
             }
 
             if let message {
@@ -151,6 +158,7 @@ struct ShareVaultSheet: View {
                 FormDestructiveButton(title: String(localized: "Remove"), small: true) {
                     act { try await engine.removeMember(vaultId: vault.id, username: member.username) }
                 }
+                .explained(String(localized: "Stops sharing the vault with them; what they wrote stays"))
             }
         }
         .font(Face.ui(13))

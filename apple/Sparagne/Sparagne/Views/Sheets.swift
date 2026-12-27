@@ -84,10 +84,16 @@ struct OnboardingSheet: View {
             if let taken = VaultNaming.duplicate(of: vaultName, in: takenNames) {
                 DuplicateNameWarning(name: taken)
             }
-            FormRow(String(localized: "First wallet")) {
+            FormRow(
+                String(localized: "First wallet"),
+                help: String(localized: "Where your money sits, such as an account, a card or cash; more are added in Setup")
+            ) {
                 FormTextField(label: String(localized: "First wallet"), text: $walletName)
             }
-            FormRow(String(localized: "Opening balance")) {
+            FormRow(
+                String(localized: "Opening balance"),
+                help: String(localized: "What is in it today, such as 1.250,00; with a minus for a card in debt, empty for zero")
+            ) {
                 FormTextField(label: String(localized: "Opening balance"), text: $openingBalance, prompt: MoneyPrompt.zero)
             }
             // The core's `Currency` has the euro alone, and a vault's cannot be changed.

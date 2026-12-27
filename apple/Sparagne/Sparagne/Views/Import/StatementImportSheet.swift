@@ -385,6 +385,7 @@ private struct StepItem: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title)
                 .accessibilityAddTraits(.isButton)
+                .explained(String(localized: "Goes to this step"))
         } else {
             label
                 .accessibilityElement(children: .ignore)
@@ -429,6 +430,7 @@ private struct StatementCountsLine: View {
 
     var body: some View {
         StatusLine(items: items)
+            .help(String(localized: "What importing now would do with the file's rows; the ? beside a row says why it counts where it does"))
     }
 
     private var items: [StatusItem] {

@@ -56,6 +56,7 @@ struct ManagementSheet: View {
                 )
             }
         }
+        .explained(String(localized: "The vault on screen: choose another to open it"))
     }
 
     /// The life cycle, each action only when it would go through: the core
@@ -74,10 +75,12 @@ struct ManagementSheet: View {
                 }
                 if permissions.mayLeave {
                     Button(String(localized: "Leave…")) { present(.leaveVault(vault)) }
+                        .explained(String(localized: "Takes a vault shared with you off this Mac; the others keep it"))
                 }
                 Spacer(minLength: 8)
                 if permissions.mayDelete {
                     FormDestructiveButton(title: String(localized: "Delete…")) { present(.deleteVault(vault)) }
+                        .explained(String(localized: "Asks first, and says what goes with it"))
                 }
             }
         }

@@ -3801,6 +3801,22 @@
         }
       }
     },
+    "An editor may change the vault, a viewer only reads it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An editor may change the vault, a viewer only reads it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un collaboratore può modificare il vault, un lettore lo legge soltanto"
+          }
+        }
+      }
+    },
     "An event falls after the end of the loan.": {
       "localizations": {
         "en": {
@@ -4245,6 +4261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiedi a chi gestisce il server di creare l'account, poi accedi con quello."
+          }
+        }
+      }
+    },
+    "Asks first, and says what goes with it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks first, and says what goes with it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede prima conferma e dice cosa si perde"
           }
         }
       }
@@ -5441,6 +5473,22 @@
         }
       }
     },
+    "Columns most files do without: type, status, currency, bank category, account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns most files do without: type, status, currency, bank category, account"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colonne di cui la maggior parte dei file fa a meno: tipo, stato, valuta, categoria della banca, conto"
+          }
+        }
+      }
+    },
     "Command Palette": {
       "localizations": {
         "en": {
@@ -5469,6 +5517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Palette comandi…"
+          }
+        }
+      }
+    },
+    "Compares the file with that wallet too, so rows typed there by hand are not imported twice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compares the file with that wallet too, so rows typed there by hand are not imported twice"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confronta il file anche con quel conto, così le righe scritte lì a mano non vengono importate due volte"
           }
         }
       }
@@ -6381,6 +6445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elimina il movimento, con qualche secondo per annullare; ⌘⌫ elimina quello della cella selezionata"
+          }
+        }
+      }
+    },
+    "Deletes the transfers of this move, all together": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the transfers of this move, all together"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina i trasferimenti di questo spostamento, tutti insieme"
           }
         }
       }
@@ -8377,6 +8457,38 @@
         }
       }
     },
+    "Goes to the row in the list it moved to": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to the row in the list it moved to"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va alla riga nell'elenco in cui si è spostata"
+          }
+        }
+      }
+    },
+    "Goes to this step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to this step"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Va a questo passo"
+          }
+        }
+      }
+    },
     "Grows with each installment. The value is the deed's, it does not follow the market.": {
       "localizations": {
         "en": {
@@ -8677,6 +8789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quanto spostarci subito da Non allocato; vuoto per niente"
+          }
+        }
+      }
+    },
+    "How the file writes spending: most banks with a minus, some cards without": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the file writes spending: most banks with a minus, some cards without"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come il file scrive le spese: quasi tutte le banche con il meno, alcune carte senza"
           }
         }
       }
@@ -13161,6 +13289,22 @@
         }
       }
     },
+    "On for amounts such as 1.234,56, off for 1,234.56": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On for amounts such as 1.234,56, off for 1,234.56"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso per importi come 1.234,56, spento per 1,234.56"
+          }
+        }
+      }
+    },
     "On income": {
       "localizations": {
         "en": {
@@ -14133,6 +14277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimette il periodo da distribuire"
+          }
+        }
+      }
+    },
+    "Puts the rows back; Edit ▸ Undo (⌘Z) does the same, also later": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts the rows back; Edit ▸ Undo (⌘Z) does the same, also later"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimette le righe; Modifica ▸ Annulla (⌘Z) fa lo stesso, anche dopo"
           }
         }
       }
@@ -16097,6 +16257,22 @@
         }
       }
     },
+    "Shares the vault with them; adding someone already here changes their role": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares the vault with them; adding someone already here changes their role"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condivide il vault con questa persona; aggiungere chi c'è già ne cambia il ruolo"
+          }
+        }
+      }
+    },
     "Share…": {
       "localizations": {
         "en": {
@@ -16561,6 +16737,22 @@
         }
       }
     },
+    "Skips the rows with this status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips the rows with this status"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salta le righe con questo stato"
+          }
+        }
+      }
+    },
     "Some banks write money out and money in under two columns, such as Debit and Credit.": {
       "localizations": {
         "en": {
@@ -16897,6 +17089,22 @@
         }
       }
     },
+    "Stops sharing the vault with them; what they wrote stays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops sharing the vault with them; what they wrote stays"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smette di condividere il vault con questa persona; quello che ha scritto resta"
+          }
+        }
+      }
+    },
     "Suggested category %@, tab to add it": {
       "localizations": {
         "en": {
@@ -17105,6 +17313,22 @@
         }
       }
     },
+    "Takes a vault shared with you off this Mac; the others keep it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes a vault shared with you off this Mac; the others keep it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie da questo Mac un vault condiviso con te; gli altri lo mantengono"
+          }
+        }
+      }
+    },
     "Takes every payer off the loan": {
       "localizations": {
         "en": {
@@ -17117,6 +17341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toglie tutti i pagatori dal prestito"
+          }
+        }
+      }
+    },
+    "Takes it off this list; nothing else changes, as it is not in the balances already": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes it off this list; nothing else changes, as it is not in the balances already"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La toglie da questo elenco; non cambia altro, perché già non è nei saldi"
           }
         }
       }
@@ -17361,6 +17601,22 @@
         }
       }
     },
+    "The account or card the file comes from: its rows are written there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The account or card the file comes from: its rows are written there"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il conto o la carta da cui viene il file: le sue righe vengono scritte lì"
+          }
+        }
+      }
+    },
     "The address starts with https://, such as https://sparagne.example.com.": {
       "localizations": {
         "en": {
@@ -17521,6 +17777,22 @@
         }
       }
     },
+    "The category, completed as you type, a new name making a new one; for a transfer, the other wallet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The category, completed as you type, a new name making a new one; for a transfer, the other wallet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La categoria, completata mentre scrivi, un nome nuovo ne crea una; per un trasferimento, l'altro conto"
+          }
+        }
+      }
+    },
     "The changes waiting here are signed with another name. Log out and log in again to sign them with this account.": {
       "localizations": {
         "en": {
@@ -17565,6 +17837,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "La colonna che segna le due metà di uno spostamento tra due tuoi conti della banca."
+          }
+        }
+      }
+    },
+    "The column naming the kind of operation: the rules under Types read it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The column naming the kind of operation: the rules under Types read it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La colonna con il tipo di operazione: la leggono le regole sotto Tipi"
+          }
+        }
+      }
+    },
+    "The column saying whether a row went through: rows with some statuses can be skipped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The column saying whether a row went through: rows with some statuses can be skipped"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La colonna che dice se una riga è andata a buon fine: le righe con certi stati si possono saltare"
+          }
+        }
+      }
+    },
+    "The column with the currency: rows not in the vault's are left out as invalid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The column with the currency: rows not in the vault's are left out as invalid"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La colonna con la valuta: le righe in una valuta diversa da quella del vault restano fuori come non valide"
+          }
+        }
+      }
+    },
+    "The columns that make the note; several are joined with a space, in the order you tick them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The columns that make the note; several are joined with a space, in the order you tick them"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le colonne che fanno la nota; se sono più d'una vengono unite con uno spazio, nell'ordine in cui le spunti"
           }
         }
       }
@@ -18001,6 +18337,38 @@
         }
       }
     },
+    "The flow the row goes in, the file's unless you pick another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow the row goes in, the file's unless you pick another"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso in cui va la riga, quello del file se non ne scegli un altro"
+          }
+        }
+      }
+    },
+    "The flow the rows start in; each row can be given another in the preview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow the rows start in; each row can be given another in the preview"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il flusso da cui partono le righe; nell'anteprima se ne può scegliere un altro per ognuna"
+          }
+        }
+      }
+    },
     "The flow to move from is no longer there": {
       "localizations": {
         "en": {
@@ -18221,6 +18589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La riga riceve meno di quello che chiede: il tetto del flusso non prende altro"
+          }
+        }
+      }
+    },
+    "The line of the file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The line of the file"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga del file"
           }
         }
       }
@@ -18609,6 +18993,22 @@
         }
       }
     },
+    "The note the transaction gets: click to change it, the bank's own text shows on hover": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The note the transaction gets: click to change it, the bank's own text shows on hover"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nota che avrà il movimento: clic per cambiarla, il testo della banca appare al passaggio del mouse"
+          }
+        }
+      }
+    },
     "The opening balance of a new wallet goes to Unallocated": {
       "localizations": {
         "en": {
@@ -18893,6 +19293,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ricorrenza «%1$@» resta a %2$@ e finisce il %3$@."
+          }
+        }
+      }
+    },
+    "The row is imported: click to leave it out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row is imported: click to leave it out"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga viene importata: clic per escluderla"
+          }
+        }
+      }
+    },
+    "The row is left out: click to import it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row is left out: click to import it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riga è esclusa: clic per importarla"
           }
         }
       }
@@ -19477,6 +19909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il vault vive solo su questo Mac. Collega un server per averlo su altri dispositivi o condividerlo."
+          }
+        }
+      }
+    },
+    "The vault on screen: choose another to open it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault on screen: choose another to open it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il vault sullo schermo: scegline un altro per aprirlo"
           }
         }
       }
@@ -20621,6 +21069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi il nome della persona, o quanto basta per distinguerlo dagli altri."
+          }
+        }
+      }
+    },
+    "Type a status and ↩ to skip its rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a status and ↩ to skip its rows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi uno stato e ↩ per saltare le sue righe"
           }
         }
       }
@@ -21841,6 +22305,22 @@
         }
       }
     },
+    "What each row becomes, by its value in the type column; by sign, the amount's sign says expense or income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each row becomes, by its value in the type column; by sign, the amount's sign says expense or income"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa diventa ogni riga, secondo il suo valore nella colonna del tipo; «Secondo il segno» vuol dire che è il segno dell'importo a dire se è spesa o entrata"
+          }
+        }
+      }
+    },
     "What falls due from tomorrow on: nothing to do until its day, when it moves to To confirm": {
       "localizations": {
         "en": {
@@ -21853,6 +22333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa scade da domani in poi: non c'è nulla da fare fino al suo giorno, quando passa in Da confermare"
+          }
+        }
+      }
+    },
+    "What importing now would do with the file's rows; the ? beside a row says why it counts where it does": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What importing now would do with the file's rows; the ? beside a row says why it counts where it does"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa farebbe l'importazione adesso con le righe del file; il ? accanto a una riga dice perché conta lì"
           }
         }
       }
@@ -22017,6 +22513,22 @@
         }
       }
     },
+    "What the import does with the row; the ? beside it says why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the import does with the row; the ? beside it says why"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa fa l'importazione con la riga; il ? accanto dice perché"
+          }
+        }
+      }
+    },
     "What the line gets out of the total above, or out of the incomes so far while nothing is due": {
       "localizations": {
         "en": {
@@ -22141,6 +22653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che lasciano gli altri: accanto a parti fisse, è l'unica che cambia con il tasso"
+          }
+        }
+      }
+    },
+    "What the row is taken for: click to change it, a transfer and skip among the choices": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the row is taken for: click to change it, a transfer and skip among the choices"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come viene letta la riga: clic per cambiarla, tra le scelte anche un trasferimento o saltarla"
           }
         }
       }
@@ -22353,6 +22881,38 @@
         }
       }
     },
+    "Where your Sparagne server answers; log out to change it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where your Sparagne server answers; log out to change it"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove risponde il tuo server Sparagne; esci dall'account per cambiarlo"
+          }
+        }
+      }
+    },
+    "Where your money sits, such as an account, a card or cash; more are added in Setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where your money sits, such as an account, a card or cash; more are added in Setup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove sta il tuo denaro, per esempio una banca, una carta o i contanti; altri si aggiungono in Configurazione"
+          }
+        }
+      }
+    },
     "Whether the flow may go below zero: with no, an expense it cannot cover is refused; a click switches it": {
       "localizations": {
         "en": {
@@ -22525,6 +23085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi ha creato il prestito, finché qualcuno non sceglie gli intestatari."
+          }
+        }
+      }
+    },
+    "Whoever you add needs an account on the same server as you. An editor adds and changes everything as you do; a viewer only reads. Only you can share the vault or remove someone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoever you add needs an account on the same server as you. An editor adds and changes everything as you do; a viewer only reads. Only you can share the vault or remove someone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi aggiungi deve avere un account sul tuo stesso server. Un collaboratore aggiunge e modifica i dati come te; un lettore legge soltanto. Solo tu puoi condividere il vault o rimuovere qualcuno."
           }
         }
       }

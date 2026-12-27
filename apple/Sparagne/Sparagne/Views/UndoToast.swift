@@ -12,6 +12,7 @@ struct UndoToast: View {
         CountdownToast(
             text: CountText.voided(pending.ids.count),
             undoTitle: String(localized: "Undo"),
+            help: String(localized: "Puts the rows back; Edit \u{25B8} Undo (\u{2318}Z) does the same, also later"),
             progress: pending.progress(at:),
             undo: undo
         )
@@ -23,6 +24,8 @@ struct UndoToast: View {
 struct CountdownToast: View {
     let text: String
     let undoTitle: String
+    /// What the button does, and what still does it once the toast is gone.
+    let help: String
     var disabled = false
     /// How much of the window has gone, 0...1, at a moment.
     let progress: (Date) -> Double
@@ -43,6 +46,7 @@ struct CountdownToast: View {
                         .font(Face.row)
                         .foregroundStyle(Ink.accent)
                         .disabled(disabled)
+                        .explained(help)
                 }
                 // Under Reduce Motion the bar goes down a second at a time.
                 TimelineView(.animation(minimumInterval: reduceMotion ? 1 : nil)) { context in

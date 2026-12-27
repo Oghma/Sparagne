@@ -9,6 +9,7 @@ struct AllocationUndoToast: View {
         CountdownToast(
             text: String(localized: "Distributed \(LedgerMoney.bare(undo.distributed))"),
             undoTitle: String(localized: "allocation.undo", defaultValue: "Undo"),
+            help: String(localized: "Deletes the period's transfers and puts it back to share out"),
             // One reopen at a time, whichever Annulla started it.
             disabled: store.allocationReopening,
             progress: undo.progress(at:)

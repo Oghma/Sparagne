@@ -16,7 +16,10 @@ struct ServerAddressForm: View {
     var body: some View {
         @Bindable var account = engine.account
         FormGroup(String(localized: "Server")) {
-            FormRow(String(localized: "Server address")) {
+            FormRow(
+                String(localized: "Server address"),
+                help: String(localized: "Where your Sparagne server answers; log out to change it")
+            ) {
                 FormTextField(
                     label: String(localized: "Server address"),
                     text: $account.serverURLText,

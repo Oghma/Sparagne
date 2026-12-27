@@ -12,6 +12,7 @@ struct KindMoveToast: View {
         CountdownToast(
             text: Self.text(notice.direction, count: notice.count),
             undoTitle: String(localized: "Show"),
+            help: String(localized: "Goes to the row in the list it moved to"),
             progress: notice.progress(at:)
         ) {
             store.showMovedRow(notice)
