@@ -261,22 +261,22 @@ to Windows-1252/Latin-1). It recognises the built-in `card-transactions`
 preset from the header, or reopens the mapping last used for the same vault
 and header, with that import's wallet, flow and start day (two banks
 exporting the same header share them, wallet included). For a bank it does
-not know it guesses the date, amount and description columns from their
-names, in Italian or English, and how they are written from their values:
-check them, and change what is wrong. A file with money out and money in
-under two columns has no single amount to read, and the page says so. The
-columns only some banks have (type, status, currency, account…) are under
-Advanced columns. Pick the
+not know it guesses the date, amount and description columns from their names,
+in Italian or English, and how they are written from their values: check them,
+and change what is wrong (the date formats are shown as they would write a
+date of the file). A file with money out and money in under two columns has no
+single amount to read, and the page says so. The columns only some banks have
+(type, status, currency, account…) are under Advanced columns. Pick the
 columns, the date and amount format, what each row type becomes (expense,
 income, refund, transfer from or to another wallet, skip, by sign), the
 statuses to skip, and the target wallet and flow. Description rules come
 before the types: the first one whose text the bank's description holds, case
-aside, decides the row's kind, category and a cleaner note, so
-`PAGAMENTO POS; BAR CENTRALE MILANO` can become an expense under Bar noted
-`Bar Centrale`. A start day leaves the older rows out; an entry typed into a
-wallet also searched up to 3 days before it can still stand for one of the
-file's first rows, while that wallet's older entries and its transfers from
-before the start day never do.
+aside, decides the row's kind, category and a cleaner note, so `PAGAMENTO POS;
+BAR CENTRALE MILANO` can become an expense under Bar noted `Bar Centrale`. A
+start day leaves the older rows out; an entry typed into a wallet also
+searched up to 3 days before it can still stand for one of the file's first
+rows, while that wallet's older entries and its transfers from before the
+start day never do.
 
 The preview shows what happens to every row. Each row can be given another
 kind (a transfer names the other wallet), note, category (prefilled from the

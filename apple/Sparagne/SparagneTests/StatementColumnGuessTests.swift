@@ -100,6 +100,69 @@ struct StatementColumnGuessTests {
         #expect(!StatementColumnGuess.readsAsDate("BAR 12"))
     }
 
+    // MARK: - Date formats
+
+    @Test("Each date format is shown as it would write a date of the file, with the file's separator and year")
+    func dateExamples() {
+        let short = StatementDateExample.among(["", "03.04.26", "31.12.26"])
+        #expect(StatementDateChoice.dayMonthYear.label(for: short) == "31.12.26")
+        #expect(StatementDateChoice.monthDayYear.label(for: short) == "12.31.26")
+        #expect(StatementDateChoice.isoDate.label(for: short) == "2026-12-31")
+        #expect(StatementDateChoice.compactDate.label(for: short) == "20261231")
+
+        let american = StatementDateExample.among(["12/31/2026"])
+        #expect(StatementDateChoice.monthDayYear.label(for: american) == "12/31/2026")
+        #expect(StatementDateChoice.dayMonthYear.label(for: american) == "31/12/2026")
+
+        let timed = StatementDateExample.among(["2026-12-31 10:22:03"])
+        #expect(StatementDateChoice.isoDateTime.label(for: timed) == "2026-12-31 10:22:03")
+        #expect(StatementDateChoice.dateTimeUtc.label(for: timed) == "2026-12-31 10:22:03 UTC")
+        #expect(StatementDateChoice.dayMonthYearTime.label(for: timed) == "31/12/2026 10:22:03")
+
+        // Nothing to read: an example all the same.
+        #expect(StatementDateExample.among(["BAR"]) == .standard)
+        #expect(StatementDateChoice.dayMonthYear.label == "16/09/2026")
+    }
+
+    @Test("A date that reads both ways is shown as the file writes it, saying which number is the day")
+    func ambiguousDate() {
+        let example = StatementDateExample.among(["03/04/2026"])
+        let dayFirst = StatementDateChoice.dayMonthYear.label(for: example)
+        let monthFirst = StatementDateChoice.monthDayYear.label(for: example)
+        #expect(dayFirst.hasPrefix("03/04/2026"))
+        #expect(monthFirst.hasPrefix("03/04/2026"))
+        #expect(dayFirst != monthFirst)
+    }
+
+    @Test("Every choice gives a format that reads back as itself, and any other pattern is custom")
+    func dateChoicesRoundTrip() {
+        let example = StatementDateExample.among(["31.12.26 10:22"])
+        for choice in StatementDateChoice.allCases where choice != .custom {
+            #expect(StatementDateChoice(choice.format(keeping: .isoDate, example: example)) == choice)
+        }
+        #expect(StatementDateChoice.dayMonthYearTime.format(keeping: .isoDate, example: example)
+            == .custom(pattern: "%d.%m.%y %H:%M"))
+        #expect(StatementDateChoice(.custom(pattern: "%d %b %Y")) == .custom)
+        #expect(StatementDateChoice.custom.format(keeping: .custom(pattern: "%d %b %Y"), example: example)
+            == .custom(pattern: "%d %b %Y"))
+        #expect(StatementDateChoice.custom.format(keeping: .isoDate, example: example) == .custom(pattern: "%Y-%m-%d"))
+    }
+
+    @Test("A day-first date with its time, a pattern the menu offers, is read by the core")
+    func dayMonthTimeIsRead() async throws {
+        let store = try await StatementFixture.vault()
+        let model = StatementImportModel(store: store, mappings: try StatementFixture.mappings())
+        await model.load(
+            data: Data("Data;Importo;Descrizione\n31.12.26 10:22;-3,20;BAR CENTRALE\n".utf8), fileName: "banca.csv"
+        )
+        let example = StatementDateExample.among(model.sampleValues(of: model.mapping.dateColumn))
+        model.chooseDateFormat(StatementDateChoice.dayMonthYearTime.format(keeping: model.mapping.dateFormat, example: example))
+        await model.refreshPreview()
+        let row = try StatementFixture.row(model, line: 2)
+        #expect(row.status == .new)
+        #expect(row.occurredAt?.hasPrefix("2026-12-31T10:22") == true)
+    }
+
     // MARK: - In the sheet
 
     @Test("An unknown bank opens on the columns guessed, formats included, and previews once the wallet is chosen")
