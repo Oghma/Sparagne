@@ -4,7 +4,7 @@ import Testing
 
 @testable import Sparagne
 
-/// `LedgerCSV`'s rendering, a pure function over `[TransactionRow]` (⌘E).
+/// `LedgerCSV`'s rendering, a pure function over `[TransactionRow]` (⌥⌘E).
 struct LedgerCSVTests {
     /// The one data line of a single-row export, as its raw comma-split
     /// fields (none of the fixtures here embed a comma inside a field, so a

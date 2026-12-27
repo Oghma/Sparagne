@@ -17,7 +17,7 @@ struct LedgerWindow: View {
     /// same stack as the typing, so Edit ▸ Undo takes back whichever came last.
     @Environment(\.undoManager) private var undoManager
 
-    // MARK: CSV export (⌘E, `Support/LedgerCSV.swift`)
+    // MARK: CSV export (⌥⌘E, `Support/LedgerCSV.swift`)
     @State private var showsCSVExporter = false
     @State private var exportDocument: CSVDocument?
     @State private var exportFileName = "export.csv"
@@ -153,7 +153,7 @@ struct LedgerWindow: View {
 // MARK: - CSV export
 
 /// The in-memory file `.fileExporter` writes: the ledger's own CSV text
-/// (`Support/LedgerCSV.swift`, ⌘E). Export only, so
+/// (`Support/LedgerCSV.swift`, ⌥⌘E). Export only, so
 /// reading back a foreign file is not a case this window has to handle.
 struct CSVDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.commaSeparatedText] }

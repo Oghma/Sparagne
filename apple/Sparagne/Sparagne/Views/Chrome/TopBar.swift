@@ -91,7 +91,7 @@ struct TopBar: View {
         if store.canWrite {
             switch store.tab {
             case .summary, .ledger:
-                TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: "\u{2318}K") {
+                TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
                     NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
                 }
             case .recurring:
@@ -209,7 +209,7 @@ struct SearchField: View {
                 focused = false
             }
             // The menu item says the shortcut to VoiceOver already.
-            KeyCap(text: "\u{2318}F")
+            KeyCap(text: AppShortcut.find.symbols)
                 .accessibilityHidden(true)
         }
         .padding(.leading, 9)

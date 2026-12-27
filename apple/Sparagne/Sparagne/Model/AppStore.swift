@@ -481,7 +481,7 @@ final class AppStore {
         }
     }
     /// The optional WALLET column. Display only: it
-    /// changes what the grid draws and what ⌘E writes, never what is loaded,
+    /// changes what the grid draws and what ⌥⌘E writes, never what is loaded,
     /// so it does not reload.
     var showWalletColumn: Bool {
         didSet {
@@ -1000,7 +1000,7 @@ final class AppStore {
     }
 
     /// Every remaining page of the month, for what must see all of it and
-    /// not just what has been scrolled to: the ⌘E export.
+    /// not just what has been scrolled to: the ⌥⌘E export.
     func loadAll() async {
         while let cursor = nextCursor {
             await loadMore()
