@@ -190,21 +190,13 @@ struct ShareVaultSheet: View {
 struct AccountSettingsView: View {
     let engine: SyncEngine
 
-    @State private var username = ""
-    @State private var password = ""
     @State private var busy = false
     @State private var changingPassword = false
 
     var body: some View {
         @Bindable var account = engine.account
         VStack(alignment: .leading, spacing: 20) {
-            FormGroup(String(localized: "Server")) {
-                FormRow(String(localized: "Server address")) {
-                    FormTextField(label: String(localized: "Server address"), text: $account.serverURLText)
-                        .textContentType(.URL)
-                }
-                .disabled(engine.isLoggedIn)
-            }
+            ServerAddressForm(engine: engine)
 
             if let name = account.username {
                 FormGroup(String(localized: "Account")) {
@@ -251,29 +243,7 @@ struct AccountSettingsView: View {
                     FormNote(String(localized: "Signs the rows you add while logged out; an account's name takes over when you log in."))
                 }
 
-                FormGroup(String(localized: "Account")) {
-                    FormRow(String(localized: "Username")) {
-                        FormTextField(label: String(localized: "Username"), text: $username)
-                    }
-                    if let hint = usernameHint { FormNote(hint) }
-                    FormRow(String(localized: "Password")) {
-                        FormTextField(label: String(localized: "Password"), text: $password, secure: true)
-                    }
-                    if let hint = passwordHint { FormNote(hint) }
-                    FormRow("") {
-                        HStack(spacing: 8) {
-                            Button(String(localized: "Log In")) { authenticate(registering: false) }
-                                .buttonStyle(.chrome(.primary))
-                                .keyboardShortcut(.defaultAction)
-                                .disabled(!canLogIn)
-                            Button(String(localized: "Register")) { authenticate(registering: true) }
-                                .buttonStyle(.chrome(.bordered))
-                                .disabled(!canRegister)
-                            if busy { ProgressView().controlSize(.small) }
-                        }
-                        .disabled(busy)
-                    }
-                }
+                AccountLoginForm(engine: engine)
             }
 
             FormGroup(String(localized: "Status")) {
@@ -284,55 +254,12 @@ struct AccountSettingsView: View {
                         value: pending.formatted(.number)
                     )
                 }
-                if let message = engine.authMessage {
-                    // The server's own English, as the detail.
-                    FormNote(message, tone: .negative, detail: engine.authDetail)
-                }
             }
         }
         .padding(20)
         .frame(width: 460, alignment: .topLeading)
         .environment(\.formMetrics, .sheet)
-        .onAppear { username = account.lastUsername }
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(engine: engine) }
-    }
-
-    /// The name as the server will read it: trimmed and lowercased.
-    private var normalizedUsername: String { AccountRules.normalize(username: username) }
-
-    private var canLogIn: Bool { !normalizedUsername.isEmpty && !password.isEmpty }
-
-    /// Register holds the server's rules up front; logging in only needs
-    /// something in both fields.
-    private var canRegister: Bool {
-        AccountRules.isValidUsername(normalizedUsername) && AccountRules.isValidPassword(password)
-    }
-
-    /// Shown once something is typed, as a rule for a new account: an
-    /// existing one logs in whatever the form thinks of its name.
-    private var usernameHint: String? {
-        guard !normalizedUsername.isEmpty, !AccountRules.isValidUsername(normalizedUsername) else { return nil }
-        return String(localized: "New accounts need 3 to 32 characters: a–z, 0–9, “_”, “.” or “-”.")
-    }
-
-    private var passwordHint: String? {
-        guard !password.isEmpty, !AccountRules.isValidPassword(password) else { return nil }
-        return String(localized: "New accounts need a password of at least 8 characters.")
-    }
-
-    private func authenticate(registering: Bool) {
-        let name = normalizedUsername
-        let secret = password
-        busy = true
-        Task {
-            if registering {
-                await engine.register(username: name, password: secret)
-            } else {
-                await engine.logIn(username: name, password: secret)
-            }
-            if engine.isLoggedIn { password = "" }
-            busy = false
-        }
     }
 
     /// The top bar's pill says the same, in the same words.

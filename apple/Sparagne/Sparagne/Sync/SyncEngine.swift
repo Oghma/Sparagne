@@ -480,6 +480,13 @@ final class SyncEngine {
 
     // MARK: - Account
 
+    /// Whether a Sparagne server answers at the address typed, before any
+    /// account is involved.
+    func testConnection() async throws {
+        guard let url = account.baseURL else { throw ServerError.notConfigured }
+        try await ServerAPI(transport: makeTransport(url)).checkHealth()
+    }
+
     func register(username: String, password: String) async {
         await authenticate(username: username, password: password, registering: true)
     }

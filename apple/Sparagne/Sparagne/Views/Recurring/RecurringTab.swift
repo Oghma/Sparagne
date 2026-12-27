@@ -6,8 +6,9 @@ struct RecurringTab: View {
     let store: AppStore
 
     /// The user's pick in the table. `nil` until there is one, and then the
-    /// inspector shows the first template (`shown`), so the layout never
-    /// jumps between a tab with an inspector and one without.
+    /// inspector shows the first template (`shown`), or how to make one, so
+    /// the layout never jumps between a tab with an inspector and one
+    /// without.
     @State private var picked: RecurringSelection?
     /// The day everything on the tab counts from. Taken again when the
     /// calendar day turns and whenever the due list changes, so a tab left
@@ -83,8 +84,8 @@ struct RecurringTab: View {
     // MARK: - Selection
 
     /// What the inspector shows: the pick while it still exists, else the
-    /// first template, else a new one (or nothing, for a vault the account
-    /// only reads).
+    /// first template, else nothing: a vault with none is told what one is
+    /// for before the form asks for it.
     private var shown: RecurringSelection? {
         let templates = store.recurringTemplatesInTableOrder
         switch picked {
@@ -93,8 +94,7 @@ struct RecurringTab: View {
         case .new where store.canWrite:
             return .new
         default:
-            if let first = templates.first { return .template(first.id) }
-            return store.canWrite ? .new : nil
+            return templates.first.map { RecurringSelection.template($0.id) }
         }
     }
 
@@ -124,12 +124,14 @@ struct RecurringTab: View {
             }
             .id(RecurringSelection.new)
         case nil:
-            Text(String(localized: "No recurring templates"))
-                .font(Face.row)
-                .foregroundStyle(Ink.text3)
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Ink.bg)
+            InspectorEmptyState(
+                title: String(localized: "No recurring templates"),
+                text: String(localized: "Rent, salary, subscriptions: a template proposes each period when it falls due, and you record it in a click.")
+            ) {
+                if store.canWrite {
+                    Button(String(localized: "New recurring entry\u{2026}")) { store.requestNewRecurring() }
+                }
+            }
         }
     }
 

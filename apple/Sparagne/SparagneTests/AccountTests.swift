@@ -111,6 +111,52 @@ struct AccountTests {
         #expect(relaunched.vaultRoles.isEmpty)
     }
 
+    // MARK: - The server's address
+
+    @Test("The address starts empty, and an account that used the old local default keeps it")
+    func serverAddressDefault() throws {
+        let fresh = AccountStore(defaults: try TestStore.defaults(), tokens: MemoryTokenStore())
+        #expect(fresh.serverURLText.isEmpty)
+        #expect(!fresh.hasServerAddress)
+        #expect(fresh.baseURL == nil)
+
+        // Logged in before the default went away, the field never touched.
+        let defaults = try TestStore.defaults()
+        defaults.set("alice", forKey: AccountStore.usernameKey)
+        let old = AccountStore(defaults: defaults, tokens: MemoryTokenStore())
+        #expect(old.serverURLText == AccountStore.legacyServerURL)
+
+        old.serverURLText = "https://sparagne.example.com"
+        let relaunched = AccountStore(defaults: defaults, tokens: MemoryTokenStore())
+        #expect(relaunched.serverURLText == "https://sparagne.example.com")
+    }
+
+    @Test("Testing the connection takes only the server's own answer")
+    func connectionTest() async throws {
+        func check(_ status: Int, _ body: String) async throws {
+            let response = SyncResponse(status: status, body: Data(body.utf8))
+            try await ServerAPI(transport: CannedTransport(response: response)).checkHealth()
+        }
+
+        try await check(200, #"{"status":"ok"}"#)
+        // Another site: its page is neither an answer nor a detail to show.
+        for status in [200, 404] {
+            do {
+                try await check(status, "<html>Welcome</html>")
+                Issue.record("another site's page passed for the server")
+            } catch let error as ServerError {
+                #expect(error.code == "invalid_response")
+                #expect(error.detail == nil)
+            }
+        }
+        do {
+            try await check(502, "Bad Gateway")
+            Issue.record("a proxy with no server behind passed for the server")
+        } catch let error as ServerError {
+            #expect(error.code == "server_error")
+        }
+    }
+
     // MARK: - Rate limits
 
     @Test("A 429 carries Retry-After into the error and reads in minutes, rounded up")

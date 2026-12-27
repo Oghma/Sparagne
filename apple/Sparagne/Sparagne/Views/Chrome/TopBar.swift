@@ -77,8 +77,8 @@ struct TopBar: View {
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    /// What the tab on screen adds: a row on the Riepilogo and the Mastro, a
-    /// template on the Ricorrenze, a one-off move on the Riparto, a loan on
+    /// What the tab on screen adds: a row on the Riepilogo and the Mastro
+    /// (there a statement's too), a template on the Ricorrenze, a one-off move on the Riparto, a loan on
     /// the Patrimonio; the Setup tab adds in its tables' own empty lines. Nothing for an account that
     /// only reads the vault, which could not save what it typed.
     ///
@@ -90,10 +90,15 @@ struct TopBar: View {
     private var addButton: some View {
         if store.canWrite {
             switch store.tab {
-            case .summary, .ledger:
-                TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: "\u{2318}K") {
-                    NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
+            case .summary:
+                quickAddButton
+            case .ledger:
+                TabActionButton(symbol: "square.and.arrow.down", title: String(localized: "Import\u{2026}")) {
+                    NotificationCenter.default.post(name: .importStatement, object: nil)
                 }
+                .help(String(localized: "Import Statement\u{2026}"))
+                .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
+                quickAddButton
             case .recurring:
                 TabActionButton(symbol: "plus", title: String(localized: "New recurring entry")) {
                     store.requestNewRecurring()
@@ -109,6 +114,12 @@ struct TopBar: View {
             case .setup:
                 EmptyView()
             }
+        }
+    }
+
+    private var quickAddButton: some View {
+        TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: "\u{2318}K") {
+            NotificationCenter.default.post(name: .focusQuickAdd, object: nil)
         }
     }
 

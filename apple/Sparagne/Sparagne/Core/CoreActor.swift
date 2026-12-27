@@ -318,6 +318,12 @@ actor CoreActor {
                     cursor: nil
                 ),
                 people: try handle.people(vaultId: vaultId),
+                latest: try handle.listTransactions(
+                    vaultId: vaultId,
+                    filter: TransactionFilter(),
+                    limit: Self.latestLimit,
+                    cursor: nil
+                ),
                 pendingRecurring: try handle.pendingRecurring(vaultId: vaultId, today: request.today),
                 allocationPlan: try handle.allocationPlan(vaultId: vaultId),
                 pendingAllocation: try handle.pendingAllocation(vaultId: vaultId, today: request.today),
@@ -412,6 +418,10 @@ actor CoreActor {
 
     /// How many of the year's heaviest expenses the RIEPILOGO lists.
     static let topExpensesLimit: UInt32 = 10
+
+    /// How many entries `VaultLoad.latest` holds: more than a new vault has
+    /// wallets, each with one opening balance at most.
+    private static let latestLimit: UInt32 = 20
 
     /// The management list (archived included) and the aliases, together.
     func categoryManagement(vaultId: Uuid) async throws -> CategoryManagement {
@@ -526,6 +536,10 @@ struct VaultLoad: Sendable {
     let page: Page
     /// The persons of the live rows (`people()`), the PERSONA filter's segments.
     let people: [String]
+    /// The latest live entries of any month and person, transfers left out:
+    /// whether the vault has more than its wallets' opening balances
+    /// (`AppStore.hasActivity`).
+    let latest: Page
     let pendingRecurring: [PendingRecurring]
     /// The vault's allocation plan, `nil` until one is made.
     let allocationPlan: AllocationPlanView?

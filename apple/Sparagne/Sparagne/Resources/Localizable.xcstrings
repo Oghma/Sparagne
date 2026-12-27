@@ -2449,6 +2449,22 @@
         }
       }
     },
+    "Add a row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una riga"
+          }
+        }
+      }
+    },
     "Add a wallet to move money to": {
       "localizations": {
         "en": {
@@ -2781,6 +2797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Già nel vault: %@"
+          }
+        }
+      }
+    },
+    "Already using Sparagne on another Mac, or invited to someone's vault? Log in instead: there is no vault to create.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already using Sparagne on another Mac, or invited to someone's vault? Log in instead: there is no vault to create."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usi già Sparagne su un altro Mac, o ti hanno invitato in un vault? Accedi: non serve creare un vault."
           }
         }
       }
@@ -3601,6 +3633,22 @@
         }
       }
     },
+    "Cash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cash"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contanti"
+          }
+        }
+      }
+    },
     "Cash flow": {
       "localizations": {
         "en": {
@@ -3977,18 +4025,18 @@
         }
       }
     },
-    "Choose a CSV file exported by your bank or card. Nothing is imported before you have reviewed every row.": {
+    "Choose a CSV file exported by your bank or card, or drop it here. Nothing is imported before you have reviewed every row.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a CSV file exported by your bank or card. Nothing is imported before you have reviewed every row."
+            "value": "Choose a CSV file exported by your bank or card, or drop it here. Nothing is imported before you have reviewed every row."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un file CSV esportato dalla banca o dalla carta. Non si importa niente prima che tu abbia rivisto ogni riga."
+            "value": "Scegli un file CSV esportato dalla banca o dalla carta, o trascinalo qui. Non si importa niente prima che tu abbia rivisto ogni riga."
           }
         }
       }
@@ -4225,6 +4273,22 @@
         }
       }
     },
+    "Confirm password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm password"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma password"
+          }
+        }
+      }
+    },
     "Connect a Server…": {
       "localizations": {
         "en": {
@@ -4237,6 +4301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collega un server…"
+          }
+        }
+      }
+    },
+    "Connect a server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect a server"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega un server"
           }
         }
       }
@@ -4333,6 +4413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea"
+          }
+        }
+      }
+    },
+    "Create a Vault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Vault"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un vault"
           }
         }
       }
@@ -4493,6 +4589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea wallet"
+          }
+        }
+      }
+    },
+    "Create your flows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your flows"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea i tuoi flussi"
           }
         }
       }
@@ -6073,6 +6185,22 @@
         }
       }
     },
+    "Fetching your vaults…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching your vaults…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recupero i tuoi vault…"
+          }
+        }
+      }
+    },
     "Figures match the cards above unless someone's refunds in a month exceed their expenses.": {
       "localizations": {
         "en": {
@@ -6165,6 +6293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prima rata"
+          }
+        }
+      }
+    },
+    "First steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First steps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primi passi"
           }
         }
       }
@@ -6445,6 +6589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flussi"
+          }
+        }
+      }
+    },
+    "Forgot the password? Whoever runs the server can set a new one, with: sparagne-server user passwd <name>": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot the password? Whoever runs the server can set a new one, with: sparagne-server user passwd <name>"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password dimenticata? Chi gestisce il server può impostarne una nuova con: sparagne-server user passwd <nome>"
           }
         }
       }
@@ -6785,6 +6945,22 @@
         }
       }
     },
+    "I Already Have an Account…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Already Have an Account…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho già un account…"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "en": {
@@ -6873,6 +7049,22 @@
         }
       }
     },
+    "Import a statement": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a statement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un estratto conto"
+          }
+        }
+      }
+    },
     "Import anyway": {
       "localizations": {
         "en": {
@@ -6933,6 +7125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Già importata"
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa…"
           }
         }
       }
@@ -7465,6 +7673,22 @@
         }
       }
     },
+    "Keep the password somewhere safe: it cannot be recovered from here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the password somewhere safe: it cannot be recovered from here."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva la password in un posto sicuro: da qui non si può recuperare."
+          }
+        }
+      }
+    },
     "Keep the type": {
       "localizations": {
         "en": {
@@ -7913,6 +8137,22 @@
         }
       }
     },
+    "Log In to Your Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log In to Your Account"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi al tuo account"
+          }
+        }
+      }
+    },
     "Log Out": {
       "localizations": {
         "en": {
@@ -7989,6 +8229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimo il %@"
+          }
+        }
+      }
+    },
+    "Main": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Principale"
           }
         }
       }
@@ -8701,6 +8957,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova"
+          }
+        }
+      }
+    },
+    "New Account…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Account…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovo account…"
           }
         }
       }
@@ -10017,6 +10289,22 @@
         }
       }
     },
+    "On one line from anywhere with ⌘K, or in the empty line of the Ledger.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On one line from anywhere with ⌘K, or in the empty line of the Ledger."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su una riga da qualsiasi scheda con ⌘K, o nella riga vuota del Mastro."
+          }
+        }
+      }
+    },
     "Once only: the allocation plan and its periods stay as they are.": {
       "localizations": {
         "en": {
@@ -10109,6 +10397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri %@"
+          }
+        }
+      }
+    },
+    "Open Setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Setup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Setup"
           }
         }
       }
@@ -10817,6 +11121,22 @@
         }
       }
     },
+    "Record the first expense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record the first expense"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra la prima uscita"
+          }
+        }
+      }
+    },
     "Recorded": {
       "localizations": {
         "en": {
@@ -11309,6 +11629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rinomina…"
+          }
+        }
+      }
+    },
+    "Rent, salary, subscriptions: a template proposes each period when it falls due, and you record it in a click.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rent, salary, subscriptions: a template proposes each period when it falls due, and you record it in a click."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affitto, stipendio, abbonamenti: un modello propone ogni periodo alla scadenza, e tu lo registri con un clic."
           }
         }
       }
@@ -13289,6 +13625,22 @@
         }
       }
     },
+    "Test Connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Connection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova connessione"
+          }
+        }
+      }
+    },
     "That action is not allowed": {
       "localizations": {
         "en": {
@@ -13401,6 +13753,22 @@
         }
       }
     },
+    "The CSV your bank or card exports; you can also drop the file on the window.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CSV your bank or card exports; you can also drop the file on the window."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il CSV esportato dalla banca o dalla carta; puoi anche trascinare il file sulla finestra."
+          }
+        }
+      }
+    },
     "The TAN cannot be worked out from this TAEG": {
       "localizations": {
         "en": {
@@ -13413,6 +13781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da questo TAEG non si ricava il TAN"
+          }
+        }
+      }
+    },
+    "The address starts with https://, such as https://sparagne.example.com.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address starts with https://, such as https://sparagne.example.com."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'indirizzo comincia con https://, per esempio https://sparagne.example.com."
           }
         }
       }
@@ -13897,6 +14281,22 @@
         }
       }
     },
+    "The server answers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server risponde."
+          }
+        }
+      }
+    },
     "The server can't be reached": {
       "localizations": {
         "en": {
@@ -14105,6 +14505,22 @@
         }
       }
     },
+    "The two passwords do not match.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The two passwords do not match."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le due password non coincidono."
+          }
+        }
+      }
+    },
     "The vault lives on this Mac only. Connect a server to have it on other devices or to share it.": {
       "localizations": {
         "en": {
@@ -14165,6 +14581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Queste impostazioni non formano una cadenza"
+          }
+        }
+      }
+    },
+    "This account has no vaults yet. Create the first one, or wait here: one shared with you opens by itself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account has no vaults yet. Create the first one, or wait here: one shared with you opens by itself."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo account non ha ancora vault. Crea il primo, o aspetta qui: uno condiviso con te si apre da solo."
           }
         }
       }
@@ -14485,6 +14917,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da confermare: chi ha creato il prestito, finché non salvi gli intestatari."
+          }
+        }
+      }
+    },
+    "To do": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare"
+          }
+        }
+      }
+    },
+    "To have the vault on your other Macs, or to share it. Without one it stays on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To have the vault on your other Macs, or to share it. Without one it stays on this Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per avere il vault sugli altri tuoi Mac o condividerlo. Senza, resta su questo Mac."
           }
         }
       }
@@ -14925,6 +15389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trasferimenti già presenti"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova"
           }
         }
       }
@@ -15841,6 +16321,22 @@
         }
       }
     },
+    "What the money is meant for: groceries, holidays, emergencies.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the money is meant for: groceries, holidays, emergencies."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cosa sono destinati i soldi: spesa, vacanze, emergenze."
+          }
+        }
+      }
+    },
     "What the others leave, to make 100%": {
       "localizations": {
         "en": {
@@ -16193,6 +16689,22 @@
         }
       }
     },
+    "Your data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi dati"
+          }
+        }
+      }
+    },
     "Your login could not be saved in the Keychain; you'll need to log in again next time.": {
       "localizations": {
         "en": {
@@ -16253,6 +16765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il tuo ruolo in questo vault ti permette solo di leggerlo."
+          }
+        }
+      }
+    },
+    "Your vaults arrive from the server as soon as you log in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your vaults arrive from the server as soon as you log in."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi vault arrivano dal server appena accedi."
           }
         }
       }

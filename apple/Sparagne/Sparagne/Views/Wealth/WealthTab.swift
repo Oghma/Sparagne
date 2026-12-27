@@ -97,25 +97,16 @@ struct WealthTab: View {
             )
             .id(id)
         } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "No loans"))
-                    .font(Face.ui(16, .semibold))
-                    .foregroundStyle(Ink.text)
-                Text(String(localized: "Add a loan or a mortgage to follow its debt: the bank charges the installments, Sparagne keeps count of what is left."))
-                    .font(Face.row)
-                    .foregroundStyle(Ink.text3)
-                    .fixedSize(horizontal: false, vertical: true)
+            InspectorEmptyState(
+                title: String(localized: "No loans"),
+                text: String(localized: "Add a loan or a mortgage to follow its debt: the bank charges the installments, Sparagne keeps count of what is left.")
+            ) {
                 if store.canWrite {
                     Button(String(localized: "New loan\u{2026}")) {
                         NotificationCenter.default.post(name: .newLoan, object: nil)
                     }
-                    .buttonStyle(.chrome())
-                    .padding(.top, 4)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Ink.bg)
         }
     }
 }

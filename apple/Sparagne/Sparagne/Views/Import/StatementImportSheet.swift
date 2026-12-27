@@ -13,6 +13,9 @@ import UniformTypeIdentifiers
 /// page: the window's alert would wait until the sheet is gone.
 struct StatementImportSheet: View {
     let store: AppStore
+    /// The file the sheet was opened for, dropped on the window; `nil` to
+    /// choose one here.
+    private let file: URL?
     @State private var model: StatementImportModel
     @State private var choosingFile = false
     /// The list under the CATEGORY field being typed into, the review's
@@ -35,8 +38,9 @@ struct StatementImportSheet: View {
     /// `engine` syncs the vault before a file is planned and before it is
     /// imported (`StatementImportModel.syncRound`); `nil` for a database that
     /// never syncs.
-    init(store: AppStore, engine: SyncEngine? = nil) {
+    init(store: AppStore, engine: SyncEngine? = nil, file: URL? = nil) {
         self.store = store
+        self.file = file
         _model = State(initialValue: StatementImportModel(
             store: store,
             sync: engine.map { StatementImportModel.syncRound(on: $0) }
@@ -68,6 +72,10 @@ struct StatementImportSheet: View {
             case .failure(let error): model.problem = StatementImportProblem(error)
             }
         }
+        .modifier(StatementDrop(isEnabled: takesDrop) { url in Task { await model.open(url) } })
+        .task {
+            if let file, model.step == .file, !store.isReadOnly { await model.open(file) }
+        }
         // Every change to the mapping or the target re-reads the file. The
         // pause lets a value being typed settle; a change during it cancels
         // this run and starts the next.
@@ -75,6 +83,11 @@ struct StatementImportSheet: View {
             guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
             await model.refreshPreview()
         }
+    }
+
+    /// A file dropped on the sheet, where its buttons would choose one.
+    private var takesDrop: Bool {
+        !store.isReadOnly && (model.step == .file || model.step == .mapping)
     }
 
     // MARK: - Pages
@@ -106,7 +119,7 @@ struct StatementImportSheet: View {
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(Ink.text3)
                 .accessibilityHidden(true)
-            Text(String(localized: "Choose a CSV file exported by your bank or card. Nothing is imported before you have reviewed every row."))
+            Text(String(localized: "Choose a CSV file exported by your bank or card, or drop it here. Nothing is imported before you have reviewed every row."))
                 .font(Face.ui(13))
                 .foregroundStyle(Ink.text2)
                 .multilineTextAlignment(.center)

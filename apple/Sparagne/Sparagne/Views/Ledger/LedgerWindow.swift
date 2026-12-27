@@ -126,7 +126,7 @@ struct LedgerWindow: View {
                 }
             case .summary:
                 if let year = store.year {
-                    ScrollView { SummaryView(year: year, store: store) }
+                    ScrollView { SummaryView(year: year, store: store, engine: engine) }
                 }
             case .recurring:
                 RecurringTab(store: store)
