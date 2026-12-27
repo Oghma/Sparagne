@@ -260,7 +260,7 @@ struct AllocationPlanTable: View {
                 label: AllocationText.kind,
                 name: String(localized: "Rule"),
                 fixed: true,
-                explain: { AllocationText.meaning($0) }
+                tip: { AllocationText.meaning($0) }
             )
             if kind.takesValue {
                 TextField(String(localized: "Amount or percentage"), text: draft.value, prompt: Text(verbatim: ""))

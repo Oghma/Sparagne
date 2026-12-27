@@ -17,7 +17,7 @@ struct PersonSegments: View {
                 selection: $store.person,
                 label: { $0 ?? String(localized: "Everyone") },
                 name: String(localized: "Person"),
-                explain: { person in
+                tip: { person in
                     person.map { String(localized: "Only \($0)'s rows and figures, in the Ledger, the Summary and Wealth") }
                         ?? String(localized: "Everyone's rows and figures together")
                 }

@@ -86,7 +86,7 @@ struct PayersField: View {
                 label: Self.kindLabel,
                 name: String(localized: "Part of payer \(index + 1)"),
                 fixed: true,
-                explain: Self.kindMeaning
+                tip: Self.kindMeaning
             )
             if row.kind == .rest {
                 Spacer().frame(width: Metrics.scaled(96))

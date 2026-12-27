@@ -172,11 +172,9 @@ struct PeopleTests {
         let vault = try #require(store.currentVault)
         store.setVaultMembers([vault.id: ["matteo", "elisa"]])
 
-        guard case .success(let parsed) = store.preview(quickAdd: "-24 cena !eli") else {
-            Issue.record("expected the line to parse")
-            return
-        }
-        #expect(QuickAddTokens.make(parsed, currency: .eur).contains { $0.role == .who && $0.value == "eli" })
+        let person = QuickAddVault(store).fields(of: QuickAddLine("-24 cena !eli"), today: TestDay.today)
+            .first { $0.field == .person }
+        #expect(person?.value == "elisa")
 
         await store.submit(quickAdd: "-24 cena !eli")
         #expect(store.presentedError == nil)

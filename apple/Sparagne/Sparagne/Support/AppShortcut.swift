@@ -21,6 +21,8 @@ enum AppShortcut: CaseIterable, Identifiable {
     case exportCSV
     case manage
     case setup
+    /// The system's own item, which the `Settings` scene puts in the app menu.
+    case settings
     case help
 
     var id: Self { self }
@@ -40,13 +42,14 @@ enum AppShortcut: CaseIterable, Identifiable {
         case .exportCSV: "e"
         case .manage: "m"
         case .setup: "c"
+        case .settings: ","
         case .help: "?"
         }
     }
 
     var modifiers: EventModifiers {
         switch self {
-        case .quickAdd, .duplicateLastRow, .find, .help:
+        case .quickAdd, .duplicateLastRow, .find, .settings, .help:
             [.command]
         case .commandPalette, .showTransfers, .importStatement, .manage, .setup:
             [.command, .shift]
@@ -71,6 +74,7 @@ enum AppShortcut: CaseIterable, Identifiable {
         case .exportCSV: String(localized: "Export CSV\u{2026}")
         case .manage: String(localized: "Manage\u{2026}")
         case .setup: String(localized: "Wallets, Flows & Categories\u{2026}")
+        case .settings: String(localized: "Settings\u{2026}")
         case .help: String(localized: "Shortcuts and Syntax")
         }
     }
@@ -83,6 +87,13 @@ enum AppShortcut: CaseIterable, Identifiable {
         if modifiers.contains(.command) { text += "\u{2318}" }
         return text + keySymbol
     }
+
+    /// Edit ▸ Undo, the system's.
+    static let undoSymbols = "\u{2318}Z"
+
+    /// `text` and the keys after it, for the tooltip of a control that has a
+    /// shortcut.
+    func tip(_ text: String) -> String { "\(text) (\(symbols))" }
 
     private var keySymbol: String {
         if key == .leftArrow { return "\u{2190}" }

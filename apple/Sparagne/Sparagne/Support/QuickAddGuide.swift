@@ -11,7 +11,7 @@ struct QuickAddRule: Identifiable {
 }
 
 /// The quick-add grammar (`core/src/quick_add.rs`) as the panel's cheat sheet
-/// and the Help page list it. The tests parse every example with the core, so
+/// and the Help page list it, for who would rather type than pick. The tests parse every example with the core, so
 /// the list cannot teach a line the grammar refuses.
 enum QuickAddGuide {
     static var rules: [QuickAddRule] {
@@ -72,7 +72,7 @@ enum QuickAddGuide {
     /// What the list of markers does not say.
     static var notes: [String] {
         [
-            String(localized: "Anything else on the line is the note. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."),
+            String(localized: "Anything else on the line is the description. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."),
             String(localized: "A > at the start of the line lists the commands, as \(AppShortcut.commandPalette.symbols) does."),
         ]
     }

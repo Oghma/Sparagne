@@ -135,7 +135,7 @@ struct LoanEventSheet: View {
                     label: { $0 == .computed ? String(localized: "Computed") : String(localized: "As in the bank's letter") },
                     name: String(localized: "Installment"),
                     fixed: true,
-                    explain: {
+                    tip: {
                         $0 == .computed
                             ? String(localized: "Worked out from the debt left, the new rate and the months to go")
                             : WealthHint.letterInstallment
@@ -178,7 +178,7 @@ struct LoanEventSheet: View {
                 label: WealthText.mode,
                 name: String(localized: "loan.mode", defaultValue: "Mode"),
                 fixed: true,
-                explain: {
+                tip: {
                     $0 == .shorten
                         ? String(localized: "The installment stays the same and the loan ends sooner")
                         : String(localized: "The end stays the same and the installment goes down")

@@ -73,8 +73,11 @@ struct FirstStepsCard: View {
             Button(String(localized: "Open Setup")) { store.tab = .setup }
                 .buttonStyle(.chrome())
         case .connectServer:
-            Button(String(localized: "Connect a Server\u{2026}")) { openSettings() }
-                .buttonStyle(.chrome())
+            Button(String(localized: "Connect a Server\u{2026}")) {
+                SettingsNavigation.shared.pane = .account
+                openSettings()
+            }
+            .buttonStyle(.chrome())
         }
     }
 

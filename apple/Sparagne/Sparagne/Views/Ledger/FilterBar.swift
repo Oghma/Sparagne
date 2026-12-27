@@ -19,7 +19,7 @@ struct FilterBar: View {
                 selection: $store.direction,
                 label: { $0.label },
                 name: String(localized: "Direction"),
-                explain: { direction in
+                tip: { direction in
                     switch direction {
                     case .expenses: String(localized: "Lists the expenses and the refunds; a new row is an expense")
                     case .income: String(localized: "Lists the incomes; a new row is an income")
@@ -38,17 +38,20 @@ struct FilterBar: View {
 
             FilterChip(
                 title: String(localized: "Transfers"),
-                help: String(localized: "Also shows the moves between wallets and between flows (\(AppShortcut.showTransfers.symbols))"),
+                help: String(localized: "Also shows the moves between wallets and between flows"),
+                shortcut: .showTransfers,
                 isOn: $store.showTransfers
             )
             FilterChip(
                 title: String(localized: "Deleted"),
-                help: String(localized: "Also shows the deleted rows, struck through: Restore is in their menu (\(AppShortcut.showDeleted.symbols))"),
+                help: String(localized: "Also shows the deleted rows, struck through: Restore is in their menu"),
+                shortcut: .showDeleted,
                 isOn: $store.showVoided
             )
             FilterChip(
                 title: String(localized: "Wallet column"),
-                help: String(localized: "Adds the column of the wallet each row moved money in (\(AppShortcut.showWalletColumn.symbols))"),
+                help: String(localized: "Adds the column of the wallet each row moved money in"),
+                shortcut: .showWalletColumn,
                 isOn: $store.showWalletColumn
             )
 
@@ -65,8 +68,9 @@ struct FilterBar: View {
 /// usual says so at a glance.
 struct FilterChip: View {
     let title: String
-    /// What it adds to the sheet, with its shortcut.
+    /// What it adds to the sheet.
     let help: String
+    let shortcut: AppShortcut
     @Binding var isOn: Bool
 
     var body: some View {
@@ -91,6 +95,6 @@ struct FilterChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
-        .explained(help)
+        .explained(help, shortcut)
     }
 }

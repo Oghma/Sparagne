@@ -351,7 +351,7 @@ struct RecurringInspector: View {
                 label: { $0.recurringTitle },
                 name: String(localized: "Kind"),
                 fixed: true,
-                explain: { kind in
+                tip: { kind in
                     isNew
                         ? ControlHint.recurring(kind)
                         : String(localized: "A saved template keeps its kind: Change to\u{2026}, in the \u{2026} menu above, archives it and starts a copy of the other kind")

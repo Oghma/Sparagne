@@ -171,7 +171,7 @@ struct LoanSheet: View {
                     label: { $0 == .tan ? Self.tanLabel : Self.taegLabel },
                     name: String(localized: "Rate"),
                     fixed: true,
-                    explain: { $0 == .tan ? WealthHint.nominalRate : WealthHint.apr }
+                    tip: { $0 == .tan ? WealthHint.nominalRate : WealthHint.apr }
                 )
                 UnitField(label: draft.rateKind == .tan ? Self.tanLabel : Self.taegLabel, text: $draft.rate, unit: "%")
                     .frame(width: Metrics.scaled(100))
@@ -211,7 +211,7 @@ struct LoanSheet: View {
                     label: { $0 == .computed ? String(localized: "Computed") : String(localized: "As in the contract") },
                     name: String(localized: "Installment"),
                     fixed: true,
-                    explain: { $0 == .computed ? WealthHint.computedInstallment : WealthHint.contractInstallment }
+                    tip: { $0 == .computed ? WealthHint.computedInstallment : WealthHint.contractInstallment }
                 )
                 switch draft.installmentMode {
                 case .computed:

@@ -36,11 +36,15 @@ struct VaultExporterTests {
         await store.createVault(name: "Viaggi", walletName: "Carta", openingBalance: 0)
         let folder = try Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
+        // Its own staging folder: any test, or another run on this machine,
+        // may have a backup under way in the shared temporary directory.
+        let staging = folder.appending(path: "staging", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         let destination = folder.appending(path: VaultExporter.backupFileName(), directoryHint: .notDirectory)
         // The save panel already asked to replace this one.
         try Data("not a database".utf8).write(to: destination)
 
-        try await VaultExporter.backup(core: store.core, to: destination)
+        try await VaultExporter.backup(core: store.core, to: destination, staging: staging)
 
         let copy = try CoreHandle.open(path: destination.path(percentEncoded: false))
         let restored = try copy.vaults()
@@ -49,9 +53,8 @@ struct VaultExporterTests {
         let casa = try #require(restored.first { $0.name == "Casa" })
         let wallets = try copy.snapshot(vaultId: casa.id).wallets
         #expect(wallets.first?.balance == 1_000_000)
-        // Nothing is left behind in the temporary directory.
-        let leftovers = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
-        #expect(!leftovers.contains { $0.hasPrefix("Sparagne-backup-") })
+        // Nothing is left behind where the copy was staged.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: staging.path(percentEncoded: false)).isEmpty)
     }
 
     @Test("The full export pages past a thousand rows and carries voided rows and both kinds of transfer")

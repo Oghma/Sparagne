@@ -1472,7 +1472,7 @@ final class AppStore {
                     vaultId: vault.id,
                     parsed: parsed,
                     now: Date(),
-                    defaults: QuickAddDefaults(walletId: lastWalletId, flowId: lastFlowId),
+                    defaults: QuickAddDefaults(walletId: defaultWalletId, flowId: lastFlowId),
                     people: Self.folded(assignablePeople)
                 )
             } catch let error as QuickAddError {

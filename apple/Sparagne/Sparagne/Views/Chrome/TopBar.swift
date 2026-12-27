@@ -10,6 +10,8 @@ struct TopBar: View {
     /// Requests one of `MainWindow`'s sheets.
     let present: (MainWindow.SheetKind) -> Void
     @Environment(WindowCommands.self) private var commands
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.isCompactWindow) private var compact
 
     /// The traffic lights are hidden in full screen, and so is their room.
     @State private var isFullScreen = false
@@ -26,7 +28,7 @@ struct TopBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: compact ? 6 : 8) {
             VaultSelector(store: store, engine: engine, present: present)
             if let file = LaunchOptions.database {
                 DemoBadge(file: file)
@@ -41,26 +43,24 @@ struct TopBar: View {
             Spacer(minLength: 12)
             switch store.tab {
             case .ledger:
-                SegmentedStrip(
-                    options: SearchScope.allCases,
-                    selection: $store.searchScope,
-                    label: { $0.label },
-                    name: String(localized: "Search in"),
-                    fixed: true
-                )
+                searchScope
+                    .explained(String(localized: "How far the search looks: this month, this year or every month"))
                 SearchField(text: $store.searchText, prompt: store.searchScope.prompt, focused: $searchFocused)
+                    .explained(String(localized: "Shows only the entries that contain what you type"), .find)
             case .recurring:
                 SearchField(
                     text: $store.tabFilter,
                     prompt: String(localized: "Search recurring entries"),
                     focused: $searchFocused
                 )
+                .explained(String(localized: "Shows only the recurring entries that contain what you type"), .find)
             case .setup:
                 SearchField(
                     text: $store.tabFilter,
                     prompt: String(localized: "Search Setup"),
                     focused: $searchFocused
                 )
+                .explained(String(localized: "Shows only the wallets, flows and categories that contain what you type"), .find)
             case .summary, .wealth, .allocation:
                 // Where the other tabs search: the Riepilogo and the
                 // Patrimonio have nothing to search, and the person they read
@@ -72,10 +72,20 @@ struct TopBar: View {
             // The pill leads to the Ricorrenze tab, where the periods are
             // decided: on that tab they are already on screen.
             if store.tab != .recurring {
-                DuePill(store: store)
+                // The Mastro shows the periods themselves, among its rows.
+                DuePill(store: store, brief: compact || store.tab == .ledger)
             }
             addButton
             SyncPill(engine: engine, present: present)
+            // One pair, always in the corner whatever the tab.
+            HStack(spacing: 0) {
+                TopBarIcon(symbol: "questionmark.circle", title: String(localized: "Help"), shortcut: .help) {
+                    commands.send(.showHelp)
+                }
+                TopBarIcon(symbol: "gearshape", title: String(localized: "Settings"), shortcut: .settings) {
+                    openSettings()
+                }
+            }
         }
         .padding(.leading, isFullScreen ? 14 : 78)
         .padding(.trailing, 12)
@@ -83,6 +93,30 @@ struct TopBar: View {
         .frame(height: Metrics.topBar)
         .background { background }
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// How far the search looks: a menu where there is no room for the strip.
+    @ViewBuilder
+    private var searchScope: some View {
+        if compact {
+            FormPicker(
+                label: String(localized: "Search in"),
+                selection: $store.searchScope,
+                options: SearchScope.allCases,
+                title: { $0.label },
+                boxed: false
+            )
+            .font(Face.row)
+            .fixedSize()
+        } else {
+            SegmentedStrip(
+                options: SearchScope.allCases,
+                selection: $store.searchScope,
+                label: { $0.label },
+                name: String(localized: "Search in"),
+                fixed: true
+            )
+        }
     }
 
     /// What the tab on screen adds: a row on the Riepilogo and the Mastro
@@ -101,24 +135,31 @@ struct TopBar: View {
             case .summary:
                 quickAddButton
             case .ledger:
-                TabActionButton(symbol: "square.and.arrow.down", title: String(localized: "Import\u{2026}")) {
+                TabActionButton(
+                    symbol: "square.and.arrow.down",
+                    title: String(localized: "Import\u{2026}"),
+                    isIconAlone: compact
+                ) {
                     commands.send(.importStatement)
                 }
-                .help(String(localized: "Import Statement\u{2026}"))
+                .explained(String(localized: "Read the entries from a file your bank or card exports"), .importStatement)
                 .accessibilityLabel(String(localized: "Import Statement\u{2026}"))
                 quickAddButton
             case .recurring:
                 TabActionButton(symbol: "plus", title: String(localized: "New recurring entry")) {
                     store.requestNewRecurring()
                 }
+                .explained(String(localized: "Create an entry that repeats, such as rent or salary"))
             case .allocation:
                 // Between flows to start with; the sheet switches to the
                 // wallets.
                 TabActionButton(symbol: "arrow.left.arrow.right", title: String(localized: "Move\u{2026}")) {
                     commands.send(.moveBetweenFlows)
                 }
+                .explained(String(localized: "Move money between flows or between wallets, just this once"))
             case .wealth:
                 NewWealthMenu()
+                    .explained(String(localized: "Add a loan or a home"))
             case .setup:
                 EmptyView()
             }
@@ -129,6 +170,7 @@ struct TopBar: View {
         TabActionButton(symbol: "plus", title: String(localized: "Add"), keyCap: AppShortcut.quickAdd.symbols) {
             commands.send(.focusQuickAdd)
         }
+        .explained(String(localized: "Add an entry on one line, typing it or picking its parts"), .quickAdd)
     }
 
     /// The ground, and over it the AppKit view that the bar's empty areas
@@ -164,6 +206,7 @@ struct MonthStepper: View {
                     // The page's title for VoiceOver: the month everything
                     // below is about.
                     .accessibilityAddTraits(.isHeader)
+                    .help(String(localized: "The month the figures and the entries are about"))
                 step("chevron.right", months: 1)
             }
             .frame(height: Metrics.control)
@@ -175,6 +218,7 @@ struct MonthStepper: View {
                     store.month = MonthKey(Date())
                 }
                 .buttonStyle(.chrome(.ghost))
+                .explained(String(localized: "Go back to this month"))
             }
         }
     }
@@ -182,7 +226,8 @@ struct MonthStepper: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 7) }
 
     private func step(_ symbol: String, months: Int) -> some View {
-        Button {
+        let item: AppShortcut = months < 0 ? .previousMonth : .nextMonth
+        return Button {
             store.month = store.month.adding(months: months)
         } label: {
             Image(systemName: symbol)
@@ -194,7 +239,8 @@ struct MonthStepper: View {
         .buttonStyle(.plain)
         // The chevron alone reads as "go back" / "forward"; the menu items'
         // names say what they step.
-        .accessibilityLabel(months < 0 ? String(localized: "Previous Month") : String(localized: "Next Month"))
+        .help(item.tip(item.title))
+        .accessibilityLabel(item.title)
     }
 }
 
@@ -205,7 +251,6 @@ struct SearchField: View {
     @Binding var text: String
     let prompt: String
     @FocusState.Binding var focused: Bool
-    @Environment(\.isCompactWindow) private var compact
 
     var body: some View {
         HStack(spacing: 7) {
@@ -234,7 +279,7 @@ struct SearchField: View {
         }
         .padding(.leading, 9)
         .padding(.trailing, 4)
-        .frame(minWidth: compact ? 130 : 170, idealWidth: 280, maxWidth: 280)
+        .frame(minWidth: 130, idealWidth: 280, maxWidth: 280)
         .frame(height: Metrics.control)
         .background(Ink.card, in: shape)
         .overlay(shape.strokeBorder(focused ? Ink.accent.opacity(0.6) : Ink.line2, lineWidth: 1))
@@ -248,7 +293,10 @@ struct SearchField: View {
 /// "3 da confermare", for an account that may confirm them: it opens the Ricorrenze tab.
 struct DuePill: View {
     let store: AppStore
-    @Environment(\.isCompactWindow) private var compact
+    /// The number alone, the words in the tooltip.
+    let brief: Bool
+
+    private var explanation: String { String(localized: "Recurring entries that fell due; click to record or skip them") }
 
     var body: some View {
         let count = store.actionableDueCount
@@ -259,11 +307,12 @@ struct DuePill: View {
                 HStack(spacing: 6) {
                     StatusDot(color: Ink.accent)
                         .accessibilityHidden(true)
-                    Text(compact ? count.formatted(.number) : CountText.toConfirm(count))
+                    Text(brief ? count.formatted(.number) : CountText.toConfirm(count))
                 }
             }
             .buttonStyle(.pill(.accent))
-            .help(ifAny: compact ? CountText.toConfirm(count) : nil)
+            .help(Text(verbatim: "\(CountText.toConfirm(count)). \(explanation)"))
+            .accessibilityHint(explanation)
             .accessibilityLabel(CountText.toConfirm(count))
         }
     }
@@ -301,6 +350,8 @@ private struct TabActionButton: View {
     let symbol: String
     let title: String
     var keyCap: String?
+    /// The symbol without the title, which the caller's tooltip then says.
+    var isIconAlone = false
     let action: () -> Void
     @Environment(\.isCompactWindow) private var compact
 
@@ -310,7 +361,7 @@ private struct TabActionButton: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .semibold))
                     .accessibilityHidden(true)
-                Text(title)
+                if !isIconAlone { Text(title) }
                 if let keyCap, !compact {
                     // The menu item says the shortcut to VoiceOver already.
                     KeyCap(text: keyCap)
@@ -319,5 +370,27 @@ private struct TabActionButton: View {
             }
         }
         .buttonStyle(.chrome())
+    }
+}
+
+/// A symbol of the bar's corner, in every tab; its name and keys are in the
+/// tooltip.
+private struct TopBarIcon: View {
+    let symbol: String
+    let title: String
+    let shortcut: AppShortcut
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14))
+                .foregroundStyle(Ink.text2)
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(shortcut.tip(title))
+        .accessibilityLabel(title)
     }
 }

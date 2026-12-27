@@ -60,6 +60,7 @@ struct VaultSelector: View {
         .fixedSize()
         .accessibilityLabel(String(localized: "Vault"))
         .accessibilityValue(name)
+        .explained(String(localized: "The vault on screen: open another one, create, rename or share it"))
     }
 
     private var label: some View {

@@ -346,7 +346,8 @@ struct FormPicker<Option: Hashable>: View {
 struct FormSwitch: View {
     let label: String
     let isOn: Bool
-    /// What switching it does, on hover; the label without one.
+    /// What switching it does, on hover. None by itself: the label is
+    /// already on screen, and as a tooltip it would hide the row's.
     var help: String?
     let set: (Bool) -> Void
 
@@ -368,7 +369,7 @@ struct FormSwitch: View {
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.5)
-        .help(help ?? label)
+        .help(ifAny: help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityHint(help ?? "")

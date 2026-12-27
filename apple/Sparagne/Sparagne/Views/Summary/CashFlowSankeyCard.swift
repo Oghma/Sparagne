@@ -73,7 +73,7 @@ struct CashFlowSankeyCard: View {
                 label: { $0 == .month ? String(localized: "Month") : String(localized: "Year") },
                 name: String(localized: "Period"),
                 fixed: true,
-                explain: {
+                tip: {
                     $0 == .month
                         ? String(localized: "The month on screen alone")
                         : String(localized: "January to the month on screen")

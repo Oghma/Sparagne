@@ -62,7 +62,7 @@ struct MoveSheet: View {
                         selection: Binding(get: { draft.side }, set: { setSide($0) }),
                         label: { $0 == .flow ? String(localized: "Flows") : String(localized: "Wallets") },
                         fixed: true,
-                        explain: {
+                        tip: {
                             $0 == .flow
                                 ? String(localized: "Changes what the money is meant for; it stays in the same wallets")
                                 : String(localized: "Changes where the money sits, such as a withdrawal; it stays in the same flows")

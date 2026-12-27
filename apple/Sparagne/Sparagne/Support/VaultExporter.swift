@@ -17,15 +17,20 @@ nonisolated enum VaultExporter {
     /// A consistent copy of the whole database at `destination`, replacing
     /// whatever is there (the save panel has asked).
     ///
-    /// The core writes into a fresh file in the temporary directory first:
+    /// The core writes into a fresh file in `folder` (the temporary
+    /// directory; the tests give one of their own to look into) first:
     /// `VACUUM INTO` refuses an existing path, and SQLite writing straight
     /// into a folder the user picked could leave a journal beside the backup
     /// if it were interrupted. The copy then moves as one file, off the main
     /// actor.
     @concurrent
-    static func backup(core: CoreActor, to destination: URL) async throws {
+    static func backup(
+        core: CoreActor,
+        to destination: URL,
+        staging folder: URL = FileManager.default.temporaryDirectory
+    ) async throws {
         let manager = FileManager.default
-        let staging = manager.temporaryDirectory
+        let staging = folder
             .appending(path: "Sparagne-backup-\(UUID().uuidString).sqlite", directoryHint: .notDirectory)
         defer { try? manager.removeItem(at: staging) }
         try await core.read { try $0.backupTo(path: staging.path(percentEncoded: false)) }

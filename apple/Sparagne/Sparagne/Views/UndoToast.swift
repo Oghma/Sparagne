@@ -12,7 +12,7 @@ struct UndoToast: View {
         CountdownToast(
             text: CountText.voided(pending.ids.count),
             undoTitle: String(localized: "Undo"),
-            help: String(localized: "Puts the rows back; Edit \u{25B8} Undo (\u{2318}Z) does the same, also later"),
+            help: String(localized: "Puts the rows back; Edit \u{25B8} Undo (\(AppShortcut.undoSymbols)) does the same, also later"),
             progress: pending.progress(at:),
             undo: undo
         )
