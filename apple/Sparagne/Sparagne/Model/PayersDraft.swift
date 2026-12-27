@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// Why a payers list cannot be saved.
-enum PayersDraftError: Error, Equatable, Sendable {
+enum PayersDraftError: DraftError, Equatable, Sendable {
     /// More templates than the core takes (8).
     case count
     /// A row without a template, or a template twice.
@@ -14,6 +14,18 @@ enum PayersDraftError: Error, Equatable, Sendable {
     case sum
     /// More than one row takes «il resto».
     case rest
+
+    var faultyField: Never? { nil }
+
+    var message: String {
+        switch self {
+        case .count: String(localized: "A loan has at most 8 payers")
+        case .template: String(localized: "Choose a recurring entry for each payer, each once")
+        case .part: String(localized: "Type each part above zero: a percentage or an amount")
+        case .sum: String(localized: "Without \u{00AB}the rest\u{00BB} the percentages make 100%; with it, less than 100%")
+        case .rest: String(localized: "Only one payer takes \u{00AB}the rest\u{00BB}")
+        }
+    }
 }
 
 /// «Chi paga le rate» as typed in the loan sheet: one row per expense

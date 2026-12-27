@@ -72,7 +72,7 @@ struct AssetSheet: View {
             }
             previewGroup
         } footer: {
-            footerNote
+            FormFooterNote(footerNote)
             FormCancelButton { dismiss() }
                 .disabled(working)
             FormPrimaryButton(title: isNew ? String(localized: "Create home") : String(localized: "Save")) {
@@ -134,38 +134,10 @@ struct AssetSheet: View {
     // MARK: - Footer
 
     /// What is missing or wrong, else what saving does beside the home.
-    @ViewBuilder
-    private var footerNote: some View {
-        let words: (String, Bool)? = if let error {
-            error
-        } else if draft.loanId != nil, draft.loanId != linkedLoanId {
-            (String(localized: "also puts the mortgage on the home"), false)
-        } else {
-            nil
-        }
-        Text(words?.0 ?? "")
-            .font(Face.ui(11.5))
-            .foregroundStyle(words?.1 == true ? Ink.negative : Ink.text3)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The first thing that stops the save, and whether it is a mistake
-    /// rather than a field still empty.
-    private var error: (String, Bool)? {
-        if draft.name.trimmingCharacters(in: .whitespaces).isEmpty {
-            return (String(localized: "Name the home"), false)
-        }
-        if case .failure = draft.valueAmount(currency: store.currency) {
-            let blank = draft.value.trimmingCharacters(in: .whitespaces).isEmpty
-            return blank
-                ? (String(localized: "Type the deed price"), false)
-                : (String(localized: "The deed price must be an amount above zero"), true)
-        }
-        if case .failure(let error) = draft.owners.shares() {
-            return (OwnersFieldText.error(error), true)
-        }
-        return nil
+    private var footerNote: DraftNote? {
+        if let problem = draft.problem(currency: store.currency) { return problem }
+        guard draft.loanId != nil, draft.loanId != linkedLoanId else { return nil }
+        return DraftNote(String(localized: "also puts the mortgage on the home"))
     }
 
     /// The loan on this home when the sheet opened.
@@ -173,7 +145,7 @@ struct AssetSheet: View {
         asset.flatMap { asset in store.loans.first { $0.assetId == asset.id && !$0.archived }?.id }
     }
 
-    private var canSubmit: Bool { error == nil }
+    private var canSubmit: Bool { draft.problem(currency: store.currency) == nil }
 
     private func submit() {
         guard !working, canSubmit else { return }

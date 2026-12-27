@@ -262,16 +262,12 @@ struct RecurringInspector: View {
                     .foregroundStyle(Ink.text2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            FormRow(String(localized: "To")) {
-                FormMenu(
-                    label: String(localized: "To"),
-                    value: destinationDraft.to.flatMap { store.names.wallet($0) } ?? TransactionRow.placeholder
-                ) {
-                    ForEach(store.wallets.filter { $0.id != destinationDraft.from }, id: \.id) { wallet in
-                        Button(wallet.name) { destinationDraft.to = wallet.id }
-                    }
-                }
-            }
+            TransferEndMenuRow(
+                label: String(localized: "To"),
+                store: store,
+                walletId: $destinationDraft.to,
+                other: destinationDraft.from
+            )
             HStack {
                 Spacer(minLength: 0)
                 Button(String(localized: "Cancel")) { choosingDestination = false }
@@ -357,28 +353,19 @@ struct RecurringInspector: View {
     // MARK: - Dove
 
     private var whereGroup: some View {
-        let names = store.names
         let wallets = store.wallets.count
         return FormGroup(String(localized: "Where")) {
             if isTransfer {
-                transferWallets(names: names)
+                transferWallets
             } else {
-            FormRow(String(localized: "Wallet")) {
-                FormMenu(
-                    label: String(localized: "Wallet"),
-                    value: draft.walletId.map { names.wallet($0) ?? TransactionRow.placeholder }
-                        ?? String(localized: "Any wallet")
-                ) {
-                    if RecurringDraft.offersAnyWallet(wallets: wallets) {
-                        Button(String(localized: "Any wallet")) { draft.setWallet(nil, template: template, wallets: wallets) }
-                            .disabled(!RecurringDraft.mayClearWallet(template, wallets: wallets))
-                        Divider()
-                    }
-                    ForEach(store.wallets, id: \.id) { wallet in
-                        Button(wallet.name) { draft.setWallet(wallet.id, template: template, wallets: wallets) }
-                    }
-                }
-            }
+            WalletMenuRow(
+                store: store,
+                walletId: Binding(
+                    get: { draft.walletId },
+                    set: { draft.setWallet($0, template: template, wallets: wallets) }
+                ),
+                mayClear: { RecurringDraft.mayClearWallet(template, wallets: wallets) }
+            )
             // Saved without a wallet in a vault of several: why recording a
             // period fails, until a wallet is picked and saved.
             if let template, store.lacksWallet(template), draft.walletId == nil {
@@ -387,20 +374,11 @@ struct RecurringInspector: View {
                     .foregroundStyle(Ink.negative)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            FormRow(String(localized: "Flow")) {
-                FormMenu(
-                    label: String(localized: "Flow"),
-                    value: draft.flowId.map { names.flow($0) ?? TransactionRow.placeholder }
-                        ?? NameBook.unallocatedLabel
-                ) {
-                    Button(NameBook.unallocatedLabel) { draft.setFlow(nil, template: template) }
-                        .disabled(!RecurringDraft.mayClearFlow(template))
-                    Divider()
-                    ForEach(store.flows.filter { !$0.isUnallocated }, id: \.id) { flow in
-                        Button(flow.name) { draft.setFlow(flow.id, template: template) }
-                    }
-                }
-            }
+            FlowMenuRow(
+                store: store,
+                flowId: Binding(get: { draft.flowId }, set: { draft.setFlow($0, template: template) }),
+                mayClear: { RecurringDraft.mayClearFlow(template) }
+            )
             FormRow(String(localized: "Category")) {
                 CategoryFormField(label: String(localized: "Category"), text: $draft.category, store: store, completion: completion)
             }
@@ -427,27 +405,19 @@ struct RecurringInspector: View {
     /// A transfer's Da and A: two different wallets, no flow, category or
     /// owner. "Any wallet" is not offered: the core wants both.
     @ViewBuilder
-    private func transferWallets(names: NameBook) -> some View {
-        FormRow(String(localized: "From")) {
-            FormMenu(
-                label: String(localized: "From"),
-                value: draft.walletId.flatMap { names.wallet($0) } ?? TransactionRow.placeholder
-            ) {
-                ForEach(store.wallets.filter { $0.id != draft.toWalletId }, id: \.id) { wallet in
-                    Button(wallet.name) { draft.walletId = wallet.id }
-                }
-            }
-        }
-        FormRow(String(localized: "To")) {
-            FormMenu(
-                label: String(localized: "To"),
-                value: draft.toWalletId.flatMap { names.wallet($0) } ?? TransactionRow.placeholder
-            ) {
-                ForEach(store.wallets.filter { $0.id != draft.walletId }, id: \.id) { wallet in
-                    Button(wallet.name) { draft.toWalletId = wallet.id }
-                }
-            }
-        }
+    private var transferWallets: some View {
+        TransferEndMenuRow(
+            label: String(localized: "From"),
+            store: store,
+            walletId: $draft.walletId,
+            other: draft.toWalletId
+        )
+        TransferEndMenuRow(
+            label: String(localized: "To"),
+            store: store,
+            walletId: $draft.toWalletId,
+            other: draft.walletId
+        )
     }
 
     /// A name in the owner picker, with a note when it is someone who left

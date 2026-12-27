@@ -54,7 +54,7 @@ struct PayersField: View {
                 }
             }
             if let error = Self.problem(draft) {
-                Text(Self.error(error))
+                Text(error.message)
                     .font(Face.ui(11.5))
                     .foregroundStyle(Ink.negative)
                     .fixedSize(horizontal: false, vertical: true)
@@ -165,16 +165,6 @@ struct PayersField: View {
         case .share: "%"
         case .fixed: String(localized: "payer.fixed", defaultValue: "fixed")
         case .rest: String(localized: "payer.rest", defaultValue: "the rest")
-        }
-    }
-
-    static func error(_ error: PayersDraftError) -> String {
-        switch error {
-        case .count: String(localized: "A loan has at most 8 payers")
-        case .template: String(localized: "Choose a recurring entry for each payer, each once")
-        case .part: String(localized: "Type each part above zero: a percentage or an amount")
-        case .sum: String(localized: "Without \u{00AB}the rest\u{00BB} the percentages make 100%; with it, less than 100%")
-        case .rest: String(localized: "Only one payer takes \u{00AB}the rest\u{00BB}")
         }
     }
 }

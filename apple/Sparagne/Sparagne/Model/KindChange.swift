@@ -34,7 +34,7 @@ nonisolated enum KindChange {
     /// sign alone leaves the number empty, which the cell refuses as it
     /// refuses any missing amount.
     static func sign(of text: String) -> (kind: TransactionKind?, number: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = text.trimmed
         let kind: TransactionKind? = switch trimmed.first {
         case "+": .income
         case "-", "\u{2212}": .expense
@@ -42,7 +42,7 @@ nonisolated enum KindChange {
         default: nil
         }
         guard kind != nil else { return (nil, trimmed) }
-        return (kind, String(trimmed.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines))
+        return (kind, String(trimmed.dropFirst()).trimmed)
     }
 
     /// The kinds `view` may become, in `entryKinds` order; none for a

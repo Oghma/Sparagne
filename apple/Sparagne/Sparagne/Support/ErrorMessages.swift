@@ -68,7 +68,7 @@ nonisolated enum ErrorMessages {
     /// headline stands.
     static func summary(for code: String, detail: String?) -> String {
         guard code == "not_a_member",
-              let name = detail?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
+              let name = detail?.trimmed, !name.isEmpty
         else { return summary(for: code) }
         return String(localized: "\(name) is not a member of this vault")
     }

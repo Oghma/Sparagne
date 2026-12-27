@@ -2,7 +2,7 @@ import Foundation
 import SparagneCore
 
 /// Why an owners list cannot be saved.
-enum OwnersDraftError: Error, Equatable, Sendable {
+enum OwnersDraftError: DraftError, Equatable, Sendable {
     /// No row, or more than the core takes (8).
     case count
     /// A row without a person, or a person twice.
@@ -11,6 +11,18 @@ enum OwnersDraftError: Error, Equatable, Sendable {
     case percent
     /// The percentages do not make 100%.
     case sum
+
+    var faultyField: Never? { nil }
+
+    /// What is wrong with an owners list, in the sheets' words.
+    var message: String {
+        switch self {
+        case .count: String(localized: "A home or a loan has from 1 to 8 owners")
+        case .person: String(localized: "Choose each owner once")
+        case .percent: String(localized: "Type each share in percent, like 33,33")
+        case .sum: String(localized: "The shares must make 100%")
+        }
+    }
 }
 
 /// «Intestato a» as typed, shared by the home and the loan sheets: one row

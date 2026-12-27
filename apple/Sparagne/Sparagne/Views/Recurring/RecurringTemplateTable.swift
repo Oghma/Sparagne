@@ -261,13 +261,8 @@ struct RecurringTemplateTable: View {
         .padding(.horizontal, 4)
         .frame(height: Metrics.scaled(26))
         .background(background(key, isSelected: selection == key))
-        .contentShape(Rectangle())
-        .onTapGesture { select(key) }
+        .newRowButton(String(localized: "New recurring entry\u{2026}")) { select(key) }
         .hoverId($hovered, key)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "New recurring entry\u{2026}"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { select(key) }
     }
 
     private func background(_ key: RecurringSelection, isSelected: Bool) -> Color {

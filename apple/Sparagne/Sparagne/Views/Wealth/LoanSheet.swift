@@ -93,7 +93,7 @@ struct LoanSheet: View {
             if isNew { paymentGroup } else { payersGroup }
             previewGroup
         } footer: {
-            footerNote
+            FormFooterNote(footerNote)
             FormCancelButton(shortcut: !completion.isOpen) { dismiss() }
                 .disabled(working)
             FormPrimaryButton(
@@ -414,47 +414,20 @@ struct LoanSheet: View {
 
     /// At the footer's left: what is missing or wrong, else what the button
     /// does beside the loan.
-    @ViewBuilder
-    private var footerNote: some View {
-        let words: (String, Bool)? = if case .failure(let error) = draft.terms(currency: store.currency) {
-            error.message.isEmpty ? nil : (error.message, !isBlank(error.field))
-        } else if case .failure(let error) = draft.loanName() {
-            (error.message, false)
-        } else if isNew, case .failure(let error) = draft.paymentRequest(currency: store.currency) {
-            error.message.isEmpty ? nil : (error.message, true)
-        } else if let error = ownersError {
-            (OwnersFieldText.error(error), true)
-        } else if let error = payersError {
-            (PayersField.error(error), true)
-        } else if isNew, draft.payment == .create {
-            (String(localized: "also creates the recurring entry \u{00AB}\(draftName)\u{00BB}"), false)
-        } else {
-            nil
+    private var footerNote: DraftNote? {
+        if case .failure(let error) = draft.terms(currency: store.currency) { return draft.note(on: error) }
+        if case .failure(let error) = draft.loanName() { return draft.note(on: error) }
+        if isNew, case .failure(let error) = draft.paymentRequest(currency: store.currency) { return draft.note(on: error) }
+        if let error = ownersError { return DraftNote(error) }
+        if let error = payersError { return DraftNote(error) }
+        if isNew, draft.payment == .create {
+            return DraftNote(String(localized: "also creates the recurring entry \u{00AB}\(draftName)\u{00BB}"))
         }
-        Text(words?.0 ?? "")
-            .font(Face.ui(11.5))
-            .foregroundStyle(words?.1 == true ? Ink.negative : Ink.text3)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        return nil
     }
 
     private var draftName: String {
         (try? draft.loanName().get()) ?? ""
-    }
-
-    /// An error on a field still empty is guidance, not a mistake.
-    private func isBlank(_ field: LoanDraftError.Field) -> Bool {
-        let text: String = switch field {
-        case .name: draft.name
-        case .principal: draft.principal
-        case .rate: draft.rate
-        case .duration: draft.duration
-        case .installment: draft.installment
-        case .upfrontFees: draft.upfrontFees
-        case .installmentFee: draft.installmentFee
-        case .firstDue, .payment, .date, .amount, .fee: "x"
-        }
-        return text.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var canSubmit: Bool {

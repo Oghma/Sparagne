@@ -348,7 +348,7 @@ final class LedgerEditor {
                 }
             }
         } catch {
-            store.report((error as? RowDraftError)?.underlying ?? error)
+            store.report(error.reported)
             return false
         }
         stopEditing()
@@ -457,7 +457,7 @@ final class LedgerEditor {
             holdsUntouchedCopy = false
             return .registered
         case .failure(let error):
-            store.report((error as? RowDraftError)?.underlying ?? error)
+            store.report(error.reported)
             // The cell that is wrong takes the caret, from what it says.
             if let failure = error as? RowDraftError, layout.fields.contains(failure.field) {
                 let cell = CellFocus(row: nil, field: failure.field)
