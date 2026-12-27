@@ -10,7 +10,8 @@
 mod common;
 
 use common::{
-    T0, all, at, create_vault, day, entry, flow_cmd, local_day,
+    T0, TempDb, all, at, create_vault, day, entry, execute_cmd, execute_recurring_cmd, fixed,
+    flow_cmd, loan_cmd, loan_terms, local_day, monthly_from, plan_cmd, prepayment,
     sync::{ALL, exec, other_vault, projection, pull, rename, spend, sync, vault_of},
     wallet_cmd,
 };
@@ -962,4 +963,248 @@ fn relabel_keeps_a_renamed_never_pushed_vault() {
         assert!(pushed.rejected.is_empty());
         assert_eq!(projection(&core, id), projection(&server, id));
     }
+}
+
+// A pull on an empty outbox is appended to the log without replaying it. The
+// report does not tell the two ways apart, so these tests compare the tables
+// with the ones a rebuild leaves, and read the local seqs, which only a
+// rebuild renumbers.
+
+/// Every row of the database at `path`: the projection in the order it was
+/// written, the log in its own, without the local seqs.
+fn tables(path: &std::path::Path) -> Vec<String> {
+    let conn = rusqlite::Connection::open(path).unwrap();
+    let mut queries: Vec<String> = conn
+        .prepare(
+            "SELECT 'SELECT * FROM ' || name || ' ORDER BY rowid' FROM sqlite_master
+             WHERE type = 'table' AND name <> 'commands' ORDER BY name",
+        )
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    queries.push(
+        "SELECT id, vault_id, author, kind, payload, occurred_at, created_at, status,
+                rejection, result_id, server_seq
+         FROM commands ORDER BY status, seq"
+            .to_string(),
+    );
+    let mut out = Vec::new();
+    for sql in queries {
+        let mut stmt = conn.prepare(&sql).unwrap();
+        let columns = stmt.column_count();
+        let mut rows = stmt.query([]).unwrap();
+        while let Some(row) = rows.next().unwrap() {
+            let cells: Vec<String> = (0..columns)
+                .map(|i| format!("{:?}", row.get_ref(i).unwrap()))
+                .collect();
+            out.push(format!("{sql}: {}", cells.join(", ")));
+        }
+    }
+    out
+}
+
+/// Rebuilds the vault from its log: a local command the server refuses does,
+/// and leaves nothing behind once dismissed.
+fn force_rebuild(core: &mut Core, vault: Uuid, author: &str) {
+    let refused = CommandEnvelope::new(vault, author, wallet_cmd("Refused", 0));
+    let id = refused.id;
+    core.execute(refused).unwrap();
+    let report = core.reject_outbox(vault, "forbidden", "no").unwrap();
+    assert!(report.rebased);
+    core.dismiss_rejected(vault, id).unwrap();
+}
+
+fn local_seqs(core: &Core, vault: Uuid) -> Vec<i64> {
+    let log = core.commands_since(vault, 0).unwrap();
+    log.iter().map(|record| record.seq).collect()
+}
+
+fn command_ids(core: &Core, vault: Uuid) -> Vec<Uuid> {
+    let log = core.commands_since(vault, 0).unwrap();
+    log.iter().map(|record| record.envelope.id).collect()
+}
+
+#[test]
+fn a_pull_appended_to_the_log_leaves_what_a_rebuild_leaves() {
+    let Shared {
+        mut server,
+        mut alice,
+        vault,
+        wallet,
+        vacanze,
+    } = shared();
+    // A bit of everything that writes a table or reads an earlier row.
+    let free = unallocated(&alice, vault);
+    let mut run = |command| exec(&mut alice, vault, "alice", command);
+    let bank = run(wallet_cmd("Banca", 0));
+    run(Command::TransferWallet {
+        amount: 20_00,
+        from_wallet_id: wallet,
+        to_wallet_id: bank,
+        note: None,
+        occurred_at: at(T0 + 60),
+    });
+    let dinner = run(spend(10_00, wallet, vacanze, "cibo", T0 + 120));
+    let taxi = run(spend(5_00, wallet, free, "taxi", T0 + 180));
+    let travel = run(Command::CreateCategory {
+        name: "Viaggi".to_string(),
+    });
+    run(Command::AddAlias {
+        category_id: travel,
+        alias: "trip".to_string(),
+    });
+    run(Command::UpdateTransaction {
+        transaction_id: dinner,
+        patch: TransactionPatch {
+            amount: Some(12_00),
+            ..TransactionPatch::default()
+        },
+    });
+    run(Command::VoidTransaction {
+        transaction_id: taxi,
+    });
+    let first = day(2023, 11, 1);
+    let rent = run(Command::CreateRecurring {
+        transaction_kind: TransactionKind::Expense,
+        amount: 3_00,
+        wallet_id: Some(wallet),
+        flow_id: None,
+        category: Some("affitto".to_string()),
+        note: None,
+        schedule: monthly_from(1, first),
+        owner: None,
+        to_wallet_id: None,
+    });
+    run(execute_recurring_cmd(rent, first, None));
+    let plan = run(plan_cmd(monthly_from(1, first), vec![fixed(vacanze, 2_00)]));
+    run(execute_cmd(plan, first, 2_00, &[(vacanze, 2_00)]));
+    let loan = run(loan_cmd(
+        "Mutuo",
+        loan_terms(10_000_000, 30_000, 120, day(2024, 1, 1)),
+    ));
+    run(Command::AddLoanEvent {
+        loan_id: loan,
+        event: prepayment(
+            day(2024, 6, 1),
+            100_000,
+            sparagne_core::loan::PrepaymentMode::Shorten,
+        ),
+    });
+    run(rename("Casa nuova"));
+    sync(&mut alice, &mut server, vault);
+    let last = server.last_seq(vault).unwrap();
+
+    for page in [1, 4, ALL] {
+        let db = TempDb::new("append");
+        let mut bob = Core::open(db.path()).unwrap();
+        loop {
+            let since = bob.sync_state(vault).unwrap().last_server_seq;
+            let response = server.serve_pull(vault, since, page).unwrap();
+            let report = bob.integrate_pull(vault, &response).unwrap();
+            assert_eq!(report.received as usize, response.commands.len());
+            assert_eq!(report.confirmed, 0);
+            assert!(report.rejected.is_empty());
+            if !report.has_more {
+                break;
+            }
+        }
+        assert_eq!(bob.sync_state(vault).unwrap().last_server_seq, last);
+        assert_eq!(projection(&bob, vault), projection(&server, vault));
+
+        let appended = tables(db.path());
+        force_rebuild(&mut bob, vault, "bob");
+        assert_eq!(tables(db.path()), appended, "pages of {page}");
+    }
+}
+
+#[test]
+fn a_pull_is_appended_after_the_rejected_rows_and_leaves_them_alone() {
+    let Shared {
+        mut server,
+        mut alice,
+        vault,
+        wallet,
+        vacanze,
+    } = shared();
+    let db = TempDb::new("append-rejected");
+    let mut bob = Core::open(db.path()).unwrap();
+    bob.integrate_pull(vault, &pull(&server, vault, 0)).unwrap();
+    exec(&mut bob, vault, "bob", wallet_cmd("Uno", 0));
+    exec(&mut bob, vault, "bob", wallet_cmd("Due", 0));
+    let refused = bob.reject_outbox(vault, "forbidden", "viewer").unwrap();
+    assert_eq!(refused.rejected.len(), 2);
+
+    exec(
+        &mut alice,
+        vault,
+        "alice",
+        spend(5_00, wallet, vacanze, "hotel", T0 + 60),
+    );
+    sync(&mut alice, &mut server, vault);
+    let (_, pulled) = sync(&mut bob, &mut server, vault);
+    assert_eq!(pulled.received, 1);
+    // 4 and 5 are the rejected rows: a rebuild would have given the new
+    // command 4 and moved them after it.
+    assert_eq!(local_seqs(&bob, vault), [1, 2, 3, 6]);
+    assert_eq!(bob.rejected_commands(vault).unwrap(), refused.rejected);
+    assert_eq!(projection(&bob, vault), projection(&server, vault));
+
+    let appended = tables(db.path());
+    force_rebuild(&mut bob, vault, "bob");
+    assert_eq!(local_seqs(&bob, vault), [1, 2, 3, 4]);
+    assert_eq!(tables(db.path()), appended);
+    assert_eq!(bob.rejected_commands(vault).unwrap(), refused.rejected);
+}
+
+#[test]
+fn a_log_confirmed_out_of_order_is_rebuilt_in_the_servers_order() {
+    let Shared {
+        mut server,
+        mut alice,
+        vault,
+        ..
+    } = shared();
+    // The server refuses alice's first command and takes the second, but the
+    // answer is lost; on the next push it takes the first too, behind it.
+    exec(&mut alice, vault, "alice", wallet_cmd("Uno", 0));
+    exec(&mut alice, vault, "alice", wallet_cmd("Due", 0));
+    let request = alice.push_request(vault, ALL).unwrap();
+    server.execute(request.commands[1].clone()).unwrap();
+    let response = server.serve_push(vault, &request).unwrap();
+    let pushed = alice.apply_push_response(vault, &response).unwrap();
+    assert_eq!(pushed.confirmed, 2);
+    assert_ne!(command_ids(&alice, vault), command_ids(&server, vault));
+
+    let mut bob = join(&server, vault);
+    exec(&mut bob, vault, "bob", rename("Casa nuova"));
+    sync(&mut bob, &mut server, vault);
+    let (_, pulled) = sync(&mut alice, &mut server, vault);
+    assert_eq!(pulled.received, 1);
+    assert_eq!(command_ids(&alice, vault), command_ids(&server, vault));
+    assert_eq!(projection(&alice, vault), projection(&server, vault));
+}
+
+#[test]
+fn a_pull_that_brings_back_a_rejected_command_rebuilds_without_its_row() {
+    let Shared {
+        mut server, vault, ..
+    } = shared();
+    let mut bob = join(&server, vault);
+    // The server took the command, the answer was lost, and the vault was
+    // then rejected as a whole on this device.
+    let bank = exec(&mut bob, vault, "bob", wallet_cmd("Banca", 0));
+    let _lost = server
+        .serve_push(vault, &bob.push_request(vault, ALL).unwrap())
+        .unwrap();
+    bob.reject_outbox(vault, "forbidden", "viewer").unwrap();
+    assert_eq!(bob.sync_state(vault).unwrap().rejected, 1);
+
+    let pulled = bob.integrate_pull(vault, &pull(&server, vault, 3)).unwrap();
+    assert_eq!((pulled.confirmed, pulled.received), (1, 0));
+    assert_eq!(bob.sync_state(vault).unwrap().rejected, 0);
+    let snapshot = bob.snapshot(vault).unwrap();
+    assert!(snapshot.wallets.iter().any(|w| w.id == bank));
+    assert_eq!(projection(&bob, vault), projection(&server, vault));
 }

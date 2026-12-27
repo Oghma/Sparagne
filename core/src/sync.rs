@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::{
     CommandEnvelope, CommandRecord, Core, Currency, DomainError, Receipt, Result,
-    engine::{LogRow, apply_envelope, log_row, try_apply_envelope},
+    engine::{LogRow, apply_envelope, existing_receipt, log_row, next_seq, try_apply_envelope},
     query::log_records,
     store::{query_all, str_enum},
 };
@@ -251,7 +251,7 @@ impl Core {
     /// for reasons the log does not record (who is a member) asks first, so
     /// that pushing the same command twice keeps answering the same seq.
     pub fn receipt(&self, command_id: Uuid) -> Result<Option<Receipt>> {
-        crate::engine::existing_receipt(&self.conn, command_id)
+        existing_receipt(&self.conn, command_id)
     }
 
     /// The server side of a pull: applied commands with `seq > since`, at
@@ -414,7 +414,12 @@ impl Core {
             .iter()
             .map(|(record, _)| record.envelope.id)
             .collect();
-        let ordered = planned(confirmed_records(&tx, vault_id)?);
+        let LocalLog {
+            confirmed,
+            rejected: mut keep,
+            ..
+        } = local_log(&tx, vault_id)?;
+        let ordered = planned(confirmed);
         let retry: Vec<Planned> = outbox
             .iter()
             .filter(|record| !dropped.contains(&record.envelope.id))
@@ -424,7 +429,6 @@ impl Core {
                 created_at: record.created_at,
             })
             .collect();
-        let mut keep = rejected_rows(&tx, vault_id)?;
         for (record, reason) in refused {
             keep.push(RejectedRow {
                 envelope: record.envelope.clone(),
@@ -448,10 +452,13 @@ impl Core {
     ///
     /// Records at or below the last known server seq are ignored. When what is
     /// left is exactly the head of the outbox the commands only need their
-    /// server seq (fast path, the projection does not move). Otherwise the
-    /// vault is rebuilt: confirmed and incoming commands in server order, then
-    /// the rest of the outbox in local order. A confirmed or incoming command
-    /// that no longer applies is a divergence and nothing is written.
+    /// server seq (fast path, the projection does not move). When nothing
+    /// local waits for the server and what is left comes after everything the
+    /// log holds, the commands run on top of the projection as it is
+    /// ([`append_pull`]). Otherwise the vault is rebuilt: confirmed and
+    /// incoming commands in server order, then the rest of the outbox in local
+    /// order. A confirmed or incoming command that no longer applies is a
+    /// divergence and nothing is written.
     pub fn integrate_pull(
         &mut self,
         vault_id: Uuid,
@@ -473,18 +480,18 @@ impl Core {
             incoming.iter().map(|record| &record.envelope),
         )?;
 
-        let outbox = self.outbox(vault_id)?;
-        if incoming.len() <= outbox.len()
+        let waiting = outbox_ids(&self.conn, vault_id)?;
+        if incoming.len() <= waiting.len()
             && incoming
                 .iter()
-                .zip(&outbox)
-                .all(|(record, local)| record.envelope.id == local.envelope.id)
+                .zip(&waiting)
+                .all(|(record, local)| record.envelope.id == *local)
         {
             let tx = self.conn.transaction()?;
-            for (record, local) in incoming.iter().zip(&outbox) {
+            for (record, local) in incoming.iter().zip(&waiting) {
                 tx.execute(
                     "UPDATE commands SET server_seq = ?1 WHERE id = ?2 AND vault_id = ?3",
-                    params![record.seq, local.envelope.id, vault_id],
+                    params![record.seq, local, vault_id],
                 )?;
             }
             tx.commit()?;
@@ -495,13 +502,36 @@ impl Core {
             return self.stamp(vault_id, report, response.last_seq);
         }
 
+        if waiting.is_empty() {
+            let tx = self.conn.transaction()?;
+            if append_pull(&tx, vault_id, &incoming)? {
+                tx.commit()?;
+                let report = SyncReport {
+                    received: count(incoming.len()),
+                    // The caller asks whether the projection moved under it,
+                    // which a rebuild would have done to the same result.
+                    rebased: true,
+                    ..SyncReport::default()
+                };
+                return self.stamp(vault_id, report, response.last_seq);
+            }
+            // Dropped without a commit: the rebuild starts from the log as it
+            // was before the attempt.
+        }
+
         let tx = self.conn.transaction()?;
         let mut report = SyncReport::default();
-        let local: HashMap<Uuid, Option<i64>> =
-            log_records(&tx, "vault_id = ?1", params![vault_id])?
-                .into_iter()
-                .map(|record| (record.envelope.id, record.server_seq))
-                .collect();
+        let LocalLog {
+            confirmed,
+            outbox,
+            rejected,
+        } = local_log(&tx, vault_id)?;
+        let local: HashMap<Uuid, Option<i64>> = confirmed
+            .iter()
+            .chain(&outbox)
+            .map(|record| (record.envelope.id, record.server_seq))
+            .chain(rejected.iter().map(|row| (row.envelope.id, None)))
+            .collect();
         for record in &incoming {
             match local.get(&record.envelope.id) {
                 // A command of ours the server has now taken.
@@ -512,7 +542,7 @@ impl Core {
             }
         }
 
-        let mut ordered = planned(confirmed_records(&tx, vault_id)?);
+        let mut ordered = planned(confirmed);
         ordered.extend(incoming.iter().map(|record| Planned {
             envelope: record.envelope.clone(),
             server_seq: Some(record.seq),
@@ -527,7 +557,7 @@ impl Core {
             .into_iter()
             .filter(|item| !taken.contains(&item.envelope.id))
             .collect();
-        let keep: Vec<RejectedRow> = rejected_rows(&tx, vault_id)?
+        let keep: Vec<RejectedRow> = rejected
             .into_iter()
             .filter(|row| !taken.contains(&row.envelope.id))
             .collect();
@@ -574,7 +604,12 @@ impl Core {
             .map(|record| record.envelope.author.clone())
             .filter(|name| name != author)
             .collect();
-        let ordered = planned(confirmed_records(&tx, vault_id)?);
+        let LocalLog {
+            confirmed,
+            rejected: keep,
+            ..
+        } = local_log(&tx, vault_id)?;
+        let ordered = planned(confirmed);
         let retry: Vec<Planned> = planned(outbox)
             .into_iter()
             .map(|mut item| {
@@ -585,7 +620,6 @@ impl Core {
                 item
             })
             .collect();
-        let keep = rejected_rows(&tx, vault_id)?;
         rebuild(&tx, vault_id, &ordered, &retry, keep)?;
         tx.commit()?;
         Ok(())
@@ -728,6 +762,53 @@ impl Reason {
     }
 }
 
+/// Runs `incoming` (in server order) on top of the projection and appends it
+/// to the log, which is what a rebuild would come to when no local command
+/// waits for the server. `false` when that cannot be told for sure and the
+/// vault has to be rebuilt; the caller then rolls the transaction back:
+///
+/// - the applied rows are not all confirmed, or their local order is not the
+///   server's (a command the server refused, then took on a later push, was
+///   overtaken by the ones pushed after it);
+/// - a seq the log holds comes after an incoming one, which fills a hole;
+/// - the log already holds an incoming command, applied or rejected;
+/// - an incoming command does not apply: only a replay of the whole log can
+///   say whether the server or this projection is the one that is wrong.
+///
+/// Rejected rows stay where they are, before the new ones, as they do when a
+/// command is executed here: a rebuild would move them back to the tail, but
+/// they carry no projection and only the order among them is ever read.
+fn append_pull(tx: &Transaction<'_>, vault_id: Uuid, incoming: &[&SyncRecord]) -> Result<bool> {
+    let applied: Vec<Option<i64>> = query_all(
+        tx,
+        "SELECT server_seq FROM commands
+         WHERE vault_id = ?1 AND status = 'applied' ORDER BY seq",
+        params![vault_id],
+        |r| r.get(0),
+    )?;
+    let mut last = 0;
+    for server_seq in applied
+        .into_iter()
+        .chain(incoming.iter().map(|record| Some(record.seq)))
+    {
+        match server_seq {
+            Some(seq) if seq > last => last = seq,
+            _ => return Ok(false),
+        }
+    }
+
+    let first = next_seq(tx, vault_id)?;
+    for (seq, record) in (first..).zip(incoming) {
+        let envelope = &record.envelope;
+        if existing_receipt(tx, envelope.id)?.is_some()
+            || apply_envelope(tx, envelope, seq, Some(record.seq), record.created_at).is_err()
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// Throws away a vault's projection and log and replays it.
 ///
 /// `ordered` (confirmed plus incoming, in server order) must apply: a failure
@@ -822,14 +903,38 @@ fn last_server_seq(conn: &Connection, vault_id: Uuid) -> Result<i64> {
     Ok(watermark)
 }
 
-fn confirmed_records(conn: &Connection, vault_id: Uuid) -> Result<Vec<CommandRecord>> {
-    let mut records = log_records(
-        conn,
-        "vault_id = ?1 AND status = 'applied' AND server_seq IS NOT NULL",
-        params![vault_id],
-    )?;
-    records.sort_by_key(|record| record.server_seq);
-    Ok(records)
+/// A vault's log split by what a rebuild does with each row.
+struct LocalLog {
+    /// Applied rows with a server seq, in server order.
+    confirmed: Vec<CommandRecord>,
+    /// Applied rows without one, in local order.
+    outbox: Vec<CommandRecord>,
+    rejected: Vec<RejectedRow>,
+}
+
+/// The whole log in one read, so that every payload is parsed once.
+fn local_log(conn: &Connection, vault_id: Uuid) -> Result<LocalLog> {
+    let mut reasons = rejection_reasons(conn, vault_id)?;
+    let mut log = LocalLog {
+        confirmed: Vec::new(),
+        outbox: Vec::new(),
+        rejected: Vec::new(),
+    };
+    for record in log_records(conn, "vault_id = ?1", params![vault_id])? {
+        if let Some(reason) = reasons.remove(&record.envelope.id) {
+            log.rejected.push(RejectedRow {
+                envelope: record.envelope,
+                created_at: record.created_at,
+                reason,
+            });
+        } else if record.server_seq.is_some() {
+            log.confirmed.push(record);
+        } else {
+            log.outbox.push(record);
+        }
+    }
+    log.confirmed.sort_by_key(|record| record.server_seq);
+    Ok(log)
 }
 
 fn outbox_records(conn: &Connection, vault_id: Uuid) -> Result<Vec<CommandRecord>> {
@@ -840,8 +945,20 @@ fn outbox_records(conn: &Connection, vault_id: Uuid) -> Result<Vec<CommandRecord
     )
 }
 
-fn rejected_rows(conn: &Connection, vault_id: Uuid) -> Result<Vec<RejectedRow>> {
-    let reasons: HashMap<Uuid, String> = query_all(
+/// The ids of [`outbox_records`], without parsing a payload.
+fn outbox_ids(conn: &Connection, vault_id: Uuid) -> Result<Vec<Uuid>> {
+    query_all(
+        conn,
+        "SELECT id FROM commands
+         WHERE vault_id = ?1 AND status = 'applied' AND server_seq IS NULL ORDER BY seq",
+        params![vault_id],
+        |r| r.get(0),
+    )
+}
+
+/// What [`Reason::stored`] wrote on each rejected row of the vault.
+fn rejection_reasons(conn: &Connection, vault_id: Uuid) -> Result<HashMap<Uuid, String>> {
+    Ok(query_all(
         conn,
         "SELECT id, COALESCE(rejection, '') FROM commands
          WHERE vault_id = ?1 AND status = 'rejected'",
@@ -849,7 +966,11 @@ fn rejected_rows(conn: &Connection, vault_id: Uuid) -> Result<Vec<RejectedRow>> 
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?
     .into_iter()
-    .collect();
+    .collect())
+}
+
+fn rejected_rows(conn: &Connection, vault_id: Uuid) -> Result<Vec<RejectedRow>> {
+    let mut reasons = rejection_reasons(conn, vault_id)?;
     Ok(log_records(
         conn,
         "vault_id = ?1 AND status = 'rejected'",
@@ -857,10 +978,7 @@ fn rejected_rows(conn: &Connection, vault_id: Uuid) -> Result<Vec<RejectedRow>> 
     )?
     .into_iter()
     .map(|record| RejectedRow {
-        reason: reasons
-            .get(&record.envelope.id)
-            .cloned()
-            .unwrap_or_default(),
+        reason: reasons.remove(&record.envelope.id).unwrap_or_default(),
         envelope: record.envelope,
         created_at: record.created_at,
     })
