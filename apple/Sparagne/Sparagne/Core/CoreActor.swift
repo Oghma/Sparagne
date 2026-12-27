@@ -126,25 +126,30 @@ actor CoreActor {
 
     // MARK: - Writes
 
+    /// Every write goes through here: refused on a read-only vault before
+    /// the core sees it, and the engine told once it went through. `vaultId`
+    /// is `nil` for a vault not there yet.
+    private func write<T: Sendable>(vaultId: Uuid?, _ body: (CoreHandle) throws -> T) async throws -> T {
+        if let vaultId { try ensureWritable(vaultId) }
+        let result = try await visit(body)
+        onExecuted?()
+        return result
+    }
+
     /// Addresses a command to a vault and applies it.
     @discardableResult
     func execute(vaultId: Uuid, _ command: Command) async throws -> Receipt {
-        try ensureWritable(vaultId)
-        let receipt = try await visit { handle in
+        try await write(vaultId: vaultId) { handle in
             try handle.execute(envelope: newEnvelope(vaultId: vaultId, author: author, command: command))
         }
-        onExecuted?()
-        return receipt
     }
 
     /// `CreateVault` lives outside any vault log, so it has its own envelope.
     @discardableResult
     func createVault(name: String, currency: Currency = .eur) async throws -> Receipt {
-        let receipt = try await visit { handle in
+        try await write(vaultId: nil) { handle in
             try handle.execute(envelope: createVaultEnvelope(author: author, name: name, currency: currency))
         }
-        onExecuted?()
-        return receipt
     }
 
     /// Several commands in one local transaction, all or none
@@ -153,14 +158,11 @@ actor CoreActor {
     @discardableResult
     func executeBatch(vaultId: Uuid, _ commands: [Command]) async throws -> [Receipt] {
         guard !commands.isEmpty else { return [] }
-        try ensureWritable(vaultId)
-        let receipts = try await visit { handle in
+        return try await write(vaultId: vaultId) { handle in
             try handle.executeBatch(
                 envelopes: commands.map { newEnvelope(vaultId: vaultId, author: author, command: $0) }
             )
         }
-        onExecuted?()
-        return receipts
     }
 
     /// An envelope signed with this actor's author, minted before it runs:
@@ -173,10 +175,7 @@ actor CoreActor {
     /// Applies an envelope minted with `envelope(vaultId:_:)`.
     @discardableResult
     func execute(envelope: CommandEnvelope) async throws -> Receipt {
-        try ensureWritable(envelope.vaultId)
-        let receipt = try await visit { try $0.execute(envelope: envelope) }
-        onExecuted?()
-        return receipt
+        try await write(vaultId: envelope.vaultId) { try $0.execute(envelope: envelope) }
     }
 
     /// Envelopes minted with `envelope(vaultId:_:)`, as one batch like
@@ -186,10 +185,7 @@ actor CoreActor {
     @discardableResult
     func executeBatch(envelopes: [CommandEnvelope]) async throws -> [Receipt] {
         guard let first = envelopes.first else { return [] }
-        try ensureWritable(first.vaultId)
-        let receipts = try await visit { try $0.executeBatch(envelopes: envelopes) }
-        onExecuted?()
-        return receipts
+        return try await write(vaultId: first.vaultId) { try $0.executeBatch(envelopes: envelopes) }
     }
 
     /// Imports a bank or card statement, one command per row
@@ -202,8 +198,7 @@ actor CoreActor {
         options: StatementOptions,
         overrides: [StatementRowOverride]
     ) async throws -> StatementReport {
-        try ensureWritable(vaultId)
-        let report = try await visit { handle in
+        try await write(vaultId: vaultId) { handle in
             try handle.importStatement(
                 vaultId: vaultId,
                 author: author,
@@ -213,8 +208,6 @@ actor CoreActor {
                 overrides: overrides
             )
         }
-        onExecuted?()
-        return report
     }
 
     // MARK: - Reads
