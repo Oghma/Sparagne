@@ -54,9 +54,11 @@ struct WalletTable: View {
         SetupHeaderRow {
             GridCell { Text(String(localized: "Name")) }
                 .frame(minWidth: WalletColumn.nameMinimum)
+                .explained(ControlHint.setupName)
             GridCell(width: WalletColumn.balance, alignment: .trailing) {
                 Text(String(localized: "Balance"))
             }
+            .explained(String(localized: "What the wallet holds: it follows the transactions and is not typed here; it can go below zero"))
             GridCell(width: SetupColumn.action) { EmptyView() }
         }
     }
@@ -101,7 +103,11 @@ struct WalletTable: View {
                     .onTapGesture { open(wallet) }
                 // The core refuses a wallet that still holds money, and the
                 // refusal comes through the store's alert.
-                SetupArchiveCell(name: wallet.name, shown: hovered == wallet.id && store.canWrite) {
+                SetupArchiveCell(
+                    name: wallet.name,
+                    shown: hovered == wallet.id && store.canWrite,
+                    archiveHelp: ControlHint.archiveEmpty
+                ) {
                     Task { await store.archiveWallet(wallet.id) }
                 }
             }
@@ -160,6 +166,7 @@ struct WalletTable: View {
                     placeholder: String(localized: "New wallet…"), text: $rows.newLine.name,
                     focus: $focus, key: WalletCell(row: nil, field: .name), submit: commitFocusedLine
                 )
+                .explained(ControlHint.newSetupLine)
             }
             .frame(minWidth: WalletColumn.nameMinimum)
             GridCell(width: WalletColumn.balance, alignment: .trailing) {
@@ -167,6 +174,7 @@ struct WalletTable: View {
                     placeholder: String(localized: "opening balance"), text: $rows.newLine.opening, alignment: .trailing,
                     focus: $focus, key: WalletCell(row: nil, field: .opening), submit: commitFocusedLine
                 )
+                .explained(String(localized: "What is in it today, such as 1.250,00; with a minus for a card in debt, empty for zero"))
             }
             GridCell(width: SetupColumn.action) { EmptyView() }
         }

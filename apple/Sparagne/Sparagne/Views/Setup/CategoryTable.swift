@@ -70,8 +70,11 @@ struct CategoryTable: View {
     private var header: some View {
         SetupHeaderRow {
             GridCell(width: CategoryColumn.name) { Text(String(localized: "Name")) }
+                .explained(ControlHint.setupName)
             GridCell { Text(String(localized: "Aliases")) }
+                .explained(String(localized: "Other words that stand for the category when you type it; click to edit them, comma-separated"))
             GridCell(width: CategoryColumn.usage, alignment: .trailing) { Text(String(localized: "Rows 12 m")) }
+                .explained(String(localized: "How many transactions used the category in the last 12 months"))
             GridCell(width: SetupColumn.action) { EmptyView() }
         }
     }
@@ -139,6 +142,7 @@ struct CategoryTable: View {
                 ) {
                     Task { await commitNewLine() }
                 }
+                .explained(ControlHint.newSetupLine)
             }
             GridCell {
                 Text(similarHint)
@@ -286,7 +290,7 @@ private struct CategoryRowView: View {
                 .font(Face.row)
                 .foregroundStyle(tint)
                 .lineLimit(1)
-            if category.isSystem { SetupTag(text: String(localized: "system")) }
+            if category.isSystem { SetupTag(text: String(localized: "system")).help(String(localized: "Used by Sparagne itself: it cannot be renamed, archived or merged")) }
         }
     }
 
@@ -303,6 +307,7 @@ private struct CategoryRowView: View {
         if category.archived {
             HStack(spacing: 6) {
                 SetupTag(text: String(localized: "archived"))
+                    .help(String(localized: "No longer offered; the transactions that have it keep it"))
                 if isWritable {
                     Button(action: onRestore) {
                         Text(String(localized: "Restore"))
@@ -314,6 +319,7 @@ private struct CategoryRowView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Restore \(category.name)"))
+                    .explained(ControlHint.restoreArchived)
                 }
             }
         } else {
@@ -354,6 +360,9 @@ private struct CategoryRowView: View {
                 placeholder: "", text: value,
                 focus: $focus, key: CategoryCellFocus(row: category.id, field: field), submit: onCommit
             )
+            .explained(field == .name
+                ? String(localized: "\u{21A9} saves the row, esc leaves it as it was")
+                : String(localized: "Words separated by commas; \u{21A9} saves the row, esc leaves it as it was"))
         }
     }
 }

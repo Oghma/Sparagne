@@ -20,7 +20,11 @@ struct MergeCategorySheet: View {
     @State private var preview: MergePreview?
 
     var body: some View {
-        FormSheet(String(localized: "Merge \u{201C}\(source.name)\u{201D} into"), width: 420) {
+        FormSheet(
+            String(localized: "Merge \u{201C}\(source.name)\u{201D} into"),
+            subtitle: String(localized: "All its transactions and aliases pass to the category chosen, its name becomes an alias of that one, and it disappears: Undo does not bring it back."),
+            width: 420
+        ) {
             FormGroup {
                 FormRow(String(localized: "Target category")) {
                     FormPicker(

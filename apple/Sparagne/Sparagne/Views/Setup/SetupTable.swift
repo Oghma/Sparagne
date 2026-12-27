@@ -163,6 +163,9 @@ struct SetupIconButton: View {
     var symbolWeight: Font.Weight = .medium
     let action: () -> Void
 
+    /// The tooltip again for VoiceOver, unless it only repeats the label.
+    private var hint: String { help == label ? "" : help }
+
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -174,6 +177,7 @@ struct SetupIconButton: View {
         .buttonStyle(.plain)
         .help(help)
         .accessibilityLabel(label)
+        .accessibilityHint(hint)
     }
 }
 
@@ -182,6 +186,8 @@ struct SetupArchiveCell: View {
     let name: String
     var archived = false
     let shown: Bool
+    /// What archiving takes, for a table with a rule of its own.
+    var archiveHelp = ControlHint.archive
     let action: () -> Void
 
     var body: some View {
@@ -200,14 +206,14 @@ struct SetupArchiveCell: View {
         if archived {
             SetupIconButton(
                 symbol: "tray.and.arrow.up",
-                help: String(localized: "Restore"),
+                help: ControlHint.restoreArchived,
                 label: String(localized: "Restore \(name)"),
                 action: action
             )
         } else {
             SetupIconButton(
                 symbol: "archivebox",
-                help: String(localized: "Archive"),
+                help: archiveHelp,
                 label: String(localized: "Archive \(name)"),
                 action: action
             )

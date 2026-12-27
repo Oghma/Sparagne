@@ -42,12 +42,17 @@ struct EnvelopeTable: View {
         SetupHeaderRow {
             GridCell { Text(String(localized: "Name")) }
                 .frame(minWidth: EnvelopeColumn.nameMinimum)
+                .explained(ControlHint.setupName)
             GridCell(width: EnvelopeColumn.type) { Text(String(localized: "Cap type")) }
+                .explained(String(localized: "What the cap holds: the balance, which spending makes room in, or all that ever comes in"))
             GridCell(width: EnvelopeColumn.cap, alignment: .trailing) { Text(String(localized: "Limit")) }
+                .explained(String(localized: "The most the flow may take, by its cap type; a dash without a cap"))
             GridCell(width: EnvelopeColumn.negative) { Text(String(localized: "Neg.")) }
+                .explained(Self.negativeHelp)
             GridCell(width: EnvelopeColumn.balance, alignment: .trailing) {
                 Text(String(localized: "Balance"))
             }
+            .explained(String(localized: "What is set aside in the flow; the bar under it is how much of the cap is used"))
             GridCell(width: SetupColumn.action) { EmptyView() }
         }
     }
@@ -88,7 +93,7 @@ struct EnvelopeTable: View {
             HStack(spacing: 6) {
                 rowText(store.flowName(flow), tint: dimmed ? Ink.text3 : system ? Ink.text2 : Ink.text)
                     .strikethrough(dimmed)
-                if system { SetupTag(text: String(localized: "system")) }
+                if system { SetupTag(text: String(localized: "system")).help(String(localized: "The money not yet given a purpose: it is always there and cannot be renamed or archived")) }
             }
         }
         .frame(minWidth: EnvelopeColumn.nameMinimum)
@@ -98,6 +103,7 @@ struct EnvelopeTable: View {
                 dash
             } else {
                 rowText(EnvelopeCapKind(flow.mode).label, tint: secondary)
+                    .explained(EnvelopeCapKind(flow.mode).meaning)
             }
         }
         .onTapGesture { open(flow, at: .type) }
@@ -122,7 +128,11 @@ struct EnvelopeTable: View {
         // Only on a closed row, so it never fights the open row's save on
         // leaving. An archived row has its own, which restores.
         if !dimmed {
-            SetupArchiveCell(name: flow.name, shown: !system && hovered == flow.id && store.canWrite) {
+            SetupArchiveCell(
+                name: flow.name,
+                shown: !system && hovered == flow.id && store.canWrite,
+                archiveHelp: ControlHint.archiveEmpty
+            ) {
                 Task { await store.archiveEnvelope(flow.id) }
             }
         }
@@ -145,6 +155,7 @@ struct EnvelopeTable: View {
                 placeholder: String(localized: "cap…"), text: $rows.draft.cap, alignment: .trailing,
                 focus: $focus, key: EnvelopeCell(row: flow.id, field: .cap), submit: commitFocusedLine
             )
+            .explained(Self.capFieldHelp)
         }
         negativeCell($rows.draft)
         balanceCell(flow)
@@ -191,6 +202,7 @@ struct EnvelopeTable: View {
                     placeholder: String(localized: "New flow…"), text: $rows.newLine.name,
                     focus: $focus, key: EnvelopeCell(row: nil, field: .name), submit: commitFocusedLine
                 )
+                .explained(ControlHint.newSetupLine)
             }
             .frame(minWidth: EnvelopeColumn.nameMinimum)
             typeCell($rows.newLine, emptyLabel: String(localized: "No cap"))
@@ -199,6 +211,7 @@ struct EnvelopeTable: View {
                     placeholder: "—", text: $rows.newLine.cap, alignment: .trailing,
                     focus: $focus, key: EnvelopeCell(row: nil, field: .cap), submit: commitFocusedLine
                 )
+                .explained(Self.capFieldHelp)
             }
             negativeCell($rows.newLine)
             GridCell(width: EnvelopeColumn.balance, alignment: .trailing) {
@@ -206,6 +219,7 @@ struct EnvelopeTable: View {
                     placeholder: String(localized: "allocation"), text: $rows.newLine.allocation, alignment: .trailing,
                     focus: $focus, key: EnvelopeCell(row: nil, field: .allocation), submit: commitFocusedLine
                 )
+                .explained(String(localized: "How much to move in at once from Unallocated; empty for nothing"))
             }
             GridCell(width: SetupColumn.action) { EmptyView() }
         }
@@ -230,6 +244,7 @@ struct EnvelopeTable: View {
             }
             .menuStyle(.borderlessButton)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .explained(line.wrappedValue.kind.meaning)
         }
     }
 
@@ -244,7 +259,16 @@ struct EnvelopeTable: View {
                     .foregroundStyle(Ink.text2)
             }
             .buttonStyle(.plain)
+            .explained(Self.negativeHelp)
         }
+    }
+
+    private static var negativeHelp: String {
+        String(localized: "Whether the flow may go below zero: with no, an expense it cannot cover is refused; a click switches it")
+    }
+
+    private static var capFieldHelp: String {
+        String(localized: "An amount above zero, with a cap type chosen beside it")
     }
 
     private func rowText(_ value: String, tint: Color = Ink.text) -> some View {

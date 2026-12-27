@@ -64,6 +64,7 @@ struct VaultCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .explained(String(localized: "Choose who else sees this vault, and whether they may change it"))
         }
     }
 
@@ -103,9 +104,11 @@ struct VaultCard: View {
             Button(String(localized: "Export All Transactions\u{2026}")) {
                 commands.send(.exportAllTransactions)
             }
+            .explained(String(localized: "Writes a CSV of every transaction, for a spreadsheet"))
             Button(String(localized: "Back Up Database\u{2026}")) {
                 commands.send(.backupDatabase)
             }
+            .explained(String(localized: "Saves a copy of the whole database in a file, with every vault on this Mac"))
             Spacer(minLength: 0)
         }
         .buttonStyle(.chrome(.bordered, small: true))

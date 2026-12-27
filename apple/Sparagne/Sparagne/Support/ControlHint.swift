@@ -74,4 +74,25 @@ enum ControlHint {
     static var personShare: String {
         String(localized: "The share of the person chosen in the top bar: the figures are their part")
     }
+
+    static var archive: String {
+        String(localized: "Archive: no longer offered and out of the way, its history kept; it can be restored")
+    }
+
+    /// Wallets and flows: the core refuses one that still holds money.
+    static var archiveEmpty: String {
+        String(localized: "Archive: no longer offered, its history kept; only once its balance is zero")
+    }
+
+    static var restoreArchived: String {
+        String(localized: "Restore: back in use as it was")
+    }
+
+    static var setupName: String {
+        String(localized: "Click a name to change it: \u{21A9} saves, esc leaves it as it was")
+    }
+
+    static var newSetupLine: String {
+        String(localized: "Type a name and \u{21A9} to add it")
+    }
 }

@@ -38,6 +38,15 @@ enum EnvelopeCapKind: String, CaseIterable, Identifiable {
         }
     }
 
+    /// What the kind limits, on hover.
+    var meaning: String {
+        switch self {
+        case .none: String(localized: "No limit to what the flow holds")
+        case .net: ControlHint.balanceCap
+        case .income: ControlHint.incomeCap
+        }
+    }
+
     var isCapped: Bool { self != .none }
 
     init(_ mode: FlowMode) {
