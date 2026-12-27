@@ -1,10 +1,11 @@
 //! chrono's `format/scan.rs`: the pieces its date parsers are made of, shared
 //! by the RFC 3339 parsers of [`when`](super) and the patterns of
-//! `statement::strptime`.
+//! `statement::strptime`. [`split_numeric`] is ours, for the numeric dates of
+//! the statements and of quick-add.
 //!
-//! Each scanner reads from the start of the text and returns what is left with
-//! the value. The order of the checks is chrono's, so that the same input
-//! fails with the same error.
+//! Each chrono scanner reads from the start of the text and returns what is
+//! left with the value. The order of the checks is chrono's, so that the same
+//! input fails with the same error.
 use super::ParseError;
 
 pub type Scan<'a, T> = Result<(&'a str, T), ParseError>;
@@ -216,4 +217,21 @@ pub fn rfc3339_relaxed(s: &str) -> Scan<'_, Rfc3339> {
         offset_secs,
     };
     Ok((s, fields))
+}
+
+/// Splits `text` on `sep`; `Some` only when every part is non-empty and
+/// all-digit.
+pub fn split_numeric(text: &str, sep: char) -> Option<Vec<&str>> {
+    if text.is_empty() {
+        return None;
+    }
+    let parts: Vec<&str> = text.split(sep).collect();
+    if parts
+        .iter()
+        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    {
+        Some(parts)
+    } else {
+        None
+    }
 }
