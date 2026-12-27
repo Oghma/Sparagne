@@ -479,6 +479,16 @@
         }
       }
     },
+    "%@: Scalable gave no quantity this time": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: questa volta Scalable non ha dato la quantità"
+          }
+        }
+      }
+    },
     "%@: early repayment": {
       "localizations": {
         "it": {
@@ -489,12 +499,38 @@
         }
       }
     },
+    "%@: no ISIN or ticker to recognise it by": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: nessun ISIN o ticker per riconoscerlo"
+          }
+        }
+      }
+    },
     "%@: the amount and the end stay as they are, and no longer follow the plan.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: importo e fine restano quelli di ora e non seguono più il piano."
+          }
+        }
+      }
+    },
+    "%@: valued in %@, and Sparagne counts only euros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: valued in %2$@, and Sparagne counts only euros"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: valutato in %2$@, e Sparagne conta solo euro"
           }
         }
       }
@@ -11159,6 +11195,16 @@
         }
       }
     },
+    "Scalable did not give the positions: %@. Log in again with the first command, then run the second.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scalable non ha dato le posizioni: %@. Accedi di nuovo con il primo comando, poi esegui il secondo."
+          }
+        }
+      }
+    },
     "Scales every text of the app, and the rows and columns that hold it.": {
       "localizations": {
         "it": {
@@ -14289,6 +14335,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa rata vuol dire un tasso sopra il 50%"
+          }
+        }
+      }
+    },
+    "This is not the output of sc broker holdings --json. Run the second command again and choose the file it writes.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo non è l'output di sc broker holdings --json. Esegui di nuovo il secondo comando e scegli il file che scrive."
           }
         }
       }
