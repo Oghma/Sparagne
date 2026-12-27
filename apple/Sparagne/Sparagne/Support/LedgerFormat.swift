@@ -52,7 +52,7 @@ enum LedgerMoney {
     /// A money cell as the Setup tables and the first-run sheet read it:
     /// `nil` when blank, what `MoneyInput` makes of the text otherwise.
     nonisolated static func cell(_ text: String, currency: Currency) throws -> Int64? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = text.trimmed
         guard !trimmed.isEmpty else { return nil }
         return try MoneyInput.parse(trimmed, currency: currency)
     }
@@ -81,7 +81,7 @@ nonisolated enum MoneyInput {
     /// other dot is the decimal point (`12.50`, `4250.5`). The two never
     /// meet: an amount has at most two decimals.
     static func parse(_ text: String, currency: Currency) throws -> Int64 {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = text.trimmed
         if let comma = trimmed.lastIndex(of: ","), trimmed[..<comma].contains(".") {
             trimmed = trimmed[..<comma].replacingOccurrences(of: ".", with: "") + trimmed[comma...]
         } else if !trimmed.contains(","), groupedInThousands(trimmed) {

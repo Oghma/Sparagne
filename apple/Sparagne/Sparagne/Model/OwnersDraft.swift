@@ -49,7 +49,7 @@ struct OwnersDraft: Equatable, Sendable {
     /// exactly 100%.
     func shares() -> Result<[OwnerShare], OwnersDraftError> {
         guard (1...Self.maxOwners).contains(rows.count) else { return .failure(.count) }
-        let people = rows.map { $0.person.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let people = rows.map { $0.person.trimmed }
         guard !people.contains(where: \.isEmpty), Set(people).count == people.count else { return .failure(.person) }
         var shares: [OwnerShare] = []
         for (person, row) in zip(people, rows) {

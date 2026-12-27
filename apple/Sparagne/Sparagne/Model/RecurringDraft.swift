@@ -111,9 +111,9 @@ struct RecurringDraft: Equatable {
         MoneyInput.amount(amountText, currency: currency)
     }
 
-    private var trimmedCategory: String { category.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedOwner: String { owner.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedCategory: String { category.trimmed }
+    private var trimmedNote: String { note.trimmed }
+    private var trimmedOwner: String { owner.trimmed }
 
     /// Whether Salva or Crea may go: an amount above zero, and a schedule the
     /// core would take (`ScheduleDraft.isValid`); a transfer also needs its

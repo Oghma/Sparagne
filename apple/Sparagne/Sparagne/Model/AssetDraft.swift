@@ -58,7 +58,7 @@ struct AssetDraft: Equatable, Sendable {
     /// Every field read, or the first in error, in the sheet's order: name,
     /// deed price, owners.
     func fields(currency: Currency = .eur) -> Result<AssetFields, AssetDraftError> {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = name.trimmed
         guard !name.isEmpty else { return .failure(.name) }
         let value: Int64
         switch valueAmount(currency: currency) {
@@ -70,7 +70,7 @@ struct AssetDraft: Equatable, Sendable {
         case .success(let shares): owners = shares
         case .failure(let error): return .failure(.owners(error))
         }
-        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = note.trimmed
         return .success(AssetFields(
             name: name,
             note: note.isEmpty ? nil : note,

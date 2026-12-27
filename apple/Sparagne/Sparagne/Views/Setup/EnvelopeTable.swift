@@ -457,7 +457,7 @@ struct EnvelopeDraft: Equatable {
     func patch(against flow: FlowView, currency: Currency) throws -> EnvelopePatch {
         var patch = EnvelopePatch()
 
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         if !trimmed.isEmpty, trimmed != flow.name { patch.name = trimmed }
 
         let mode = try resolvedMode(currency: currency)
@@ -472,7 +472,7 @@ struct EnvelopeDraft: Equatable {
     func envelope(
         currency: Currency
     ) throws -> (name: String, mode: FlowMode, allowNegative: Bool, allocation: Int64)? {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         guard !trimmed.isEmpty else { return nil }
         let mode = try resolvedMode(currency: currency)
         let opening = try amount(allocation, in: .allocation, currency: currency) ?? 0

@@ -180,7 +180,7 @@ enum AllocationPercent {
     /// anything that is not a number with at most two decimals. Either
     /// separator reads as the decimal one: a percentage has no thousands.
     static func basisPoints(_ text: String) -> UInt32? {
-        FixedPoint.parse(text.trimmingCharacters(in: .whitespacesAndNewlines), decimals: 2, maxWholeDigits: 6)
+        FixedPoint.parse(text.trimmed, decimals: 2, maxWholeDigits: 6)
     }
 
     /// The basis points a percent line may ask for, 1 to 10000, or `nil`.
