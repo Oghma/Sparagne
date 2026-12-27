@@ -26,6 +26,9 @@ enum QuickAddExpectation: Hashable, Sendable {
             return isMissing ? .field(.wallet, line.kind) : nil
         case .failure(.EmptyInput), .failure(.MissingAmount):
             return .amount
+        // To the core a kind's word with no amount yet is a wrong amount.
+        case .failure(.InvalidAmount) where line.wordLanguage != nil && line.amount == nil:
+            return .amount
         case .failure(.MissingTransferTarget):
             return .field(line.value(of: .from) == nil ? .from : .to, line.kind)
         case .failure:

@@ -26,6 +26,22 @@ struct QuickAddGuideTests {
         }
     }
 
+    @Test("The word beside a marker reads as the marker does, and every word taken is in the notes")
+    func wordsParse() throws {
+        let rules = QuickAddGuide.rules.filter { $0.word != nil }
+        #expect(rules.map(\.marker) == ["-", "+", "r"])
+        for rule in rules {
+            let word = try #require(rule.word)
+            let typed = try parseQuickAdd(input: "\(word) 20 pizza #a @b", currency: .eur)
+            #expect(try typed == parseQuickAdd(input: "\(rule.marker)20 pizza #a @b", currency: .eur), "\(word)")
+        }
+        for language in QuickAddLine.WordLanguage.allCases {
+            for word in QuickAddLine.Kind.allCases.flatMap({ $0.words(in: language) }) {
+                #expect(QuickAddGuide.notes.contains { $0.contains(word) }, "\(word)")
+            }
+        }
+    }
+
     @Test("The days the guide names are days to the core, whatever the app's language")
     func daysParse() throws {
         for day in ["5/9", "5/9/2026", "2026-09-05", "yesterday", "ieri", "-3d"] {

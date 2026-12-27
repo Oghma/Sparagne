@@ -4,6 +4,8 @@ import Foundation
 /// whole line using it.
 struct QuickAddRule: Identifiable {
     let marker: String
+    /// The word that may be typed instead, in the app's language.
+    var word: String?
     let meaning: String
     let example: String
 
@@ -18,18 +20,21 @@ enum QuickAddGuide {
         [
             QuickAddRule(
                 marker: "-",
+                word: String(localized: "expense"),
                 meaning: String(localized: "An expense; the sign may be left out"),
                 example: String(localized: "-12.50 pizza")
             ),
             QuickAddRule(
                 marker: "+",
+                word: String(localized: "income"),
                 meaning: String(localized: "An income"),
                 example: String(localized: "+1800 salary")
             ),
             QuickAddRule(
                 marker: "r",
+                word: String(localized: "refund"),
                 meaning: String(localized: "A refund"),
-                example: String(localized: "r 20 shoes")
+                example: String(localized: "refund 20 shoes")
             ),
             QuickAddRule(
                 marker: "#",
@@ -72,6 +77,7 @@ enum QuickAddGuide {
     /// What the list of markers does not say.
     static var notes: [String] {
         [
+            String(localized: "Expense, income and refund can be a word instead of the sign, in English (expense, income, refund) or in Italian (uscita or spesa, entrata, rimborso): the word, a space, the amount."),
             String(localized: "Anything else on the line is the description. Part of a wallet's, a flow's or a person's name is enough: @ca finds Cash."),
             String(localized: "A > at the start of the line lists the commands, as \(AppShortcut.commandPalette.symbols) does."),
         ]

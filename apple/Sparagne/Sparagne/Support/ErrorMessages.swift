@@ -171,11 +171,14 @@ nonisolated enum ErrorMessages {
     static func recovery(for error: QuickAddError) -> String? {
         switch error {
         case .EmptyInput, .MissingAmount:
-            String(localized: "The amount comes first, after its sign if there is one: -12.50 pizza")
+            String(localized: "The amount comes first, after its sign or its word if there is one: -12.50 pizza, refund 20 shoes")
         case .InvalidAmount:
             String(localized: "Write it above zero, with at most two decimals and nothing between the thousands: 1250.50")
         case .DuplicateMarker:
             String(localized: "A line takes one # category, one @ wallet, one > flow and one ! person; a transfer takes two @ or two >.")
+        // `entrata -12` (`sign_against_word`).
+        case .MarkerNotAllowed(let message) where message.contains("already says the kind"):
+            String(localized: "The word before the amount already says the kind: leave the sign out, or write the word for the kind you mean.")
         case .MarkerNotAllowed:
             String(localized: "tw> takes two @ wallets, tf> takes two > flows, and neither takes a category or a person.")
         case .MissingTransferTarget:

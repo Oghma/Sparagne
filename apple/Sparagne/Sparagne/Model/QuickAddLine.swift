@@ -8,6 +8,11 @@ import SparagneCore
 /// symbols it stands for. What a word of the line is, the core says
 /// (`part`); only the head, the sign and the amount, is found here, because a
 /// line being written has one long before the core accepts it.
+///
+/// A kind typed as a word (`rimborso 12`) stays a word when another is
+/// picked, in its own language: whoever writes words may not know the
+/// symbols, and `r 12` would give them one to look up. A transfer has no
+/// word, so it takes its symbol, and so does what is picked after it.
 struct QuickAddLine {
     /// The five kinds, in the order of the panel's control.
     enum Kind: CaseIterable, Hashable, Sendable {
@@ -21,6 +26,20 @@ struct QuickAddLine {
             case .refund: "r "
             case .transferWallet: "tw> "
             case .transferFlow: "tf> "
+            }
+        }
+
+        /// The words the core takes for it in the sign's place, the one a
+        /// pick writes first; none for a transfer.
+        func words(in language: WordLanguage) -> [String] {
+            switch (self, language) {
+            case (.expense, .english): ["expense"]
+            case (.expense, .italian): ["uscita", "spesa"]
+            case (.income, .english): ["income"]
+            case (.income, .italian): ["entrata"]
+            case (.refund, .english): ["refund"]
+            case (.refund, .italian): ["rimborso"]
+            case (.transferWallet, _), (.transferFlow, _): []
             }
         }
 
@@ -41,6 +60,9 @@ struct QuickAddLine {
         }
     }
 
+    /// The languages a kind's word is taken in, whatever the app's.
+    enum WordLanguage: CaseIterable, Sendable { case english, italian }
+
     enum Field: Hashable, Sendable {
         case category, wallet, flow, person, date
         /// The two ends of a transfer.
@@ -57,7 +79,11 @@ struct QuickAddLine {
 
     let text: String
     let kind: Kind
-    /// The first word after the kind's prefix, where the amount goes.
+    /// The language of the word the kind is written with; `nil` when it is a
+    /// symbol, or nothing.
+    let wordLanguage: WordLanguage?
+    /// The first word after the kind's prefix or word, without a sign, where
+    /// the amount goes.
     let amount: String?
     /// The words after the amount.
     private let words: [Word]
@@ -66,13 +92,21 @@ struct QuickAddLine {
         self.text = text
         var all = Self.wordRanges(in: text[...])
         guard let first = all.first else {
-            (kind, amount, words) = (.expense, nil, [])
+            (kind, wordLanguage, amount, words) = (.expense, nil, nil, [])
             return
         }
         let head = text[first]
+        let word = Self.kindWord(at: all, in: text)
+        wordLanguage = word?.language
         // The amount's word, when it touches the prefix (`-12`, `r12`).
         var glued: Substring?
         switch (head.prefix(3).lowercased(), head.first) {
+        // Before the `r` of a refund, which `rimborso` starts with too.
+        case _ where word != nil:
+            kind = word?.kind ?? .expense
+            all.removeFirst()
+            // A sign after the word is no part of the amount.
+            if let next = all.first.map({ text[$0] }), Self.isSigned(next) { glued = next.dropFirst() }
         case ("tw>", _), ("tf>", _):
             kind = head.prefix(3).lowercased() == "tw>" ? .transferWallet : .transferFlow
             glued = head.dropFirst(3)
@@ -157,7 +191,7 @@ struct QuickAddLine {
         return text.trimmingSuffix(while: \.isWhitespace) + " " + word + " "
     }
 
-    /// The line as `kind`: its prefix changed, and what the new kind refuses
+    /// The line as `kind`: its prefix or its word changed, and what the new kind refuses
     /// left out. A transfer's first end is an entry's wallet or flow.
     func setting(_ kind: Kind) -> String {
         guard kind != self.kind else { return text }
@@ -175,10 +209,33 @@ struct QuickAddLine {
         }
         let rest = ([amount].compactMap(\.self) + kept.map { String(text[$0.range]) }).joined(separator: " ")
         let isOpen = text.last?.isWhitespace == true && !rest.isEmpty
-        return kind.prefix + rest + (isOpen ? " " : "")
+        let word = wordLanguage.flatMap { kind.words(in: $0).first }
+        return (word.map { "\($0) " } ?? kind.prefix) + rest + (isOpen ? " " : "")
     }
 
     // MARK: - Reading
+
+    /// The kind the first word names, when an amount follows or nothing does
+    /// yet: before anything else the core takes it for no kind.
+    private static func kindWord(
+        at ranges: [Range<String.Index>], in text: String
+    ) -> (kind: Kind, language: WordLanguage)? {
+        let line = ranges.prefix(3).map { text[$0] }
+        guard let head = line.first?.lowercased() else { return nil }
+        var next = line.count > 1 ? line[1] : nil
+        if let signed = next, isSigned(signed) {
+            next = signed.count > 1 ? signed.dropFirst() : line.count > 2 ? line[2] : nil
+        }
+        if let start = next?.first, !start.isNumber, start != ",", start != "." { return nil }
+        for language in WordLanguage.allCases {
+            if let kind = Kind.allCases.first(where: { $0.words(in: language).contains(head) }) {
+                return (kind, language)
+            }
+        }
+        return nil
+    }
+
+    private static func isSigned(_ word: Substring) -> Bool { word.first == "+" || word.first == "-" }
 
     private func word(of field: Field) -> Word? { words.first { $0.field == field } }
 
