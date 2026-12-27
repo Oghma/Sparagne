@@ -161,3 +161,59 @@ pub fn timezone_offset(
     let secs = hours * 3600 + minutes * 60;
     Ok((s, if negative { -secs } else { secs }))
 }
+
+/// The `T`, `t` or space RFC 3339 has between date and time.
+pub fn date_time_separator(s: &str) -> Result<&str, ParseError> {
+    match s.as_bytes().first() {
+        Some(b't' | b'T' | b' ') => Ok(&s[1..]),
+        Some(_) => Err(ParseError::Invalid),
+        None => Err(ParseError::TooShort),
+    }
+}
+
+/// The fields of an RFC 3339 text, each within its own range; whether they
+/// name a real date, and an offset within a day, is not checked yet.
+pub struct Rfc3339 {
+    pub year: i64,
+    pub month: i64,
+    pub day: i64,
+    pub hour: i64,
+    pub minute: i64,
+    /// 60 for a leap second.
+    pub second: i64,
+    /// `None` when the text has no fraction.
+    pub nano: Option<i64>,
+    pub offset_secs: i32,
+}
+
+/// chrono's `parse_rfc3339_relaxed`.
+pub fn rfc3339_relaxed(s: &str) -> Scan<'_, Rfc3339> {
+    let (s, year) = year(s)?;
+    let s = literal(s, '-')?;
+    let (s, month) = field(s, 2, 1..=12)?;
+    let s = literal(s, '-')?;
+    let (s, day) = field(s, 2, 1..=31)?;
+    let s = date_time_separator(s)?;
+    let (s, hour) = field(s, 2, 0..=23)?;
+    let s = literal(s, ':')?;
+    let (s, minute) = field(s, 2, 0..=59)?;
+    let s = literal(s, ':')?;
+    let (s, second) = field(s, 2, 0..=60)?;
+    let (s, nano) = fraction(s)?;
+    let s = s.trim_start();
+    let (s, offset_secs) = match s.as_bytes() {
+        [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
+        _ => timezone_offset(s, colon_or_space, true, false)?,
+    };
+    let fields = Rfc3339 {
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        nano,
+        offset_secs,
+    };
+    Ok((s, fields))
+}

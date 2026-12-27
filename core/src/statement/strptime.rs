@@ -477,40 +477,17 @@ fn parse_fixed<'a>(parsed: &mut Parsed, s: &'a str, fixed: Fixed) -> Res<&'a str
 
 /// chrono's `parse_rfc3339_relaxed`, behind `%+`.
 fn rfc3339_relaxed<'a>(parsed: &mut Parsed, s: &'a str) -> Res<&'a str> {
-    use Item::{Literal, Space};
-    use Numeric as N;
-    const DATE: [Item<'static>; 7] = [
-        Item::Numeric(N::Year),
-        Space,
-        Literal("-"),
-        Item::Numeric(N::Month),
-        Space,
-        Literal("-"),
-        Item::Numeric(N::Day),
-    ];
-    const TIME: [Item<'static>; 9] = [
-        Item::Numeric(N::Hour),
-        Space,
-        Literal(":"),
-        Item::Numeric(N::Minute),
-        Space,
-        Literal(":"),
-        Item::Numeric(N::Second),
-        Item::Fixed(Fixed::Fraction),
-        Space,
-    ];
-    let s = parse_items(parsed, s, &DATE)?;
-    let s = match s.as_bytes().first() {
-        Some(b't' | b'T' | b' ') => &s[1..],
-        Some(_) => return Err(Error::Invalid),
-        None => return Err(Error::TooShort),
-    };
-    let s = parse_items(parsed, s, &TIME)?.trim_start();
-    let (s, offset) = match s.as_bytes() {
-        [a, b, c, ..] if [*a, *b, *c].eq_ignore_ascii_case(b"UTC") => (&s[3..], 0),
-        _ => scan::timezone_offset(s, scan::colon_or_space, true, false)?,
-    };
-    set_consistent(&mut parsed.offset, offset)?;
+    let (s, fields) = scan::rfc3339_relaxed(s)?;
+    parsed.set_year(fields.year)?;
+    set_in(&mut parsed.month, fields.month, 1..=12)?;
+    set_in(&mut parsed.day, fields.day, 1..=31)?;
+    parsed.set_hour(fields.hour)?;
+    set_in(&mut parsed.minute, fields.minute, 0..=59)?;
+    set_in(&mut parsed.second, fields.second, 0..=60)?;
+    if let Some(nano) = fields.nano {
+        set_in(&mut parsed.nanosecond, nano, 0..=999_999_999)?;
+    }
+    set_consistent(&mut parsed.offset, fields.offset_secs)?;
     Ok(s)
 }
 
