@@ -3335,6 +3335,16 @@
         }
       }
     },
+    "At 9, on the days a recurring entry or an allocation falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle 9, nei giorni in cui scade una ricorrenza o un riparto in uno qualsiasi dei vault, anche con Sparagne chiuso. L'icona nel Dock mostra sempre quanti ne aspettano."
+          }
+        }
+      }
+    },
     "At launch": {
       "localizations": {
         "it": {
@@ -9505,16 +9515,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su una riga da qualsiasi scheda con ⌘K, o nella riga vuota del Mastro."
-          }
-        }
-      }
-    },
-    "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al massimo una al giorno, quando scade una ricorrenza o un riparto mentre Sparagne è aperto in secondo piano. L’icona nel Dock mostra sempre quanti sono in attesa."
           }
         }
       }

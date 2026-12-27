@@ -165,9 +165,9 @@ line on what it does; they belong to this Mac and are kept between launches.
 
 - **General**: the tab the app opens on; whether quick add shows its list of
   symbols; the wallet a new entry of the open vault lands on when it names
-  none, the last one used or always the same; and for the Mastro how far a search looks to start with (month,
-  year, all) and whether deleted entries, transfers and the wallet column
-  show (the same three as in the menus).
+  none, the last one used or always the same; and for the Mastro how far a
+  search looks to start with (month, year, all) and whether deleted entries,
+  transfers and the wallet column show (the same three as in the menus).
 - **Appearance**: the text size (Small, Default, Large, Larger), which scales
   every font of the app and the rows, columns and sheets that hold it.
 - **Reminders** and **Backups**: below.
@@ -180,10 +180,13 @@ Increase Contrast brightens the lines and the secondary text, and
 Differentiate Without Color gives the sync states, the lines of the charts
 and a recurring entry with no wallet a shape or a mark besides their color.
 
-The Dock icon counts the recurring periods and the allocation waiting for a
-decision in the vault on screen. Notifications, off until turned on in
-Settings, say the same once a day at most, when something new falls due
-while the app is running behind other windows.
+The Dock icon counts the recurring periods and the allocations waiting for a
+decision in every vault of this Mac that you may write to. Notifications, off
+until turned on in Settings, arrive at 9 on the days something falls due, one
+a day with how many. Sparagne leaves the next 60 days' with macOS, which
+delivers them with the app closed too, and redoes the list whenever what is
+due changes; left closed for longer than that, it has none left until it is
+opened again.
 
 ### Window
 

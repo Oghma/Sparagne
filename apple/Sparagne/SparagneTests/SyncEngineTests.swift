@@ -710,6 +710,26 @@ struct SyncEngineTests {
         #expect(alice.notes().contains("Milk"))
     }
 
+    @Test("A sync that changes a vault not on screen says so, for what counts every vault")
+    func changesOffScreen() async throws {
+        let (_, alice, bob, vaultId) = try await Self.shared()
+        await bob.store.createVault(name: "Bob's own", walletName: "Cash", openingBalance: 0)
+        await bob.engine.syncNow()
+        #expect(bob.vaultId != vaultId)
+        let before = bob.store.changesFromSync
+
+        await alice.store.createRecurring(
+            kind: .expense, amount: 100, walletId: nil, flowId: nil, category: nil, note: "Gym",
+            schedule: Schedule(frequency: .daily, interval: 1, startDate: TestDay.today, endDate: nil)
+        )
+        #expect(alice.store.presentedError == nil)
+        await alice.engine.syncNow()
+        await bob.engine.syncNow()
+        #expect(bob.store.changesFromSync == before + 1)
+        let clock = ReminderClock(today: TestDay.today, isPastHour: true)
+        #expect(try #require(await bob.store.dueOutlook(at: clock)).waiting.count == 1)
+    }
+
     private static func request(of vaultId: Uuid) -> VaultLoadRequest {
         VaultLoadRequest(vaultId: vaultId, month: MonthKey(Date()), filter: TransactionFilter(), limit: 100, person: nil)
     }

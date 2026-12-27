@@ -258,6 +258,10 @@ final class AppStore {
         wealth = data.wealth
     }
 
+    /// Counts the times the log changed underneath the window
+    /// (`refreshAfterSync`), in any vault: for who reads those not on screen.
+    private(set) var changesFromSync = 0
+
     /// When the last command was applied, for the status bar's "saved at".
     private(set) var savedAt: Date?
 
@@ -611,6 +615,7 @@ final class AppStore {
     /// sync that brought or refused something, a vault joined from the server, or
     /// a login that relabelled the outbox.
     func refreshAfterSync() async {
+        changesFromSync += 1
         await guarded { try await adoptVaultList() }
     }
 

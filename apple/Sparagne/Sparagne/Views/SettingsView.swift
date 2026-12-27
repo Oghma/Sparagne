@@ -226,7 +226,7 @@ private struct ReminderSettings: View {
             FormGroup(String(localized: "Reminders")) {
                 SettingRow(
                     label: String(localized: "Notifications"),
-                    note: String(localized: "Once a day at most, when a recurring entry or an allocation falls due while Sparagne is open in the background. The Dock icon always shows how many are waiting.")
+                    note: String(localized: "At 9, on the days a recurring entry or an allocation falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.")
                 ) { note in
                     FormSwitch(label: String(localized: "Notifications"), isOn: reminders.isOn, help: note) { on in
                         Task { await reminders.setOn(on) }
