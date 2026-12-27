@@ -43,6 +43,10 @@ fn too_large() -> DomainError {
     DomainError::invalid_command("the loan's amounts are too large to work out")
 }
 
+fn mul(a: i128, b: i128) -> Result<i128> {
+    a.checked_mul(b).ok_or_else(too_large)
+}
+
 /// `numerator / denominator` rounded half up (towards +∞ on a tie), for a
 /// positive `denominator`.
 fn div_round(numerator: i128, denominator: i128) -> Result<i128> {
@@ -62,10 +66,8 @@ fn div_round(numerator: i128, denominator: i128) -> Result<i128> {
 /// `b` exactly and only its fraction goes through the rounding, so `a × b`
 /// is never formed.
 fn mul_fixed(a: i128, b: i128) -> Result<i128> {
-    let whole = (a / SCALE).checked_mul(b).ok_or_else(too_large)?;
-    let fraction = (a % SCALE).checked_mul(b).ok_or_else(too_large)?;
-    whole
-        .checked_add(div_round(fraction, SCALE)?)
+    mul(a / SCALE, b)?
+        .checked_add(div_round(mul(a % SCALE, b)?, SCALE)?)
         .ok_or_else(too_large)
 }
 
@@ -102,9 +104,7 @@ fn sub(a: i64, b: i64) -> Result<i64> {
 /// The interest one month accrues on `residual` at the yearly
 /// `annual_rate_ppm`: `residual × rate / 12`, rounded half up to the cent.
 pub(crate) fn monthly_interest(residual: i64, annual_rate_ppm: u32) -> Result<i64> {
-    let accrued = i128::from(residual)
-        .checked_mul(i128::from(annual_rate_ppm))
-        .ok_or_else(too_large)?;
+    let accrued = mul(residual.into(), annual_rate_ppm.into())?;
     to_i64(div_round(accrued, MONTHLY_RATE_DENOMINATOR)?)
 }
 
@@ -124,18 +124,13 @@ pub(crate) fn installment(principal: i64, annual_rate_ppm: u32, months: u32) -> 
             .ok_or_else(too_large);
     }
     let (factor, _) = annuity(monthly_discount(annual_rate_ppm)?, months)?;
-    let scaled = i128::from(principal)
-        .checked_mul(SCALE)
-        .ok_or_else(too_large)?;
-    to_i64(div_round(scaled, factor)?)
+    to_i64(div_round(mul(principal.into(), SCALE)?, factor)?)
 }
 
 /// `v = 1 / (1 + i) = 12 000 000 / (12 000 000 + ppm)`, in fixed point.
 fn monthly_discount(annual_rate_ppm: u32) -> Result<i128> {
     div_round(
-        SCALE
-            .checked_mul(MONTHLY_RATE_DENOMINATOR)
-            .ok_or_else(too_large)?,
+        mul(SCALE, MONTHLY_RATE_DENOMINATOR)?,
         MONTHLY_RATE_DENOMINATOR
             .checked_add(i128::from(annual_rate_ppm))
             .ok_or_else(too_large)?,
@@ -200,6 +195,15 @@ struct Plan {
     end: u32,
 }
 
+/// The installment to pay when the arithmetic gives `formula`, and whether it
+/// leaves a balloon.
+fn agreed(installment: LoanInstallment, formula: i64) -> (i64, bool) {
+    match installment {
+        LoanInstallment::Computed => (formula, false),
+        LoanInstallment::Contract { amount } => (amount, amount < formula),
+    }
+}
+
 /// What one installment pays.
 struct Payment {
     payment: i64,
@@ -217,27 +221,17 @@ impl Plan {
     fn pay(&self, number: u32) -> Result<Payment> {
         let interest = monthly_interest(self.residual, self.annual_rate_ppm)?;
         let owed = add(self.residual, interest)?;
-        Ok(if number >= self.end || self.installment >= owed {
-            Payment {
-                payment: owed,
-                interest,
-                capital: self.residual,
-                below_interest: false,
-            }
-        } else if self.installment <= interest {
-            Payment {
-                payment: interest,
-                interest,
-                capital: 0,
-                below_interest: true,
-            }
+        let last = number >= self.end || self.installment >= owed;
+        let payment = if last {
+            owed
         } else {
-            Payment {
-                payment: self.installment,
-                interest,
-                capital: sub(self.installment, interest)?,
-                below_interest: false,
-            }
+            self.installment.max(interest)
+        };
+        Ok(Payment {
+            payment,
+            interest,
+            capital: sub(payment, interest)?,
+            below_interest: !last && self.installment <= interest,
         })
     }
 
@@ -337,10 +331,7 @@ impl Run {
         {
             let remaining = before.installments_left(paid)?;
             let formula = installment(plan.residual, plan.annual_rate_ppm, remaining)?;
-            (plan.installment, plan.balloon) = match asked {
-                LoanInstallment::Computed => (formula, false),
-                LoanInstallment::Contract { amount } => (amount, amount < formula),
-            };
+            (plan.installment, plan.balloon) = agreed(asked, formula);
             plan.end = paid.checked_add(remaining).ok_or_else(too_large)?;
         }
         Ok(applied)
@@ -366,10 +357,7 @@ impl Run {
         };
 
         let formula = installment(terms.principal, terms.annual_rate_ppm, months)?;
-        let (first, balloon) = match terms.installment {
-            LoanInstallment::Computed => (formula, false),
-            LoanInstallment::Contract { amount } => (amount, amount < formula),
-        };
+        let (first, balloon) = agreed(terms.installment, formula);
         let mut plan = Plan {
             residual: terms.principal,
             annual_rate_ppm: terms.annual_rate_ppm,
@@ -513,18 +501,30 @@ fn present_value(flows: &[i64], discount: i128) -> Result<i128> {
     let mut deferral = SCALE;
     let mut total: i128 = 0;
     for run in flows.chunk_by(|a, b| a == b) {
-        let Some(&flow) = run.first() else {
-            continue;
-        };
         let length = u32::try_from(run.len()).map_err(|_| too_large())?;
         let (factor, power) = annuity(discount, length)?;
-        total = i128::from(flow)
-            .checked_mul(mul_fixed(factor, deferral)?)
-            .and_then(|value| total.checked_add(value))
+        total = mul(run[0].into(), mul_fixed(factor, deferral)?)?
+            .checked_add(total)
             .ok_or_else(too_large)?;
         deferral = mul_fixed(deferral, power)?;
     }
     Ok(total)
+}
+
+/// The highest discount factor in `[0, 1]`, in fixed point, at which `value`,
+/// which grows with it, is no more than `goal`; `value(0) <= goal <
+/// value(1)`.
+fn bisect(goal: i128, value: impl Fn(i128) -> Result<i128>) -> Result<i128> {
+    let (mut low, mut high) = (0, SCALE);
+    while high - low > 1 {
+        let middle = low + (high - low) / 2;
+        if value(middle)? <= goal {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    Ok(low)
 }
 
 /// The discount factor `w = 1 / (1 + j)`, in fixed point, at which `flows`,
@@ -534,25 +534,13 @@ fn present_value(flows: &[i64], discount: i128) -> Result<i128> {
 /// `amount` or `amount` is not positive.
 fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
     refuse_if(amount <= 0, "the amount must be greater than zero")?;
-    let goal = i128::from(amount)
-        .checked_mul(SCALE)
-        .ok_or_else(too_large)?;
+    let goal = mul(amount.into(), SCALE)?;
     let undiscounted = present_value(flows, SCALE)?;
     refuse_if(undiscounted < goal, "the payments do not repay the amount")?;
     if undiscounted == goal {
         return Ok(SCALE);
     }
-    // present_value(low) <= goal < present_value(high)
-    let (mut low, mut high) = (0, SCALE);
-    while high - low > 1 {
-        let middle = low + (high - low) / 2;
-        if present_value(flows, middle)? <= goal {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    Ok(low)
+    bisect(goal, |discount| present_value(flows, discount))
 }
 
 /// The yearly rate in millionths, `12 × j`, of the discount factor `w =
@@ -580,9 +568,7 @@ pub(crate) fn solve_rate(principal: i64, installment: i64, months: u32) -> Resul
     check::above_zero(principal, "principal")?;
     check::above_zero(installment, "installment")?;
     check::months(months)?;
-    let paid = i128::from(installment)
-        .checked_mul(i128::from(months))
-        .ok_or_else(too_large)?;
+    let paid = mul(installment.into(), months.into())?;
     match paid.cmp(&i128::from(principal)) {
         Ordering::Less => Err(DomainError::invalid_command(
             "the installments add up to less than the amount borrowed",
@@ -592,23 +578,8 @@ pub(crate) fn solve_rate(principal: i64, installment: i64, months: u32) -> Resul
             // installment × a_n(w) = principal: bisection on w in [0, 1]
             // for the annuity factor principal / installment, which grows
             // with w.
-            let goal = div_round(
-                i128::from(principal)
-                    .checked_mul(SCALE)
-                    .ok_or_else(too_large)?,
-                i128::from(installment),
-            )?;
-            // annuity(low).0 <= goal < annuity(high).0
-            let (mut low, mut high) = (0, SCALE);
-            while high - low > 1 {
-                let middle = low + (high - low) / 2;
-                if annuity(middle, months)?.0 <= goal {
-                    low = middle;
-                } else {
-                    high = middle;
-                }
-            }
-            yearly_rate(low)
+            let goal = div_round(mul(principal.into(), SCALE)?, installment.into())?;
+            yearly_rate(bisect(goal, |w| Ok(annuity(w, months)?.0))?)
         }
     }
 }
@@ -620,24 +591,14 @@ pub(crate) fn tan_from_taeg(taeg_ppm: u32) -> Result<u32> {
     // w^12 = 1 / (1 + TAEG), w = 1 / (1 + j): bisection on w in [0, 1],
     // where w^12 grows with w.
     let goal = div_round(
-        SCALE.checked_mul(PPM).ok_or_else(too_large)?,
+        mul(SCALE, PPM)?,
         PPM.checked_add(i128::from(taeg_ppm))
             .ok_or_else(too_large)?,
     )?;
     if goal == SCALE {
         return Ok(0);
     }
-    // pow_fixed(low, 12) <= goal < pow_fixed(high, 12)
-    let (mut low, mut high) = (0, SCALE);
-    while high - low > 1 {
-        let middle = low + (high - low) / 2;
-        if pow_fixed(middle, 12)? <= goal {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    yearly_rate(low)
+    yearly_rate(bisect(goal, |w| pow_fixed(w, 12))?)
 }
 
 #[cfg(test)]

@@ -25,9 +25,8 @@ use uuid::Uuid;
 
 use crate::asset::OwnerShare;
 
-/// The yearly rate in millionths: 3.125% is `31_250`, 100% is `1_000_000`.
-pub const FULL_RATE_PPM: u32 = 1_000_000;
-/// The highest yearly rate a loan accepts, 50%.
+/// The highest yearly rate a loan accepts, 50%, in millionths: 3.125% is
+/// `31_250`.
 pub const MAX_RATE_PPM: u32 = 500_000;
 /// The longest loan, in monthly installments: 50 years.
 pub const MAX_MONTHS: u32 = 600;

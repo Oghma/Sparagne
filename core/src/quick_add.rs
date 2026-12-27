@@ -206,8 +206,7 @@ impl DateSpec {
             Self::Today => Ok(today),
             Self::Yesterday => today
                 .yesterday()
-                .ok()
-                .ok_or_else(|| QuickAddError::invalid_date("yesterday")),
+                .map_err(|_| QuickAddError::invalid_date("yesterday")),
             Self::DaysAgo(n) => add_days(today, -i64::from(n))
                 .ok_or_else(|| QuickAddError::invalid_date(format!("-{n}d"))),
             Self::DayMonth { day, month } => resolve_day_month(day, month, today),
@@ -273,84 +272,61 @@ pub fn parse(input: &str, currency: Currency) -> Result<QuickAdd, QuickAddError>
     }
 
     if let Some(rest) = strip_ci_prefix(trimmed, "tw>") {
-        return parse_transfer(rest, currency, TransferKind::Wallet);
+        return parse_transfer(rest, currency, '@');
     }
     if let Some(rest) = strip_ci_prefix(trimmed, "tf>") {
-        return parse_transfer(rest, currency, TransferKind::Flow);
+        return parse_transfer(rest, currency, '>');
     }
 
     let tokens: Vec<&str> = trimmed.split_whitespace().collect();
     let first = tokens[0];
     // The words come before the `r…` prefix, or `rimborso` would be a refund
     // of «imborso».
-    let (kind, amount_token, note_start): (TransactionKind, Option<&str>, usize) =
-        if let Some((kind, amount, note_start)) = kind_word(&tokens, currency)? {
-            (kind, Some(amount), note_start)
-        } else if first.eq_ignore_ascii_case("r") {
-            (TransactionKind::Refund, tokens.get(1).copied(), 2)
-        } else if first == "+" {
-            (TransactionKind::Income, tokens.get(1).copied(), 2)
-        } else if first == "-" {
-            (TransactionKind::Expense, tokens.get(1).copied(), 2)
-        } else if let Some(rest) = first.strip_prefix('+') {
-            (TransactionKind::Income, Some(rest), 1)
-        } else if let Some(rest) = first.strip_prefix('-') {
-            (TransactionKind::Expense, Some(rest), 1)
-        } else if first.len() > 1 && (first.starts_with('r') || first.starts_with('R')) {
-            (TransactionKind::Refund, Some(&first[1..]), 1)
-        } else {
-            (TransactionKind::Expense, Some(first), 1)
+    let (kind, amount_token, note_start) = if let Some(worded) = kind_word(&tokens, currency)? {
+        worded
+    } else {
+        let (kind, amount) = match first.as_bytes()[0] {
+            b'+' => (TransactionKind::Income, &first[1..]),
+            b'-' => (TransactionKind::Expense, &first[1..]),
+            b'r' | b'R' => (TransactionKind::Refund, &first[1..]),
+            _ => (TransactionKind::Expense, first),
         };
-
-    let amount_token = match amount_token {
-        Some(t) if !t.is_empty() => t,
-        _ => return Err(QuickAddError::missing_amount()),
+        if amount.is_empty() {
+            // The sign stands alone, before the amount.
+            let next = tokens.get(1).ok_or_else(QuickAddError::missing_amount)?;
+            (kind, *next, 2)
+        } else {
+            (kind, amount, 1)
+        }
     };
     let amount = parse_positive_amount(amount_token, currency)?;
 
-    let mut category: Option<String> = None;
-    let mut wallet: Option<String> = None;
-    let mut flow: Option<String> = None;
-    let mut person: Option<String> = None;
-    let mut date: Option<DateSpec> = None;
-    let mut note_tokens: Vec<&str> = Vec::new();
-
+    let (mut category, mut wallet, mut flow, mut person) = (None, None, None, None);
+    let mut rest = Unmarked::default();
     for token in &tokens[note_start..] {
-        if let Some((marker, slot, name)) =
-            [('#', &mut category), ('@', &mut wallet), ('>', &mut flow)]
-                .into_iter()
-                .find_map(|(marker, slot)| Some((marker, slot, token.strip_prefix(marker)?)))
-        {
-            if name.is_empty() {
-                note_tokens.push(token);
-            } else if slot.is_some() {
-                return Err(QuickAddError::duplicate_marker(marker));
-            } else {
-                *slot = Some(name.to_string());
-            }
-        } else if let Some(name) = person_marker(token) {
-            if person.is_some() {
-                return Err(QuickAddError::duplicate_marker(PERSON_MARKER));
-            }
-            person = Some(name.to_string());
-        } else if let Some(result) = try_parse_date_token(token) {
-            if date.is_some() {
-                return Err(QuickAddError::duplicate_date());
-            }
-            date = Some(result?);
-        } else {
-            note_tokens.push(token);
+        let Some((marker, name)) = marked(token) else {
+            rest.read(token)?;
+            continue;
+        };
+        let slot = match marker {
+            '#' => &mut category,
+            '@' => &mut wallet,
+            '>' => &mut flow,
+            _ => &mut person,
+        };
+        if slot.replace(name.to_string()).is_some() {
+            return Err(QuickAddError::duplicate_marker(marker));
         }
     }
 
     Ok(QuickAdd::Entry {
         kind,
         amount,
-        note: join_note(&note_tokens),
+        note: rest.note(),
         category,
         wallet,
         flow,
-        date,
+        date: rest.date,
         person,
     })
 }
@@ -416,89 +392,76 @@ fn person_marker(token: &str) -> Option<&str> {
         .then_some(name)
 }
 
-#[derive(Clone, Copy)]
-enum TransferKind {
-    Wallet,
-    Flow,
+/// The marker of a token and the name glued to it; a bare marker is note text.
+fn marked(token: &str) -> Option<(char, &str)> {
+    if let Some(name) = person_marker(token) {
+        return Some((PERSON_MARKER, name));
+    }
+    let marker = token.chars().next().filter(|c| "#@>".contains(*c))?;
+    Some((marker, &token[1..])).filter(|(_, name)| !name.is_empty())
 }
 
-fn parse_transfer(
-    rest: &str,
-    currency: Currency,
-    kind: TransferKind,
-) -> Result<QuickAdd, QuickAddError> {
-    let tokens: Vec<&str> = rest.split_whitespace().collect();
-    let amount_token = tokens
-        .first()
-        .copied()
-        .ok_or_else(QuickAddError::missing_amount)?;
+/// The tokens without a marker: at most one date, and the note.
+#[derive(Default)]
+struct Unmarked<'a> {
+    words: Vec<&'a str>,
+    date: Option<DateSpec>,
+}
+
+impl<'a> Unmarked<'a> {
+    fn read(&mut self, token: &'a str) -> Result<(), QuickAddError> {
+        match try_parse_date_token(token) {
+            None => self.words.push(token),
+            Some(_) if self.date.is_some() => return Err(QuickAddError::duplicate_date()),
+            Some(date) => self.date = Some(date?),
+        }
+        Ok(())
+    }
+
+    fn note(&self) -> Option<String> {
+        (!self.words.is_empty()).then(|| self.words.join(" "))
+    }
+}
+
+/// The line after `tw>` or `tf>`; `target` marks its endpoints, `@` or `>`.
+/// No other marker fits: a transfer has no category and is always its
+/// author's.
+fn parse_transfer(line: &str, currency: Currency, target: char) -> Result<QuickAdd, QuickAddError> {
+    let mut tokens = line.split_whitespace();
+    let amount_token = tokens.next().ok_or_else(QuickAddError::missing_amount)?;
     let amount = parse_positive_amount(amount_token, currency)?;
 
-    let (marker, forbidden) = match kind {
-        TransferKind::Wallet => ('@', '>'),
-        TransferKind::Flow => ('>', '@'),
-    };
-
     let mut targets: Vec<String> = Vec::new();
-    let mut date: Option<DateSpec> = None;
-    let mut note_tokens: Vec<&str> = Vec::new();
-
-    for token in &tokens[1..] {
-        if let Some(tag) = token.strip_prefix('#') {
-            if tag.is_empty() {
-                note_tokens.push(token);
-            } else {
-                return Err(QuickAddError::marker_not_allowed('#'));
+    let mut rest = Unmarked::default();
+    for token in tokens {
+        match marked(token) {
+            None => rest.read(token)?,
+            Some((marker, _)) if marker != target => {
+                return Err(QuickAddError::marker_not_allowed(marker));
             }
-        } else if let Some(tag) = token.strip_prefix(marker) {
-            if tag.is_empty() {
-                note_tokens.push(token);
-            } else if targets.len() >= 2 {
-                return Err(QuickAddError::duplicate_marker(marker));
-            } else {
-                targets.push(tag.to_string());
-            }
-        } else if let Some(tag) = token.strip_prefix(forbidden) {
-            if tag.is_empty() {
-                note_tokens.push(token);
-            } else {
-                return Err(QuickAddError::marker_not_allowed(forbidden));
-            }
-        } else if person_marker(token).is_some() {
-            // A transfer is always its author's: it names nobody.
-            return Err(QuickAddError::marker_not_allowed(PERSON_MARKER));
-        } else if let Some(result) = try_parse_date_token(token) {
-            if date.is_some() {
-                return Err(QuickAddError::duplicate_date());
-            }
-            date = Some(result?);
-        } else {
-            note_tokens.push(token);
+            Some(_) if targets.len() == 2 => return Err(QuickAddError::duplicate_marker(target)),
+            Some((_, name)) => targets.push(name.to_string()),
         }
     }
-
-    if targets.len() < 2 {
-        return Err(QuickAddError::missing_transfer_target(marker));
-    }
-    let from = targets[0].clone();
-    let to = targets[1].clone();
-    let note = join_note(&note_tokens);
-
-    Ok(match kind {
-        TransferKind::Wallet => QuickAdd::TransferWallet {
+    let [from, to] = <[String; 2]>::try_from(targets)
+        .map_err(|_| QuickAddError::missing_transfer_target(target))?;
+    let (note, date) = (rest.note(), rest.date);
+    Ok(if target == '@' {
+        QuickAdd::TransferWallet {
             amount,
             from,
             to,
             note,
             date,
-        },
-        TransferKind::Flow => QuickAdd::TransferFlow {
+        }
+    } else {
+        QuickAdd::TransferFlow {
             amount,
             from,
             to,
             note,
             date,
-        },
+        }
     })
 }
 
@@ -512,23 +475,11 @@ fn parse_positive_amount(token: &str, currency: Currency) -> Result<i64, QuickAd
     Ok(amount)
 }
 
-fn join_note(tokens: &[&str]) -> Option<String> {
-    if tokens.is_empty() {
-        None
-    } else {
-        Some(tokens.join(" "))
-    }
-}
-
 /// Case-insensitive prefix strip, byte-exact (the prefixes are ASCII).
 fn strip_ci_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
-    if s.len() >= prefix.len()
-        && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
-    {
-        Some(&s[prefix.len()..])
-    } else {
-        None
-    }
+    let head = s.get(..prefix.len())?;
+    head.eq_ignore_ascii_case(prefix)
+        .then(|| &s[prefix.len()..])
 }
 
 /// Recognizes one of the date token forms. `None` means the token is not
@@ -536,70 +487,46 @@ fn strip_ci_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
 /// means it is shaped like a date but is not a valid one.
 fn try_parse_date_token(token: &str) -> Option<Result<DateSpec, QuickAddError>> {
     let lower = token.to_ascii_lowercase();
-    if lower == "oggi" || lower == "today" {
-        return Some(Ok(DateSpec::Today));
+    let invalid = || QuickAddError::invalid_date(token);
+    match lower.as_str() {
+        "oggi" | "today" => return Some(Ok(DateSpec::Today)),
+        "ieri" | "yesterday" => return Some(Ok(DateSpec::Yesterday)),
+        _ => {}
     }
-    if lower == "ieri" || lower == "yesterday" {
-        return Some(Ok(DateSpec::Yesterday));
-    }
-    if let Some(rest) = lower.strip_prefix('-')
-        && let Some(digits) = rest.strip_suffix('d')
+    if let Some(digits) = lower.strip_prefix('-').and_then(|s| s.strip_suffix('d'))
         && !digits.is_empty()
         && digits.bytes().all(|b| b.is_ascii_digit())
     {
-        return Some(
-            digits
-                .parse::<u32>()
-                .map_err(|_| QuickAddError::invalid_date(token))
-                .and_then(|n| {
-                    if n >= 1 {
-                        Ok(DateSpec::DaysAgo(n))
-                    } else {
-                        Err(QuickAddError::invalid_date(token))
-                    }
-                }),
-        );
+        let days = digits.parse().ok().filter(|n| *n >= 1);
+        return Some(days.map(DateSpec::DaysAgo).ok_or_else(invalid));
     }
-    if !token.starts_with('-')
-        && let Some(parts) = split_numeric(token, '-')
-        && parts.len() == 3
-        && parts[0].len() == 4
+    if let Some([year, month, day]) = split_numeric(token, '-').as_deref()
+        && year.len() == 4
     {
-        return Some(build_date(parts[0], parts[1], parts[2], token));
+        return Some(full_date(year, month, day).ok_or_else(invalid));
     }
-    if let Some(parts) = split_numeric(token, '/') {
-        match parts.len() {
-            2 => {
-                return Some(
-                    parts[0]
-                        .parse::<u8>()
-                        .and_then(|day| parts[1].parse::<u8>().map(|month| (day, month)))
-                        .map_err(|_| QuickAddError::invalid_date(token))
-                        .map(|(day, month)| DateSpec::DayMonth { day, month }),
-                );
-            }
-            3 => return Some(build_date(parts[2], parts[1], parts[0], token)),
-            _ => {}
+    match split_numeric(token, '/')?.as_slice() {
+        [day, month] => {
+            let parts = day.parse().ok().zip(month.parse().ok());
+            let spec = parts.map(|(day, month)| DateSpec::DayMonth { day, month });
+            Some(spec.ok_or_else(invalid))
         }
+        [day, month, year] => Some(full_date(year, month, day).ok_or_else(invalid)),
+        _ => None,
     }
-    None
 }
 
 /// A full date from its all-digit parts. The year has two digits (`24` is
 /// 2024) or four, taken as written (`0024` is the year 24); any other length
-/// is an invalid date.
-fn build_date(year: &str, month: &str, day: &str, token: &str) -> Result<DateSpec, QuickAddError> {
-    let invalid = || QuickAddError::invalid_date(token);
-    let year: i32 = match year.len() {
-        2 => 2000 + year.parse::<i32>().map_err(|_| invalid())?,
-        4 => year.parse().map_err(|_| invalid())?,
-        _ => return Err(invalid()),
+/// is no date.
+fn full_date(year: &str, month: &str, day: &str) -> Option<DateSpec> {
+    let century = match year.len() {
+        2 => 2000,
+        4 => 0,
+        _ => return None,
     };
-    let month: u32 = month.parse().map_err(|_| invalid())?;
-    let day: u32 = day.parse().map_err(|_| invalid())?;
-    ymd(i64::from(year), i64::from(month), i64::from(day))
-        .map(DateSpec::Date)
-        .ok_or_else(invalid)
+    let year = century + year.parse::<i64>().ok()?;
+    ymd(year, month.parse().ok()?, day.parse().ok()?).map(DateSpec::Date)
 }
 
 /// Sticky/last-used entities used when a quick-add line names no wallet or
@@ -672,10 +599,10 @@ impl Core {
                 date,
                 person,
             } => {
-                let person = match person {
-                    Some(name) => Some(resolve_person(people, name)?),
-                    None => None,
-                };
+                let person = person
+                    .as_deref()
+                    .map(|name| resolve_person(people, name))
+                    .transpose()?;
                 let wallet_id = match wallet {
                     Some(name) => Some(resolve_name(&wallets, name, "wallet")?),
                     None => defaults.wallet_id,
@@ -831,30 +758,22 @@ fn resolve_name<T: Copy>(
     kind: &'static str,
 ) -> Result<T, QuickAddError> {
     let query_lower = query.to_lowercase();
-    let mut exact: Vec<(T, &str)> = Vec::new();
-    let mut prefix: Vec<(T, &str)> = Vec::new();
-    let mut contains: Vec<(T, &str)> = Vec::new();
+    let tiers: [fn(&str, &str) -> bool; 3] = [
+        |name, query| name == query,
+        |name, query| name.starts_with(query),
+        |name, query| name.contains(query),
+    ];
+    let best = tiers
+        .iter()
+        .map(|fits| {
+            let mut tier = candidates.to_vec();
+            tier.retain(|(_, name)| fits(&name.to_lowercase(), &query_lower));
+            tier
+        })
+        .find(|tier| !tier.is_empty())
+        .unwrap_or_default();
 
-    for &(id, name) in candidates {
-        let name_lower = name.to_lowercase();
-        if name_lower == query_lower {
-            exact.push((id, name));
-        } else if name_lower.starts_with(&query_lower) {
-            prefix.push((id, name));
-        } else if name_lower.contains(&query_lower) {
-            contains.push((id, name));
-        }
-    }
-
-    let tier = if !exact.is_empty() {
-        exact
-    } else if !prefix.is_empty() {
-        prefix
-    } else {
-        contains
-    };
-
-    match tier.as_slice() {
+    match best.as_slice() {
         [] => Err(QuickAddError::UnknownName {
             kind: kind.to_string(),
             name: query.to_string(),
