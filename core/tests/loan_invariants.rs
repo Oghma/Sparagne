@@ -18,8 +18,7 @@ use common::{
 use jiff::ToSpan;
 use jiff::civil::Date;
 use sparagne_core::{
-    Command, Core, DomainError, Frequency, RecurringView, Schedule, TransactionKind,
-    TransactionView, VaultSnapshot,
+    Command, Core, Frequency, Schedule, TransactionKind,
     loan::{
         LinkedInstallment, LoanEvent, LoanEventView, LoanInstallment, LoanOverview, LoanPatch,
         LoanSchedule, LoanScheduleRow, LoanTerms, LoanView, LoanWarning, MAX_MONTHS, MAX_RATE_PPM,
@@ -31,56 +30,6 @@ use uuid::Uuid;
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-
-/// xorshift64*, seeded once per test: the cases are the same on every run.
-struct Gen(u64);
-
-impl Gen {
-    const fn new(seed: u64) -> Self {
-        Self((seed << 1) | 1)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// Uniform in `0..n`.
-    fn below(&mut self, n: u64) -> u64 {
-        assert!(n > 0, "empty range");
-        self.next_u64() % n
-    }
-
-    /// Uniform in `lo..=hi`.
-    fn range(&mut self, lo: i64, hi: i64) -> i64 {
-        let span = u64::try_from(hi - lo).unwrap() + 1;
-        lo + i64::try_from(self.below(span)).unwrap()
-    }
-
-    fn chance(&mut self, percent: u64) -> bool {
-        self.below(100) < percent
-    }
-
-    /// Uniform in `0..len`.
-    fn index(&mut self, len: usize) -> usize {
-        usize::try_from(self.below(u64::try_from(len).unwrap())).unwrap()
-    }
-
-    fn uuid(&mut self) -> Uuid {
-        Uuid::from_u64_pair(self.next_u64(), self.next_u64())
-    }
-
-    fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            let j = self.index(i + 1);
-            items.swap(i, j);
-        }
-    }
-}
 
 fn u32_of(value: i64) -> u32 {
     u32::try_from(value).unwrap()
@@ -2164,62 +2113,6 @@ fn execute_cmd(recurring_id: Uuid, period: Date, amount: Option<i64>) -> Command
     }
 }
 
-/// Everything a loan can touch, read back from the core.
-#[derive(Debug, PartialEq)]
-struct Projection {
-    snapshot: VaultSnapshot,
-    transactions: Vec<TransactionView>,
-    loans: Vec<LoanView>,
-    schedules: Vec<(Uuid, Result<LoanSchedule, DomainError>)>,
-    overview: Vec<LoanOverview>,
-    linked: Vec<LinkedInstallment>,
-    recurring: Vec<RecurringView>,
-    log: Vec<(i64, Uuid, Option<Uuid>)>,
-}
-
-fn projection(core: &Core, vault: Uuid) -> Projection {
-    let loans = loans_of(core, vault);
-    Projection {
-        snapshot: core.snapshot(vault).unwrap(),
-        transactions: list(core, vault, &all()),
-        schedules: loans
-            .iter()
-            .map(|l| (l.id, core.loan_schedule(vault, l.id)))
-            .collect(),
-        loans,
-        overview: core.loan_overview(vault, day(2026, 6, 1)).unwrap(),
-        linked: core.linked_installments(vault).unwrap(),
-        recurring: core.list_recurring(vault, true).unwrap(),
-        log: core
-            .commands_since(vault, 0)
-            .unwrap()
-            .iter()
-            .map(|r| (r.seq, r.envelope.id, r.result_id))
-            .collect(),
-    }
-}
-
-/// Runs `cmd` expecting a refusal, and checks that the vault is as it was:
-/// no log row, no loan, no event, no link, no transaction.
-fn refused(fx: &mut Fx, what: &str, cmd: Command) -> DomainError {
-    let before = projection(&fx.core, fx.vault);
-    let err = fx.try_run(cmd).expect_err(what);
-    assert_eq!(
-        projection(&fx.core, fx.vault),
-        before,
-        "{what}: changed something"
-    );
-    assert_ne!(err.code(), "storage_error", "{what}: {err}");
-    err
-}
-
-/// [`refused`], with the error code the app relies on.
-fn refused_as(fx: &mut Fx, what: &str, code: &str, cmd: Command) -> DomainError {
-    let err = refused(fx, what, cmd);
-    assert_eq!(err.code(), code, "{what}: {err}");
-    err
-}
-
 #[test]
 fn a_created_loan_is_listed_with_its_terms_and_its_schedule_is_the_preview_of_them() {
     let mut fx = setup();
@@ -3161,8 +3054,8 @@ fn a_loan_of_another_vault_is_not_found_on_every_command() {
         prepayment(day(2026, 3, 20), 100, PrepaymentMode::Shorten, 0),
     ));
     let (other, _) = other_vault(&mut fx.core);
-    let mine = projection(&fx.core, fx.vault);
-    let not_mine = projection(&fx.core, other);
+    let mine = vault_state(&fx.core, fx.vault);
+    let not_mine = vault_state(&fx.core, other);
     let cases = [
         (
             "update",
@@ -3189,8 +3082,8 @@ fn a_loan_of_another_vault_is_not_found_on_every_command() {
     for (what, cmd) in cases {
         let err = try_run(&mut fx.core, other, cmd).expect_err(what);
         assert_eq!(err.code(), "not_found", "{what}: {err}");
-        assert_eq!(projection(&fx.core, fx.vault), mine, "{what}");
-        assert_eq!(projection(&fx.core, other), not_mine, "{what}");
+        assert_eq!(vault_state(&fx.core, fx.vault), mine, "{what}");
+        assert_eq!(vault_state(&fx.core, other), not_mine, "{what}");
     }
     assert!(fx.core.loans(other).unwrap().is_empty());
     assert!(fx.core.loan_schedule(other, loan).is_err());
@@ -3240,10 +3133,10 @@ fn replaying_the_log_into_a_fresh_core_reproduces_the_loans_and_their_schedules(
     fx.run(link_cmd(loan, None));
     fx.run(link_cmd(other, Some(template)));
 
-    let original = projection(&fx.core, fx.vault);
+    let original = vault_state(&fx.core, fx.vault);
     assert_eq!(original.loans.len(), 3);
     let fresh = replayed(&fx.core, fx.vault);
-    assert_eq!(projection(&fresh, fx.vault), original);
+    assert_eq!(vault_state(&fresh, fx.vault), original);
     for today in [day(2026, 1, 1), day(2027, 7, 1), day(2060, 1, 1)] {
         assert_eq!(
             fresh.loan_overview(fx.vault, today).unwrap(),
@@ -3369,7 +3262,7 @@ fn an_execution_with_an_amount_records_that_amount_and_leaves_the_template_alone
     );
 
     for (what, amount) in [("nothing", 0), ("a negative amount", -5)] {
-        let err = refused(
+        let err = refused_case(
             &mut fx,
             what,
             execute_cmd(template, day(2026, 3, 15), Some(amount)),

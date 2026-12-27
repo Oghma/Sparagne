@@ -147,35 +147,6 @@ fn due_on(fx: &Fx, recurring_id: Uuid, today: Date) -> Vec<Date> {
         .unwrap_or_default()
 }
 
-/// Runs `cmd` expecting a refusal on its merits, never a storage error, and
-/// leaving the templates, the balances, the rows and the log as they were.
-#[track_caller]
-fn refused(fx: &mut Fx, cmd: Command) -> DomainError {
-    let before = (
-        templates_of(fx),
-        snapshot_of(fx),
-        list(&fx.core, fx.vault, &all()),
-    );
-    let seq = fx.core.last_seq(fx.vault).unwrap();
-    let err = fx
-        .try_run(cmd.clone())
-        .expect_err(&format!("accepted: {cmd:?}"));
-    assert!(
-        !matches!(err, DomainError::Storage(_)),
-        "storage error {err:?} for {cmd:?}"
-    );
-    assert_eq!(
-        (
-            templates_of(fx),
-            snapshot_of(fx),
-            list(&fx.core, fx.vault, &all())
-        ),
-        before
-    );
-    assert_eq!(fx.core.last_seq(fx.vault).unwrap(), seq);
-    err
-}
-
 // ---------------------------------------------------------------------------
 // The wire
 // ---------------------------------------------------------------------------

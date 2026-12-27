@@ -9,7 +9,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{
-    Api, Client, basics, event_cmd, execute_recurring_cmd, expense_cmd, loan_cmd, loan_terms,
+    Api, Client, basics, day, event_cmd, execute_recurring_cmd, expense_cmd, loan_cmd, loan_terms,
     prepayment, projection, rate_change,
 };
 use jiff::civil::Date;
@@ -22,10 +22,6 @@ use sparagne_core::{
     sync::PushResponse,
 };
 use uuid::Uuid;
-
-fn day(y: i16, m: i8, d: i8) -> Date {
-    Date::new(y, m, d).unwrap()
-}
 
 /// What the app asks the core on this day.
 fn today() -> Date {

@@ -9,7 +9,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{Client, basics, execute_recurring_cmd, loan_cmd, loan_terms, projection};
+use common::{Client, basics, day, execute_recurring_cmd, loan_cmd, loan_terms, projection};
 use jiff::civil::Date;
 use sparagne_core::{
     Command, CommandEnvelope, Core, Frequency, Schedule, TransactionKind,
@@ -17,10 +17,6 @@ use sparagne_core::{
     sync::PushResponse,
 };
 use uuid::Uuid;
-
-fn day(y: i16, m: i8, d: i8) -> Date {
-    Date::new(y, m, d).unwrap()
-}
 
 fn today() -> Date {
     day(2026, 6, 15)

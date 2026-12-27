@@ -28,41 +28,6 @@ use uuid::Uuid;
 // Fixtures
 // ---------------------------------------------------------------------------
 
-/// xorshift64*, seeded once per test: the cases are the same on every run.
-struct Gen(u64);
-
-impl Gen {
-    const fn new(seed: u64) -> Self {
-        Self((seed << 1) | 1)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// Uniform in `lo..=hi`.
-    fn range(&mut self, lo: i64, hi: i64) -> i64 {
-        let span = u64::try_from(hi - lo).unwrap() + 1;
-        lo + i64::try_from(self.next_u64() % span).unwrap()
-    }
-
-    fn chance(&mut self, percent: i64) -> bool {
-        self.range(0, 99) < percent
-    }
-
-    fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            let j = usize::try_from(self.range(0, i64::try_from(i).unwrap())).unwrap();
-            items.swap(i, j);
-        }
-    }
-}
-
 fn u32_of(value: i64) -> u32 {
     u32::try_from(value).unwrap()
 }
@@ -148,25 +113,6 @@ fn overview_of(fx: &Fx, loan_id: Uuid, today: Date) -> LoanOverview {
         .into_iter()
         .find(|overview| overview.loan_id == loan_id)
         .unwrap()
-}
-
-/// Runs `cmd` expecting a refusal on its merits, never a storage error (the
-/// unique index on the payers must not surface), and leaving the loans and
-/// the log as they were.
-#[track_caller]
-fn refused(fx: &mut Fx, cmd: Command) -> DomainError {
-    let loans = loans_of(fx);
-    let seq = fx.core.last_seq(fx.vault).unwrap();
-    let err = fx
-        .try_run(cmd.clone())
-        .expect_err(&format!("accepted: {cmd:?}"));
-    assert!(
-        !matches!(err, DomainError::Storage(_)),
-        "storage error {err:?} for {cmd:?}"
-    );
-    assert_eq!(loans_of(fx), loans);
-    assert_eq!(fx.core.last_seq(fx.vault).unwrap(), seq);
-    err
 }
 
 /// The rules of `PayerPart`, as a model: the fixed parts in order, each at
