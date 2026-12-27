@@ -19,7 +19,7 @@ enum LaunchOptions {
 
     static func database(in arguments: [String: Any]) -> String? {
         guard let value = arguments[databaseKey] as? String else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = value.trimmed
         return trimmed.isEmpty ? nil : trimmed
     }
 
@@ -29,7 +29,7 @@ enum LaunchOptions {
 
     static func tab(in arguments: [String: Any]) -> LedgerTab? {
         guard let value = arguments[tabKey] as? String else { return nil }
-        return LedgerTab(rawValue: value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        return LedgerTab(rawValue: value.trimmed.lowercased())
     }
 
     /// The sheet to open once the vault is on screen, `nil` for none:
@@ -42,7 +42,7 @@ enum LaunchOptions {
 
     static func sheet(in arguments: [String: Any]) -> String? {
         guard let value = arguments[sheetKey] as? String else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = value.trimmed.lowercased()
         return trimmed.isEmpty ? nil : trimmed
     }
 }

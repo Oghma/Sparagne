@@ -99,7 +99,7 @@ struct TopExpensesCard: View {
     /// The description, `nil` without one: the line then names the row by
     /// its category, as the Riparto names an income without a note.
     private static func note(_ expense: TopExpense) -> String? {
-        guard let note = expense.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else {
+        guard let note = expense.note?.trimmed, !note.isEmpty else {
             return nil
         }
         return note

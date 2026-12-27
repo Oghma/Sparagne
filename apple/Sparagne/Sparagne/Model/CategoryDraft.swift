@@ -22,7 +22,7 @@ struct CategoryDraft: Equatable {
     /// The name the empty line would create, or nil when it is blank: ↩ on an
     /// empty line does nothing.
     static func creation(from text: String) -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = text.trimmed
         return trimmed.isEmpty ? nil : trimmed
     }
 
@@ -33,7 +33,7 @@ struct CategoryDraft: Equatable {
         var seen = Set<String>()
         return aliases
             .split(separator: ",", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .map { $0.trimmed }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
 
@@ -41,7 +41,7 @@ struct CategoryDraft: Equatable {
     /// leaves the name alone, the way the ledger's emptied amount does:
     /// clearing a cell is not a way to say "no name".
     func rename(from current: String) -> String? {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmed
         guard !trimmed.isEmpty, trimmed != current else { return nil }
         return trimmed
     }

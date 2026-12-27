@@ -9,7 +9,7 @@ enum QuickAddSummary {
     static func noteWithoutCategory(_ parsed: QuickAdd) -> String? {
         guard case .entry(_, _, let note, let category, _, _, _, _) = parsed,
               category?.isEmpty ?? true,
-              let note = note?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let note = note?.trimmed,
               !note.isEmpty
         else { return nil }
         return note

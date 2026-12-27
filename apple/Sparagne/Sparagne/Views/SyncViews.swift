@@ -90,7 +90,7 @@ struct ShareVaultSheet: View {
     @State private var busy = false
 
     private var trimmedUsername: String {
-        newUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        newUsername.trimmed
     }
 
     var body: some View {

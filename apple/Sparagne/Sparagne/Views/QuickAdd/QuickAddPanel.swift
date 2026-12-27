@@ -97,7 +97,7 @@ struct QuickAddOverlay: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 14) }
 
     private var trimmed: String {
-        store.quickAddText.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.quickAddText.trimmed
     }
 
     // MARK: - The field

@@ -8,7 +8,7 @@ nonisolated enum AccountRules {
     /// What the server does to every username it receives: trimmed and
     /// lowercased, so `" Alice "` and `alice` are one account.
     static func normalize(username: String) -> String {
-        username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        username.trimmed.lowercased()
     }
 
     /// Whether a new account may have this (already normalized) name: 3 to
