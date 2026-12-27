@@ -9,6 +9,9 @@
 //! tw> importo @da @a [nota] [data]        transfer between wallets
 //! tf> importo >da >a [nota] [data]        transfer between flows
 //! ```
+//!
+//! The amount takes a decimal comma or point, and dots between thousands as
+//! the app writes them (`2.448,53`, `1.400`).
 
 use jiff::civil::Date;
 use thiserror::Error;
@@ -16,7 +19,7 @@ use uuid::Uuid;
 
 use crate::when::scan::split_numeric;
 use crate::when::{OffsetDateTime, add_days, days_between, ymd};
-use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_major};
+use crate::{Command, Core, Currency, DomainError, Entry, TransactionKind, parse_typed};
 
 /// Error raised while parsing or resolving a quick-add line.
 ///
@@ -436,7 +439,7 @@ fn parse_transfer(
 }
 
 fn parse_positive_amount(token: &str, currency: Currency) -> Result<i64, QuickAddError> {
-    let amount = parse_major(token, currency).map_err(QuickAddError::invalid_amount)?;
+    let amount = parse_typed(token, currency).map_err(QuickAddError::invalid_amount)?;
     if amount <= 0 {
         return Err(QuickAddError::invalid_amount(
             "amount must be greater than zero",
@@ -841,6 +844,39 @@ mod tests {
     }
 
     #[test]
+    fn amounts_may_group_thousands_with_dots() {
+        for (token, minor) in [
+            ("12.50", 1_250),
+            ("12,50", 1_250),
+            ("1.400", 140_000),
+            ("2.448,53", 244_853),
+            ("4.250,00", 425_000),
+        ] {
+            for line in [
+                format!("{token} affitto"),
+                format!("+{token} affitto"),
+                format!("r{token} affitto"),
+                format!("tw> {token} @a @b affitto"),
+            ] {
+                match parse_ok(&line) {
+                    QuickAdd::Entry { amount, note, .. }
+                    | QuickAdd::TransferWallet { amount, note, .. } => {
+                        assert_eq!(amount, minor, "{line}");
+                        assert_eq!(note.as_deref(), Some("affitto"), "{line}");
+                    }
+                    other => panic!("unexpected {other:?}"),
+                }
+            }
+        }
+        for line in ["1,234 x", "10,000 x", "1,234.56 x", "tw> 1,234 @a @b"] {
+            assert!(
+                matches!(parse_err(line), QuickAddError::InvalidAmount { .. }),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
     fn markers_in_any_order_and_note_collected() {
         match parse_ok("15 pizza >groceries @cash #food") {
             QuickAdd::Entry {
@@ -1136,7 +1172,13 @@ mod tests {
     #[test]
     fn invalid_amounts_are_errors() {
         // "rent" glued-refund-parses as amount "ent", which is not a number.
-        for line in ["rent 50", "12.345 x", "-0.00 x", "99999999999999999999 x"] {
+        for line in [
+            "rent 50",
+            "12.3456 x",
+            "10,000 x",
+            "-0.00 x",
+            "99999999999999999999 x",
+        ] {
             assert!(
                 matches!(parse_err(line), QuickAddError::InvalidAmount { .. }),
                 "{line}"
