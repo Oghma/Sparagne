@@ -80,11 +80,13 @@ pub(crate) fn fixed_above(due: i64, payers: &[LoanPayer]) -> bool {
 /// themselves are checked against the vault by the engine.
 pub(crate) fn check(payers: &[LoanPayer]) -> Result<()> {
     if payers.len() > MAX_PAYERS {
-        return Err(invalid(&format!("a loan has at most {MAX_PAYERS} payers")));
+        return Err(DomainError::invalid_command(format!(
+            "a loan has at most {MAX_PAYERS} payers"
+        )));
     }
     let mut seen = HashSet::new();
     if !payers.iter().all(|payer| seen.insert(payer.recurring_id)) {
-        return Err(invalid("a recurring pays a loan once"));
+        return Err(DomainError::invalid_command("a recurring pays a loan once"));
     }
     let mut rests = 0_usize;
     let mut fixed = false;
@@ -102,7 +104,9 @@ pub(crate) fn check(payers: &[LoanPayer]) -> Result<()> {
             }
             PayerPart::Share { bp } => {
                 if !(1..=FULL_SHARE_BP).contains(&bp) {
-                    return Err(invalid(&format!("a share must be 1..={FULL_SHARE_BP}")));
+                    return Err(DomainError::invalid_command(format!(
+                        "a share must be 1..={FULL_SHARE_BP}"
+                    )));
                 }
                 shares += bp;
             }
@@ -110,21 +114,21 @@ pub(crate) fn check(payers: &[LoanPayer]) -> Result<()> {
     }
     match rests {
         _ if payers.is_empty() => Ok(()),
-        0 if fixed => Err(invalid("fixed parts need a payer taking the rest")),
-        0 if shares != FULL_SHARE_BP => Err(invalid(&format!(
+        0 if fixed => Err(DomainError::invalid_command(
+            "fixed parts need a payer taking the rest",
+        )),
+        0 if shares != FULL_SHARE_BP => Err(DomainError::invalid_command(format!(
             "the shares must sum to {FULL_SHARE_BP} without a payer taking the rest"
         ))),
         0 => Ok(()),
-        1 if shares >= FULL_SHARE_BP => Err(invalid(&format!(
+        1 if shares >= FULL_SHARE_BP => Err(DomainError::invalid_command(format!(
             "with a payer taking the rest the shares must sum to less than {FULL_SHARE_BP}"
         ))),
         1 => Ok(()),
-        _ => Err(invalid("only one payer takes the rest")),
+        _ => Err(DomainError::invalid_command(
+            "only one payer takes the rest",
+        )),
     }
-}
-
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
 }
 
 #[cfg(test)]

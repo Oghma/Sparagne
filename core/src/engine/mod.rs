@@ -52,7 +52,7 @@ impl Core {
         };
         let vault_id = first.vault_id;
         if let Some(stray) = envelopes.iter().find(|env| env.vault_id != vault_id) {
-            return Err(DomainError::InvalidCommand(format!(
+            return Err(DomainError::invalid_command(format!(
                 "batch: command {} belongs to vault {}, not {vault_id}",
                 stray.id, stray.vault_id
             )));
@@ -118,7 +118,7 @@ pub(crate) fn require_active_flow(
     flow_id: Uuid,
 ) -> Result<()> {
     if load_flow(tx, vault_id, flow_id)?.archived {
-        return Err(invalid("flow is archived"));
+        return Err(DomainError::invalid_command("flow is archived"));
     }
     Ok(())
 }
@@ -130,10 +130,6 @@ fn encode_schedule(schedule: &Schedule) -> Result<String> {
 fn parse_date(value: &str) -> Result<Date> {
     when::parse_date(value)
         .map_err(|_| DomainError::Storage(format!("invalid period date '{value}'")))
-}
-
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
 }
 
 /// Next free local position in a vault's log. Rejected rows count: seq is a
@@ -248,11 +244,13 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         } => create_flow(
             tx,
             env,
-            name,
-            *mode,
-            *allow_negative,
-            *opening_allocation,
-            *occurred_at,
+            &FlowSpec {
+                name,
+                mode: *mode,
+                allow_negative: *allow_negative,
+                opening_allocation: *opening_allocation,
+                occurred_at: *occurred_at,
+            },
             now,
         )
         .map(Some),
@@ -328,13 +326,15 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
             post_transfer_flow(
                 tx,
                 env,
-                env.id,
-                *amount,
-                *from_flow_id,
-                *to_flow_id,
-                category,
-                normalize_note(note.as_deref()),
-                *occurred_at,
+                FlowTransfer {
+                    id: env.id,
+                    amount: *amount,
+                    from: *from_flow_id,
+                    to: *to_flow_id,
+                    category_id: category,
+                    note: normalize_note(note.as_deref()),
+                    occurred_at: *occurred_at,
+                },
             )
             .map(Some)
         }
@@ -517,7 +517,9 @@ fn create_vault(
     now: i64,
 ) -> Result<Uuid> {
     if env.vault_id != env.id {
-        return Err(invalid("create_vault: vault_id must equal the command id"));
+        return Err(DomainError::invalid_command(
+            "create_vault: vault_id must equal the command id",
+        ));
     }
     let name = normalize_name(name, "vault")?;
     tx.execute(
@@ -603,29 +605,43 @@ fn create_wallet(
         post(
             tx,
             env,
-            derived_id(env.id, "opening"),
-            kind,
-            Leg::entry(env.id, unallocated_id(tx, env.vault_id)?, opening_balance),
-            system_category_id(tx, env.vault_id, OPENING_KEY)?,
-            Some(format!("opening balance for wallet '{name}'")),
-            occurred_at,
-            &env.author,
+            Posting {
+                id: derived_id(env.id, "opening"),
+                kind,
+                legs: Leg::entry(env.id, unallocated_id(tx, env.vault_id)?, opening_balance),
+                category_id: system_category_id(tx, env.vault_id, OPENING_KEY)?,
+                note: Some(format!("opening balance for wallet '{name}'")),
+                occurred_at,
+                person: &env.author,
+            },
         )?;
     }
     Ok(env.id)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn create_flow(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    name: &str,
+/// Borrowed view of `Command::CreateFlow`.
+#[derive(Clone, Copy)]
+struct FlowSpec<'a> {
+    name: &'a str,
     mode: FlowMode,
     allow_negative: bool,
     opening_allocation: i64,
     occurred_at: OffsetDateTime,
+}
+
+fn create_flow(
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    spec: &FlowSpec<'_>,
     now: i64,
 ) -> Result<Uuid> {
+    let FlowSpec {
+        name,
+        mode,
+        allow_negative,
+        opening_allocation,
+        occurred_at,
+    } = *spec;
     require_vault(tx, env.vault_id)?;
     let name = normalize_name(name, "flow")?;
     if name.eq_ignore_ascii_case(UNALLOCATED_NAME) {
@@ -656,13 +672,15 @@ fn create_flow(
         post_transfer_flow(
             tx,
             env,
-            derived_id(env.id, "opening"),
-            opening_allocation,
-            unallocated_id(tx, env.vault_id)?,
-            env.id,
-            system_category_id(tx, env.vault_id, OPENING_KEY)?,
-            Some(format!("opening allocation for flow '{name}'")),
-            occurred_at,
+            FlowTransfer {
+                id: derived_id(env.id, "opening"),
+                amount: opening_allocation,
+                from: unallocated_id(tx, env.vault_id)?,
+                to: env.id,
+                category_id: system_category_id(tx, env.vault_id, OPENING_KEY)?,
+                note: Some(format!("opening allocation for flow '{name}'")),
+                occurred_at,
+            },
         )?;
     }
     Ok(env.id)
@@ -702,13 +720,15 @@ fn entry(
     post(
         tx,
         env,
-        env.id,
-        kind,
-        Leg::entry(wallet_id, flow_id, signed),
-        category_id,
-        normalize_note(e.note.as_deref()),
-        e.occurred_at,
-        person_or_author(e.person.as_deref(), env),
+        Posting {
+            id: env.id,
+            kind,
+            legs: Leg::entry(wallet_id, flow_id, signed),
+            category_id,
+            note: normalize_note(e.note.as_deref()),
+            occurred_at: e.occurred_at,
+            person: person_or_author(e.person.as_deref(), env),
+        },
     )?;
     Ok(env.id)
 }
@@ -725,7 +745,7 @@ fn check_transfer(
     require_vault(tx, vault_id)?;
     check_amount(amount)?;
     if from == to {
-        return Err(invalid("from and to must differ"));
+        return Err(DomainError::invalid_command("from and to must differ"));
     }
     Ok(())
 }
@@ -746,29 +766,46 @@ fn transfer_wallet(
     post(
         tx,
         env,
-        env.id,
-        TransactionKind::TransferWallet,
-        Leg::transfer(TargetKind::Wallet, from, to, amount),
-        category,
-        normalize_note(note),
-        occurred_at,
-        &env.author,
+        Posting {
+            id: env.id,
+            kind: TransactionKind::TransferWallet,
+            legs: Leg::transfer(TargetKind::Wallet, from, to, amount),
+            category_id: category,
+            note: normalize_note(note),
+            occurred_at,
+            person: &env.author,
+        },
     )?;
     Ok(env.id)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn post_transfer_flow(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    tx_id: Uuid,
+/// A transfer between flows, as [`post_transfer_flow`] writes it.
+struct FlowTransfer {
+    /// The transaction's id.
+    id: Uuid,
     amount: i64,
     from: Uuid,
     to: Uuid,
     category_id: Uuid,
+    /// Already normalized.
     note: Option<String>,
     occurred_at: OffsetDateTime,
+}
+
+fn post_transfer_flow(
+    tx: &Transaction<'_>,
+    env: &CommandEnvelope,
+    transfer: FlowTransfer,
 ) -> Result<Uuid> {
+    let FlowTransfer {
+        id,
+        amount,
+        from,
+        to,
+        category_id,
+        note,
+        occurred_at,
+    } = transfer;
     check_transfer(tx, env.vault_id, amount, from, to)?;
     // Both flows must exist before either is refused as archived.
     load_flow(tx, env.vault_id, to)?;
@@ -777,35 +814,48 @@ fn post_transfer_flow(
     post(
         tx,
         env,
-        tx_id,
-        TransactionKind::TransferFlow,
-        Leg::transfer(TargetKind::Flow, from, to, amount),
-        category_id,
-        note,
-        occurred_at,
-        &env.author,
+        Posting {
+            id,
+            kind: TransactionKind::TransferFlow,
+            legs: Leg::transfer(TargetKind::Flow, from, to, amount),
+            category_id,
+            note,
+            occurred_at,
+            person: &env.author,
+        },
     )?;
-    Ok(tx_id)
+    Ok(id)
+}
+
+/// A transaction to write, as [`post`] takes it.
+struct Posting<'a> {
+    id: Uuid,
+    kind: TransactionKind,
+    legs: [Leg; 2],
+    category_id: Uuid,
+    /// Already normalized.
+    note: Option<String>,
+    occurred_at: OffsetDateTime,
+    /// Whoever the row is for, which only an entry or an execution may set
+    /// apart from the command's author.
+    person: &'a str,
 }
 
 /// Writes a transaction with its legs and moves every balance they touch.
 /// The checks whose order decides which error a bad command gets are the
 /// caller's; what is left here is a flow refusing its leg.
 ///
-/// `created_by` is always the author of the command; `person` is whoever the
-/// row is for, which only an entry or an execution may set apart from it.
-#[allow(clippy::too_many_arguments)]
-fn post(
-    tx: &Transaction<'_>,
-    env: &CommandEnvelope,
-    id: Uuid,
-    kind: TransactionKind,
-    legs: [Leg; 2],
-    category_id: Uuid,
-    note: Option<String>,
-    occurred_at: OffsetDateTime,
-    person: &str,
-) -> Result<()> {
+/// `created_by` is always the author of the command.
+fn post(tx: &Transaction<'_>, env: &CommandEnvelope, posting: Posting<'_>) -> Result<()> {
+    let Posting {
+        id,
+        kind,
+        legs,
+        category_id,
+        note,
+        occurred_at,
+        person,
+    } = posting;
     for leg in &legs {
         move_leg(tx, env.vault_id, leg.kind, leg.id, 0, leg.amount)?;
     }
@@ -843,9 +893,9 @@ fn void_transaction(
             |r| r.get(0),
         )
         .optional()?
-        .ok_or_else(|| DomainError::NotFound("transaction".to_string()))?;
+        .ok_or_else(|| DomainError::not_found("transaction"))?;
     if voided_at.is_some() {
-        return Err(invalid("transaction already voided"));
+        return Err(DomainError::invalid_command("transaction already voided"));
     }
     void_live_transaction(tx, env, transaction_id, now)
 }
@@ -916,7 +966,7 @@ fn require_vault(tx: &Transaction<'_>, vault_id: Uuid) -> Result<()> {
     if exists {
         Ok(())
     } else {
-        Err(DomainError::NotFound("vault".to_string()))
+        Err(DomainError::not_found("vault"))
     }
 }
 
@@ -928,7 +978,7 @@ fn vault_owner(tx: &Transaction<'_>, vault_id: Uuid) -> Result<String> {
         |r| r.get(0),
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("vault".to_string()))
+    .ok_or_else(|| DomainError::not_found("vault"))
 }
 
 fn name_taken(
@@ -983,7 +1033,7 @@ fn system_category_id(tx: &Transaction<'_>, vault_id: Uuid, key: &str) -> Result
         |r| r.get(0),
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound(format!("system category '{key}'")))
+    .ok_or_else(|| DomainError::not_found(format!("system category '{key}'")))
 }
 
 fn unallocated_id(conn: &Connection, vault_id: Uuid) -> Result<Uuid> {
@@ -1006,9 +1056,9 @@ fn resolve_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>)
                     |r| r.get(0),
                 )
                 .optional()?
-                .ok_or_else(|| DomainError::NotFound("wallet".to_string()))?;
+                .ok_or_else(|| DomainError::not_found("wallet"))?;
             if archived {
-                return Err(invalid("wallet is archived"));
+                return Err(DomainError::invalid_command("wallet is archived"));
             }
             Ok(id)
         }
@@ -1021,8 +1071,8 @@ fn resolve_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>)
             )?;
             match ids.as_slice() {
                 [only] => Ok(*only),
-                [] => Err(DomainError::NotFound("wallet".to_string())),
-                _ => Err(invalid(
+                [] => Err(DomainError::not_found("wallet")),
+                _ => Err(DomainError::invalid_command(
                     "wallet_id is required when more than one wallet exists",
                 )),
             }
@@ -1101,7 +1151,7 @@ pub(crate) fn load_flow(tx: &Transaction<'_>, vault_id: Uuid, flow_id: Uuid) -> 
             flow_row,
         )
         .optional()?
-        .ok_or_else(|| DomainError::NotFound("flow".to_string()))?;
+        .ok_or_else(|| DomainError::not_found("flow"))?;
     flow.validate_mode_fields()?;
     Ok(flow)
 }
@@ -1122,7 +1172,7 @@ fn adjust_wallet(tx: &Transaction<'_>, wallet_id: Uuid, delta: i64) -> Result<()
     if changed == 1 {
         Ok(())
     } else {
-        Err(DomainError::NotFound("wallet".to_string()))
+        Err(DomainError::not_found("wallet"))
     }
 }
 

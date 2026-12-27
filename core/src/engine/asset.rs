@@ -5,7 +5,7 @@
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use super::{invalid, normalize_name, normalize_note, parse_date};
+use super::{normalize_name, normalize_note, parse_date};
 use crate::{
     CommandEnvelope, Core, DomainError, Result,
     asset::{AssetKind, AssetPatch, AssetView, OwnerShare, normalize_owners},
@@ -65,10 +65,10 @@ pub(super) fn update_asset(
 ) -> Result<()> {
     let current = load_asset(tx, env.vault_id, asset_id)?;
     if current.archived {
-        return Err(invalid("asset is archived"));
+        return Err(DomainError::invalid_command("asset is archived"));
     }
     if patch.is_empty() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let name = match patch.name.as_deref() {
         Some(name) => normalize_name(name, "asset")?,
@@ -108,7 +108,7 @@ pub(super) fn archive_asset(
     now: i64,
 ) -> Result<()> {
     if load_asset(tx, env.vault_id, asset_id)?.archived {
-        return Err(invalid("asset is already archived"));
+        return Err(DomainError::invalid_command("asset is already archived"));
     }
     tx.execute(
         "UPDATE assets SET archived_at = ?1 WHERE id = ?2",
@@ -123,7 +123,7 @@ pub(super) fn restore_asset(
     asset_id: Uuid,
 ) -> Result<()> {
     if !load_asset(tx, env.vault_id, asset_id)?.archived {
-        return Err(invalid("asset is already active"));
+        return Err(DomainError::invalid_command("asset is already active"));
     }
     tx.execute(
         "UPDATE assets SET archived_at = NULL WHERE id = ?1",
@@ -176,7 +176,7 @@ pub(super) fn load_asset(conn: &Connection, vault_id: Uuid, asset_id: Uuid) -> R
         asset_view,
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("asset".to_string()))
+    .ok_or_else(|| DomainError::not_found("asset"))
 }
 
 /// The deed price: `0 < value <= MAX_LOAN_AMOUNT`.

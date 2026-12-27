@@ -5,7 +5,6 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::invalid;
 use crate::{
     CategoryView, CommandEnvelope, Core, DomainError, FlowMode, Result,
     category::{normalize_category_display, normalize_category_key, validate_category_name},
@@ -42,7 +41,9 @@ pub(super) fn set_wallet_archived(
         return Err(already_in_state("wallet", archived));
     }
     if archived && balance != 0 {
-        return Err(invalid("wallet has a non-zero balance"));
+        return Err(DomainError::invalid_command(
+            "wallet has a non-zero balance",
+        ));
     }
     tx.execute(
         "UPDATE wallets SET archived = ?1 WHERE id = ?2",
@@ -59,12 +60,12 @@ fn load_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Uuid) -> Result<
         |r| Ok((r.get(0)?, r.get(1)?)),
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("wallet".to_string()))
+    .ok_or_else(|| DomainError::not_found("wallet"))
 }
 
 fn already_in_state(what: &str, archived: bool) -> DomainError {
     let state = if archived { "archived" } else { "active" };
-    DomainError::InvalidCommand(format!("{what} is already {state}"))
+    DomainError::invalid_command(format!("{what} is already {state}"))
 }
 
 pub(super) fn update_flow(
@@ -76,7 +77,7 @@ pub(super) fn update_flow(
     allow_negative: Option<bool>,
 ) -> Result<()> {
     if name.is_none() && mode.is_none() && allow_negative.is_none() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let flow = super::load_flow(tx, env.vault_id, flow_id)?;
     if flow.is_unallocated {
@@ -256,7 +257,7 @@ pub(super) fn remove_alias(
         params![env.vault_id, category_id, key],
     )?;
     if removed == 0 {
-        return Err(DomainError::NotFound("alias".to_string()));
+        return Err(DomainError::not_found("alias"));
     }
     Ok(())
 }
@@ -274,7 +275,7 @@ pub(super) fn merge_category(
             .map(|c| c.kind.as_str())
             .collect::<Vec<_>>()
             .join(", ");
-        return Err(DomainError::InvalidCommand(format!(
+        return Err(DomainError::invalid_command(format!(
             "merge refused: {kinds}"
         )));
     }
@@ -331,7 +332,7 @@ fn load_category(conn: &Connection, vault_id: Uuid, category_id: Uuid) -> Result
         },
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("category".to_string()))
+    .ok_or_else(|| DomainError::not_found("category"))
 }
 
 fn user_category(conn: &Connection, vault_id: Uuid, category_id: Uuid) -> Result<CategoryRow> {

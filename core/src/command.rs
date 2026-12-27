@@ -536,8 +536,95 @@ impl RecurringPatch {
     }
 }
 
+/// Where a command names somebody, read from [`person_slot`].
+enum PersonSlot<P, O> {
+    /// One person or owner, `None` or blank for the default.
+    One(P),
+    /// A list of owners.
+    Owners(O),
+    Nobody,
+}
+
+/// The [`PersonSlot`] of a command. A macro rather than a method so that one
+/// list of variants serves both `&Command` and `&mut Command`: the fields are
+/// borrowed as the command is.
+macro_rules! person_slot {
+    ($command:expr) => {
+        match $command {
+            Self::Income(Entry { person, .. })
+            | Self::Expense(Entry { person, .. })
+            | Self::Refund(Entry { person, .. })
+            | Self::CreateRecurring { owner: person, .. }
+            | Self::ExecuteRecurring { person, .. }
+            | Self::UpdateTransaction {
+                patch: TransactionPatch { person, .. },
+                ..
+            }
+            | Self::UpdateRecurring {
+                patch: RecurringPatch { owner: person, .. },
+                ..
+            } => PersonSlot::One(person),
+            Self::CreateAsset { owners, .. }
+            | Self::SetLoanOwners { owners, .. }
+            | Self::UpdateAsset {
+                patch:
+                    AssetPatch {
+                        owners: Some(owners),
+                        ..
+                    },
+                ..
+            } => PersonSlot::Owners(owners),
+            Self::UpdateAsset {
+                patch: AssetPatch { owners: None, .. },
+                ..
+            }
+            | Self::CreateVault { .. }
+            | Self::RenameVault { .. }
+            | Self::DeleteVault
+            | Self::CreateWallet { .. }
+            | Self::RenameWallet { .. }
+            | Self::ArchiveWallet { .. }
+            | Self::RestoreWallet { .. }
+            | Self::CreateFlow { .. }
+            | Self::UpdateFlow { .. }
+            | Self::ArchiveFlow { .. }
+            | Self::RestoreFlow { .. }
+            | Self::CreateCategory { .. }
+            | Self::RenameCategory { .. }
+            | Self::ArchiveCategory { .. }
+            | Self::RestoreCategory { .. }
+            | Self::AddAlias { .. }
+            | Self::RemoveAlias { .. }
+            | Self::MergeCategory { .. }
+            | Self::TransferWallet { .. }
+            | Self::TransferFlow { .. }
+            | Self::VoidTransaction { .. }
+            | Self::ArchiveRecurring { .. }
+            | Self::RestoreRecurring { .. }
+            | Self::SkipRecurring { .. }
+            | Self::CreateAllocationPlan { .. }
+            | Self::UpdateAllocationPlan { .. }
+            | Self::ExecuteAllocation { .. }
+            | Self::SkipAllocation { .. }
+            | Self::ReopenAllocation { .. }
+            | Self::CreateLoan { .. }
+            | Self::UpdateLoan { .. }
+            | Self::SetLoanRecurring { .. }
+            | Self::ArchiveLoan { .. }
+            | Self::RestoreLoan { .. }
+            | Self::AddLoanEvent { .. }
+            | Self::RemoveLoanEvent { .. }
+            | Self::SetLoanPayers { .. }
+            | Self::SetLoanAsset { .. }
+            | Self::ArchiveAsset { .. }
+            | Self::RestoreAsset { .. } => PersonSlot::Nobody,
+        }
+    };
+}
+
 impl Command {
-    /// Tag stored in `commands.kind`.
+    /// Tag stored in `commands.kind`: the serde tag of the variant, as
+    /// `every_kind_name_is_the_serde_tag` checks in `tests/date_golden.rs`.
     #[must_use]
     pub const fn kind_name(&self) -> &'static str {
         match self {
@@ -655,60 +742,11 @@ impl Command {
     /// only relies on the author names nobody.
     #[must_use]
     pub fn named_people(&self) -> Vec<&str> {
-        let slot = match self {
-            Self::Income(e) | Self::Expense(e) | Self::Refund(e) => &e.person,
-            Self::CreateRecurring { owner, .. } => owner,
-            Self::ExecuteRecurring { person, .. } => person,
-            Self::UpdateTransaction { patch, .. } => &patch.person,
-            Self::UpdateRecurring { patch, .. } => &patch.owner,
-            Self::CreateAsset { owners, .. } | Self::SetLoanOwners { owners, .. } => {
-                return owner_names(owners);
-            }
-            Self::UpdateAsset { patch, .. } => {
-                return patch.owners.as_deref().map(owner_names).unwrap_or_default();
-            }
-            Self::CreateVault { .. }
-            | Self::RenameVault { .. }
-            | Self::DeleteVault
-            | Self::CreateWallet { .. }
-            | Self::RenameWallet { .. }
-            | Self::ArchiveWallet { .. }
-            | Self::RestoreWallet { .. }
-            | Self::CreateFlow { .. }
-            | Self::UpdateFlow { .. }
-            | Self::ArchiveFlow { .. }
-            | Self::RestoreFlow { .. }
-            | Self::CreateCategory { .. }
-            | Self::RenameCategory { .. }
-            | Self::ArchiveCategory { .. }
-            | Self::RestoreCategory { .. }
-            | Self::AddAlias { .. }
-            | Self::RemoveAlias { .. }
-            | Self::MergeCategory { .. }
-            | Self::TransferWallet { .. }
-            | Self::TransferFlow { .. }
-            | Self::VoidTransaction { .. }
-            | Self::ArchiveRecurring { .. }
-            | Self::RestoreRecurring { .. }
-            | Self::SkipRecurring { .. }
-            | Self::CreateAllocationPlan { .. }
-            | Self::UpdateAllocationPlan { .. }
-            | Self::ExecuteAllocation { .. }
-            | Self::SkipAllocation { .. }
-            | Self::ReopenAllocation { .. }
-            | Self::CreateLoan { .. }
-            | Self::UpdateLoan { .. }
-            | Self::SetLoanRecurring { .. }
-            | Self::ArchiveLoan { .. }
-            | Self::RestoreLoan { .. }
-            | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. }
-            | Self::SetLoanPayers { .. }
-            | Self::SetLoanAsset { .. }
-            | Self::ArchiveAsset { .. }
-            | Self::RestoreAsset { .. } => return Vec::new(),
-        };
-        explicit_person(slot.as_deref()).into_iter().collect()
+        match person_slot!(self) {
+            PersonSlot::One(person) => explicit_person(person.as_deref()).into_iter().collect(),
+            PersonSlot::Owners(owners) => owner_names(owners),
+            PersonSlot::Nobody => Vec::new(),
+        }
     }
 
     /// Renames every person or owner the command names as `from` (compared
@@ -718,67 +756,17 @@ impl Command {
     /// entries become one, at the first one's place, with their shares
     /// summed: the list stays valid.
     pub fn rename_person(&mut self, from: &str, to: &str) -> bool {
-        let slot = match self {
-            Self::Income(e) | Self::Expense(e) | Self::Refund(e) => &mut e.person,
-            Self::CreateRecurring { owner, .. } => owner,
-            Self::ExecuteRecurring { person, .. } => person,
-            Self::UpdateTransaction { patch, .. } => &mut patch.person,
-            Self::UpdateRecurring { patch, .. } => &mut patch.owner,
-            Self::CreateAsset { owners, .. } | Self::SetLoanOwners { owners, .. } => {
-                return rename_owner(owners, from, to);
+        match person_slot!(self) {
+            PersonSlot::One(person) => {
+                if explicit_person(person.as_deref()) != Some(from) {
+                    return false;
+                }
+                *person = Some(to.to_string());
+                true
             }
-            Self::UpdateAsset { patch, .. } => {
-                return patch
-                    .owners
-                    .as_mut()
-                    .is_some_and(|owners| rename_owner(owners, from, to));
-            }
-            Self::CreateVault { .. }
-            | Self::RenameVault { .. }
-            | Self::DeleteVault
-            | Self::CreateWallet { .. }
-            | Self::RenameWallet { .. }
-            | Self::ArchiveWallet { .. }
-            | Self::RestoreWallet { .. }
-            | Self::CreateFlow { .. }
-            | Self::UpdateFlow { .. }
-            | Self::ArchiveFlow { .. }
-            | Self::RestoreFlow { .. }
-            | Self::CreateCategory { .. }
-            | Self::RenameCategory { .. }
-            | Self::ArchiveCategory { .. }
-            | Self::RestoreCategory { .. }
-            | Self::AddAlias { .. }
-            | Self::RemoveAlias { .. }
-            | Self::MergeCategory { .. }
-            | Self::TransferWallet { .. }
-            | Self::TransferFlow { .. }
-            | Self::VoidTransaction { .. }
-            | Self::ArchiveRecurring { .. }
-            | Self::RestoreRecurring { .. }
-            | Self::SkipRecurring { .. }
-            | Self::CreateAllocationPlan { .. }
-            | Self::UpdateAllocationPlan { .. }
-            | Self::ExecuteAllocation { .. }
-            | Self::SkipAllocation { .. }
-            | Self::ReopenAllocation { .. }
-            | Self::CreateLoan { .. }
-            | Self::UpdateLoan { .. }
-            | Self::SetLoanRecurring { .. }
-            | Self::ArchiveLoan { .. }
-            | Self::RestoreLoan { .. }
-            | Self::AddLoanEvent { .. }
-            | Self::RemoveLoanEvent { .. }
-            | Self::SetLoanPayers { .. }
-            | Self::SetLoanAsset { .. }
-            | Self::ArchiveAsset { .. }
-            | Self::RestoreAsset { .. } => return false,
-        };
-        if explicit_person(slot.as_deref()) != Some(from) {
-            return false;
+            PersonSlot::Owners(owners) => rename_owner(owners, from, to),
+            PersonSlot::Nobody => false,
         }
-        *slot = Some(to.to_string());
-        true
     }
 
     /// Capitalizes the note the command writes, when its first word is all

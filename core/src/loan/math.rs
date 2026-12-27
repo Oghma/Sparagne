@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 use super::{
     LoanEvent, LoanEventView, LoanInstallment, LoanSchedule, LoanScheduleRow, LoanTerms,
-    LoanWarning, MAX_MONTHS, MAX_RATE_PPM, PrepaymentMode,
+    LoanWarning, MAX_RATE_PPM, PrepaymentMode, check,
 };
 use crate::{
     DomainError, Result,
@@ -38,12 +38,8 @@ const MONTHLY_RATE_DENOMINATOR: i128 = 12_000_000;
 /// A rate in millionths.
 const PPM: i128 = 1_000_000;
 
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
-}
-
 fn too_large() -> DomainError {
-    invalid("the loan's amounts are too large to work out")
+    DomainError::invalid_command("the loan's amounts are too large to work out")
 }
 
 /// `numerator / denominator` rounded half up (towards +∞ on a tie), for a
@@ -102,64 +98,6 @@ fn sub(a: i64, b: i64) -> Result<i64> {
     a.checked_sub(b).ok_or_else(too_large)
 }
 
-fn check_rate(annual_rate_ppm: u32) -> Result<()> {
-    if annual_rate_ppm > MAX_RATE_PPM {
-        return Err(invalid("the yearly rate must be at most 50%"));
-    }
-    Ok(())
-}
-
-fn check_months(months: u32) -> Result<()> {
-    if !(1..=MAX_MONTHS).contains(&months) {
-        return Err(invalid("a loan has 1 to 600 monthly installments"));
-    }
-    Ok(())
-}
-
-fn check_installment(installment: LoanInstallment) -> Result<()> {
-    match installment {
-        LoanInstallment::Contract { amount } if amount <= 0 => {
-            Err(invalid("the installment must be greater than zero"))
-        }
-        _ => Ok(()),
-    }
-}
-
-fn check_terms(terms: &LoanTerms) -> Result<()> {
-    if terms.principal <= 0 {
-        return Err(invalid("the amount borrowed must be greater than zero"));
-    }
-    check_rate(terms.annual_rate_ppm)?;
-    check_months(terms.months)?;
-    check_installment(terms.installment)?;
-    if terms.upfront_fees < 0 || terms.installment_fee < 0 {
-        return Err(invalid("a loan's fees cannot be negative"));
-    }
-    Ok(())
-}
-
-fn check_event(event: &LoanEvent) -> Result<()> {
-    match *event {
-        LoanEvent::RateChange {
-            annual_rate_ppm,
-            installment,
-            ..
-        } => {
-            check_rate(annual_rate_ppm)?;
-            check_installment(installment)
-        }
-        LoanEvent::Prepayment { amount, fee, .. } => {
-            if amount <= 0 {
-                return Err(invalid("an early repayment must be greater than zero"));
-            }
-            if fee < 0 {
-                return Err(invalid("an early repayment's penalty cannot be negative"));
-            }
-            Ok(())
-        }
-    }
-}
-
 /// The interest one month accrues on `residual` at the yearly
 /// `annual_rate_ppm`: `residual × rate / 12`, rounded half up to the cent.
 pub(crate) fn monthly_interest(residual: i64, annual_rate_ppm: u32) -> Result<i64> {
@@ -173,11 +111,9 @@ pub(crate) fn monthly_interest(residual: i64, annual_rate_ppm: u32) -> Result<i6
 /// `annual_rate_ppm`, rounded half up to the cent; `ceil(principal /
 /// months)` at a zero rate.
 pub(crate) fn installment(principal: i64, annual_rate_ppm: u32, months: u32) -> Result<i64> {
-    if principal <= 0 {
-        return Err(invalid("the amount borrowed must be greater than zero"));
-    }
-    check_rate(annual_rate_ppm)?;
-    check_months(months)?;
+    check::above_zero(principal, "principal")?;
+    check::rate(annual_rate_ppm)?;
+    check::months(months)?;
     if annual_rate_ppm == 0 {
         // `principal > 0`, so this is `ceil(principal / months)`.
         return principal
@@ -495,9 +431,9 @@ impl Run {
 /// up to 100 M€ never overflow. A loan whose due dates would run past the
 /// calendar's last year ends on the last date it has.
 pub(crate) fn schedule(terms: &LoanTerms, events: &[LoanEventView]) -> Result<LoanSchedule> {
-    check_terms(terms)?;
+    check::terms(terms)?;
     for view in events {
-        check_event(&view.event)?;
+        check::event(&view.event)?;
     }
     let dates = due_dates(terms.first_due, terms.months);
     let run = Run::generate(terms, &dates, events)?;
@@ -597,14 +533,18 @@ fn present_value(flows: &[i64], discount: i128) -> Result<i128> {
 /// `amount` or `amount` is not positive.
 fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
     if amount <= 0 {
-        return Err(invalid("the amount must be greater than zero"));
+        return Err(DomainError::invalid_command(
+            "the amount must be greater than zero",
+        ));
     }
     let goal = i128::from(amount)
         .checked_mul(SCALE)
         .ok_or_else(too_large)?;
     let undiscounted = present_value(flows, SCALE)?;
     if undiscounted < goal {
-        return Err(invalid("the payments do not repay the amount"));
+        return Err(DomainError::invalid_command(
+            "the payments do not repay the amount",
+        ));
     }
     if undiscounted == goal {
         return Ok(SCALE);
@@ -625,7 +565,7 @@ fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
 /// The yearly rate in millionths, `12 × j`, of the discount factor `w =
 /// 1 / (1 + j)`: `12 000 000 × (1 − w) / w`, refused above 50%.
 fn yearly_rate(discount: i128) -> Result<u32> {
-    let above = || invalid("the yearly rate would be above 50%");
+    let above = || DomainError::invalid_command("the yearly rate would be above 50%");
     if discount <= 0 {
         return Err(above());
     }
@@ -644,18 +584,14 @@ fn yearly_rate(discount: i128) -> Result<u32> {
 /// in `months`: bisection on the monthly rate. Refused when `installment ×
 /// months < principal`, and when the rate would be above `MAX_RATE_PPM`.
 pub(crate) fn solve_rate(principal: i64, installment: i64, months: u32) -> Result<u32> {
-    if principal <= 0 {
-        return Err(invalid("the amount borrowed must be greater than zero"));
-    }
-    if installment <= 0 {
-        return Err(invalid("the installment must be greater than zero"));
-    }
-    check_months(months)?;
+    check::above_zero(principal, "principal")?;
+    check::above_zero(installment, "installment")?;
+    check::months(months)?;
     let paid = i128::from(installment)
         .checked_mul(i128::from(months))
         .ok_or_else(too_large)?;
     match paid.cmp(&i128::from(principal)) {
-        Ordering::Less => Err(invalid(
+        Ordering::Less => Err(DomainError::invalid_command(
             "the installments add up to less than the amount borrowed",
         )),
         Ordering::Equal => Ok(0),
@@ -1193,17 +1129,15 @@ mod tests {
 
     #[test]
     fn installment_refuses_out_of_bounds() {
-        for (principal, rate, months) in [
-            (0, 30_000, 12),
-            (-1, 30_000, 12),
-            (1_000, 30_000, 0),
-            (1_000, 30_000, 601),
-            (1_000, 500_001, 12),
+        for (principal, rate, months, code) in [
+            (0, 30_000, 12, "invalid_amount"),
+            (-1, 30_000, 12, "invalid_amount"),
+            (1_000, 30_000, 0, "invalid_command"),
+            (1_000, 30_000, 601, "invalid_command"),
+            (1_000, 500_001, 12, "invalid_amount"),
         ] {
-            assert!(matches!(
-                installment(principal, rate, months),
-                Err(DomainError::InvalidCommand(_))
-            ));
+            let err = installment(principal, rate, months).unwrap_err();
+            assert_eq!(err.code(), code, "{err}");
         }
     }
 
@@ -1717,7 +1651,7 @@ mod tests {
     fn schedule_refuses_terms_and_events_out_of_bounds() {
         let good = terms(1_000_000, 75_000, 60);
         let mut bad_terms = Vec::new();
-        for change in 0..7 {
+        for change in 0..8 {
             let mut loan = good;
             match change {
                 0 => loan.principal = 0,
@@ -1726,15 +1660,19 @@ mod tests {
                 3 => loan.months = 601,
                 4 => loan.installment = LoanInstallment::Contract { amount: 0 },
                 5 => loan.upfront_fees = -1,
+                6 => loan.principal = MAX_AMOUNT + 1,
                 _ => loan.installment_fee = -1,
             }
             bad_terms.push(loan);
         }
         for loan in bad_terms {
-            assert!(matches!(
-                schedule(&loan, &[]),
-                Err(DomainError::InvalidCommand(_))
-            ));
+            // Only the length is no amount.
+            let code = if loan.months == good.months {
+                "invalid_amount"
+            } else {
+                "invalid_command"
+            };
+            assert_eq!(schedule(&loan, &[]).unwrap_err().code(), code, "{loan:?}");
         }
         let day = due(&good, 3);
         for event in [
@@ -1764,7 +1702,7 @@ mod tests {
             let events = [LoanEventView { id: id(1), event }];
             assert!(matches!(
                 schedule(&good, &events),
-                Err(DomainError::InvalidCommand(_))
+                Err(DomainError::InvalidAmount(_))
             ));
         }
     }
@@ -1784,19 +1722,17 @@ mod tests {
 
     #[test]
     fn solve_rate_refuses_what_no_rate_explains() {
-        for (principal, installment, months) in [
-            (1_200, 99, 12),
-            (0, 100, 12),
-            (1_200, 0, 12),
-            (1_200, 100, 0),
-            (1_200, 100, 601),
+        for (principal, installment, months, code) in [
+            (1_200, 99, 12, "invalid_command"),
+            (0, 100, 12, "invalid_amount"),
+            (1_200, 0, 12, "invalid_amount"),
+            (1_200, 100, 0, "invalid_command"),
+            (1_200, 100, 601, "invalid_command"),
             // Twice the principal in two months: far above 50%.
-            (100_000, 100_000, 2),
+            (100_000, 100_000, 2, "invalid_command"),
         ] {
-            assert!(matches!(
-                solve_rate(principal, installment, months),
-                Err(DomainError::InvalidCommand(_))
-            ));
+            let err = solve_rate(principal, installment, months).unwrap_err();
+            assert_eq!(err.code(), code, "{err}");
         }
     }
 

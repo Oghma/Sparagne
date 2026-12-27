@@ -22,6 +22,7 @@ use uuid::Uuid;
 
 use crate::{
     client_ip::ClientIp,
+    db::now,
     error::{ApiError, ApiResult},
     extract::Json,
     state::AppState,
@@ -55,7 +56,7 @@ impl FromRequestParts<AppState> for CurrentUser {
             .ok_or_else(ApiError::unauthorized)?;
         let token_hash = digest(token);
         let lookup = token_hash.clone();
-        let now = jiff::Timestamp::now().as_second();
+        let now = now();
         let user = state
             .run(move |state| state.db().user_for_token(&lookup, now))
             .await?
@@ -85,7 +86,7 @@ pub async fn register(
     let response = state
         .run(move |state| {
             let hash = hash_password(state, &credentials.password)?;
-            let now = jiff::Timestamp::now().as_second();
+            let now = now();
             let db = state.db();
             let user = db.insert_user(&username, &hash, now)?;
             issue_token(state, &db, &user.id, &user.username, now)
@@ -117,7 +118,7 @@ pub async fn login(
                 return Err(ApiError::unauthorized());
             };
             state.limiter().login_succeeded(&user.username, from);
-            let now = jiff::Timestamp::now().as_second();
+            let now = now();
             issue_token(state, &state.db(), &user.id, &user.username, now)
         })
         .await?;

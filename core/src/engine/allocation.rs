@@ -13,7 +13,7 @@ use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, types::Type};
 use uuid::Uuid;
 
-use super::{check_amount, encode_schedule, invalid, parse_date};
+use super::{check_amount, encode_schedule, parse_date};
 use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind, TransactionView,
@@ -81,7 +81,7 @@ pub(super) fn update_plan(
 ) -> Result<()> {
     let current = load_plan(tx, env.vault_id, plan_id)?;
     if patch.is_empty() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let schedule = match patch.schedule {
         Some(schedule) => {
@@ -130,13 +130,15 @@ pub(super) fn execute_allocation(
         super::post_transfer_flow(
             tx,
             env,
-            move_id(env.id, movement.flow_id),
-            movement.amount,
-            unallocated,
-            movement.flow_id,
-            category,
-            note.clone(),
-            spec.occurred_at,
+            super::FlowTransfer {
+                id: move_id(env.id, movement.flow_id),
+                amount: movement.amount,
+                from: unallocated,
+                to: movement.flow_id,
+                category_id: category,
+                note: note.clone(),
+                occurred_at: spec.occurred_at,
+            },
         )?;
     }
     insert_run(
@@ -179,13 +181,15 @@ pub(super) fn reopen_allocation(
         .iter()
         .find(|run| run.period_date == period_date)
         .ok_or_else(|| {
-            DomainError::NotFound(format!("run for {}", when::date_text(period_date)))
+            DomainError::not_found(format!("run for {}", when::date_text(period_date)))
         })?;
     if runs
         .first()
         .is_some_and(|latest| latest.period_date > period_date)
     {
-        return Err(invalid("only the latest decided period can be reopened"));
+        return Err(DomainError::invalid_command(
+            "only the latest decided period can be reopened",
+        ));
     }
     if run.outcome == RunOutcome::Executed {
         let live: Vec<Uuid> = query_all(
@@ -443,7 +447,7 @@ fn load_plan(conn: &Connection, vault_id: Uuid, plan_id: Uuid) -> Result<Allocat
         plan_view,
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("allocation plan".to_string()))
+    .ok_or_else(|| DomainError::not_found("allocation plan"))
 }
 
 /// The plan of a period that can still be executed or skipped: enabled, the
@@ -456,10 +460,12 @@ fn due_plan(
 ) -> Result<AllocationPlanView> {
     let plan = load_plan(tx, vault_id, plan_id)?;
     if !plan.enabled {
-        return Err(invalid("allocation plan is disabled"));
+        return Err(DomainError::invalid_command("allocation plan is disabled"));
     }
     if !plan.schedule.is_occurrence(period_date) {
-        return Err(invalid("period_date is not a due date"));
+        return Err(DomainError::invalid_command(
+            "period_date is not a due date",
+        ));
     }
     let runs = decided_runs(tx, plan_id)?;
     if runs.iter().any(|run| run.period_date == period_date) {
@@ -472,7 +478,9 @@ fn due_plan(
         .first()
         .is_some_and(|latest| latest.period_date > period_date)
     {
-        return Err(invalid("a later period is already decided"));
+        return Err(DomainError::invalid_command(
+            "a later period is already decided",
+        ));
     }
     Ok(plan)
 }
@@ -550,7 +558,9 @@ fn insert_run(
 /// nothing.
 fn check_lines(tx: &Transaction<'_>, vault_id: Uuid, lines: &[AllocationLine]) -> Result<()> {
     if lines.is_empty() {
-        return Err(invalid("the plan needs at least one line"));
+        return Err(DomainError::invalid_command(
+            "the plan needs at least one line",
+        ));
     }
     let mut seen = HashSet::with_capacity(lines.len());
     for line in lines {
@@ -561,7 +571,9 @@ fn check_lines(tx: &Transaction<'_>, vault_id: Uuid, lines: &[AllocationLine]) -
             ));
         }
         if !seen.insert(line.flow_id) {
-            return Err(invalid("an envelope appears twice in the plan"));
+            return Err(DomainError::invalid_command(
+                "an envelope appears twice in the plan",
+            ));
         }
     }
     Ok(())
@@ -585,7 +597,7 @@ fn check_rule(rule: AllocationRule) -> Result<()> {
 /// never Unallocated; each amount positive.
 fn check_moves(moves: &[AllocationMove], unallocated: Uuid) -> Result<()> {
     if moves.is_empty() {
-        return Err(invalid("nothing to allocate"));
+        return Err(DomainError::invalid_command("nothing to allocate"));
     }
     let mut seen = HashSet::with_capacity(moves.len());
     for movement in moves {
@@ -595,7 +607,9 @@ fn check_moves(moves: &[AllocationMove], unallocated: Uuid) -> Result<()> {
             ));
         }
         if !seen.insert(movement.flow_id) {
-            return Err(invalid("an envelope appears twice in the moves"));
+            return Err(DomainError::invalid_command(
+                "an envelope appears twice in the moves",
+            ));
         }
         check_amount(movement.amount)?;
     }

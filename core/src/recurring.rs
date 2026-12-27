@@ -49,33 +49,35 @@ impl Schedule {
     /// clamped, month by month, from the originally requested day.
     pub fn validate(&self) -> Result<()> {
         if self.interval < 1 {
-            return Err(invalid("interval must be >= 1"));
+            return Err(DomainError::invalid_command("interval must be >= 1"));
         }
         match self.frequency {
             Frequency::Daily => {}
             Frequency::Weekly { weekday } => {
                 if !(1..=7).contains(&weekday) {
-                    return Err(invalid("weekday must be 1..=7"));
+                    return Err(DomainError::invalid_command("weekday must be 1..=7"));
                 }
             }
             Frequency::Monthly { day } => {
                 if !(1..=31).contains(&day) {
-                    return Err(invalid("day of month must be 1..=31"));
+                    return Err(DomainError::invalid_command("day of month must be 1..=31"));
                 }
             }
             Frequency::Yearly { month, day } => {
                 if !(1..=12).contains(&month) {
-                    return Err(invalid("month must be 1..=12"));
+                    return Err(DomainError::invalid_command("month must be 1..=12"));
                 }
                 if !(1..=31).contains(&day) {
-                    return Err(invalid("day of month must be 1..=31"));
+                    return Err(DomainError::invalid_command("day of month must be 1..=31"));
                 }
             }
         }
         if let Some(end) = self.end_date
             && end < self.start_date
         {
-            return Err(invalid("end_date must be >= start_date"));
+            return Err(DomainError::invalid_command(
+                "end_date must be >= start_date",
+            ));
         }
         Ok(())
     }
@@ -240,10 +242,6 @@ impl Iterator for Occurrences {
         }
         Some(date)
     }
-}
-
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
 }
 
 /// `day` clamped to the length of `month`, as a date.

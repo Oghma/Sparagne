@@ -15,6 +15,7 @@
 //! [`LoanWarning`], never a refusal: a refusal would depend on the order a
 //! rebase gives the events.
 
+pub(crate) mod check;
 pub(crate) mod math;
 pub(crate) mod payers;
 

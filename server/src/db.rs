@@ -45,6 +45,11 @@ pub struct User {
     pub username: String,
 }
 
+/// The current time in unix seconds, as the tables here store it.
+pub(crate) fn now() -> i64 {
+    jiff::Timestamp::now().as_second()
+}
+
 /// Handle to the server's own database.
 pub struct ServerDb {
     conn: Connection,
