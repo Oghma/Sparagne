@@ -395,12 +395,8 @@ impl Core {
         limit: usize,
         cursor: Option<&str>,
     ) -> Result<Page> {
-        if let (Some(from), Some(to)) = (filter.from, filter.to)
-            && from >= to
-        {
-            return Err(DomainError::InvalidCommand(
-                "invalid range: from must be < to".to_string(),
-            ));
+        if let (Some(from), Some(to)) = (filter.from, filter.to) {
+            check_range(from, to)?;
         }
         if matches!(&filter.kinds, Some(k) if k.is_empty()) {
             return Err(DomainError::InvalidCommand(
@@ -525,6 +521,16 @@ impl Core {
             ],
         )
     }
+}
+
+/// Rejects an empty or inverted range for every read query that takes one.
+pub(crate) fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
+    if from >= to {
+        return Err(DomainError::invalid_command(
+            "invalid range: from must be < to",
+        ));
+    }
+    Ok(())
 }
 
 /// Log rows matching a `WHERE` clause, ordered by local seq.
