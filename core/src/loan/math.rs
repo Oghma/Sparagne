@@ -38,12 +38,8 @@ const MONTHLY_RATE_DENOMINATOR: i128 = 12_000_000;
 /// A rate in millionths.
 const PPM: i128 = 1_000_000;
 
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
-}
-
 fn too_large() -> DomainError {
-    invalid("the loan's amounts are too large to work out")
+    DomainError::invalid_command("the loan's amounts are too large to work out")
 }
 
 /// `numerator / denominator` rounded half up (towards +∞ on a tie), for a
@@ -537,14 +533,18 @@ fn present_value(flows: &[i64], discount: i128) -> Result<i128> {
 /// `amount` or `amount` is not positive.
 fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
     if amount <= 0 {
-        return Err(invalid("the amount must be greater than zero"));
+        return Err(DomainError::invalid_command(
+            "the amount must be greater than zero",
+        ));
     }
     let goal = i128::from(amount)
         .checked_mul(SCALE)
         .ok_or_else(too_large)?;
     let undiscounted = present_value(flows, SCALE)?;
     if undiscounted < goal {
-        return Err(invalid("the payments do not repay the amount"));
+        return Err(DomainError::invalid_command(
+            "the payments do not repay the amount",
+        ));
     }
     if undiscounted == goal {
         return Ok(SCALE);
@@ -565,7 +565,7 @@ fn discount_solving(flows: &[i64], amount: i64) -> Result<i128> {
 /// The yearly rate in millionths, `12 × j`, of the discount factor `w =
 /// 1 / (1 + j)`: `12 000 000 × (1 − w) / w`, refused above 50%.
 fn yearly_rate(discount: i128) -> Result<u32> {
-    let above = || invalid("the yearly rate would be above 50%");
+    let above = || DomainError::invalid_command("the yearly rate would be above 50%");
     if discount <= 0 {
         return Err(above());
     }
@@ -591,7 +591,7 @@ pub(crate) fn solve_rate(principal: i64, installment: i64, months: u32) -> Resul
         .checked_mul(i128::from(months))
         .ok_or_else(too_large)?;
     match paid.cmp(&i128::from(principal)) {
-        Ordering::Less => Err(invalid(
+        Ordering::Less => Err(DomainError::invalid_command(
             "the installments add up to less than the amount borrowed",
         )),
         Ordering::Equal => Ok(0),

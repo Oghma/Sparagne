@@ -54,7 +54,7 @@ pub(crate) fn rate(annual_rate_ppm: u32) -> Result<()> {
 /// `1 <= months <= MAX_MONTHS`.
 pub(crate) fn months(months: u32) -> Result<()> {
     if !(1..=MAX_MONTHS).contains(&months) {
-        return Err(DomainError::InvalidCommand(format!(
+        return Err(DomainError::invalid_command(format!(
             "months must be 1..={MAX_MONTHS}"
         )));
     }

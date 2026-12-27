@@ -12,7 +12,7 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
 use super::asset::{load_asset, read_assets};
-use super::{invalid, normalize_name, normalize_note, parse_date};
+use super::{normalize_name, normalize_note, parse_date};
 use crate::when;
 use crate::{
     CommandEnvelope, Core, DomainError, Result, TransactionKind,
@@ -82,7 +82,7 @@ pub(super) fn update_loan(
 ) -> Result<()> {
     let current = active_loan(tx, env.vault_id, loan_id)?;
     if patch.is_empty() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let name = match patch.name.as_deref() {
         Some(name) => normalize_name(name, "loan")?,
@@ -189,7 +189,7 @@ pub(super) fn set_loan_asset(
     if let Some(asset_id) = asset_id
         && load_asset(tx, env.vault_id, asset_id)?.archived
     {
-        return Err(invalid("asset is archived"));
+        return Err(DomainError::invalid_command("asset is archived"));
     }
     tx.execute(
         "UPDATE loans SET asset_id = ?1 WHERE id = ?2",
@@ -244,7 +244,7 @@ pub(super) fn archive_loan(
     now: i64,
 ) -> Result<()> {
     if load_loan(tx, env.vault_id, loan_id)?.archived {
-        return Err(invalid("loan is already archived"));
+        return Err(DomainError::invalid_command("loan is already archived"));
     }
     tx.execute(
         "UPDATE loans SET archived_at = ?1 WHERE id = ?2",
@@ -259,7 +259,7 @@ pub(super) fn restore_loan(
     loan_id: Uuid,
 ) -> Result<()> {
     if !load_loan(tx, env.vault_id, loan_id)?.archived {
-        return Err(invalid("loan is already active"));
+        return Err(DomainError::invalid_command("loan is already active"));
     }
     tx.execute(
         "UPDATE loans SET archived_at = NULL WHERE id = ?1",
@@ -313,7 +313,7 @@ pub(super) fn remove_loan_event(
         params![event_id, loan_id],
     )?;
     if removed == 0 {
-        return Err(DomainError::NotFound("loan event".to_string()));
+        return Err(DomainError::not_found("loan event"));
     }
     Ok(())
 }
@@ -330,7 +330,7 @@ impl Core {
     pub fn loan_schedule(&self, vault_id: Uuid, loan_id: Uuid) -> Result<LoanSchedule> {
         let loan = read_loans(&self.conn, vault_id, Some(loan_id))?
             .pop()
-            .ok_or_else(|| DomainError::NotFound("loan".to_string()))?;
+            .ok_or_else(|| DomainError::not_found("loan"))?;
         math::schedule(&loan.terms, &loan.events)
     }
 
@@ -550,14 +550,14 @@ fn load_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanVie
         loan_view,
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("loan".to_string()))
+    .ok_or_else(|| DomainError::not_found("loan"))
 }
 
 /// [`load_loan`], refused when archived: an archived loan is only restored.
 fn active_loan(conn: &Connection, vault_id: Uuid, loan_id: Uuid) -> Result<LoanView> {
     let loan = load_loan(conn, vault_id, loan_id)?;
     if loan.archived {
-        return Err(invalid("loan is archived"));
+        return Err(DomainError::invalid_command("loan is archived"));
     }
     Ok(loan)
 }
@@ -581,9 +581,11 @@ fn check_link(
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?
-        .ok_or_else(|| DomainError::NotFound("recurring".to_string()))?;
+        .ok_or_else(|| DomainError::not_found("recurring"))?;
     if kind != TransactionKind::Expense {
-        return Err(invalid("a loan links an expense recurring"));
+        return Err(DomainError::invalid_command(
+            "a loan links an expense recurring",
+        ));
     }
     if archived {
         let paying_this: bool = tx.query_row(
@@ -592,7 +594,7 @@ fn check_link(
             |r| r.get(0),
         )?;
         if !paying_this {
-            return Err(invalid("recurring is archived"));
+            return Err(DomainError::invalid_command("recurring is archived"));
         }
     }
     let taken: bool = tx.query_row(
@@ -601,7 +603,9 @@ fn check_link(
         |r| r.get(0),
     )?;
     if taken {
-        return Err(invalid("recurring is linked to another loan"));
+        return Err(DomainError::invalid_command(
+            "recurring is linked to another loan",
+        ));
     }
     Ok(())
 }
@@ -611,7 +615,9 @@ fn check_link(
 fn check_terms(terms: &LoanTerms) -> Result<()> {
     check::terms(terms)?;
     if last_nominal_due(terms).is_none() {
-        return Err(invalid("the loan ends past the last date"));
+        return Err(DomainError::invalid_command(
+            "the loan ends past the last date",
+        ));
     }
     Ok(())
 }
@@ -638,7 +644,9 @@ fn check_event_date(terms: &LoanTerms, event: &LoanEvent) -> Result<()> {
     let date = event.date();
     let before_first = date < terms.first_due && matches!(event, LoanEvent::RateChange { .. });
     if before_first || last_nominal_due(terms).is_none_or(|last| date > last) {
-        return Err(invalid("the event's date is outside the loan"));
+        return Err(DomainError::invalid_command(
+            "the event's date is outside the loan",
+        ));
     }
     Ok(())
 }

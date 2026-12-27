@@ -52,7 +52,7 @@ impl Core {
         };
         let vault_id = first.vault_id;
         if let Some(stray) = envelopes.iter().find(|env| env.vault_id != vault_id) {
-            return Err(DomainError::InvalidCommand(format!(
+            return Err(DomainError::invalid_command(format!(
                 "batch: command {} belongs to vault {}, not {vault_id}",
                 stray.id, stray.vault_id
             )));
@@ -118,7 +118,7 @@ pub(crate) fn require_active_flow(
     flow_id: Uuid,
 ) -> Result<()> {
     if load_flow(tx, vault_id, flow_id)?.archived {
-        return Err(invalid("flow is archived"));
+        return Err(DomainError::invalid_command("flow is archived"));
     }
     Ok(())
 }
@@ -130,10 +130,6 @@ fn encode_schedule(schedule: &Schedule) -> Result<String> {
 fn parse_date(value: &str) -> Result<Date> {
     when::parse_date(value)
         .map_err(|_| DomainError::Storage(format!("invalid period date '{value}'")))
-}
-
-fn invalid(message: &str) -> DomainError {
-    DomainError::InvalidCommand(message.to_string())
 }
 
 /// Next free local position in a vault's log. Rejected rows count: seq is a
@@ -517,7 +513,9 @@ fn create_vault(
     now: i64,
 ) -> Result<Uuid> {
     if env.vault_id != env.id {
-        return Err(invalid("create_vault: vault_id must equal the command id"));
+        return Err(DomainError::invalid_command(
+            "create_vault: vault_id must equal the command id",
+        ));
     }
     let name = normalize_name(name, "vault")?;
     tx.execute(
@@ -725,7 +723,7 @@ fn check_transfer(
     require_vault(tx, vault_id)?;
     check_amount(amount)?;
     if from == to {
-        return Err(invalid("from and to must differ"));
+        return Err(DomainError::invalid_command("from and to must differ"));
     }
     Ok(())
 }
@@ -843,9 +841,9 @@ fn void_transaction(
             |r| r.get(0),
         )
         .optional()?
-        .ok_or_else(|| DomainError::NotFound("transaction".to_string()))?;
+        .ok_or_else(|| DomainError::not_found("transaction"))?;
     if voided_at.is_some() {
-        return Err(invalid("transaction already voided"));
+        return Err(DomainError::invalid_command("transaction already voided"));
     }
     void_live_transaction(tx, env, transaction_id, now)
 }
@@ -916,7 +914,7 @@ fn require_vault(tx: &Transaction<'_>, vault_id: Uuid) -> Result<()> {
     if exists {
         Ok(())
     } else {
-        Err(DomainError::NotFound("vault".to_string()))
+        Err(DomainError::not_found("vault"))
     }
 }
 
@@ -928,7 +926,7 @@ fn vault_owner(tx: &Transaction<'_>, vault_id: Uuid) -> Result<String> {
         |r| r.get(0),
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("vault".to_string()))
+    .ok_or_else(|| DomainError::not_found("vault"))
 }
 
 fn name_taken(
@@ -983,7 +981,7 @@ fn system_category_id(tx: &Transaction<'_>, vault_id: Uuid, key: &str) -> Result
         |r| r.get(0),
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound(format!("system category '{key}'")))
+    .ok_or_else(|| DomainError::not_found(format!("system category '{key}'")))
 }
 
 fn unallocated_id(conn: &Connection, vault_id: Uuid) -> Result<Uuid> {
@@ -1006,9 +1004,9 @@ fn resolve_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>)
                     |r| r.get(0),
                 )
                 .optional()?
-                .ok_or_else(|| DomainError::NotFound("wallet".to_string()))?;
+                .ok_or_else(|| DomainError::not_found("wallet"))?;
             if archived {
-                return Err(invalid("wallet is archived"));
+                return Err(DomainError::invalid_command("wallet is archived"));
             }
             Ok(id)
         }
@@ -1021,8 +1019,8 @@ fn resolve_wallet(tx: &Transaction<'_>, vault_id: Uuid, wallet_id: Option<Uuid>)
             )?;
             match ids.as_slice() {
                 [only] => Ok(*only),
-                [] => Err(DomainError::NotFound("wallet".to_string())),
-                _ => Err(invalid(
+                [] => Err(DomainError::not_found("wallet")),
+                _ => Err(DomainError::invalid_command(
                     "wallet_id is required when more than one wallet exists",
                 )),
             }
@@ -1101,7 +1099,7 @@ pub(crate) fn load_flow(tx: &Transaction<'_>, vault_id: Uuid, flow_id: Uuid) -> 
             flow_row,
         )
         .optional()?
-        .ok_or_else(|| DomainError::NotFound("flow".to_string()))?;
+        .ok_or_else(|| DomainError::not_found("flow"))?;
     flow.validate_mode_fields()?;
     Ok(flow)
 }
@@ -1122,7 +1120,7 @@ fn adjust_wallet(tx: &Transaction<'_>, wallet_id: Uuid, delta: i64) -> Result<()
     if changed == 1 {
         Ok(())
     } else {
-        Err(DomainError::NotFound("wallet".to_string()))
+        Err(DomainError::not_found("wallet"))
     }
 }
 

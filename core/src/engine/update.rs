@@ -8,7 +8,7 @@
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
-use super::{check_amount, invalid, require_active_flow};
+use super::{check_amount, require_active_flow};
 
 use crate::{
     CommandEnvelope, DomainError, Result, TargetKind, TransactionKind, TransactionPatch,
@@ -24,10 +24,10 @@ pub(super) fn update_transaction(
     super::require_vault(tx, env.vault_id)?;
     let row = load_transaction(tx, env.vault_id, transaction_id)?;
     if row.voided {
-        return Err(invalid("transaction is voided"));
+        return Err(DomainError::invalid_command("transaction is voided"));
     }
     if patch.is_empty() {
-        return Err(invalid("nothing to update"));
+        return Err(DomainError::invalid_command("nothing to update"));
     }
     let amount = patch.amount.unwrap_or(row.amount);
     check_amount(amount)?;
@@ -93,7 +93,9 @@ fn entry_legs(
     amount: i64,
 ) -> Result<([Leg; 2], Uuid)> {
     if patch.from_id.is_some() || patch.to_id.is_some() {
-        return Err(invalid("from and to are only valid on transfers"));
+        return Err(DomainError::invalid_command(
+            "from and to are only valid on transfers",
+        ));
     }
     let wallet_id = match patch.wallet_id {
         Some(id) => id,
@@ -128,20 +130,22 @@ fn transfer_legs(
     amount: i64,
 ) -> Result<([Leg; 2], Uuid)> {
     if patch.category.is_some() || patch.wallet_id.is_some() || patch.flow_id.is_some() {
-        return Err(invalid(
+        return Err(DomainError::invalid_command(
             "category, wallet and flow are only valid on entries",
         ));
     }
     // A transfer moves money between two of the household's own pots: it is
     // nobody's in particular, so it stays on whoever recorded it.
     if patch.person.is_some() {
-        return Err(invalid("person is only valid on entries"));
+        return Err(DomainError::invalid_command(
+            "person is only valid on entries",
+        ));
     }
     let (old_from, old_to) = endpoints(old_legs, kind)?;
     let from = patch.from_id.unwrap_or(old_from);
     let to = patch.to_id.unwrap_or(old_to);
     if from == to {
-        return Err(invalid("from and to must differ"));
+        return Err(DomainError::invalid_command("from and to must differ"));
     }
     for id in [from, to] {
         match kind {
@@ -247,7 +251,7 @@ fn load_transaction(tx: &Transaction<'_>, vault_id: Uuid, id: Uuid) -> Result<Ro
         },
     )
     .optional()?
-    .ok_or_else(|| DomainError::NotFound("transaction".to_string()))
+    .ok_or_else(|| DomainError::not_found("transaction"))
 }
 
 pub(super) fn load_legs(tx: &Transaction<'_>, transaction_id: Uuid) -> Result<Vec<Leg>> {

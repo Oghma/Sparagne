@@ -240,8 +240,8 @@ fn find_or_push<T>(
 /// Rejects an empty or inverted range the same way the other read queries do.
 fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
     if from >= to {
-        return Err(DomainError::InvalidCommand(
-            "invalid range: from must be < to".to_string(),
+        return Err(DomainError::invalid_command(
+            "invalid range: from must be < to",
         ));
     }
     Ok(())
@@ -250,12 +250,12 @@ fn check_range(from: Timestamp, to: Timestamp) -> Result<()> {
 /// Rejects boundaries that cannot describe consecutive half-open buckets.
 fn check_bounds(bounds: &[Timestamp], query: &str) -> Result<()> {
     if bounds.len() < 2 {
-        return Err(DomainError::InvalidCommand(format!(
+        return Err(DomainError::invalid_command(format!(
             "{query} needs at least two boundaries"
         )));
     }
     if bounds.windows(2).any(|w| w[0] >= w[1]) {
-        return Err(DomainError::InvalidCommand(format!(
+        return Err(DomainError::invalid_command(format!(
             "{query} boundaries must be strictly increasing"
         )));
     }
