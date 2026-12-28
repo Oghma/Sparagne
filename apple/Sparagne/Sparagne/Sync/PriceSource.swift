@@ -96,14 +96,40 @@ nonisolated struct PriceCandidate: Equatable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// A public price service, asked by id. Only ids leave the Mac, and the words
-/// typed to look one up; never a quantity.
+/// A public price service, asked by id. Only ids leave the Mac, the words
+/// typed to look one up and the days a past price is asked for; never a
+/// quantity nor an amount.
 nonisolated protocol PriceSource: Sendable {
     /// What goes by `words`, in the service's order.
     func search(_ words: String) async throws -> [PriceCandidate]
     /// The last price in euros of each of `ids`; a price without a day of its
     /// own is `today`'s. Throws when nothing was answered at all.
     func prices(of ids: [String], today: NaiveDate) async throws -> PriceAnswer
+    /// The prices in euros `id` had from `first` through `last`, one a day,
+    /// oldest first. A day without one, such as a holiday or one further
+    /// back than the service goes, is not there.
+    func closes(of id: String, from first: NaiveDate, through last: NaiveDate, today: NaiveDate) async throws -> [DatedPrice]
+}
+
+nonisolated extension PriceSource {
+    /// A source that knows no price but the last.
+    func closes(of id: String, from first: NaiveDate, through last: NaiveDate, today: NaiveDate) async throws -> [DatedPrice] {
+        []
+    }
+}
+
+nonisolated extension [DatedPrice] {
+    /// The ones of the days from `first` through `last`.
+    func days(from first: NaiveDate, through last: NaiveDate) -> [DatedPrice] {
+        filter { first <= $0.date && $0.date <= last }
+    }
+}
+
+nonisolated extension CoreDate {
+    /// Midnight UTC of `day`, `days` days away from it, in Unix seconds.
+    static func seconds(_ day: NaiveDate, adding days: Int = 0) -> Int? {
+        localDay(day, timeZone: utc).map { Int($0.timeIntervalSince1970) + days * 86_400 }
+    }
 }
 
 nonisolated extension SyncTransport {

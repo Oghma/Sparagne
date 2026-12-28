@@ -82,12 +82,26 @@ nonisolated struct YahooPrices: PriceSource {
         }
     }
 
+    /// The closes of a listing in euros, on its market's days; today's is the
+    /// price so far. The service has them already divided by any later split.
+    func closes(of id: String, from first: NaiveDate, through last: NaiveDate, today: NaiveDate) async throws -> [DatedPrice] {
+        // A day more on each side: the market's midnight is not Greenwich's.
+        guard let from = CoreDate.seconds(first, adding: -1), let to = CoreDate.seconds(last, adding: 2) else { return [] }
+        let chart = try await chart(
+            of: id, [URLQueryItem(name: "period1", value: "\(from)"), URLQueryItem(name: "period2", value: "\(to)")]
+        ).get()
+        guard let chart, chart.currency == "EUR" else { return [] }
+        return chart.closes.days(from: first, through: last)
+    }
+
     // MARK: - A listing's chart
 
     struct Chart: Equatable, Sendable {
         var currency: String?
         var exchange: String?
         var price: DatedPrice?
+        /// Of the days asked for, oldest first.
+        var closes: [DatedPrice] = []
     }
 
     /// The chart of each symbol, a few at a time: `nil` for one the service
@@ -110,12 +124,15 @@ nonisolated struct YahooPrices: PriceSource {
         }
     }
 
-    private func chart(of symbol: String) async -> Result<Chart?, any Error> {
+    /// The days of `range` one by one; the last few unless it says others.
+    private func chart(
+        of symbol: String, _ range: [URLQueryItem] = [URLQueryItem(name: "range", value: "5d")]
+    ) async -> Result<Chart?, any Error> {
         let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
         do {
             let response = try await transport.get(
                 "/v8/finance/chart/" + (symbol.addingPercentEncoding(withAllowedCharacters: unreserved) ?? symbol),
-                [URLQueryItem(name: "range", value: "5d"), URLQueryItem(name: "interval", value: "1d")]
+                range + [URLQueryItem(name: "interval", value: "1d")]
             )
             return .success(try Self.chart(response))
         } catch {
@@ -164,29 +181,20 @@ nonisolated struct YahooPrices: PriceSource {
 
         let zone = meta.gmtoffset?.value.flatMap { TimeZone(secondsFromGMT: $0) } ?? CoreDate.utc
         func dated(_ price: Decimal?, _ time: Double?) -> DatedPrice? {
-            guard let price, let time, time > 0, let text = Self.text(price) else { return nil }
+            guard let price, let time, time > 0, let text = ExactNumber.quoted(price) else { return nil }
             return DatedPrice(price: text, date: CoreDate.day(Date(timeIntervalSince1970: time), timeZone: zone))
         }
         // The last day with a close, where the price of now does not say
         // which day it is of, or is not there.
         let closes = zip(listing.timestamp?.value ?? [], listing.indicators?.value?.quote?.value?.first?.close?.value ?? [])
+            .compactMap { dated($1, $0) }
         return Chart(
             currency: meta.currency?.value,
             exchange: meta.exchangeName?.value,
             price: dated(meta.regularMarketPrice?.value, meta.regularMarketTime?.value)
-                ?? closes.compactMap { dated($1, $0) }.last
+                ?? closes.last,
+            closes: closes
         )
-    }
-
-    /// The price as the core reads it. The service's numbers are binary
-    /// fractions written out (`142.3800048828125`): what comes after the
-    /// fourth decimal is noise, but for something worth under a euro.
-    private static func text(_ price: Decimal) -> ExactDecimal? {
-        guard price > 0 else { return nil }
-        var price = price
-        var rounded = Decimal()
-        NSDecimalRound(&rounded, &price, price < 1 ? 8 : 4, .plain)
-        return rounded > 0 ? ExactNumber.text(rounded) : nil
     }
 }
 

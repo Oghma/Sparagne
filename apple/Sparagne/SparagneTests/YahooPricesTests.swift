@@ -41,7 +41,7 @@ actor FakeYahoo: SyncTransport {
         #expect(request.bearer == nil && request.body == nil && request.method == "GET")
         if request.path.hasPrefix("/v1/finance/search?") { return search }
         let chart = request.path.replacingOccurrences(of: "/v8/finance/chart/", with: "")
-        #expect(chart.hasSuffix("?range=5d&interval=1d"))
+        #expect(chart.hasSuffix("?range=5d&interval=1d") || chart.contains("?period1=") && chart.hasSuffix("&interval=1d"))
         return charts[chart.split(separator: "?").first.map(String.init) ?? ""] ?? Self.notFound
     }
 }
@@ -166,6 +166,30 @@ struct YahooPricesTests {
             #"{"chart":{"result":[{"meta":{"currency":"EUR","regularMarketPrice":0,"regularMarketTime":1797550200}}]}}"#
         )
         #expect(zero?.price == nil)
+    }
+
+    @Test("The closes of past days are asked by their dates alone, on the market's days, and only in euros")
+    func closes() async throws {
+        // 09:00 in Milan of Thu 17, Fri 18, Mon 21 and Tue 22 December.
+        func week(_ currency: String) -> SyncResponse {
+            FakePriceTransport.json(
+                """
+                {"chart":{"result":[{"meta":{"currency":"\(currency)","gmtoffset":3600},
+                "timestamp":[1797494400,1797580800,1797840000,1797926400],
+                "indicators":{"quote":[{"close":[141.5,null,142.3800048828125,143]}]}}],"error":null}}
+                """
+            )
+        }
+        let transport = FakeYahoo(charts: ["VWCE.MI": week("EUR"), "VUSA.L": week("GBp"), "DOWN.MI": SyncResponse(status: 503)])
+        let yahoo = YahooPrices(transport: transport)
+        func closes(_ id: String) async throws -> [DatedPrice] {
+            try await yahoo.closes(of: id, from: "2026-12-18", through: "2026-12-21", today: "2026-12-28")
+        }
+        #expect(try await closes("VWCE.MI") == [DatedPrice(price: "142.38", date: "2026-12-21")])
+        #expect(await transport.paths == ["/v8/finance/chart/VWCE.MI?period1=1797465600&period2=1797984000&interval=1d"])
+        #expect(try await closes("VUSA.L").isEmpty)
+        #expect(try await closes("GONE.MI").isEmpty)
+        await #expect(throws: ServerError.self) { try await closes("DOWN.MI") }
     }
 
     @Test("A symbol nobody knows has no chart; any other refusal, or an empty answer, is an error")

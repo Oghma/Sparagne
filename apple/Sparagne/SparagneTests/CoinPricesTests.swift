@@ -60,6 +60,25 @@ struct CoinPricesTests {
         #expect(await transport.paths == ["/search?query=b%26t%2Bc"])
     }
 
+    @Test("A coin's past prices are the first of each day, no further back than the service goes")
+    func closes() async throws {
+        // 17 December 2026 at 00:00, 00:59 and 23:59 UTC, then the 18th.
+        let transport = FakePriceTransport(FakePriceTransport.json(
+            #"{"prices":[[1797465600000,80000.123456],[1797469140000,1],[1797551940000,2],[1797552060000,81000],[null,3],[]],"market_caps":[]}"#
+        ))
+        let coins = CoinPrices(transport: transport)
+        #expect(try await coins.closes(of: "bitcoin", from: "2026-12-17", through: "2026-12-18", today: "2026-12-28") == [
+            DatedPrice(price: "80000.1235", date: "2026-12-17"), DatedPrice(price: "81000", date: "2026-12-18"),
+        ])
+        #expect(try await coins.closes(of: "bitcoin", from: "2026-12-18", through: "2026-12-18", today: "2026-12-28").count == 1)
+        _ = try await coins.closes(of: "bitcoin", from: "2024-01-01", through: "2026-12-18", today: "2026-12-18")
+        #expect(try await coins.closes(of: "bitcoin", from: "2024-01-01", through: "2024-01-08", today: "2026-12-18").isEmpty)
+        let paths = await transport.paths
+        #expect(paths.count == 3)
+        #expect(paths[0] == "/coins/bitcoin/market_chart/range?vs_currency=eur&from=1797465600&to=1797638400")
+        #expect(paths[2].contains("&from=1766102400&"))
+    }
+
     @Test("Too many requests, and an answer that is not the documented one, are errors")
     func errors() async {
         let refused = CoinPrices(transport: FakePriceTransport(SyncResponse(status: 429)))

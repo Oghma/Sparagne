@@ -19,6 +19,17 @@ nonisolated enum ExactNumber {
         return "\(rounded)"
     }
 
+    /// A price a service quotes in binary fractions written out
+    /// (`142.3800048828125`): what comes after the fourth decimal is noise,
+    /// but for something worth under a euro.
+    static func quoted(_ price: Decimal) -> ExactDecimal? {
+        guard price > 0 else { return nil }
+        var price = price
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &price, price < 1 ? 8 : 4, .plain)
+        return rounded > 0 ? text(rounded) : nil
+    }
+
     static func value(_ exact: ExactDecimal) -> Decimal {
         Decimal(string: exact, locale: posix) ?? 0
     }

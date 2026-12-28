@@ -42,6 +42,36 @@ nonisolated struct CoinPrices: PriceSource {
         return found.coins.prefix(8).map { PriceCandidate(id: $0.id, name: $0.name, symbol: $0.symbol.uppercased()) }
     }
 
+    /// How far back the service goes without a key, in days; a call that asks
+    /// for more is refused whole.
+    private static let oldest = 364
+
+    /// The coin's first price of each day, midnight UTC or just after: the
+    /// service gives one an hour or one a day, by how long the range is.
+    func closes(of id: String, from first: NaiveDate, through last: NaiveDate, today: NaiveDate) async throws -> [DatedPrice] {
+        guard let oldest = CoreDate.seconds(today, adding: -Self.oldest), let from = CoreDate.seconds(first),
+              let to = CoreDate.seconds(last, adding: 1), oldest < to
+        else { return [] }
+        struct Chart: Decodable { let prices: [[Decimal?]] }
+        let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+        let chart: Chart = try await get(
+            "/coins/\(id.addingPercentEncoding(withAllowedCharacters: unreserved) ?? id)/market_chart/range",
+            [
+                URLQueryItem(name: "vs_currency", value: "eur"),
+                URLQueryItem(name: "from", value: "\(max(from, oldest))"),
+                URLQueryItem(name: "to", value: "\(to)"),
+            ]
+        )
+        var closes: [DatedPrice] = []
+        for sample in chart.prices {
+            guard sample.count >= 2, let time = sample[0], let price = sample[1].flatMap(ExactNumber.quoted) else { continue }
+            let milliseconds = NSDecimalNumber(decimal: time).doubleValue
+            let day = CoreDate.day(Date(timeIntervalSince1970: milliseconds / 1000), timeZone: CoreDate.utc)
+            if closes.last?.date != day { closes.append(DatedPrice(price: price, date: day)) }
+        }
+        return closes.days(from: first, through: last)
+    }
+
     private func get<Answer: Decodable>(_ path: String, _ query: [URLQueryItem]) async throws -> Answer {
         let response = try await transport.get(path, query)
         guard response.status == 200 else { throw ServerError.priceService(status: response.status) }
