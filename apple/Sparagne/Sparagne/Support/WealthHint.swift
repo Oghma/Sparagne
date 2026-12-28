@@ -80,11 +80,11 @@ enum WealthHint {
     }
 
     static var updatePrices: String {
-        String(localized: "Asks CoinGecko for the coins' prices now; the others are typed by hand")
+        String(localized: "Asks for the prices that come by themselves now: the coins' to CoinGecko, the others' to Yahoo Finance. The rest are typed by hand")
     }
 
-    static var pricesFailed: String {
-        String(localized: "CoinGecko did not answer: the prices are the last ones known, with their dates")
+    static func pricesFailed(_ services: Set<PriceService>) -> String {
+        String(localized: "Some prices did not come from \(PriceService.names(services)): they are the last ones known, with their dates")
     }
 
     static var lookUpCoin: String {
@@ -93,6 +93,22 @@ enum WealthHint {
 
     static var coin: String {
         String(localized: "The coin the prices are of: look up its symbol, then choose it here")
+    }
+
+    static var lookUpListing: String {
+        String(localized: "Sends the ISIN and the symbol, or without either the name, to Yahoo Finance to find where it is listed")
+    }
+
+    static var listing: String {
+        String(localized: "The listing the price comes from, in euros: look it up, then choose it here")
+    }
+
+    static var unlinkPrice: String {
+        String(localized: "Its price stops coming by itself: from then on you type it")
+    }
+
+    static var linkPrice: String {
+        String(localized: "Its price can come by itself: look up its ISIN and choose a listing")
     }
 
     static var archived: String {

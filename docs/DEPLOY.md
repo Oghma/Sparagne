@@ -737,7 +737,8 @@ same moment. The order is **the same as §8.2 to §8.7**:
    of an app already upgraded.
 
 The server asks nobody for prices: each app does, straight from CoinGecko
-(`api.coingecko.com`, over HTTPS), and the price travels in the log like any
-other change. A network that filters outgoing traffic has to let the Macs reach
-it, or prices are typed by hand. Settings › General › Investments turns the
+(`api.coingecko.com`) for the coins and from Yahoo Finance
+(`query1.finance.yahoo.com`) for ETFs and shares, over HTTPS, and the price
+travels in the log like any other change. A network that filters outgoing
+traffic has to let the Macs reach them, or prices are typed by hand. Settings › General › Investments turns the
 daily request off on that Mac.

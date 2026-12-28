@@ -64,11 +64,11 @@ struct AppPreferencesTests {
         #expect(!AppPreferences(defaults: defaults).showsQuickAddGuide)
     }
 
-    @Test("The coins' prices are asked by themselves until that is turned off")
-    func coinPrices() throws {
+    @Test("The investments' prices are asked by themselves until that is turned off")
+    func holdingPrices() throws {
         let defaults = try TestStore.defaults()
-        #expect(AppPreferences(defaults: defaults).updatesCoinPrices)
-        AppPreferences(defaults: defaults).updatesCoinPrices = false
-        #expect(!AppPreferences(defaults: defaults).updatesCoinPrices)
+        #expect(AppPreferences(defaults: defaults).updatesHoldingPrices)
+        AppPreferences(defaults: defaults).updatesHoldingPrices = false
+        #expect(!AppPreferences(defaults: defaults).updatesHoldingPrices)
     }
 }

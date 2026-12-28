@@ -3,7 +3,8 @@ import SparagneCore
 
 /// «Nuovo investimento» and «Modifica investimento»: what it is, how many,
 /// the price, what was paid and who owns it, with what it is worth below.
-/// A coin is looked up at the price service, which then gives its price.
+/// A coin, or the listing of a fund or a share, is looked up at its price
+/// service, which then gives the price.
 struct HoldingSheet: View {
     let store: AppStore
     /// `nil` for a new investment.
@@ -11,7 +12,7 @@ struct HoldingSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: HoldingDraft
-    @State private var search = CoinSearch()
+    @State private var search = PriceSearch()
     @State private var working = false
 
     init(store: AppStore, holding: HoldingView?) {
@@ -39,19 +40,9 @@ struct HoldingSheet: View {
                     )
                     .frame(width: Metrics.scaled(160))
                 }
-                if isCrypto { coinRows }
+                if isCrypto { coinRows } else { listingRows }
                 FormRow(String(localized: "Name")) {
                     FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: Metrics.scaled(300))
-                }
-                if !isCrypto {
-                    FormRow(String(localized: "ISIN")) {
-                        FormTextField(label: String(localized: "ISIN"), text: $draft.isin, prompt: String(localized: "optional"))
-                            .frame(width: Metrics.scaled(160))
-                    }
-                    FormRow(String(localized: "Symbol")) {
-                        FormTextField(label: String(localized: "Symbol"), text: $draft.symbol, prompt: String(localized: "optional"))
-                            .frame(width: Metrics.scaled(160))
-                    }
                 }
                 FormRow(String(localized: "Quantity"), help: WealthHint.holdingQuantity) {
                     UnitField(label: String(localized: "Quantity"), text: $draft.quantity).frame(width: Metrics.scaled(160))
@@ -89,7 +80,7 @@ struct HoldingSheet: View {
         }
     }
 
-    // MARK: - The coin
+    // MARK: - Where the price comes from
 
     /// The symbol with its search, then the coin picked among the ones found:
     /// a symbol is not one coin's alone.
@@ -99,29 +90,69 @@ struct HoldingSheet: View {
             HStack(spacing: 8) {
                 FormTextField(label: String(localized: "Symbol"), text: $draft.symbol, prompt: "BTC")
                     .frame(width: Metrics.scaled(160))
-                Button(String(localized: "Look up")) { lookUp() }
-                    .buttonStyle(.chrome(.bordered))
-                    .disabled(draft.searchWords.isEmpty || search.isSearching)
-                    .explained(WealthHint.lookUpCoin)
+                lookUpButton(WealthHint.lookUpCoin)
             }
         }
-        FormRow(String(localized: "Coin"), help: WealthHint.coin) {
-            FormMenu(label: String(localized: "Coin"), value: search.title(of: draft.coinId)) {
-                ForEach(search.coins) { coin in
-                    Button(CoinSearch.title(coin)) { draft.pick(coin) }
+        foundRow(String(localized: "Coin"), help: WealthHint.coin)
+    }
+
+    /// The ISIN with its search, then the listing picked among the ones found:
+    /// a fund is on more than one exchange, not always in euros.
+    @ViewBuilder
+    private var listingRows: some View {
+        FormRow(String(localized: "ISIN")) {
+            HStack(spacing: 8) {
+                FormTextField(label: String(localized: "ISIN"), text: $draft.isin, prompt: String(localized: "optional"))
+                    .frame(width: Metrics.scaled(160))
+                lookUpButton(WealthHint.lookUpListing)
+            }
+        }
+        FormRow(String(localized: "Symbol")) {
+            FormTextField(label: String(localized: "Symbol"), text: $draft.symbol, prompt: String(localized: "optional"))
+                .frame(width: Metrics.scaled(160))
+        }
+        foundRow(String(localized: "Listing"), help: WealthHint.listing)
+    }
+
+    private func lookUpButton(_ hint: String) -> some View {
+        Button(String(localized: "Look up")) { lookUp() }
+            .buttonStyle(.chrome(.bordered))
+            .disabled(draft.searchWords.isEmpty || search.isSearching)
+            .explained(hint)
+    }
+
+    /// What the search found, to choose from, and the way back to a price
+    /// typed by hand.
+    @ViewBuilder
+    private func foundRow(_ label: String, help: String) -> some View {
+        let service = draft.priceService
+        let found = search.candidates(at: service)
+        FormRow(label, help: help) {
+            HStack(spacing: 8) {
+                FormMenu(label: label, value: search.title(of: draft.coinId, at: service)) {
+                    ForEach(found) { candidate in
+                        Button(candidate.title) { search.choose(candidate, into: &draft) }
+                    }
+                }
+                .frame(width: Metrics.scaled(300))
+                .disabled(found.isEmpty)
+                if draft.coinId != nil {
+                    Button(String(localized: "Unlink")) { draft.unlinkPrice() }
+                        .buttonStyle(.chrome(.ghost))
+                        .explained(WealthHint.unlinkPrice)
                 }
             }
-            .frame(width: Metrics.scaled(300))
-            .disabled(search.coins.isEmpty)
         }
-        if let note = search.note {
+        if let note = search.note(at: service) {
             FormNote(note)
+        } else if draft.offersListing {
+            FormNote(WealthHint.linkPrice)
         }
     }
 
     private func lookUp() {
-        let words = draft.searchWords
-        Task { await search.search(words, on: store.holdingPrices.service) }
+        let (words, service) = (draft.searchWords, draft.priceService)
+        Task { await search.search(words, at: service, on: store.holdingPrices.sources[service]) }
     }
 
     // MARK: - Preview

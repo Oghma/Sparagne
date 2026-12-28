@@ -65,8 +65,8 @@ instead: once logged in, the account's vaults arrive by themselves and there
 is nothing to create.
 
 Without a server the app keeps everything on this Mac; the only thing it asks
-of others is the price of the coins among the investments (Wealth, below),
-which Settings turns off. To sync later, open Settings (⌘,) › Account & Server,
+of others is the prices of coins, ETFs and shares (Wealth, below), which
+Settings turns off. To sync later, open Settings (⌘,) › Account & Server,
 type the server's address (`https://…`; Test Connection asks its `/health`) and
 log in, or make a new account, whose password is typed twice. There is no
 recovery by mail: a lost password is replaced on the server with
@@ -307,16 +307,36 @@ sold. Like a home, it lives in Patrimonio alone: **buying is no movement in the
 Mastro**. Money moved to the broker is still in the balance of its wallet until
 an expense takes it out, and until then it counts twice.
 
-The price of a crypto comes by itself: in the sheet, Look up (Cerca) finds the
-coins with that symbol on CoinGecko, and once the right one is chosen its price
-arrives the first time Patrimonio is opened each day, or with Update prices
-(Aggiorna prezzi). What leaves the Mac for it are the coins' ids, and the words
-typed in a search; never how many. Settings › General › Investments turns the
-daily request off. If CoinGecko does not answer the last price stays, with its
-date, marked once it is old. Every other price is typed by hand, and marked after
-a month. One price is kept per investment per day, the last one written; for one
-that comes by itself nothing is written on a day when the value did not move,
-unless the one kept is two days old.
+There are three ways to price one:
+
+- **A crypto, by itself.** In the sheet, Look up (Cerca) finds the coins with
+  that symbol on CoinGecko; choose the right one.
+- **An ETF, a fund or a share, by itself.** Type its ISIN, its symbol or both
+  and press Look up: Yahoo Finance gives the listings it knows, each with its
+  exchange and currency, the ones in euros first; choose one. Only a listing in
+  EUR is taken (Xetra `.DE`, Milan `.MI`, Amsterdam `.AS`…), since nothing here
+  converts. If none comes, look up the symbol of one, like `VWCE.DE`. A position
+  with an ISIN and no listing has a small link beside its date.
+- **By hand**, everything else, or anything after Unlink (Scollega): type the
+  price again when it should be up to date.
+
+The prices that come by themselves arrive the first time Patrimonio is opened
+each day, or with Update prices (Aggiorna prezzi). A coin's is dated today, a
+listing's on its market's last day: Friday's at the weekend. If a service does
+not answer the last price stays, with its date, and the tab says so. A date is
+marked once it is old: after two days for a coin, six for a listing, thirty for
+a price typed by hand. One price is kept per investment per day, the last one
+written: a price typed today stands until the next day's, unless Update prices
+brings another for today. For one that comes by itself nothing is written when
+the value did not move, unless the one kept is two days old.
+
+What leaves the Mac is, to CoinGecko (`api.coingecko.com`), the ids of the coins;
+to Yahoo Finance (`query1.finance.yahoo.com`), the symbols of the listings
+chosen; and to either the words of a Look up (the ISIN and the symbol, or without
+them the name). Never how many. Settings › General › Investments has one switch
+that stops the daily request to both. Yahoo's addresses are public but not an
+official service: they may stop answering, and then those prices are typed by
+hand.
 
 **Owners** are shares in percent that add up to 100, for a home, an investment
 and a loan that is on no home («Intestato a»). A loan on a home takes the

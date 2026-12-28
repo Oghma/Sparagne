@@ -55,15 +55,17 @@ struct HoldingTable: View {
             : String(localized: "at the last price known")
     }
 
-    /// «Aggiorna prezzi», where a coin has a price to ask for.
+    /// «Aggiorna prezzi», where there is a price to ask for.
     @ViewBuilder
     private var priceControls: some View {
-        if store.canWrite, HoldingRow.hasCoins(store.holdings) {
-            if store.holdingPrices.failed {
+        let services = HoldingRow.services(store.holdings)
+        if store.canWrite, !services.isEmpty {
+            let failed = store.holdingPrices.failed.intersection(services)
+            if !failed.isEmpty {
                 Text(String(localized: "prices not updated"))
                     .font(Face.ui(11.5))
                     .foregroundStyle(Ink.warning)
-                    .explained(WealthHint.pricesFailed)
+                    .explained(WealthHint.pricesFailed(failed))
             }
             Button(String(localized: "Update prices")) {
                 Task { await store.updateHoldingPrices(isAsked: true) }
@@ -77,7 +79,8 @@ struct HoldingTable: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(String(localized: "A coin: look it up by its symbol, and its price comes by itself once a day."))
-            Text(String(localized: "An ETF, a share or anything else: type how many you hold and the price, and the price again when you want it up to date."))
+            Text(String(localized: "An ETF or a share: look it up by its ISIN and choose a listing in euros, and its price comes by itself too."))
+            Text(String(localized: "Anything else: type the price, and type it again when you want it up to date."))
         }
         .font(Face.row)
         .foregroundStyle(Ink.text2)
@@ -152,6 +155,13 @@ struct HoldingTable: View {
                         .font(.system(size: 10))
                         .foregroundStyle(Ink.warning)
                 }
+                if row.lacksListing, store.canWrite {
+                    SetupIconButton(
+                        symbol: "link", help: WealthHint.linkPrice, label: String(localized: "Link a price\u{2026}")
+                    ) {
+                        edit(holding)
+                    }
+                }
             }
             .help(ifAny: row.priceNote)
             .tableCell(width: HoldingColumn.date, hitTestable: true)
@@ -165,7 +175,7 @@ struct HoldingTable: View {
         .font(Face.row)
         .onTapGesture(count: 2) { edit(holding) }
         .hoverId($hovered, row.id)
-        .contextMenu { menu(holding) }
+        .contextMenu { menu(row) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(details.name)
         .accessibilityValue(row.spoken)
@@ -173,6 +183,9 @@ struct HoldingTable: View {
             if store.canWrite {
                 if !holding.archived {
                     Button(String(localized: "Edit\u{2026}")) { edit(holding) }
+                }
+                if row.lacksListing {
+                    Button(String(localized: "Link a price\u{2026}")) { edit(holding) }
                 }
                 Button(holding.archived ? String(localized: "Restore") : String(localized: "Archive")) {
                     toggleArchived(holding)
@@ -205,12 +218,16 @@ struct HoldingTable: View {
     }
 
     @ViewBuilder
-    private func menu(_ holding: HoldingView) -> some View {
+    private func menu(_ row: HoldingRow) -> some View {
+        let holding = row.holding
         if store.canWrite {
             if holding.archived {
                 Button(String(localized: "Restore")) { toggleArchived(holding) }
             } else {
                 Button(String(localized: "Edit\u{2026}")) { edit(holding) }
+                if row.lacksListing {
+                    Button(String(localized: "Link a price\u{2026}")) { edit(holding) }
+                }
                 Button(String(localized: "Archive")) { toggleArchived(holding) }
             }
             Divider()

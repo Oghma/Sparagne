@@ -32,10 +32,16 @@ struct CoinPricesTests {
         let transport = FakePriceTransport(FakePriceTransport.json(
             #"{"bitcoin":{"eur":67187.3358936566},"shiba-inu":{"eur":8.34e-06},"gone":{},"zero":{"eur":0},"none":{"eur":null}}"#
         ))
-        let prices = try await CoinPrices(transport: transport).prices(of: ["bitcoin", "shiba-inu", "gone", "zero", "none"])
-        #expect(prices == ["bitcoin": "67187.3358936566", "shiba-inu": "0.00000834"])
+        let prices = try await CoinPrices(transport: transport).prices(
+            of: ["bitcoin", "shiba-inu", "gone", "zero", "none"], today: "2026-12-20"
+        )
+        #expect(prices.prices == [
+            "bitcoin": DatedPrice(price: "67187.3358936566", date: "2026-12-20"),
+            "shiba-inu": DatedPrice(price: "0.00000834", date: "2026-12-20"),
+        ])
+        #expect(prices.failures.isEmpty)
         #expect(await transport.paths == ["/simple/price?ids=bitcoin,shiba-inu,gone,zero,none&vs_currencies=eur"])
-        #expect(try await CoinPrices(transport: transport).prices(of: []).isEmpty)
+        #expect(try await CoinPrices(transport: transport).prices(of: [], today: "2026-12-20").prices.isEmpty)
         #expect(await transport.paths.count == 1)
     }
 
@@ -49,16 +55,17 @@ struct CoinPricesTests {
         ))
         let coins = try await CoinPrices(transport: transport).search("b&t+c")
         #expect(coins.map(\.id) == ["bitcoin", "other"])
-        #expect(coins.map(\.market_cap_rank) == [1, nil])
+        #expect(coins.map(\.title) == ["Bitcoin \u{00B7} BTC", "Other \u{00B7} BTC"])
+        #expect(coins.map(\.isEuro) == [true, true])
         #expect(await transport.paths == ["/search?query=b%26t%2Bc"])
     }
 
     @Test("Too many requests, and an answer that is not the documented one, are errors")
     func errors() async {
         let refused = CoinPrices(transport: FakePriceTransport(SyncResponse(status: 429)))
-        await #expect(throws: ServerError.self) { try await refused.prices(of: ["bitcoin"]) }
+        await #expect(throws: ServerError.self) { try await refused.prices(of: ["bitcoin"], today: "2026-12-20") }
         let odd = CoinPrices(transport: FakePriceTransport(FakePriceTransport.json("[]")))
-        await #expect(throws: DecodingError.self) { try await odd.prices(of: ["bitcoin"]) }
+        await #expect(throws: DecodingError.self) { try await odd.prices(of: ["bitcoin"], today: "2026-12-20") }
     }
 
     @Test("The service is reached over https, at its public address")

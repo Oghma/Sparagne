@@ -3824,8 +3824,9 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
      */
     public var symbol: String?
     /**
-     * The coin's id at the price service, which gives its prices; `None`
-     * for one nobody asks about.
+     * Its id at the price service of its kind, which gives its prices: a
+     * coin's id at CoinGecko (`bitcoin`), a listing's symbol at Yahoo Finance
+     * (`VWCE.DE`) for the other kinds. `None` for one nobody asks about.
      */
     public var coinId: String?
     /**
@@ -3852,8 +3853,9 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
          * The ticker: `BTC`, `VWCE`.
          */symbol: String? = nil, 
         /**
-         * The coin's id at the price service, which gives its prices; `None`
-         * for one nobody asks about.
+         * Its id at the price service of its kind, which gives its prices: a
+         * coin's id at CoinGecko (`bitcoin`), a listing's symbol at Yahoo Finance
+         * (`VWCE.DE`) for the other kinds. `None` for one nobody asks about.
          */coinId: String? = nil, 
         /**
          * How many; 0 once sold.

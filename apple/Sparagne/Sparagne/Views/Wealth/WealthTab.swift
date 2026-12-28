@@ -70,9 +70,9 @@ struct WealthTab: View {
                 today = CoreDate.day(Date())
             }
         }
-        // Opening the tab, a coin added, another vault or a new day asks for
-        // the prices whose turn it is.
-        .onChange(of: PriceRound(store: store, today: today, isOn: preferences.updatesCoinPrices), initial: true) { _, round in
+        // Opening the tab, a coin or a listing linked, another vault or a new
+        // day asks for the prices whose turn it is.
+        .onChange(of: PriceRound(store: store, today: today, isOn: preferences.updatesHoldingPrices), initial: true) { _, round in
             if round.isOn { Task { await store.updateHoldingPrices(isAsked: false) } }
         }
         .onAppear { today = CoreDate.day(Date()) }
@@ -123,16 +123,16 @@ struct WealthTab: View {
     }
 }
 
-/// What makes the tab ask for the coins' prices again.
+/// What makes the tab ask for the investments' prices again.
 private struct PriceRound: Equatable {
     let vaultId: Uuid?
-    let coins: [String]
+    let prices: [PriceKey]
     let today: NaiveDate
     let isOn: Bool
 
     init(store: AppStore, today: NaiveDate, isOn: Bool) {
         vaultId = store.currentVault?.id
-        coins = store.holdings.filter { !$0.archived }.compactMap(\.details.coinId)
+        prices = store.holdings.filter { !$0.archived }.compactMap(\.details.priceKey)
         self.today = today
         self.isOn = isOn
     }

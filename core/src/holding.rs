@@ -57,8 +57,9 @@ pub struct HoldingDetails {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[uniffi(default = None)]
     pub symbol: Option<String>,
-    /// The coin's id at the price service, which gives its prices; `None`
-    /// for one nobody asks about.
+    /// Its id at the price service of its kind, which gives its prices: a
+    /// coin's id at CoinGecko (`bitcoin`), a listing's symbol at Yahoo Finance
+    /// (`VWCE.DE`) for the other kinds. `None` for one nobody asks about.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[uniffi(default = None)]
     pub coin_id: Option<String>,

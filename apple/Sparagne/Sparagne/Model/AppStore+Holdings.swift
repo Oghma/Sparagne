@@ -2,8 +2,8 @@ import Foundation
 import SparagneCore
 
 /// The investments of the Patrimonio tab: what the sheet and the
-/// table write, each one batch and one step of Edit ▸ Undo, and the coins'
-/// prices, which leave no step.
+/// table write, each one batch and one step of Edit ▸ Undo, and the
+/// prices that come by themselves, which leave no step.
 extension AppStore {
     /// «Nuovo investimento», with its price when one was typed.
     @discardableResult
@@ -51,19 +51,20 @@ extension AppStore {
 
     // MARK: - Prices
 
-    /// Brings the coins' prices from the price service: with `isAsked`, every
-    /// one now; else the ones whose turn it is (`HoldingPriceUpdater`). No
-    /// answer leaves the prices as they are.
+    /// Brings the prices from their services: with `isAsked`, every one now;
+    /// else the ones whose turn it is (`HoldingPriceUpdater`). No answer
+    /// leaves the prices as they are.
     func updateHoldingPrices(isAsked: Bool, now: Date = Date()) async {
         guard canWrite, let vaultId = currentVault?.id else { return }
         let today = CoreDate.day(now)
-        let coins = holdingPrices.due(holdings, today: today, now: now, isAsked: isAsked)
-        guard let prices = await holdingPrices.fetch(coins, now: now) else { return }
-        // Another vault, or a sync, came while the service was answering.
+        let keys = holdingPrices.due(holdings, today: today, now: now, isAsked: isAsked)
+        let prices = await holdingPrices.fetch(keys, today: today, now: now)
+        guard !prices.isEmpty else { return }
+        // Another vault, or a sync, came while the services were answering.
         guard vaultId == currentVault?.id, canWrite else { return }
         let commands = holdings.compactMap { holding -> Command? in
-            guard !holding.archived, let coin = holding.details.coinId, let price = prices[coin] else { return nil }
-            return HoldingPriceUpdater.write(price, for: holding, today: today, isAsked: isAsked)
+            guard !holding.archived, let price = holding.details.priceKey.flatMap({ prices[$0] }) else { return nil }
+            return HoldingPriceUpdater.write(price, for: holding, isAsked: isAsked)
                 .map { .setHoldingPrice(holdingId: holding.id, price: $0) }
         }
         await apply(commands, in: vaultId)

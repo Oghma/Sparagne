@@ -83,6 +83,16 @@
         }
       }
     },
+    "%@ does not answer now. Try again in a minute, or type the price by hand.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ora non risponde. Riprova tra un minuto, o scrivi il prezzo a mano."
+          }
+        }
+      }
+    },
     "%@ gets %@ less": {
       "localizations": {
         "en": {
@@ -209,6 +219,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ non è un membro di questo vault"
+          }
+        }
+      }
+    },
+    "%@ is quoted in %@ and Sparagne counts in euros: choose one in EUR, like Xetra (.DE), Milan (.MI) or Amsterdam (.AS).": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è quotato in %@ e Sparagne conta in euro: scegline una in EUR, come Xetra (.DE), Milano (.MI) o Amsterdam (.AS)."
           }
         }
       }
@@ -3045,12 +3065,12 @@
         }
       }
     },
-    "An ETF, a share or anything else: type how many you hold and the price, and the price again when you want it up to date.": {
+    "An ETF or a share: look it up by its ISIN and choose a listing in euros, and its price comes by itself too.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un ETF, un'azione o altro: scrivi quanti ne hai e il prezzo, e di nuovo il prezzo quando lo vuoi aggiornato."
+            "value": "Un ETF o un'azione: cercalo per ISIN e scegli una quotazione in euro, e anche il suo prezzo arriva da solo."
           }
         }
       }
@@ -3155,12 +3175,12 @@
         }
       }
     },
-    "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. A coin's price comes by itself, the others you type.": {
+    "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. The price of a coin comes by itself, and so does the one of an ETF or a share once you choose its listing by ISIN; the others you type.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un investimento resta fuori dal Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte. Il prezzo di una crypto arriva da solo, gli altri li scrivi tu."
+            "value": "Un investimento resta fuori dal Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte. Il prezzo di una crypto arriva da solo, e così quello di un ETF o di un'azione quando ne scegli la quotazione per ISIN; gli altri li scrivi tu."
           }
         }
       }
@@ -3251,6 +3271,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tutto il resto della riga è la descrizione. Del nome di un conto, di un flusso o di una persona basta una parte: @con trova Contanti."
+          }
+        }
+      }
+    },
+    "Anything else: type the price, and type it again when you want it up to date.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto il resto: scrivi il prezzo, e riscrivilo quando lo vuoi aggiornato."
           }
         }
       }
@@ -3475,22 +3505,22 @@
         }
       }
     },
-    "Asks CoinGecko for the coins' prices now; the others are typed by hand": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiede ora a CoinGecko i prezzi delle crypto; gli altri si scrivono a mano"
-          }
-        }
-      }
-    },
     "Asks first, and says what goes with it": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Chiede prima conferma e dice cosa si perde"
+          }
+        }
+      }
+    },
+    "Asks for the prices that come by themselves now: the coins' to CoinGecko, the others' to Yahoo Finance. The rest are typed by hand": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiede ora i prezzi che arrivano da soli: quelli delle crypto a CoinGecko, gli altri a Yahoo Finance. Il resto si scrive a mano"
           }
         }
       }
@@ -3521,6 +3551,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup automatico"
+          }
+        }
+      }
+    },
+    "Automatic prices": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezzi automatici"
           }
         }
       }
@@ -4241,6 +4281,16 @@
         }
       }
     },
+    "Choose the listing: any in EUR will do, best the exchange you buy on.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli la quotazione: va bene una qualsiasi in EUR, meglio quella della borsa dove compri."
+          }
+        }
+      }
+    },
     "Choose the one written as the dates in the file are.": {
       "localizations": {
         "it": {
@@ -4341,42 +4391,12 @@
         }
       }
     },
-    "CoinGecko did not answer: the prices are the last ones known, with their dates": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CoinGecko non ha risposto: i prezzi sono gli ultimi noti, con le loro date"
-          }
-        }
-      }
-    },
-    "CoinGecko does not answer now. Try again in a minute, or type the price by hand.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CoinGecko ora non risponde. Riprova tra un minuto, o scrivi il prezzo a mano."
-          }
-        }
-      }
-    },
     "CoinGecko knows no coin by that name. You can still type its price by hand.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "CoinGecko non conosce crypto con quel nome. Puoi comunque scrivere il prezzo a mano."
-          }
-        }
-      }
-    },
-    "Coins' prices": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prezzi delle crypto"
           }
         }
       }
@@ -6461,6 +6481,16 @@
         }
       }
     },
+    "From %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da %@"
+          }
+        }
+      }
+    },
     "From / To": {
       "localizations": {
         "it": {
@@ -6477,16 +6507,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da 1 a 31: in un mese più corto cade l'ultimo giorno"
-          }
-        }
-      }
-    },
-    "From CoinGecko": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da CoinGecko"
           }
         }
       }
@@ -7151,12 +7171,12 @@
         }
       }
     },
-    "In euros. CoinGecko brings it up to date; type one only to correct it.": {
+    "In euros. %@ brings it up to date; type one only to correct it.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In euro. Lo aggiorna CoinGecko; scrivilo solo per correggerlo."
+            "value": "In euro. Lo aggiorna %@; scrivilo solo per correggerlo."
           }
         }
       }
@@ -7777,6 +7797,26 @@
         }
       }
     },
+    "Its price can come by itself: look up its ISIN and choose a listing": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo può arrivare da solo: cerca il suo ISIN e scegli una quotazione"
+          }
+        }
+      }
+    },
+    "Its price stops coming by itself: from then on you type it": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo smette di arrivare da solo: da lì in poi lo scrivi tu"
+          }
+        }
+      }
+    },
     "Its rate has changed at least once: the events are in the panel on the right": {
       "localizations": {
         "it": {
@@ -8117,6 +8157,16 @@
         }
       }
     },
+    "Link a price…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega un prezzo…"
+          }
+        }
+      }
+    },
     "Link loan to recurring": {
       "localizations": {
         "it": {
@@ -8195,6 +8245,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elenco dei simboli"
+          }
+        }
+      }
+    },
+    "Listing": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quotazione"
           }
         }
       }
@@ -9599,6 +9659,16 @@
         }
       }
     },
+    "No listing in euros. Type the symbol of one, like VWCE.DE for Xetra or VWCE.MI for Milan, and look it up again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna quotazione in euro. Scrivi il simbolo di una, come VWCE.DE per Xetra o VWCE.MI per Milano, e cerca di nuovo."
+          }
+        }
+      }
+    },
     "No loans": {
       "localizations": {
         "it": {
@@ -10189,12 +10259,12 @@
         }
       }
     },
-    "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for them. It gets the coins' ids and your address on the network, never how many you hold. Off, it is asked only when you press Update prices or look a coin up.": {
+    "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for the coins' prices and Yahoo Finance (query1.finance.yahoo.com) for the prices of ETFs and shares. They get the coins' ids, the symbols of the listings and your address on the network, never how many you hold; when you look one up, also the ISIN, the symbol or the name you typed. Off, they are asked only when you press Update prices or Look up.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una volta al giorno, quando apri il Patrimonio, li chiede a CoinGecko (api.coingecko.com). Riceve gli id delle crypto e il tuo indirizzo di rete, mai quante ne hai. Spento, viene interpellato solo quando premi Aggiorna prezzi o cerchi una crypto."
+            "value": "Una volta al giorno, quando apri il Patrimonio, chiede a CoinGecko (api.coingecko.com) i prezzi delle crypto e a Yahoo Finance (query1.finance.yahoo.com) quelli di ETF e azioni. Ricevono gli id delle crypto, i simboli delle quotazioni e il tuo indirizzo di rete, mai quanti ne hai; quando cerchi, anche l'ISIN, il simbolo o il nome che hai scritto. Spento, vengono interpellati solo quando premi Aggiorna prezzi o Cerca."
           }
         }
       }
@@ -12029,6 +12099,16 @@
         }
       }
     },
+    "Sends the ISIN and the symbol, or without either the name, to Yahoo Finance to find where it is listed": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manda l'ISIN e il simbolo, o se mancano il nome, a Yahoo Finance per trovare dove è quotato"
+          }
+        }
+      }
+    },
     "Sends the symbol, or without one the name, to CoinGecko to find the coin": {
       "localizations": {
         "it": {
@@ -12675,6 +12755,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alcune modifiche sono state rifiutate"
+          }
+        }
+      }
+    },
+    "Some prices did not come from %@: they are the last ones known, with their dates": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcuni prezzi non sono arrivati da %@: restano gli ultimi noti, con le loro date"
           }
         }
       }
@@ -13581,6 +13671,26 @@
         }
       }
     },
+    "The currencies of some listings did not come: look it up again in a minute.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di alcune quotazioni non è arrivata la valuta: cerca di nuovo tra un minuto."
+          }
+        }
+      }
+    },
+    "The currency of %@ did not come: look it up again in a minute.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di %@ non è arrivata la valuta: cerca di nuovo tra un minuto."
+          }
+        }
+      }
+    },
     "The current password is not correct.": {
       "localizations": {
         "it": {
@@ -14117,6 +14227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'elenco è cambiato mentre si caricava. Vai a un altro mese e torna indietro per rileggerlo."
+          }
+        }
+      }
+    },
+    "The listing the price comes from, in euros: look it up, then choose it here": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quotazione da cui arriva il prezzo, in euro: cercala, poi sceglila qui"
           }
         }
       }
@@ -17671,6 +17791,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nome utente o password errati"
+          }
+        }
+      }
+    },
+    "Yahoo Finance knows no listing of it. Try with its ticker, or type the price by hand.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yahoo Finance non ne conosce quotazioni. Prova con il simbolo, o scrivi il prezzo a mano."
           }
         }
       }

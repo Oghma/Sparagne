@@ -40,17 +40,27 @@ struct HoldingDraft: Equatable, Sendable {
     /// Another kind drops what only the first one had.
     var kind: HoldingKind = .etf {
         didSet {
-            guard kind != oldValue else { return }
-            if kind == .crypto { isin = "" } else { coinId = nil }
+            guard PriceService(kind) != PriceService(oldValue) else { return }
+            if kind == .crypto { isin = "" }
+            coinId = nil
         }
     }
     var name = ""
-    var isin = ""
-    /// The ticker. Another one is another coin.
-    var symbol = "" {
-        didSet { if symbol.trimmed.uppercased() != oldValue.trimmed.uppercased() { coinId = nil } }
+    /// In place of a whole one, another is another fund.
+    var isin = "" {
+        didSet {
+            let old = oldValue.trimmed.uppercased()
+            if Self.isIsin(old), isin.trimmed.uppercased() != old { coinId = nil }
+        }
     }
-    /// The price service's name for the coin, picked from a search.
+    /// The ticker. Another one is another coin; of a fund it is only a label.
+    var symbol = "" {
+        didSet {
+            if kind == .crypto, symbol.trimmed.uppercased() != oldValue.trimmed.uppercased() { coinId = nil }
+        }
+    }
+    /// The coin or the listing picked from a search, by its id at the price
+    /// service; without one the price is typed by hand.
     private(set) var coinId: String?
     var quantity = ""
     /// Each one's price, in euros.
@@ -78,15 +88,42 @@ struct HoldingDraft: Equatable, Sendable {
         note = details.note ?? ""
     }
 
-    /// The coin the user picked among the ones a search found.
-    mutating func pick(_ coin: CoinPrices.Coin) {
-        symbol = coin.symbol.uppercased()
-        coinId = coin.id
-        if name.isBlank { name = coin.name }
+    /// The coin or the listing the user picked among the ones a search found;
+    /// one that is not in euros is not taken.
+    mutating func pick(_ found: PriceCandidate) {
+        guard found.isEuro else { return }
+        if kind == .crypto {
+            symbol = found.symbol
+        } else if symbol.isBlank {
+            symbol = found.symbol.split(separator: ".").first.map(String.init) ?? found.symbol
+        }
+        coinId = found.id
+        if name.isBlank { name = found.name }
     }
 
-    /// What the search looks for: the ticker, or without one the name.
-    var searchWords: String { symbol.isBlank ? name.trimmed : symbol.trimmed }
+    /// Back to a price typed by hand.
+    mutating func unlinkPrice() {
+        coinId = nil
+    }
+
+    /// Who gives the prices of this kind.
+    var priceService: PriceService { PriceService(kind) }
+
+    /// Whether an ISIN is there to look a listing up by, and none is chosen.
+    var offersListing: Bool {
+        kind != .crypto && coinId == nil && Self.isIsin(isin.trimmed.uppercased())
+    }
+
+    /// What the search looks for: the ISIN and the ticker, or without either
+    /// the name.
+    var searchWords: [String] {
+        let codes = [kind == .crypto ? "" : isin.trimmed.uppercased(), symbol.trimmed].filter { !$0.isEmpty }
+        return codes.isEmpty && !name.isBlank ? [name.trimmed] : codes
+    }
+
+    private static func isIsin(_ text: String) -> Bool {
+        text.wholeMatch(of: /[A-Z]{2}[A-Z0-9]{9}[0-9]/) != nil
+    }
 
     /// The details, the price typed and the owners, or the first in error in
     /// the sheet's order.
@@ -96,7 +133,7 @@ struct HoldingDraft: Equatable, Sendable {
         Result { () throws(HoldingDraftError) in
             guard !name.isBlank else { throw .name }
             let isin = isin.trimmed.uppercased()
-            guard isin.isEmpty || isin.wholeMatch(of: /[A-Z]{2}[A-Z0-9]{9}[0-9]/) != nil else { throw .isin }
+            guard isin.isEmpty || Self.isIsin(isin) else { throw .isin }
             guard let quantity = ExactNumber.parse(quantity) else { throw .quantity }
             let price = price.isBlank ? nil : ExactNumber.parse(price, isPrice: true)
             guard price != nil || self.price.isBlank else { throw .price }
@@ -150,7 +187,7 @@ struct HoldingDraft: Equatable, Sendable {
     var priceNote: String {
         coinId == nil
             ? String(localized: "In euros, as of today. You bring it up to date by typing it again.")
-            : String(localized: "In euros. CoinGecko brings it up to date; type one only to correct it.")
+            : String(localized: "In euros. \(priceService.name) brings it up to date; type one only to correct it.")
     }
 
     /// What they are worth at the price typed.

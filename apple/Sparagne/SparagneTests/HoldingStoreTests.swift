@@ -5,7 +5,7 @@ import Testing
 @testable import Sparagne
 
 /// The investments on the store (`AppStore+Holdings.swift`), against the
-/// in-memory core: the sheet's writes, the coins' prices and the undo of each.
+/// in-memory core: the sheet's writes, the prices that come by themselves and the undo of each.
 struct HoldingStoreTests {
     private static func world() -> HoldingDraft {
         var draft = HoldingDraft(owner: "matteo")
@@ -21,7 +21,7 @@ struct HoldingStoreTests {
         var draft = HoldingDraft(owner: "matteo")
         draft.kind = .crypto
         draft.quantity = "0,5"
-        draft.pick(CoinPrices.Coin(id: "bitcoin", name: "Bitcoin", symbol: "btc", market_cap_rank: 1))
+        draft.pick(PriceCandidate(id: "bitcoin", name: "Bitcoin", symbol: "BTC"))
         return draft
     }
 
@@ -114,7 +114,7 @@ struct HoldingStoreTests {
             FakePriceTransport.json(#"{"bitcoin":{"eur":80000}}"#),
             FakePriceTransport.json(#"{"bitcoin":{"eur":81000}}"#)
         )
-        store.holdingPrices.service = CoinPrices(transport: transport)
+        store.holdingPrices.sources[.coinGecko] = CoinPrices(transport: transport)
         #expect(await store.createHolding(Self.bitcoin()))
         #expect(store.holdings.first?.value == nil)
 
@@ -142,14 +142,14 @@ struct HoldingStoreTests {
     func noAnswer() async throws {
         let store = try await TestStore.make()
         let transport = FakePriceTransport(SyncResponse(status: 429), FakePriceTransport.json(#"{"bitcoin":{"eur":80000}}"#))
-        store.holdingPrices.service = CoinPrices(transport: transport)
+        store.holdingPrices.sources[.coinGecko] = CoinPrices(transport: transport)
         #expect(await store.createHolding(Self.bitcoin()))
         await store.updateHoldingPrices(isAsked: false)
         #expect(store.presentedError == nil)
-        #expect(store.holdingPrices.failed)
+        #expect(store.holdingPrices.failed == [.coinGecko])
         #expect(store.holdings.first?.price == nil)
         await store.updateHoldingPrices(isAsked: false)
-        #expect(!store.holdingPrices.failed)
+        #expect(store.holdingPrices.failed.isEmpty)
         #expect(store.holdings.first?.value == 4_000_000)
     }
 
@@ -167,7 +167,7 @@ struct HoldingStoreTests {
             )
         }
         func write(_ price: ExactDecimal, over holding: HoldingView, isAsked: Bool = false) -> ExactDecimal? {
-            HoldingPriceUpdater.write(price, for: holding, today: "2026-12-20", isAsked: isAsked)?.price
+            HoldingPriceUpdater.write(DatedPrice(price: price, date: "2026-12-20"), for: holding, isAsked: isAsked)?.price
         }
         #expect(write("11", over: held("10", on: "2026-12-19")) == "11")
         #expect(write("10.001", over: held("10", on: "2026-12-19")) == nil)
@@ -181,11 +181,86 @@ struct HoldingStoreTests {
         let now = Date()
         let old = held("10", on: "2026-12-19")
         let service = CoinPrices(transport: FakePriceTransport(FakePriceTransport.json("{}")))
-        updater.service = service
-        #expect(updater.due([old, old], today: "2026-12-20", now: now, isAsked: false) == ["b"])
-        _ = await updater.fetch(["b"], now: now)
+        updater.sources[.coinGecko] = service
+        let key = PriceKey(service: .coinGecko, id: "b")
+        #expect(updater.due([old, old], today: "2026-12-20", now: now, isAsked: false) == [key])
+        _ = await updater.fetch([key], today: "2026-12-20", now: now)
         #expect(updater.due([old], today: "2026-12-20", now: now.addingTimeInterval(3_600), isAsked: false).isEmpty)
-        #expect(updater.due([old], today: "2026-12-20", now: now.addingTimeInterval(3_600), isAsked: true) == ["b"])
-        #expect(updater.due([old], today: "2026-12-20", now: now.addingTimeInterval(15_000), isAsked: false) == ["b"])
+        #expect(updater.due([old], today: "2026-12-20", now: now.addingTimeInterval(3_600), isAsked: true) == [key])
+        #expect(updater.due([old], today: "2026-12-20", now: now.addingTimeInterval(15_000), isAsked: false) == [key])
+    }
+
+    // MARK: - The listings' prices
+
+    private static func etf() -> HoldingDraft {
+        var draft = HoldingDraft(owner: "matteo")
+        draft.isin = "IE00BK5BQT80"
+        draft.quantity = "10"
+        draft.pick(PriceCandidate(id: "VWCE.DE", name: "All-World", symbol: "VWCE.DE", exchange: "XETRA", currency: "EUR"))
+        return draft
+    }
+
+    @Test("A listing's price is dated on its market's day, and today's typed one stands over it")
+    func listingPrice() async throws {
+        let store = try await TestStore.make()
+        let manager = try LedgerHistoryTests.attachManager(to: store)
+        let yesterday = try #require(NaiveDay.adding(-1, to: TestDay.today))
+        let yahoo = FakeYahoo(charts: ["VWCE.DE": FakeYahoo.chart("142.38", on: yesterday)])
+        store.holdingPrices.sources = [.yahoo: YahooPrices(transport: yahoo)]
+        #expect(await store.createHolding(Self.etf()))
+        await store.updateHoldingPrices(isAsked: false)
+        let holding = try #require(store.holdings.first)
+        #expect(holding.price == HoldingPrice(date: yesterday, price: "142.38", source: .priceService))
+        #expect(holding.value == 142_380)
+
+        // Answered a moment ago: not asked again by itself.
+        await store.updateHoldingPrices(isAsked: false)
+        #expect(await yahoo.paths.count == 1)
+
+        var edit = HoldingDraft(holding: holding)
+        edit.price = "150"
+        #expect(await store.updateHolding(holding, draft: edit))
+        await store.updateHoldingPrices(isAsked: true)
+        #expect(await yahoo.paths.count == 2)
+        #expect(store.holdings.first?.price == HoldingPrice(date: TestDay.today, price: "150", source: .manual))
+
+        // Unlinked, nobody is asked; undone, it has its listing again.
+        let linked = try #require(store.holdings.first)
+        var unlinked = HoldingDraft(holding: linked)
+        unlinked.unlinkPrice()
+        #expect(await store.updateHolding(linked, draft: unlinked))
+        #expect(store.holdings.first?.details.coinId == nil)
+        #expect(store.holdings.first?.details.isin == "IE00BK5BQT80")
+        await store.updateHoldingPrices(isAsked: true)
+        #expect(await yahoo.paths.count == 2)
+        await Self.undo(store, manager)
+        #expect(store.holdings.first?.details.coinId == "VWCE.DE")
+        #expect(store.presentedError == nil)
+    }
+
+    @Test("One round asks each service for its own; the one that does not answer stops nobody and is named")
+    func twoServices() async throws {
+        let store = try await TestStore.make()
+        let coins = FakePriceTransport(FakePriceTransport.json(#"{"bitcoin":{"eur":80000}}"#))
+        let yahoo = FakeYahoo(charts: ["VWCE.DE": SyncResponse(status: 429)])
+        store.holdingPrices.sources = [.coinGecko: CoinPrices(transport: coins), .yahoo: YahooPrices(transport: yahoo)]
+        #expect(await store.createHolding(Self.bitcoin()))
+        #expect(await store.createHolding(Self.etf()))
+        #expect(await store.createHolding(Self.world()))
+        await store.updateHoldingPrices(isAsked: false)
+        #expect(store.holdingPrices.failed == [.yahoo])
+        #expect(store.presentedError == nil)
+        #expect(store.holdings.first { $0.details.coinId == "bitcoin" }?.value == 4_000_000)
+        #expect(store.holdings.first { $0.details.coinId == "VWCE.DE" }?.price == nil)
+
+        // Only the one without an answer has its turn again.
+        await yahoo.set("VWCE.DE", FakeYahoo.chart("142.38", on: TestDay.today))
+        await store.updateHoldingPrices(isAsked: false)
+        #expect(await coins.paths.count == 1)
+        #expect(await yahoo.paths.count == 2)
+        #expect(store.holdingPrices.failed.isEmpty)
+        #expect(store.holdings.first { $0.details.coinId == "VWCE.DE" }?.value == 142_380)
+        // The one typed by hand is nobody's business.
+        #expect(store.holdings.first { $0.details.coinId == nil }?.price?.source == .manual)
     }
 }

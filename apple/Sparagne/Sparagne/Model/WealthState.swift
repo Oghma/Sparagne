@@ -77,7 +77,7 @@ nonisolated struct WealthIds: Equatable, Sendable {
     private(set) var assets: Set<Uuid> = []
     private(set) var templates: Set<Uuid> = []
     private(set) var holdings: Set<Uuid> = []
-    /// The investments whose price the write sets. A coin's comes by itself
+    /// The investments whose price the write sets. One can come by itself
     /// too, and stands in the way of no other step.
     private(set) var priced: Set<Uuid> = []
     /// The expenses recorded with an early repayment.

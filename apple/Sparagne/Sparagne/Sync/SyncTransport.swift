@@ -40,6 +40,9 @@ nonisolated protocol SyncTransport: Sendable {
 nonisolated struct URLSessionTransport: SyncTransport {
     let baseURL: URL
     var timeout: TimeInterval = 20
+    /// Said in place of the system's own, for a service that minds.
+    var userAgent: String?
+    var keepsCookies = true
 
     func send(_ request: SyncRequest) async throws -> SyncResponse {
         var base = baseURL.absoluteString
@@ -50,6 +53,8 @@ nonisolated struct URLSessionTransport: SyncTransport {
         var urlRequest = URLRequest(url: url, timeoutInterval: timeout)
         urlRequest.httpMethod = request.method
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+        urlRequest.httpShouldHandleCookies = keepsCookies
+        if let userAgent { urlRequest.setValue(userAgent, forHTTPHeaderField: "User-Agent") }
         if let bearer = request.bearer {
             urlRequest.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         }

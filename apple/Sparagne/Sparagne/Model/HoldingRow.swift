@@ -52,10 +52,16 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     }
 
     /// Days after which a price is marked old: a coin's comes by itself every
-    /// day, the others when somebody brings them.
+    /// day, a listing's on the days its market is open (four closed in a row
+    /// at Easter, and one more when the price did not move), the others when
+    /// somebody brings them.
     static func isStale(_ holding: HoldingView, today: NaiveDate) -> Bool {
         guard let date = holding.price?.date else { return false }
-        let limit = holding.details.coinId == nil ? 30 : 2
+        let limit = switch holding.details.priceKey?.service {
+        case .coinGecko: 2
+        case .yahoo: 6
+        case nil: 30
+        }
         guard let last = NaiveDay.adding(limit, to: date) else { return false }
         return last < today
     }
@@ -70,9 +76,16 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         }
     }
 
-    /// Whether the price service has a price to give for one of them.
-    static func hasCoins(_ holdings: [HoldingView]) -> Bool {
-        holdings.contains { !$0.archived && $0.details.coinId != nil }
+    /// The services with a price to give for one of them.
+    static func services(_ holdings: [HoldingView]) -> Set<PriceService> {
+        Set(holdings.compactMap { $0.archived ? nil : $0.details.priceKey?.service })
+    }
+
+    /// Whether to offer a price that comes by itself: an ISIN is there to look
+    /// it up by, and no listing was chosen yet.
+    var lacksListing: Bool {
+        let details = holding.details
+        return !holding.archived && details.holdingKind != .crypto && details.isin != nil && details.priceKey == nil
     }
 
     /// The name with the codes the row has no column for, then the owners.
@@ -85,7 +98,7 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     /// Under the date: where the price comes from, and that it is old.
     var priceNote: String? {
         guard let price = holding.price else { return nil }
-        let source = Self.source(price.source)
+        let source = Self.source(price.source, kind: holding.details.holdingKind)
         guard isStale else { return source }
         return holding.details.coinId == nil
             ? String(localized: "\(source). It is over a month old: type the new one.")
@@ -106,6 +119,7 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         }
         if let price = holding.price { parts.append(RecurringDayText.full(price.date)) }
         if let priceNote { parts.append(priceNote) }
+        if lacksListing { parts.append(WealthHint.linkPrice) }
         return parts.joined(separator: ", ")
     }
 
@@ -118,10 +132,10 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     }
 
     /// Where the price comes from, for the date's tooltip.
-    static func source(_ source: HoldingSource) -> String {
+    static func source(_ source: HoldingSource, kind: HoldingKind) -> String {
         switch source {
         case .manual: String(localized: "Typed by hand")
-        case .priceService: String(localized: "From CoinGecko")
+        case .priceService: String(localized: "From \(PriceService(kind).name)")
         }
     }
 

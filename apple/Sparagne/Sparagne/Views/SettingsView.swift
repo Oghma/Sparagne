@@ -134,11 +134,11 @@ private struct GeneralSettings: View {
 
             FormGroup(String(localized: "Investments")) {
                 SettingRow(
-                    label: String(localized: "Coins' prices"),
-                    note: String(localized: "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for them. It gets the coins' ids and your address on the network, never how many you hold. Off, it is asked only when you press Update prices or look a coin up.")
+                    label: String(localized: "Automatic prices"),
+                    note: String(localized: "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for the coins' prices and Yahoo Finance (query1.finance.yahoo.com) for the prices of ETFs and shares. They get the coins' ids, the symbols of the listings and your address on the network, never how many you hold; when you look one up, also the ISIN, the symbol or the name you typed. Off, they are asked only when you press Update prices or Look up.")
                 ) { note in
-                    FormSwitch(label: String(localized: "Coins' prices"), isOn: preferences.updatesCoinPrices, help: note) {
-                        preferences.updatesCoinPrices = $0
+                    FormSwitch(label: String(localized: "Automatic prices"), isOn: preferences.updatesHoldingPrices, help: note) {
+                        preferences.updatesHoldingPrices = $0
                     }
                 }
             }
