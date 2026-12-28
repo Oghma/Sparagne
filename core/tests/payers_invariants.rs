@@ -1396,6 +1396,8 @@ fn a_version_6_file_migrates_to_what_its_log_replays_to() {
              DROP TABLE loan_events;
              DROP TABLE loans;
              DROP TABLE assets;
+             DROP TABLE holding_operations;
+             DROP TABLE holding_skips;
              DROP TABLE holding_prices;
              DROP TABLE holdings;
              {VERSION_6_LOANS}

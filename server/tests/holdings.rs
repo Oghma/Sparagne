@@ -7,8 +7,9 @@ mod common;
 
 use common::{basics, day};
 use sparagne_core::{
-    Command, Core, ExactDecimal, HoldingDetails, HoldingKind, HoldingPatch, HoldingPrice,
-    HoldingSource, HoldingView, OwnerShare,
+    Command, Core, ExactDecimal, HoldingDetails, HoldingKind, HoldingOperation, HoldingPatch,
+    HoldingPlan, HoldingPrice, HoldingSource, HoldingView, OperationKind, OperationMoney,
+    OwnerShare,
 };
 use uuid::Uuid;
 
@@ -117,4 +118,78 @@ async fn an_owner_who_is_not_a_member_is_refused() {
     alice.sync(&api, vault).await;
     assert!(views(&api.state.core(), vault).is_empty());
     assert_eq!(alice.core.sync_state(vault).unwrap().rejected, 1);
+}
+
+fn operation(kind: OperationKind, quantity: &str) -> HoldingOperation {
+    HoldingOperation {
+        operation_kind: kind,
+        date: day(2026, 12, 7),
+        quantity: decimal(quantity),
+        money: OperationMoney::Total { amount: 10_000 },
+        fee: 0,
+        note: None,
+        external_ref: None,
+    }
+}
+
+/// Purchases of two devices add up, one installment is recorded once, and the
+/// second of two sales of the same coins is refused.
+#[tokio::test]
+async fn two_devices_recording_purchases_and_sales_converge() {
+    let api = common::Api::new();
+    let (mut alice, mut bob, vault, _wallet) = basics(&api).await;
+    let coin = alice.exec(vault, bitcoin("alice"));
+    let plan = HoldingPlan {
+        amount: 10_000,
+        day: 5,
+        start_date: day(2026, 12, 1),
+        end_date: None,
+        paused_from: None,
+    };
+    alice.exec(
+        vault,
+        Command::SetHoldingPlan {
+            holding_id: coin,
+            plan: Some(plan),
+        },
+    );
+    alice.sync(&api, vault).await;
+    bob.sync(&api, vault).await;
+
+    let add = |kind, quantity, plan_date| Command::AddHoldingOperation {
+        holding_id: coin,
+        operation: operation(kind, quantity),
+        plan_date,
+    };
+    let due = Some(day(2026, 12, 5));
+    alice.exec(vault, add(OperationKind::Buy, "0.25", None));
+    alice.exec(vault, add(OperationKind::Buy, "0.01", due));
+    bob.exec(vault, add(OperationKind::Buy, "0.5", None));
+    bob.exec(vault, add(OperationKind::Buy, "0.02", due));
+    for _ in 0..2 {
+        alice.sync(&api, vault).await;
+        bob.sync(&api, vault).await;
+    }
+    let expected = views(&api.state.core(), vault);
+    assert_eq!(expected[0].quantity, decimal("1.01"));
+    assert_eq!(expected[0].operations.len(), 3);
+    assert_eq!(bob.core.sync_state(vault).unwrap().rejected, 1);
+
+    alice.exec(vault, add(OperationKind::Sell, "0.6", None));
+    bob.exec(vault, add(OperationKind::Sell, "0.7", None));
+    for _ in 0..2 {
+        alice.sync(&api, vault).await;
+        bob.sync(&api, vault).await;
+    }
+    let expected = views(&api.state.core(), vault);
+    assert_eq!(expected[0].quantity, decimal("0.41"));
+    assert_eq!(bob.core.sync_state(vault).unwrap().rejected, 2);
+    for client in [&alice, &bob] {
+        assert_eq!(views(&client.core, vault), expected);
+        let today = day(2027, 1, 5);
+        assert_eq!(
+            client.core.holding_installments(vault, today).unwrap()[0].due,
+            [today]
+        );
+    }
 }

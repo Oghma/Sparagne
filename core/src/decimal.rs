@@ -47,6 +47,48 @@ impl ExactDecimal {
         let product = self.0.checked_mul(price.0)?;
         i64::try_from((product + cent / 2) / cent).ok()
     }
+
+    /// The price of each of `quantity` things that cost `cents` in all, to the
+    /// twelfth decimal, half up. [`ExactDecimal::cents_at`] gives `cents` back
+    /// from it for any quantity below ten billion. `None` for no things, a
+    /// negative amount or a price that does not fit.
+    #[must_use]
+    pub fn price_of(cents: i64, quantity: Self) -> Option<Self> {
+        let cost = i128::from(cents)
+            .checked_mul(ONE / 100)
+            .and_then(|cost| cost.checked_mul(ONE))
+            .filter(|cost| *cost >= 0 && !quantity.is_zero())?;
+        Self::fitting((cost + quantity.0 / 2) / quantity.0)
+    }
+
+    #[must_use]
+    pub const fn is_zero(self) -> bool {
+        self.0 == 0
+    }
+
+    /// `None` when the sum does not fit.
+    #[must_use]
+    pub fn plus(self, other: Self) -> Option<Self> {
+        Self::fitting(self.0 + other.0)
+    }
+
+    /// `None` below zero.
+    #[must_use]
+    pub fn minus(self, other: Self) -> Option<Self> {
+        Self::fitting(self.0 - other.0)
+    }
+
+    /// The part of `cents` that goes with `self` of `whole` things, half a
+    /// cent up; `None` when `whole` is none of them or the part does not fit.
+    #[must_use]
+    pub fn share_of(self, whole: Self, cents: i64) -> Option<i64> {
+        let part = self.0.checked_mul(i128::from(cents))? + whole.0 / 2;
+        i64::try_from(part.checked_div(whole.0)?).ok()
+    }
+
+    fn fitting(units: i128) -> Option<Self> {
+        (0..ONE * ONE).contains(&units).then_some(Self(units))
+    }
 }
 
 impl std::fmt::Display for ExactDecimal {
@@ -130,5 +172,40 @@ mod tests {
         assert_eq!(cents("1000000000", "0.00000834"), Some(834_000));
         assert_eq!(cents("0", "5"), Some(0));
         assert_eq!(cents("999999999999", "999999999999"), None);
+    }
+
+    #[test]
+    fn a_price_worked_out_gives_its_amount_back() {
+        for (cents, quantity) in [
+            (10_000, "0.734"),
+            (1, "3"),
+            (10_000_000_000, "7"),
+            (4_999, "0.00061234"),
+            (12_345, "9999999999"),
+        ] {
+            let quantity = decimal(quantity);
+            let price = ExactDecimal::price_of(cents, quantity).unwrap();
+            assert_eq!(quantity.cents_at(price), Some(cents));
+        }
+        let price = |cents, quantity| ExactDecimal::price_of(cents, decimal(quantity));
+        assert_eq!(price(10_000, "3"), Some(decimal("33.333333333333")));
+        assert_eq!(price(0, "3"), Some(decimal("0")));
+        assert_eq!(price(1, "0"), None);
+        assert_eq!(price(-1, "1"), None);
+        assert_eq!(price(100, "0.000000000001"), None);
+    }
+
+    #[test]
+    fn sums_and_shares_say_when_there_is_none() {
+        let one = decimal("1");
+        assert_eq!(decimal("0.1").plus(decimal("0.2")).unwrap(), decimal("0.3"));
+        assert_eq!(decimal("999999999999").plus(one), None);
+        assert_eq!(one.minus(decimal("0.4")).unwrap(), decimal("0.6"));
+        assert_eq!(one.minus(decimal("1.000000000001")), None);
+        assert_eq!(one.share_of(decimal("3"), 100), Some(33));
+        assert_eq!(one.share_of(decimal("2"), 101), Some(51));
+        assert_eq!(one.share_of(decimal("0"), 100), None);
+        let most = decimal("999999999999.999999999999");
+        assert_eq!(most.share_of(most, 10_000_000_000), Some(10_000_000_000));
     }
 }

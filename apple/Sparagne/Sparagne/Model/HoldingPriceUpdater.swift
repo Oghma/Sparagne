@@ -75,7 +75,7 @@ final class HoldingPriceUpdater {
         let new = HoldingPrice(date: price.date, price: price.price, source: .priceService)
         guard let held = holding.price else { return new }
         guard held.date < price.date || (isAsked && held.date == price.date) else { return nil }
-        let moved = ExactNumber.cents(holding.details.quantity, at: price.price) != holding.value
+        let moved = ExactNumber.cents(holding.quantity, at: price.price) != holding.value
         let ageing = NaiveDay.adding(1, to: held.date).map { $0 < price.date } ?? (held.date < price.date)
         return moved || ageing ? new : nil
     }

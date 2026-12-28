@@ -28,8 +28,9 @@ use serde::{Serialize, de::DeserializeOwned};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationPlanPatch, AllocationRule, AssetKind, AssetPatch,
     Command, CommandEnvelope, Core, Currency, Entry, ExactDecimal, FlowMode, Frequency,
-    HoldingDetails, HoldingKind, HoldingPatch, HoldingPrice, HoldingSource, OffsetDateTime,
-    OwnerShare, RecurringPatch, Schedule, TransactionFilter, TransactionKind, TransactionPatch,
+    HoldingDetails, HoldingKind, HoldingOperation, HoldingPatch, HoldingPlan, HoldingPrice,
+    HoldingSource, OffsetDateTime, OperationKind, OperationMoney, OwnerShare, RecurringPatch,
+    Schedule, TransactionFilter, TransactionKind, TransactionPatch,
     loan::{
         LoanEvent, LoanEventView, LoanInstallment, LoanPatch, LoanPayer, LoanTerms, PayerPart,
         PrepaymentMode,
@@ -629,7 +630,75 @@ fn every_command() -> Vec<Command> {
         Command::DeleteLoan { loan_id: id(11) },
         Command::ClearLoanOwners { loan_id: id(11) },
         Command::DeleteAsset { asset_id: id(15) },
+        Command::AddHoldingOperation {
+            holding_id: id(16),
+            operation: HoldingOperation {
+                operation_kind: OperationKind::Buy,
+                date: date("2026-12-07"),
+                quantity: decimal("0.734213"),
+                money: OperationMoney::Total { amount: 10_000 },
+                fee: 99,
+                note: Some("PAC".to_string()),
+                external_ref: Some("SCAL-1".to_string()),
+            },
+            plan_date: Some(date("2026-12-05")),
+        },
+        Command::AddHoldingOperation {
+            holding_id: id(16),
+            operation: plain_sale(),
+            plan_date: None,
+        },
+        Command::UpdateHoldingOperation {
+            holding_id: id(16),
+            operation_id: id(17),
+            operation: plain_sale(),
+        },
+        Command::RemoveHoldingOperation {
+            holding_id: id(16),
+            operation_id: id(17),
+        },
+        Command::RestoreHoldingOperation {
+            holding_id: id(16),
+            operation_id: id(17),
+        },
+        Command::SetHoldingPlan {
+            holding_id: id(16),
+            plan: Some(HoldingPlan {
+                amount: 10_000,
+                day: 5,
+                start_date: date("2026-01-01"),
+                end_date: Some(date("2030-12-31")),
+                paused_from: Some(date("2026-12-28")),
+            }),
+        },
+        Command::SetHoldingPlan {
+            holding_id: id(16),
+            plan: None,
+        },
+        Command::SkipHoldingInstallment {
+            holding_id: id(16),
+            date: date("2026-12-05"),
+        },
+        Command::ReopenHoldingInstallment {
+            holding_id: id(16),
+            date: date("2026-12-05"),
+        },
     ]
+}
+
+/// With nothing optional.
+fn plain_sale() -> HoldingOperation {
+    HoldingOperation {
+        operation_kind: OperationKind::Sell,
+        date: date("2026-12-28"),
+        quantity: decimal("2"),
+        money: OperationMoney::Unit {
+            price: decimal("136.42"),
+        },
+        fee: 0,
+        note: None,
+        external_ref: None,
+    }
 }
 
 fn decimal(text: &str) -> ExactDecimal {

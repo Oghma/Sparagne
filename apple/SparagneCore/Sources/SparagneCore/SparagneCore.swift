@@ -728,6 +728,13 @@ public protocol CoreHandleProtocol: AnyObject, Sendable {
     func forgetVault(vaultId: Uuid) throws  -> UInt32
     
     /**
+     * The savings plans of the active investments, each with the
+     * installments up to `today` waiting to be recorded or skipped. `today`
+     * comes from the app, in the system timezone.
+     */
+    func holdingInstallments(vaultId: Uuid, today: NaiveDate) throws  -> [HoldingInstallments]
+    
+    /**
      * Every investment of the vault, archived included, by name.
      */
     func holdings(vaultId: Uuid) throws  -> [HoldingView]
@@ -1300,6 +1307,22 @@ open func forgetVault(vaultId: Uuid)throws  -> UInt32  {
     uniffi_sparagne_core_fn_method_corehandle_forget_vault(
             self.uniffiCloneHandle(),
         FfiConverterTypeUuid_lower(vaultId),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The savings plans of the active investments, each with the
+     * installments up to `today` waiting to be recorded or skipped. `today`
+     * comes from the app, in the system timezone.
+     */
+open func holdingInstallments(vaultId: Uuid, today: NaiveDate)throws  -> [HoldingInstallments]  {
+    return try  FfiConverterSequenceTypeHoldingInstallments.lift(try rustCallWithError(FfiConverterTypeDomainError_lift) {
+        uniffiCallStatus in
+    uniffi_sparagne_core_fn_method_corehandle_holding_installments(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeUuid_lower(vaultId),
+        FfiConverterTypeNaiveDate_lower(today),uniffiCallStatus
     )
 })
 }
@@ -3830,11 +3853,12 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
      */
     public var coinId: String?
     /**
-     * How many; 0 once sold.
+     * How many were held before the first operation: all of them while there
+     * is none. [`HoldingView::quantity`] is how many there are now.
      */
     public var quantity: ExactDecimal
     /**
-     * What was paid for them in all, minor units, `0..=MAX_LOAN_AMOUNT`;
+     * What was paid for those in all, minor units, `0..=MAX_LOAN_AMOUNT`;
      * `None` when unknown.
      */
     public var invested: Int64?
@@ -3858,10 +3882,11 @@ public struct HoldingDetails: Equatable, Hashable, Codable {
          * (`VWCE.DE`) for the other kinds. `None` for one nobody asks about.
          */coinId: String? = nil, 
         /**
-         * How many; 0 once sold.
+         * How many were held before the first operation: all of them while there
+         * is none. [`HoldingView::quantity`] is how many there are now.
          */quantity: ExactDecimal, 
         /**
-         * What was paid for them in all, minor units, `0..=MAX_LOAN_AMOUNT`;
+         * What was paid for those in all, minor units, `0..=MAX_LOAN_AMOUNT`;
          * `None` when unknown.
          */invested: Int64? = nil, note: String? = nil) {
         self.holdingKind = holdingKind
@@ -3926,6 +3951,274 @@ public func FfiConverterTypeHoldingDetails_lift(_ buf: RustBuffer) throws -> Hol
 #endif
 @Sendable public func FfiConverterTypeHoldingDetails_lower(_ value: HoldingDetails) -> RustBuffer {
     return FfiConverterTypeHoldingDetails.lower(value)
+}
+
+
+/**
+ * The installments of an active holding's plan.
+ */
+public struct HoldingInstallments: Equatable, Hashable, Codable {
+    public var holdingId: Uuid
+    public var plan: HoldingPlan
+    /**
+     * Neither recorded nor skipped, the oldest first; may be empty.
+     */
+    public var due: [NaiveDate]
+    /**
+     * The first still to come.
+     */
+    public var next: NaiveDate?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(holdingId: Uuid, plan: HoldingPlan, 
+        /**
+         * Neither recorded nor skipped, the oldest first; may be empty.
+         */due: [NaiveDate], 
+        /**
+         * The first still to come.
+         */next: NaiveDate?) {
+        self.holdingId = holdingId
+        self.plan = plan
+        self.due = due
+        self.next = next
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension HoldingInstallments: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHoldingInstallments: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HoldingInstallments {
+        return
+            try HoldingInstallments(
+                holdingId: FfiConverterTypeUuid.read(from: &buf), 
+                plan: FfiConverterTypeHoldingPlan.read(from: &buf), 
+                due: FfiConverterSequenceTypeNaiveDate.read(from: &buf), 
+                next: FfiConverterOptionTypeNaiveDate.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HoldingInstallments, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.holdingId, into: &buf)
+        FfiConverterTypeHoldingPlan.write(value.plan, into: &buf)
+        FfiConverterSequenceTypeNaiveDate.write(value.due, into: &buf)
+        FfiConverterOptionTypeNaiveDate.write(value.next, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoldingInstallments_lift(_ buf: RustBuffer) throws -> HoldingInstallments {
+    return try FfiConverterTypeHoldingInstallments.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHoldingInstallments_lower(_ value: HoldingInstallments) -> RustBuffer {
+    return FfiConverterTypeHoldingInstallments.lower(value)
+}
+
+
+/**
+ * A purchase or a sale of a holding. No movement: the ledger does not know
+ * it.
+ */
+public struct HoldingOperation: Equatable, Hashable, Codable {
+    public var operationKind: OperationKind
+    public var date: NaiveDate
+    /**
+     * More than 0.
+     */
+    public var quantity: ExactDecimal
+    public var money: OperationMoney
+    /**
+     * Paid on top of a purchase, or kept out of a sale; minor units, `>= 0`.
+     */
+    public var fee: Int64
+    public var note: String?
+    /**
+     * The broker's own name for it, which no other operation of the holding
+     * may have: how an import will know one it already read.
+     */
+    public var externalRef: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(operationKind: OperationKind, date: NaiveDate, 
+        /**
+         * More than 0.
+         */quantity: ExactDecimal, money: OperationMoney, 
+        /**
+         * Paid on top of a purchase, or kept out of a sale; minor units, `>= 0`.
+         */fee: Int64 = Int64(0), note: String? = nil, 
+        /**
+         * The broker's own name for it, which no other operation of the holding
+         * may have: how an import will know one it already read.
+         */externalRef: String? = nil) {
+        self.operationKind = operationKind
+        self.date = date
+        self.quantity = quantity
+        self.money = money
+        self.fee = fee
+        self.note = note
+        self.externalRef = externalRef
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension HoldingOperation: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHoldingOperation: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HoldingOperation {
+        return
+            try HoldingOperation(
+                operationKind: FfiConverterTypeOperationKind.read(from: &buf), 
+                date: FfiConverterTypeNaiveDate.read(from: &buf), 
+                quantity: FfiConverterTypeExactDecimal.read(from: &buf), 
+                money: FfiConverterTypeOperationMoney.read(from: &buf), 
+                fee: FfiConverterInt64.read(from: &buf), 
+                note: FfiConverterOptionString.read(from: &buf), 
+                externalRef: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HoldingOperation, into buf: inout [UInt8]) {
+        FfiConverterTypeOperationKind.write(value.operationKind, into: &buf)
+        FfiConverterTypeNaiveDate.write(value.date, into: &buf)
+        FfiConverterTypeExactDecimal.write(value.quantity, into: &buf)
+        FfiConverterTypeOperationMoney.write(value.money, into: &buf)
+        FfiConverterInt64.write(value.fee, into: &buf)
+        FfiConverterOptionString.write(value.note, into: &buf)
+        FfiConverterOptionString.write(value.externalRef, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoldingOperation_lift(_ buf: RustBuffer) throws -> HoldingOperation {
+    return try FfiConverterTypeHoldingOperation.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHoldingOperation_lower(_ value: HoldingOperation) -> RustBuffer {
+    return FfiConverterTypeHoldingOperation.lower(value)
+}
+
+
+/**
+ * An operation as the UI sees it.
+ */
+public struct HoldingOperationView: Equatable, Hashable, Codable {
+    public var id: Uuid
+    public var operation: HoldingOperation
+    /**
+     * The installment of the savings plan it is, by its due date.
+     */
+    public var planDate: NaiveDate?
+    public var unitPrice: ExactDecimal
+    /**
+     * Fee aside.
+     */
+    public var amount: Int64
+    /**
+     * What a sale made over the average cost of what it sold, fee off;
+     * `None` for a purchase, or when that cost is not known.
+     */
+    public var realised: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: Uuid, operation: HoldingOperation, 
+        /**
+         * The installment of the savings plan it is, by its due date.
+         */planDate: NaiveDate?, unitPrice: ExactDecimal, 
+        /**
+         * Fee aside.
+         */amount: Int64, 
+        /**
+         * What a sale made over the average cost of what it sold, fee off;
+         * `None` for a purchase, or when that cost is not known.
+         */realised: Int64?) {
+        self.id = id
+        self.operation = operation
+        self.planDate = planDate
+        self.unitPrice = unitPrice
+        self.amount = amount
+        self.realised = realised
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension HoldingOperationView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHoldingOperationView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HoldingOperationView {
+        return
+            try HoldingOperationView(
+                id: FfiConverterTypeUuid.read(from: &buf), 
+                operation: FfiConverterTypeHoldingOperation.read(from: &buf), 
+                planDate: FfiConverterOptionTypeNaiveDate.read(from: &buf), 
+                unitPrice: FfiConverterTypeExactDecimal.read(from: &buf), 
+                amount: FfiConverterInt64.read(from: &buf), 
+                realised: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HoldingOperationView, into buf: inout [UInt8]) {
+        FfiConverterTypeUuid.write(value.id, into: &buf)
+        FfiConverterTypeHoldingOperation.write(value.operation, into: &buf)
+        FfiConverterOptionTypeNaiveDate.write(value.planDate, into: &buf)
+        FfiConverterTypeExactDecimal.write(value.unitPrice, into: &buf)
+        FfiConverterInt64.write(value.amount, into: &buf)
+        FfiConverterOptionInt64.write(value.realised, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoldingOperationView_lift(_ buf: RustBuffer) throws -> HoldingOperationView {
+    return try FfiConverterTypeHoldingOperationView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHoldingOperationView_lower(_ value: HoldingOperationView) -> RustBuffer {
+    return FfiConverterTypeHoldingOperationView.lower(value)
 }
 
 
@@ -4025,6 +4318,97 @@ public func FfiConverterTypeHoldingPatch_lift(_ buf: RustBuffer) throws -> Holdi
 
 
 /**
+ * A savings plan: the same amount every month, bought by the broker. It
+ * records nothing by itself; [`crate::Core::holding_installments`] says which
+ * installments wait to be recorded or skipped.
+ */
+public struct HoldingPlan: Equatable, Hashable, Codable {
+    /**
+     * Of each installment, minor units, `0 < amount <= MAX_LOAN_AMOUNT`.
+     */
+    public var amount: Int64
+    /**
+     * 1..=31, clamped to the last day of shorter months.
+     */
+    public var day: UInt8
+    public var startDate: NaiveDate
+    public var endDate: NaiveDate?
+    /**
+     * Set while it is paused: no installment is due from this day on, the
+     * ones before still are.
+     */
+    public var pausedFrom: NaiveDate?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Of each installment, minor units, `0 < amount <= MAX_LOAN_AMOUNT`.
+         */amount: Int64, 
+        /**
+         * 1..=31, clamped to the last day of shorter months.
+         */day: UInt8, startDate: NaiveDate, endDate: NaiveDate? = nil, 
+        /**
+         * Set while it is paused: no installment is due from this day on, the
+         * ones before still are.
+         */pausedFrom: NaiveDate? = nil) {
+        self.amount = amount
+        self.day = day
+        self.startDate = startDate
+        self.endDate = endDate
+        self.pausedFrom = pausedFrom
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension HoldingPlan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHoldingPlan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HoldingPlan {
+        return
+            try HoldingPlan(
+                amount: FfiConverterInt64.read(from: &buf), 
+                day: FfiConverterUInt8.read(from: &buf), 
+                startDate: FfiConverterTypeNaiveDate.read(from: &buf), 
+                endDate: FfiConverterOptionTypeNaiveDate.read(from: &buf), 
+                pausedFrom: FfiConverterOptionTypeNaiveDate.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HoldingPlan, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.amount, into: &buf)
+        FfiConverterUInt8.write(value.day, into: &buf)
+        FfiConverterTypeNaiveDate.write(value.startDate, into: &buf)
+        FfiConverterOptionTypeNaiveDate.write(value.endDate, into: &buf)
+        FfiConverterOptionTypeNaiveDate.write(value.pausedFrom, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoldingPlan_lift(_ buf: RustBuffer) throws -> HoldingPlan {
+    return try FfiConverterTypeHoldingPlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHoldingPlan_lower(_ value: HoldingPlan) -> RustBuffer {
+    return FfiConverterTypeHoldingPlan.lower(value)
+}
+
+
+/**
  * The price of one unit on a day, in euro.
  */
 public struct HoldingPrice: Equatable, Hashable, Codable {
@@ -4092,6 +4476,29 @@ public struct HoldingView: Equatable, Hashable, Codable {
     public var id: Uuid
     public var details: HoldingDetails
     /**
+     * How many there are now: the details' and every operation since.
+     */
+    public var quantity: ExactDecimal
+    /**
+     * What the ones held now cost, at the average cost once some were sold;
+     * `None` when it is not known.
+     */
+    public var invested: Int64?
+    /**
+     * What the sales made in all; `None` without any, or when the cost of one
+     * is not known.
+     */
+    public var realised: Int64?
+    /**
+     * In the order they count: by date, a day's purchases before its sales.
+     */
+    public var operations: [HoldingOperationView]
+    public var plan: HoldingPlan?
+    /**
+     * The installments skipped, by due date.
+     */
+    public var skipped: [NaiveDate]
+    /**
      * As the commands set them, in their order.
      */
     public var owners: [OwnerShare]
@@ -4100,7 +4507,7 @@ public struct HoldingView: Equatable, Hashable, Codable {
      */
     public var price: HoldingPrice?
     /**
-     * The quantity at that price, minor units.
+     * The quantity held now at that price, minor units.
      */
     public var value: Int64?
     public var archived: Bool
@@ -4110,16 +4517,39 @@ public struct HoldingView: Equatable, Hashable, Codable {
     // declare one manually.
     public init(id: Uuid, details: HoldingDetails, 
         /**
+         * How many there are now: the details' and every operation since.
+         */quantity: ExactDecimal, 
+        /**
+         * What the ones held now cost, at the average cost once some were sold;
+         * `None` when it is not known.
+         */invested: Int64?, 
+        /**
+         * What the sales made in all; `None` without any, or when the cost of one
+         * is not known.
+         */realised: Int64?, 
+        /**
+         * In the order they count: by date, a day's purchases before its sales.
+         */operations: [HoldingOperationView], plan: HoldingPlan?, 
+        /**
+         * The installments skipped, by due date.
+         */skipped: [NaiveDate], 
+        /**
          * As the commands set them, in their order.
          */owners: [OwnerShare], 
         /**
          * The price of the latest day, `None` before the first.
          */price: HoldingPrice?, 
         /**
-         * The quantity at that price, minor units.
+         * The quantity held now at that price, minor units.
          */value: Int64?, archived: Bool, createdBy: String) {
         self.id = id
         self.details = details
+        self.quantity = quantity
+        self.invested = invested
+        self.realised = realised
+        self.operations = operations
+        self.plan = plan
+        self.skipped = skipped
         self.owners = owners
         self.price = price
         self.value = value
@@ -4145,6 +4575,12 @@ public struct FfiConverterTypeHoldingView: FfiConverterRustBuffer {
             try HoldingView(
                 id: FfiConverterTypeUuid.read(from: &buf), 
                 details: FfiConverterTypeHoldingDetails.read(from: &buf), 
+                quantity: FfiConverterTypeExactDecimal.read(from: &buf), 
+                invested: FfiConverterOptionInt64.read(from: &buf), 
+                realised: FfiConverterOptionInt64.read(from: &buf), 
+                operations: FfiConverterSequenceTypeHoldingOperationView.read(from: &buf), 
+                plan: FfiConverterOptionTypeHoldingPlan.read(from: &buf), 
+                skipped: FfiConverterSequenceTypeNaiveDate.read(from: &buf), 
                 owners: FfiConverterSequenceTypeOwnerShare.read(from: &buf), 
                 price: FfiConverterOptionTypeHoldingPrice.read(from: &buf), 
                 value: FfiConverterOptionInt64.read(from: &buf), 
@@ -4156,6 +4592,12 @@ public struct FfiConverterTypeHoldingView: FfiConverterRustBuffer {
     public static func write(_ value: HoldingView, into buf: inout [UInt8]) {
         FfiConverterTypeUuid.write(value.id, into: &buf)
         FfiConverterTypeHoldingDetails.write(value.details, into: &buf)
+        FfiConverterTypeExactDecimal.write(value.quantity, into: &buf)
+        FfiConverterOptionInt64.write(value.invested, into: &buf)
+        FfiConverterOptionInt64.write(value.realised, into: &buf)
+        FfiConverterSequenceTypeHoldingOperationView.write(value.operations, into: &buf)
+        FfiConverterOptionTypeHoldingPlan.write(value.plan, into: &buf)
+        FfiConverterSequenceTypeNaiveDate.write(value.skipped, into: &buf)
         FfiConverterSequenceTypeOwnerShare.write(value.owners, into: &buf)
         FfiConverterOptionTypeHoldingPrice.write(value.price, into: &buf)
         FfiConverterOptionInt64.write(value.value, into: &buf)
@@ -10396,6 +10838,46 @@ public enum Command: Equatable, Hashable, Codable {
      */
     case removeHoldingPrice(holdingId: Uuid, date: NaiveDate
     )
+    /**
+     * A purchase or a sale of an active holding; its id is the command id.
+     * `plan_date` is the due date of the savings plan's installment it is, a
+     * purchase of a month not recorded or skipped yet; the plan itself is not
+     * asked, since another member may have just changed it.
+     */
+    case addHoldingOperation(holdingId: Uuid, operation: HoldingOperation, planDate: NaiveDate? = nil
+    )
+    /**
+     * Replaces the whole operation; the installment it is stays.
+     */
+    case updateHoldingOperation(holdingId: Uuid, operationId: Uuid, operation: HoldingOperation
+    )
+    /**
+     * Refused when a sale would be left with nothing to sell. Its
+     * installment is due again.
+     */
+    case removeHoldingOperation(holdingId: Uuid, operationId: Uuid
+    )
+    /**
+     * Brings back a removed operation as it was.
+     */
+    case restoreHoldingOperation(holdingId: Uuid, operationId: Uuid
+    )
+    /**
+     * The savings plan of an active holding, in place of the one it has;
+     * `None` takes it away. What was recorded or skipped stays.
+     */
+    case setHoldingPlan(holdingId: Uuid, plan: HoldingPlan?
+    )
+    /**
+     * The broker bought nothing for the installment due on `date`.
+     */
+    case skipHoldingInstallment(holdingId: Uuid, date: NaiveDate
+    )
+    /**
+     * Takes a skip back: the installment is due again.
+     */
+    case reopenHoldingInstallment(holdingId: Uuid, date: NaiveDate
+    )
 
 
 
@@ -10597,6 +11079,27 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         )
         
         case 61: return .removeHoldingPrice(holdingId: try FfiConverterTypeUuid.read(from: &buf), date: try FfiConverterTypeNaiveDate.read(from: &buf)
+        )
+        
+        case 62: return .addHoldingOperation(holdingId: try FfiConverterTypeUuid.read(from: &buf), operation: try FfiConverterTypeHoldingOperation.read(from: &buf), planDate: try FfiConverterOptionTypeNaiveDate.read(from: &buf)
+        )
+        
+        case 63: return .updateHoldingOperation(holdingId: try FfiConverterTypeUuid.read(from: &buf), operationId: try FfiConverterTypeUuid.read(from: &buf), operation: try FfiConverterTypeHoldingOperation.read(from: &buf)
+        )
+        
+        case 64: return .removeHoldingOperation(holdingId: try FfiConverterTypeUuid.read(from: &buf), operationId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 65: return .restoreHoldingOperation(holdingId: try FfiConverterTypeUuid.read(from: &buf), operationId: try FfiConverterTypeUuid.read(from: &buf)
+        )
+        
+        case 66: return .setHoldingPlan(holdingId: try FfiConverterTypeUuid.read(from: &buf), plan: try FfiConverterOptionTypeHoldingPlan.read(from: &buf)
+        )
+        
+        case 67: return .skipHoldingInstallment(holdingId: try FfiConverterTypeUuid.read(from: &buf), date: try FfiConverterTypeNaiveDate.read(from: &buf)
+        )
+        
+        case 68: return .reopenHoldingInstallment(holdingId: try FfiConverterTypeUuid.read(from: &buf), date: try FfiConverterTypeNaiveDate.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -10974,6 +11477,50 @@ public struct FfiConverterTypeCommand: FfiConverterRustBuffer {
         
         case let .removeHoldingPrice(holdingId,date):
             writeInt(&buf, Int32(61))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeNaiveDate.write(date, into: &buf)
+            
+        
+        case let .addHoldingOperation(holdingId,operation,planDate):
+            writeInt(&buf, Int32(62))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeHoldingOperation.write(operation, into: &buf)
+            FfiConverterOptionTypeNaiveDate.write(planDate, into: &buf)
+            
+        
+        case let .updateHoldingOperation(holdingId,operationId,operation):
+            writeInt(&buf, Int32(63))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeUuid.write(operationId, into: &buf)
+            FfiConverterTypeHoldingOperation.write(operation, into: &buf)
+            
+        
+        case let .removeHoldingOperation(holdingId,operationId):
+            writeInt(&buf, Int32(64))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeUuid.write(operationId, into: &buf)
+            
+        
+        case let .restoreHoldingOperation(holdingId,operationId):
+            writeInt(&buf, Int32(65))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeUuid.write(operationId, into: &buf)
+            
+        
+        case let .setHoldingPlan(holdingId,plan):
+            writeInt(&buf, Int32(66))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterOptionTypeHoldingPlan.write(plan, into: &buf)
+            
+        
+        case let .skipHoldingInstallment(holdingId,date):
+            writeInt(&buf, Int32(67))
+            FfiConverterTypeUuid.write(holdingId, into: &buf)
+            FfiConverterTypeNaiveDate.write(date, into: &buf)
+            
+        
+        case let .reopenHoldingInstallment(holdingId,date):
+            writeInt(&buf, Int32(68))
             FfiConverterTypeUuid.write(holdingId, into: &buf)
             FfiConverterTypeNaiveDate.write(date, into: &buf)
             
@@ -12169,6 +12716,159 @@ public func FfiConverterTypeMergeConflictKind_lift(_ buf: RustBuffer) throws -> 
 #endif
 @Sendable public func FfiConverterTypeMergeConflictKind_lower(_ value: MergeConflictKind) -> RustBuffer {
     return FfiConverterTypeMergeConflictKind.lower(value)
+}
+
+
+
+/**
+ * A purchase or a sale.
+ */
+
+public enum OperationKind: Equatable, Hashable, Codable, CaseIterable {
+    
+    case buy
+    case sell
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension OperationKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOperationKind: FfiConverterRustBuffer {
+    typealias SwiftType = OperationKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OperationKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .buy
+        
+        case 2: return .sell
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: OperationKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .buy:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .sell:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOperationKind_lift(_ buf: RustBuffer) throws -> OperationKind {
+    return try FfiConverterTypeOperationKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOperationKind_lower(_ value: OperationKind) -> RustBuffer {
+    return FfiConverterTypeOperationKind.lower(value)
+}
+
+
+
+/**
+ * The money of an operation as it was typed, fee aside. The other figure
+ * follows from the quantity and is never stored, so the two cannot disagree.
+ */
+
+public enum OperationMoney: Equatable, Hashable, Codable {
+    
+    /**
+     * Each one's price, in euro: the amount is the quantity at it, half a
+     * cent up.
+     */
+    case unit(price: ExactDecimal
+    )
+    /**
+     * All of them, minor units, `0..=MAX_LOAN_AMOUNT`: the price of one is
+     * worked out to the twelfth decimal ([`ExactDecimal::price_of`]).
+     */
+    case total(amount: Int64
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension OperationMoney: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOperationMoney: FfiConverterRustBuffer {
+    typealias SwiftType = OperationMoney
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OperationMoney {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .unit(price: try FfiConverterTypeExactDecimal.read(from: &buf)
+        )
+        
+        case 2: return .total(amount: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: OperationMoney, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .unit(price):
+            writeInt(&buf, Int32(1))
+            FfiConverterTypeExactDecimal.write(price, into: &buf)
+            
+        
+        case let .total(amount):
+            writeInt(&buf, Int32(2))
+            FfiConverterInt64.write(amount, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOperationMoney_lift(_ buf: RustBuffer) throws -> OperationMoney {
+    return try FfiConverterTypeOperationMoney.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOperationMoney_lower(_ value: OperationMoney) -> RustBuffer {
+    return FfiConverterTypeOperationMoney.lower(value)
 }
 
 
@@ -13530,6 +14230,30 @@ fileprivate struct FfiConverterOptionTypeCategorySuggestion: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHoldingPlan: FfiConverterRustBuffer {
+    typealias SwiftType = HoldingPlan?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHoldingPlan.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHoldingPlan.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHoldingPrice: FfiConverterRustBuffer {
     typealias SwiftType = HoldingPrice?
 
@@ -14475,6 +15199,56 @@ fileprivate struct FfiConverterSequenceTypeFlowView: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeFlowView.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHoldingInstallments: FfiConverterRustBuffer {
+    typealias SwiftType = [HoldingInstallments]
+
+    public static func write(_ value: [HoldingInstallments], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHoldingInstallments.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HoldingInstallments] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HoldingInstallments]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHoldingInstallments.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHoldingOperationView: FfiConverterRustBuffer {
+    typealias SwiftType = [HoldingOperationView]
+
+    public static func write(_ value: [HoldingOperationView], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHoldingOperationView.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HoldingOperationView] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HoldingOperationView]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHoldingOperationView.read(from: &buf))
         }
         return seq
     }
@@ -16108,6 +16882,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_forget_vault() != 3963) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sparagne_core_checksum_method_corehandle_holding_installments() != 38756) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sparagne_core_checksum_method_corehandle_holdings() != 19113) {

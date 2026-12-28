@@ -88,7 +88,9 @@ nonisolated extension Command {
             .loans
         case .createAsset, .updateAsset, .archiveAsset, .restoreAsset, .deleteAsset,
              .createHolding, .updateHolding, .archiveHolding, .restoreHolding, .deleteHolding,
-             .setHoldingPrice, .removeHoldingPrice:
+             .setHoldingPrice, .removeHoldingPrice,
+             .addHoldingOperation, .updateHoldingOperation, .removeHoldingOperation, .restoreHoldingOperation,
+             .setHoldingPlan, .skipHoldingInstallment, .reopenHoldingInstallment:
             .assets
         }
     }

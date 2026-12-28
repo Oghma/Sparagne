@@ -38,6 +38,9 @@ fn the_seed_example_writes_the_vault_it_describes() {
         assert_eq!(core.assets(vault).unwrap().len(), 1, "{today}");
         assert_eq!(core.loans(vault).unwrap().len(), 3, "{today}");
         assert_eq!(core.holdings(vault).unwrap().len(), 2, "{today}");
+        let plans = core.holding_installments(vault, today).unwrap();
+        assert_eq!(plans.len(), 1, "{today}");
+        assert_eq!(plans[0].due.len(), 1, "{today}");
         // Five periods, this month's not decided yet.
         assert!(core.allocation_plan(vault).unwrap().is_some(), "{today}");
         assert_eq!(core.allocation_runs(vault, 100).unwrap().len(), 4);

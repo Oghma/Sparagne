@@ -9,7 +9,7 @@ use crate::{
     Currency, FlowMode,
     allocation::{AllocationLine, AllocationMove, AllocationPlanPatch},
     asset::{AssetKind, AssetPatch, OwnerShare},
-    holding::{HoldingDetails, HoldingPatch, HoldingPrice},
+    holding::{HoldingDetails, HoldingOperation, HoldingPatch, HoldingPlan, HoldingPrice},
     loan::{LoanEvent, LoanPatch, LoanPayer, LoanTerms},
     recurring::Schedule,
     store::str_enum,
@@ -484,6 +484,56 @@ pub enum Command {
         #[serde(with = "crate::when::serde_date")]
         date: Date,
     },
+    /// A purchase or a sale of an active holding; its id is the command id.
+    /// `plan_date` is the due date of the savings plan's installment it is, a
+    /// purchase of a month not recorded or skipped yet; the plan itself is not
+    /// asked, since another member may have just changed it.
+    AddHoldingOperation {
+        holding_id: Uuid,
+        operation: HoldingOperation,
+        #[serde(
+            default,
+            with = "crate::when::serde_date::option",
+            skip_serializing_if = "Option::is_none"
+        )]
+        #[uniffi(default = None)]
+        plan_date: Option<Date>,
+    },
+    /// Replaces the whole operation; the installment it is stays.
+    UpdateHoldingOperation {
+        holding_id: Uuid,
+        operation_id: Uuid,
+        operation: HoldingOperation,
+    },
+    /// Refused when a sale would be left with nothing to sell. Its
+    /// installment is due again.
+    RemoveHoldingOperation {
+        holding_id: Uuid,
+        operation_id: Uuid,
+    },
+    /// Brings back a removed operation as it was.
+    RestoreHoldingOperation {
+        holding_id: Uuid,
+        operation_id: Uuid,
+    },
+    /// The savings plan of an active holding, in place of the one it has;
+    /// `None` takes it away. What was recorded or skipped stays.
+    SetHoldingPlan {
+        holding_id: Uuid,
+        plan: Option<HoldingPlan>,
+    },
+    /// The broker bought nothing for the installment due on `date`.
+    SkipHoldingInstallment {
+        holding_id: Uuid,
+        #[serde(with = "crate::when::serde_date")]
+        date: Date,
+    },
+    /// Takes a skip back: the installment is due again.
+    ReopenHoldingInstallment {
+        holding_id: Uuid,
+        #[serde(with = "crate::when::serde_date")]
+        date: Date,
+    },
 }
 
 /// The fields [`Command::UpdateTransaction`] can change.
@@ -700,7 +750,14 @@ macro_rules! person_slot {
             | Self::RestoreHolding { .. }
             | Self::DeleteHolding { .. }
             | Self::SetHoldingPrice { .. }
-            | Self::RemoveHoldingPrice { .. } => PersonSlot::Nobody,
+            | Self::RemoveHoldingPrice { .. }
+            | Self::AddHoldingOperation { .. }
+            | Self::UpdateHoldingOperation { .. }
+            | Self::RemoveHoldingOperation { .. }
+            | Self::RestoreHoldingOperation { .. }
+            | Self::SetHoldingPlan { .. }
+            | Self::SkipHoldingInstallment { .. }
+            | Self::ReopenHoldingInstallment { .. } => PersonSlot::Nobody,
         }
     };
 }
@@ -772,6 +829,13 @@ impl Command {
             Self::DeleteHolding { .. } => "delete_holding",
             Self::SetHoldingPrice { .. } => "set_holding_price",
             Self::RemoveHoldingPrice { .. } => "remove_holding_price",
+            Self::AddHoldingOperation { .. } => "add_holding_operation",
+            Self::UpdateHoldingOperation { .. } => "update_holding_operation",
+            Self::RemoveHoldingOperation { .. } => "remove_holding_operation",
+            Self::RestoreHoldingOperation { .. } => "restore_holding_operation",
+            Self::SetHoldingPlan { .. } => "set_holding_plan",
+            Self::SkipHoldingInstallment { .. } => "skip_holding_installment",
+            Self::ReopenHoldingInstallment { .. } => "reopen_holding_installment",
         }
     }
 
@@ -837,7 +901,14 @@ impl Command {
             | Self::RestoreHolding { .. }
             | Self::DeleteHolding { .. }
             | Self::SetHoldingPrice { .. }
-            | Self::RemoveHoldingPrice { .. } => None,
+            | Self::RemoveHoldingPrice { .. }
+            | Self::AddHoldingOperation { .. }
+            | Self::UpdateHoldingOperation { .. }
+            | Self::RemoveHoldingOperation { .. }
+            | Self::RestoreHoldingOperation { .. }
+            | Self::SetHoldingPlan { .. }
+            | Self::SkipHoldingInstallment { .. }
+            | Self::ReopenHoldingInstallment { .. } => None,
         }
     }
 
@@ -891,6 +962,8 @@ impl Command {
             Self::UpdateAsset { patch, .. } => &mut patch.note,
             Self::CreateHolding { details, .. } => &mut details.note,
             Self::UpdateHolding { patch, .. } => &mut patch.note,
+            Self::AddHoldingOperation { operation, .. }
+            | Self::UpdateHoldingOperation { operation, .. } => &mut operation.note,
             Self::CreateVault { .. }
             | Self::RenameVault { .. }
             | Self::DeleteVault
@@ -938,7 +1011,12 @@ impl Command {
             | Self::RestoreHolding { .. }
             | Self::DeleteHolding { .. }
             | Self::SetHoldingPrice { .. }
-            | Self::RemoveHoldingPrice { .. } => return,
+            | Self::RemoveHoldingPrice { .. }
+            | Self::RemoveHoldingOperation { .. }
+            | Self::RestoreHoldingOperation { .. }
+            | Self::SetHoldingPlan { .. }
+            | Self::SkipHoldingInstallment { .. }
+            | Self::ReopenHoldingInstallment { .. } => return,
         };
         if let Some(text) = note {
             capitalize_first_word(text);

@@ -128,7 +128,7 @@ struct HoldingDraftTests {
     private static func holding(
         _ name: String, price: HoldingPrice?, archived: Bool = false, coin: String? = nil, kind: HoldingKind = .crypto
     ) -> HoldingView {
-        HoldingView(
+        HoldingView.fixture(
             id: name,
             details: HoldingDetails(
                 holdingKind: kind, name: name, coinId: coin, quantity: "1", invested: 8_001
@@ -136,8 +136,7 @@ struct HoldingDraftTests {
             owners: [OwnerShare(person: "elisa", shareBp: 5_000), OwnerShare(person: "matteo", shareBp: 5_000)],
             price: price,
             value: price.flatMap { ExactNumber.cents("1", at: $0.price) },
-            archived: archived,
-            createdBy: "matteo"
+            archived: archived
         )
     }
 

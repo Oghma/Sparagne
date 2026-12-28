@@ -68,6 +68,15 @@ remove_holding_price => {"kind":"remove_holding_price","holding_id":"0192f0c8-00
 delete_loan => {"kind":"delete_loan","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
 clear_loan_owners => {"kind":"clear_loan_owners","loan_id":"0192f0c8-0000-7000-8000-00000000000b"}
 delete_asset => {"kind":"delete_asset","asset_id":"0192f0c8-0000-7000-8000-00000000000f"}
+add_holding_operation => {"kind":"add_holding_operation","holding_id":"0192f0c8-0000-7000-8000-000000000010","operation":{"operation_kind":"buy","date":"2026-12-07","quantity":"0.734213","money":{"basis":"total","amount":10000},"fee":99,"note":"PAC","external_ref":"SCAL-1"},"plan_date":"2026-12-05"}
+add_holding_operation => {"kind":"add_holding_operation","holding_id":"0192f0c8-0000-7000-8000-000000000010","operation":{"operation_kind":"sell","date":"2026-12-28","quantity":"2","money":{"basis":"unit","price":"136.42"},"fee":0}}
+update_holding_operation => {"kind":"update_holding_operation","holding_id":"0192f0c8-0000-7000-8000-000000000010","operation_id":"0192f0c8-0000-7000-8000-000000000011","operation":{"operation_kind":"sell","date":"2026-12-28","quantity":"2","money":{"basis":"unit","price":"136.42"},"fee":0}}
+remove_holding_operation => {"kind":"remove_holding_operation","holding_id":"0192f0c8-0000-7000-8000-000000000010","operation_id":"0192f0c8-0000-7000-8000-000000000011"}
+restore_holding_operation => {"kind":"restore_holding_operation","holding_id":"0192f0c8-0000-7000-8000-000000000010","operation_id":"0192f0c8-0000-7000-8000-000000000011"}
+set_holding_plan => {"kind":"set_holding_plan","holding_id":"0192f0c8-0000-7000-8000-000000000010","plan":{"amount":10000,"day":5,"start_date":"2026-01-01","end_date":"2030-12-31","paused_from":"2026-12-28"}}
+set_holding_plan => {"kind":"set_holding_plan","holding_id":"0192f0c8-0000-7000-8000-000000000010","plan":null}
+skip_holding_installment => {"kind":"skip_holding_installment","holding_id":"0192f0c8-0000-7000-8000-000000000010","date":"2026-12-05"}
+reopen_holding_installment => {"kind":"reopen_holding_installment","holding_id":"0192f0c8-0000-7000-8000-000000000010","date":"2026-12-05"}
 envelope => {"id":"0192f0c8-0000-7000-8000-000000000014","vault_id":"0192f0c8-0000-7000-8000-000000000015","author":"alice","command":{"kind":"create_wallet","name":"Conto","opening_balance":150000,"occurred_at":"2026-09-16T10:54:40.250+02:00"}}
 
 # occurred_at

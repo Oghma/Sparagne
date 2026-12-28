@@ -268,6 +268,24 @@ struct VaultChangesTests {
         try await vault.run(.updateHolding(holdingId: coin, patch: HoldingPatch(quantity: "0.25")))
         #expect(vault.loads[0].wealth.summary?.household.investments == 2_000_000)
         try await vault.run(.removeHoldingPrice(holdingId: coin, date: today))
+
+        // What was bought and sold of it, and its savings plan.
+        let bought = HoldingOperation(operationKind: .buy, date: today, quantity: "0.5", money: .total(amount: 3_000_000), fee: 0)
+        let operation = try await vault.run(.addHoldingOperation(holdingId: coin, operation: bought, planDate: nil))
+        #expect(vault.loads[0].wealth.holdings.first?.quantity == "0.75")
+        var sold = bought
+        sold.operationKind = .sell
+        sold.quantity = "0.1"
+        try await vault.run(.updateHoldingOperation(holdingId: coin, operationId: operation, operation: sold))
+        #expect(vault.loads[0].wealth.holdings.first?.quantity == "0.15")
+        try await vault.run(.removeHoldingOperation(holdingId: coin, operationId: operation))
+        try await vault.run(.restoreHoldingOperation(holdingId: coin, operationId: operation))
+        try await vault.run(.setHoldingPlan(holdingId: coin, plan: HoldingPlan(amount: 5_000, day: 1, startDate: today)))
+        let later = try TestDay.fromToday(40)
+        let plans = try await vault.core.read { [id = vault.vaultId] in try $0.holdingInstallments(vaultId: id, today: later) }
+        let planned = try #require(plans.first?.due.first)
+        try await vault.run(.skipHoldingInstallment(holdingId: coin, date: planned))
+        try await vault.run(.reopenHoldingInstallment(holdingId: coin, date: planned))
         try await vault.run(.archiveHolding(holdingId: coin))
         try await vault.run(.restoreHolding(holdingId: coin))
         try await vault.run(.deleteHolding(holdingId: coin))

@@ -52,7 +52,9 @@ pub use error::DomainError;
 pub(crate) use error::{refuse_amount_if, refuse_if};
 pub use flow::{FlowMode, headroom};
 pub use holding::{
-    HoldingDetails, HoldingKind, HoldingPatch, HoldingPrice, HoldingSource, HoldingView,
+    HoldingDetails, HoldingInstallments, HoldingKind, HoldingOperation, HoldingOperationView,
+    HoldingPatch, HoldingPlan, HoldingPrice, HoldingSource, HoldingView, OperationKind,
+    OperationMoney,
 };
 pub use query::{
     BalanceRange, CategoryView, FlowView, TransactionFilter, TransactionView, VaultSnapshot,

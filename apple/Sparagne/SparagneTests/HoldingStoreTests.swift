@@ -156,14 +156,12 @@ struct HoldingStoreTests {
     @Test("A price is written when the value moved, or before the one held goes stale, never over a later one")
     func whatIsWritten() async throws {
         func held(_ price: ExactDecimal, on date: NaiveDate) -> HoldingView {
-            HoldingView(
+            HoldingView.fixture(
                 id: "h",
                 details: HoldingDetails(holdingKind: .crypto, name: "B", coinId: "b", quantity: "2"),
                 owners: [],
                 price: HoldingPrice(date: date, price: price, source: .priceService),
-                value: ExactNumber.cents("2", at: price),
-                archived: false,
-                createdBy: "matteo"
+                value: ExactNumber.cents("2", at: price)
             )
         }
         func write(_ price: ExactDecimal, over holding: HoldingView, isAsked: Bool = false) -> ExactDecimal? {

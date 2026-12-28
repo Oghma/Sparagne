@@ -51,8 +51,9 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use sparagne_core::{
     AllocationLine, AllocationMove, AllocationRule, AssetKind, Command, CommandEnvelope, Core,
-    Currency, Entry, ExactDecimal, FlowMode, Frequency, HoldingDetails, HoldingKind, HoldingPrice,
-    HoldingSource, OffsetDateTime, OwnerShare, RecurringPatch, Schedule, TransactionKind,
+    Currency, Entry, ExactDecimal, FlowMode, Frequency, HoldingDetails, HoldingKind,
+    HoldingOperation, HoldingPlan, HoldingPrice, HoldingSource, OffsetDateTime, OperationKind,
+    OperationMoney, OwnerShare, RecurringPatch, Schedule, TransactionKind,
     loan::{LoanEvent, LoanInstallment, LoanPayer, LoanTerms, PayerPart, PrepaymentMode},
 };
 use uuid::Uuid;
@@ -831,7 +832,9 @@ impl Seeder {
         }
     }
 
-    /// An ETF of both and matteo's Bitcoin, priced on the month's first day.
+    /// An ETF of both, bought a little every month with a savings plan whose
+    /// installment of this month waits, and matteo's Bitcoin; both priced on
+    /// the month's first day.
     fn investments(&mut self, this_month: Date) {
         let decimal = |text| ExactDecimal::parse(text).unwrap();
         let etf = HoldingDetails {
@@ -859,6 +862,7 @@ impl Seeder {
             (etf, both, "136.42"),
             (bitcoin, owners(&[("matteo", 10_000)]), "74250"),
         ] {
+            let kind = details.holding_kind;
             let holding_id = self.run("matteo", Command::CreateHolding { details, owners });
             let price = HoldingPrice {
                 date: this_month,
@@ -866,6 +870,48 @@ impl Seeder {
                 source: HoldingSource::Manual,
             };
             self.run("matteo", Command::SetHoldingPrice { holding_id, price });
+            if kind == HoldingKind::Etf {
+                self.savings_plan(holding_id, this_month);
+            }
+        }
+    }
+
+    /// 100,00 on every month's first day, recorded for the two months before.
+    fn savings_plan(&mut self, holding_id: Uuid, this_month: Date) {
+        let months_ago = |months: i8| this_month.checked_sub(months.months()).unwrap();
+        let plan = HoldingPlan {
+            amount: 10_000,
+            day: 1,
+            start_date: months_ago(2),
+            end_date: None,
+            paused_from: None,
+        };
+        self.run(
+            "matteo",
+            Command::SetHoldingPlan {
+                holding_id,
+                plan: Some(plan),
+            },
+        );
+        for (months, quantity) in [(2, "0.741234"), (1, "0.735618")] {
+            let due = months_ago(months);
+            let operation = HoldingOperation {
+                operation_kind: OperationKind::Buy,
+                date: due,
+                quantity: ExactDecimal::parse(quantity).unwrap(),
+                money: OperationMoney::Total { amount: 10_000 },
+                fee: 0,
+                note: None,
+                external_ref: None,
+            };
+            self.run(
+                "matteo",
+                Command::AddHoldingOperation {
+                    holding_id,
+                    operation,
+                    plan_date: Some(due),
+                },
+            );
         }
     }
 

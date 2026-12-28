@@ -2685,6 +2685,16 @@
         }
       }
     },
+    "Add an investment's operation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un'operazione a un investimento"
+          }
+        }
+      }
+    },
     "Add event": {
       "localizations": {
         "it": {
@@ -3461,6 +3471,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come rimborso"
+          }
+        }
+      }
+    },
+    "Ask for a savings plan installment again": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproponi una rata del PAC"
           }
         }
       }
@@ -5517,6 +5537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifica piano di riparto"
+          }
+        }
+      }
+    },
+    "Edit an investment's operation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica un'operazione di un investimento"
           }
         }
       }
@@ -11289,6 +11319,16 @@
         }
       }
     },
+    "Remove an investment's operation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi un'operazione di un investimento"
+          }
+        }
+      }
+    },
     "Remove an investment's price": {
       "localizations": {
         "it": {
@@ -11555,6 +11595,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ripristino movimento"
+          }
+        }
+      }
+    },
+    "Restore an investment's operation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina un'operazione di un investimento"
           }
         }
       }
@@ -12239,6 +12289,16 @@
         }
       }
     },
+    "Set an investment's savings plan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta il PAC di un investimento"
+          }
+        }
+      }
+    },
     "Set who pays a loan": {
       "localizations": {
         "it": {
@@ -12645,6 +12705,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salta"
+          }
+        }
+      }
+    },
+    "Skip a savings plan installment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salta una rata del PAC"
           }
         }
       }

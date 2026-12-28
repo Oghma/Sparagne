@@ -65,6 +65,13 @@ enum CommandKindNames {
         case "delete_holding": String(localized: "Delete investment")
         case "set_holding_price": String(localized: "Set an investment's price")
         case "remove_holding_price": String(localized: "Remove an investment's price")
+        case "add_holding_operation": String(localized: "Add an investment's operation")
+        case "update_holding_operation": String(localized: "Edit an investment's operation")
+        case "remove_holding_operation": String(localized: "Remove an investment's operation")
+        case "restore_holding_operation": String(localized: "Restore an investment's operation")
+        case "set_holding_plan": String(localized: "Set an investment's savings plan")
+        case "skip_holding_installment": String(localized: "Skip a savings plan installment")
+        case "reopen_holding_installment": String(localized: "Ask for a savings plan installment again")
         default: kind
         }
     }

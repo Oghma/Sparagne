@@ -240,13 +240,14 @@ CREATE INDEX ix_loan_events_loan ON loan_events(loan_id);
 CREATE TABLE holdings (
     id          BLOB PRIMARY KEY,     -- the CreateHolding command id
     vault_id    BLOB NOT NULL REFERENCES vaults(id) ON DELETE CASCADE,
-    details     TEXT NOT NULL,        -- JSON of HoldingDetails, quantity included
+    details     TEXT NOT NULL,        -- JSON of HoldingDetails, with the quantity before the operations
     name        TEXT NOT NULL,        -- the details' name, to sort by
     owners      TEXT NOT NULL,        -- JSON of [{person, share_bp}], summing to 10.000
     archived_at INTEGER,
     deleted_at  INTEGER,              -- deleted: not shown, RestoreHolding brings it back
     created_by  TEXT NOT NULL,
-    created_at  INTEGER NOT NULL
+    created_at  INTEGER NOT NULL,
+    plan        TEXT                  -- JSON of HoldingPlan, the savings plan; NULL = none
 );
 CREATE INDEX ix_holdings_vault ON holdings(vault_id);
 
@@ -258,5 +259,25 @@ CREATE TABLE holding_prices (
     price      TEXT NOT NULL,         -- exact decimal, euro
     value      INTEGER NOT NULL,      -- the quantity held then at that price, minor units
     source     TEXT NOT NULL,         -- manual|price_service
+    PRIMARY KEY (holding_id, date)
+);
+
+-- The purchases and sales of a holding; what they make of it is worked out at
+-- every read.
+CREATE TABLE holding_operations (
+    id         BLOB PRIMARY KEY,      -- the AddHoldingOperation command id
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    operation  TEXT NOT NULL,         -- JSON of HoldingOperation
+    plan_date  TEXT,                  -- ISO yyyy-mm-dd: the due date of the installment it is
+    deleted_at INTEGER,               -- removed: RestoreHoldingOperation brings it back
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX ix_holding_operations_holding ON holding_operations(holding_id);
+
+-- The savings plan's installments nothing was bought for.
+CREATE TABLE holding_skips (
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    date       TEXT NOT NULL,         -- ISO yyyy-mm-dd, the due date
     PRIMARY KEY (holding_id, date)
 );

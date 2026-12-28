@@ -20,7 +20,7 @@ use crate::{
     StatementPreview, StatementReport, StatementRowOverride, SyncReport, SyncState, TargetKind,
     TopExpense, TransactionFilter, VaultSnapshot, VaultView, WealthSummary,
     asset::AssetView,
-    holding::HoldingView,
+    holding::{HoldingInstallments, HoldingView},
     loan::{
         LinkedInstallment, LoanEventView, LoanOverview, LoanSchedule, LoanTerms, LoanView, math,
     },
@@ -400,6 +400,11 @@ forward! {
 
     /// Every investment of the vault, archived included, by name.
     fn holdings(vault_id: Uuid) -> Vec<HoldingView>;
+
+    /// The savings plans of the active investments, each with the
+    /// installments up to `today` waiting to be recorded or skipped. `today`
+    /// comes from the app, in the system timezone.
+    fn holding_installments(vault_id: Uuid, today: NaiveDate) -> Vec<HoldingInstallments>;
 
     /// The household's and each person's net worth on `today`, which comes
     /// from the app in the system timezone.

@@ -158,6 +158,30 @@ CREATE TABLE holding_prices (
     PRIMARY KEY (holding_id, date)
 );
 ";
+/// The purchases and sales of a holding, its savings plan and the installments
+/// skipped. Before version 10 no command made one, so nothing is there yet, as
+/// replaying the same log gives; a holding's typed totals stay what it held
+/// before its first operation. A step of its own although version 9 was never
+/// released: files already at 9 exist, and a core of version 9 cannot replay
+/// the new commands, so it must refuse the file.
+const MIGRATION_V10: &str = "
+ALTER TABLE holdings ADD COLUMN plan TEXT;
+CREATE TABLE holding_operations (
+    id         BLOB PRIMARY KEY,
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    operation  TEXT NOT NULL,
+    plan_date  TEXT,
+    deleted_at INTEGER,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX ix_holding_operations_holding ON holding_operations(holding_id);
+CREATE TABLE holding_skips (
+    holding_id BLOB NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+    date       TEXT NOT NULL,
+    PRIMARY KEY (holding_id, date)
+);
+";
 /// Every step, keyed by the version it leads to: a database at version `v`
 /// runs, in order, each step whose key is above `v`.
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -169,8 +193,9 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (7, MIGRATION_V7),
     (8, MIGRATION_V8),
     (9, MIGRATION_V9),
+    (10, MIGRATION_V10),
 ];
-const SCHEMA_VERSION: i64 = 9;
+const SCHEMA_VERSION: i64 = 10;
 
 /// Handle to one local database (one file per account, many vaults).
 pub struct Core {
@@ -388,6 +413,7 @@ mod tests {
     }
 
     /// A file as `version` left it, holding alice's vault "Casa": before
+    /// version 10 the operations and the plan are gone, before
     /// version 9 the holdings are gone, before
     /// version 7 the assets, the payers and the transfer destination are gone,
     /// at version 6 the
@@ -400,6 +426,13 @@ mod tests {
         let path = temp_database();
         let casa = create_vault(&mut Core::open(&path).unwrap(), "Casa");
         let conn = Connection::open(&path).unwrap();
+        if version < 10 {
+            conn.execute_batch(
+                "DROP TABLE holding_operations; DROP TABLE holding_skips;
+                 ALTER TABLE holdings DROP COLUMN plan;",
+            )
+            .unwrap();
+        }
         if version < 9 {
             conn.execute_batch("DROP TABLE holding_prices; DROP TABLE holdings;")
                 .unwrap();
@@ -473,6 +506,9 @@ mod tests {
         assert!(has_table(&core.conn, "loan_payers"));
         assert!(has_table(&core.conn, "holdings"));
         assert!(has_table(&core.conn, "holding_prices"));
+        assert!(has_column(&core.conn, "holdings", "plan"));
+        assert!(has_table(&core.conn, "holding_operations"));
+        assert!(has_table(&core.conn, "holding_skips"));
         assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
         assert!(has_column(
             &core.conn,
@@ -514,6 +550,9 @@ mod tests {
         assert!(has_table(&core.conn, "loan_payers"));
         assert!(has_table(&core.conn, "holdings"));
         assert!(has_table(&core.conn, "holding_prices"));
+        assert!(has_column(&core.conn, "holdings", "plan"));
+        assert!(has_table(&core.conn, "holding_operations"));
+        assert!(has_table(&core.conn, "holding_skips"));
         assert!(has_index(&core.conn, "ux_loan_payers_recurring"));
         assert!(has_column(
             &core.conn,
@@ -560,6 +599,37 @@ mod tests {
     #[test]
     fn a_version_8_database_migrates_to_the_current_version() {
         migrates_from(8);
+    }
+
+    #[test]
+    fn a_version_9_database_migrates_to_the_current_version() {
+        migrates_from(9);
+    }
+
+    /// A position typed on version 9 reads the same after the step.
+    #[test]
+    fn a_version_9_holding_keeps_its_totals() {
+        let (path, casa) = old_database(9);
+        let id = Uuid::now_v7();
+        Connection::open(&path)
+            .unwrap()
+            .execute(
+                "INSERT INTO holdings
+                    (id, vault_id, details, name, owners, created_by, created_at)
+                 VALUES (?1, ?2,
+                    '{\"holding_kind\":\"etf\",\"name\":\"World\",\"quantity\":\"2.5\",\"invested\":100}',
+                    'World', '[{\"person\":\"alice\",\"share_bp\":10000}]', 'alice', 0)",
+                rusqlite::params![id, casa],
+            )
+            .unwrap();
+        let core = Core::open(&path).unwrap();
+        let holding = core.holdings(casa).unwrap().remove(0);
+        assert_eq!(holding.id, id);
+        assert_eq!(holding.quantity.to_string(), "2.5");
+        assert_eq!(holding.invested, Some(100));
+        assert!(holding.operations.is_empty() && holding.plan.is_none());
+        drop(core);
+        remove_database(&path);
     }
 
     /// A version 6 loan linked to a template gets that template as its only

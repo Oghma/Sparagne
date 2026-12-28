@@ -129,7 +129,7 @@ struct HoldingTable: View {
             Text(HoldingRow.kind(details.holdingKind))
                 .foregroundStyle(side)
                 .tableCell(width: HoldingColumn.kind, hitTestable: true)
-            number(ExactNumber.shown(details.quantity), side)
+            number(ExactNumber.shown(holding.quantity), side)
             number(holding.price.map { ExactNumber.shownPrice($0.price) }, side)
             HStack(spacing: 5) {
                 Text(row.value.map(LedgerMoney.bare) ?? TransactionRow.placeholder)

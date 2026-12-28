@@ -636,6 +636,33 @@ fn apply(tx: &Transaction<'_>, env: &CommandEnvelope, now: i64) -> Result<Option
         Command::RemoveHoldingPrice { holding_id, date } => {
             holding::remove_holding_price(cx, *holding_id, *date).map(|()| None)
         }
+        Command::AddHoldingOperation {
+            holding_id,
+            operation,
+            plan_date,
+        } => holding::add_operation(cx, *holding_id, operation, *plan_date).map(Some),
+        Command::UpdateHoldingOperation {
+            holding_id,
+            operation_id,
+            operation,
+        } => holding::update_operation(cx, *holding_id, *operation_id, operation).map(|()| None),
+        Command::RemoveHoldingOperation {
+            holding_id,
+            operation_id,
+        } => holding::remove_operation(cx, *holding_id, *operation_id).map(|()| None),
+        Command::RestoreHoldingOperation {
+            holding_id,
+            operation_id,
+        } => holding::restore_operation(cx, *holding_id, *operation_id).map(|()| None),
+        Command::SetHoldingPlan { holding_id, plan } => {
+            holding::set_plan(cx, *holding_id, plan.as_ref()).map(|()| None)
+        }
+        Command::SkipHoldingInstallment { holding_id, date } => {
+            holding::skip_installment(cx, *holding_id, *date).map(|()| None)
+        }
+        Command::ReopenHoldingInstallment { holding_id, date } => {
+            holding::reopen_installment(cx, *holding_id, *date).map(|()| None)
+        }
     }
 }
 

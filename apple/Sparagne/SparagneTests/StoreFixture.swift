@@ -199,3 +199,37 @@ extension RecurringFixture {
         return try #require(store.recurringTemplates.first { $0.id == id }, sourceLocation: sourceLocation)
     }
 }
+
+// MARK: - Investments
+
+extension HoldingView {
+    /// An investment as the core hands it over; without operations, what
+    /// there is of it is what its details say.
+    static func fixture(
+        id: Uuid,
+        details: HoldingDetails,
+        operations: [HoldingOperationView] = [],
+        plan: HoldingPlan? = nil,
+        skipped: [NaiveDate] = [],
+        owners: [OwnerShare] = [],
+        price: HoldingPrice? = nil,
+        value: Int64? = nil,
+        archived: Bool = false
+    ) -> HoldingView {
+        HoldingView(
+            id: id,
+            details: details,
+            quantity: details.quantity,
+            invested: details.invested,
+            realised: nil,
+            operations: operations,
+            plan: plan,
+            skipped: skipped,
+            owners: owners,
+            price: price,
+            value: value,
+            archived: archived,
+            createdBy: "matteo"
+        )
+    }
+}

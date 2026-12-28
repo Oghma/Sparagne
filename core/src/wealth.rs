@@ -215,7 +215,7 @@ impl Core {
             let Some(value) = holding.value.filter(|_| !holding.archived) else {
                 continue;
             };
-            let invested = holding.details.invested;
+            let invested = holding.invested;
             household.add_holding(value, invested);
             let owners = merged(&holding.owners);
             let costs = invested.map(|invested| split(invested, &owners));

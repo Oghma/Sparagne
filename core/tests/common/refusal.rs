@@ -2,8 +2,8 @@
 
 use sparagne_core::{
     AliasView, AllocationBase, AllocationPlanView, AllocationRunView, AssetView, CategoryView,
-    Command, Core, DomainError, HoldingView, PendingAllocation, RecurringView, TransactionView,
-    VaultSnapshot,
+    Command, Core, DomainError, HoldingInstallments, HoldingView, PendingAllocation, RecurringView,
+    TransactionView, VaultSnapshot,
     loan::{LinkedInstallment, LoanOverview, LoanSchedule, LoanView},
 };
 use uuid::Uuid;
@@ -24,6 +24,7 @@ pub struct VaultState {
     pub pending: Option<PendingAllocation>,
     pub assets: Vec<AssetView>,
     pub holdings: Vec<HoldingView>,
+    pub installments: Vec<HoldingInstallments>,
     pub loans: Vec<LoanView>,
     pub schedules: Vec<(Uuid, Result<LoanSchedule, DomainError>)>,
     pub overview: Vec<LoanOverview>,
@@ -46,6 +47,7 @@ pub fn vault_state(core: &Core, vault: Uuid) -> VaultState {
         pending: core.pending_allocation(vault, day(2026, 12, 31)).unwrap(),
         assets: core.assets(vault).unwrap(),
         holdings: core.holdings(vault).unwrap(),
+        installments: core.holding_installments(vault, day(2026, 12, 31)).unwrap(),
         schedules: loans
             .iter()
             .map(|l| (l.id, core.loan_schedule(vault, l.id)))

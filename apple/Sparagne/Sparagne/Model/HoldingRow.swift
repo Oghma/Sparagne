@@ -31,7 +31,7 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
             let stale = !holding.archived && isStale(holding, today: today)
             guard let person else {
                 return HoldingRow(
-                    holding: holding, value: holding.value, invested: holding.details.invested, share: nil, isStale: stale
+                    holding: holding, value: holding.value, invested: holding.invested, share: nil, isStale: stale
                 )
             }
             guard let share = OwnersText.share(of: person, in: holding.owners) else { return nil }
@@ -43,7 +43,7 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
                 holding: holding,
                 // Without a price there is no part to show, only a zero.
                 value: holding.value == nil ? nil : counted?.valuePart ?? part(holding.value),
-                invested: counted?.investedPart ?? part(holding.details.invested),
+                invested: counted?.investedPart ?? part(holding.invested),
                 share: share,
                 isStale: stale
             )
@@ -109,7 +109,7 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     var spoken: String {
         var parts = [Self.kind(holding.details.holdingKind)]
         if holding.archived { parts.append(String(localized: "home.archived", defaultValue: "archived")) }
-        parts.append("\(String(localized: "Quantity")) \(ExactNumber.shown(holding.details.quantity))")
+        parts.append("\(String(localized: "Quantity")) \(ExactNumber.shown(holding.quantity))")
         if let price = holding.price {
             parts.append(AccessibilityText.figure(String(localized: "Price"), amount: "\u{20AC}\(ExactNumber.shownPrice(price.price))"))
         }
