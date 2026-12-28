@@ -223,8 +223,8 @@ struct HoldingOperationDraftTests {
         ])
         let review = Self.review(["2026-10-25", "2026-11-25", "2026-12-25"], of: Self.fund())
         #expect(review.problem?.isMistake == false)
-        await review.look(on: [.yahoo: source], today: Self.today)
-        await review.look(on: [.yahoo: source], today: Self.today)
+        await review.look(on: [.yahoo: source], isAutomatic: true, today: Self.today)
+        await review.look(on: [.yahoo: source], isAutomatic: true, today: Self.today)
         #expect(await source.asked == ["VWCE.DE 2026-10-25 2026-12-28"])
         // Cut, never rounded up: no more than was paid for.
         #expect(review.lines.map(\.quantity) == ["1,052631", "1,041666", ""])
@@ -261,15 +261,46 @@ struct HoldingOperationDraftTests {
             (listed, Closes([DatedPrice(price: "95", date: "2026-12-28")])),
         ] {
             let review = Self.review(["2026-12-25"], of: holding)
-            await review.look(on: [.yahoo: source], today: Self.today)
+            await review.look(on: [.yahoo: source], isAutomatic: true, today: Self.today)
             notes.insert(review.note)
         }
         #expect(notes.count == 4)
         // A coin has eight decimals, and a price too far on is not the day's.
         #expect(InstallmentReview.price(on: "2026-12-01", in: [DatedPrice(price: "1", date: "2026-12-09")]) == nil)
         let coin = Self.review(["2026-12-25"], of: Self.fund(kind: .crypto, listing: "bitcoin"))
-        await coin.look(on: [.coinGecko: Closes([DatedPrice(price: "80000", date: "2026-12-25")])], today: Self.today)
+        await coin.look(on: [.coinGecko: Closes([DatedPrice(price: "80000", date: "2026-12-25")])], isAutomatic: true, today: Self.today)
         #expect(coin.lines[0].quantity == "0,00125")
+    }
+
+    @Test("With automatic prices off nothing is asked for, until the user asks, once")
+    func automaticPricesOff() async {
+        let source = Closes([DatedPrice(price: "100", date: "2026-12-25")])
+        let review = Self.review(["2026-12-25"], of: Self.fund())
+        #expect(review.askHint == nil)
+        await review.look(on: [.yahoo: source], isAutomatic: false, today: Self.today)
+        await review.look(on: [.yahoo: source], isAutomatic: false, today: Self.today)
+        #expect(await source.asked.isEmpty)
+        #expect(review.lookup == .off)
+        #expect(review.lines[0].quantity.isEmpty)
+        #expect(review.problem?.isMistake == false)
+        #expect(review.askHint?.contains("query1.finance.yahoo.com") == true)
+
+        let off = review.note
+        await review.look(on: [.yahoo: source], isAutomatic: false, isAsked: true, today: Self.today)
+        await review.look(on: [.yahoo: source], isAutomatic: false, isAsked: true, today: Self.today)
+        #expect(await source.asked.count == 1)
+        #expect(review.lines[0].quantity == "1")
+        #expect(review.askHint == nil && review.note != off)
+
+        // The next review starts from the switch again.
+        let next = Self.review(["2026-12-25"], of: Self.fund())
+        await next.look(on: [.yahoo: source], isAutomatic: false, today: Self.today)
+        #expect(await source.asked.count == 1)
+
+        // A price typed by hand has nobody to ask.
+        let typed = Self.review(["2026-12-25"], of: Self.fund(listing: nil))
+        await typed.look(on: [.yahoo: source], isAutomatic: false, today: Self.today)
+        #expect(typed.askHint == nil && typed.lookup == .none)
     }
 
     // MARK: - Words

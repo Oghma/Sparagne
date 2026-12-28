@@ -65,8 +65,9 @@ final class InstallmentReview {
         }
     }
 
-    /// What became of the prices.
-    enum Lookup: Equatable { case none, asking, answered, failed }
+    /// What became of the prices; `off` when nothing may leave this Mac until
+    /// the user asks.
+    enum Lookup: Equatable { case none, off, asking, answered, failed }
 
     let holding: HoldingView
     var lines: [Line]
@@ -84,11 +85,22 @@ final class InstallmentReview {
     }
 
     /// Asks once what a unit was worth on the days of the plan, where the
-    /// investment has a coin or a listing: by its id and the dates alone.
-    func look(on sources: [PriceService: any PriceSource], today: NaiveDate = CoreDate.day(Date())) async {
-        guard lookup == .none, let key = holding.details.priceKey, let source = sources[key.service],
+    /// investment has a coin or a listing: by its id and the dates alone. With
+    /// «Prezzi automatici» off (`isAutomatic`) nothing is sent, unless
+    /// `isAsked`: the click is the consent, for this review alone.
+    func look(
+        on sources: [PriceService: any PriceSource],
+        isAutomatic: Bool,
+        isAsked: Bool = false,
+        today: NaiveDate = CoreDate.day(Date())
+    ) async {
+        guard lookup == .none || lookup == .off, let key = holding.details.priceKey, let source = sources[key.service],
               let first = lines.first?.date, let last = lines.last?.date
         else { return }
+        guard isAutomatic || isAsked else {
+            lookup = .off
+            return
+        }
         lookup = .asking
         let through = min(NaiveDay.adding(Self.wait, to: last) ?? last, today)
         do {
@@ -133,12 +145,26 @@ final class InstallmentReview {
         return nil
     }
 
+    /// What «Chiedi il prezzo» sends and to whom; `nil` when there is nothing
+    /// to ask for that did not go by itself.
+    var askHint: String? {
+        guard lookup == .off, let service = holding.details.priceKey?.service else { return nil }
+        return switch service {
+        case .coinGecko:
+            String(localized: "Sends the coin's id and the days above to CoinGecko (api.coingecko.com), this once: never how many or how much")
+        case .yahoo:
+            String(localized: "Sends the listing's symbol and the days above to Yahoo Finance (query1.finance.yahoo.com), this once: never how many or how much")
+        }
+    }
+
     /// Under the list: how far the quantities can be trusted.
     var note: String {
         guard let service = holding.details.priceKey?.service else {
             return String(localized: "Its price is typed by hand, so the quantity is too: copy it from the broker.")
         }
         switch lookup {
+        case .off:
+            return String(localized: "Automatic prices are off in Settings, so nothing was asked: copy the quantity from the broker, or ask for the price this once.")
         case .none, .asking:
             return String(localized: "Asking \(service.name) for the prices of those days\u{2026}")
         case .failed:

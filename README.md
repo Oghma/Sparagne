@@ -335,12 +335,13 @@ ones that wait, each with the plan's amount and the quantity it bought at the
 price of that day, or of the first day after with one if the market was closed,
 which it says. That quantity is an estimate: put the broker's in its place,
 leave out what it did not make, and confirm them all in one go or skip them.
-Where the price is typed by hand, or the service does not answer, the quantity
-is left to type. A purchase confirmed has the plan's day; remove it and the
-installment waits again. One skipped can be asked for again from the inspector.
-Pause has nothing fall due until Resume, which skips the installments of the
-pause; what waited before it still waits. An installment is decided once per
-month, so moving the plan's day asks for no month twice.
+Where the price is typed by hand, the service does not answer or Automatic
+prices is off, the quantity is left to type. A purchase confirmed has the
+plan's day; remove it and the installment waits again. One skipped can be asked
+for again from the inspector. Pause has nothing fall due until Resume, which
+skips the installments of the pause; what waited before it still waits. An
+installment is decided once per month, so moving the plan's day asks for no
+month twice.
 
 There are three ways to price one:
 
@@ -369,11 +370,14 @@ What leaves the Mac is, to CoinGecko (`api.coingecko.com`), the ids of the
 coins; to Yahoo Finance (`query1.finance.yahoo.com`), the symbols of the
 listings chosen; and to either the words of a Look up (the ISIN and the symbol,
 or without them the name). Opening the list of a savings plan's installments
-also sends the coin or the symbol and the days asked for, whatever the switch
-below says. Never how many, nor how much. Settings › General › Investments has
-one switch that stops the daily request to both. Yahoo's addresses are public
-but not an official service: they may stop answering, and then those prices are
-typed by hand.
+also sends the coin or the symbol and the days asked for. Never how many, nor
+how much. Settings › General › Investments has one switch, Automatic prices
+(Prezzi automatici), for both services: off, nothing is sent by itself, neither
+each day nor for a savings plan's installments. Only a click sends something
+then: Update prices, Look up, or Ask for the price (Chiedi il prezzo) in the
+list of installments, which asks for that list alone. Yahoo's addresses are
+public but not an official service: they may stop answering, and then those
+prices are typed by hand.
 
 **Owners** are shares in percent that add up to 100, for a home, an investment
 and a loan that is on no home («Intestato a»). A loan on a home takes the

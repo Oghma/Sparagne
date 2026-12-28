@@ -752,5 +752,5 @@ The server asks nobody for prices: each app does, straight from CoinGecko
 travels in the log like any other change. To confirm the installments of a
 savings plan, the app asks the same two for the closes of those days. A network
 that filters outgoing traffic has to let the Macs reach them, or prices are
-typed by hand. Settings › General › Investments turns the daily request off on
-that Mac.
+typed by hand. Settings › General › Investments turns both requests off on that
+Mac, until somebody presses a button that asks.

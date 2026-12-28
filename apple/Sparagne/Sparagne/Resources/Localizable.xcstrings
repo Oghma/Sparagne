@@ -3395,12 +3395,12 @@
         }
       }
     },
-    "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. The price of a coin comes by itself, and so does the one of an ETF or a share once you choose its listing by ISIN; the others you type.": {
+    "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. The price of a coin comes by itself, and so does the one of an ETF or a share once you choose its listing by ISIN; the others you type. With Automatic prices off in Settings, no price is asked for until you press a button that does.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un investimento resta fuori dal Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte. Il prezzo di una crypto arriva da solo, e così quello di un ETF o di un'azione quando ne scegli la quotazione per ISIN; gli altri li scrivi tu."
+            "value": "Un investimento resta fuori dal Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte. Il prezzo di una crypto arriva da solo, e così quello di un ETF o di un'azione quando ne scegli la quotazione per ISIN; gli altri li scrivi tu. Con Prezzi automatici spento nelle Impostazioni, nessun prezzo viene chiesto finché non premi un pulsante che lo fa."
           }
         }
       }
@@ -3705,6 +3705,16 @@
         }
       }
     },
+    "Ask for the price": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi il prezzo"
+          }
+        }
+      }
+    },
     "Ask the server what the invite is to; nothing is joined yet": {
       "localizations": {
         "it": {
@@ -3811,6 +3821,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prezzi automatici"
+          }
+        }
+      }
+    },
+    "Automatic prices are off in Settings, so nothing was asked: copy the quantity from the broker, or ask for the price this once.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I prezzi automatici sono spenti nelle Impostazioni, quindi non è stato chiesto niente: copia la quantità dal broker, o chiedi il prezzo solo per questa volta."
           }
         }
       }
@@ -10799,12 +10819,12 @@
         }
       }
     },
-    "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for the coins' prices and Yahoo Finance (query1.finance.yahoo.com) for the prices of ETFs and shares. They get the coins' ids, the symbols of the listings and your address on the network, never how many you hold; when you look one up, also the ISIN, the symbol or the name you typed. Off, they are asked only when you press Update prices or Look up.": {
+    "Once a day, when you open Wealth, asks CoinGecko (api.coingecko.com) for the coins' prices and Yahoo Finance (query1.finance.yahoo.com) for the prices of ETFs and shares; and, when you open the installments of a savings plan that wait, for the prices of their days. They get the coins' ids, the symbols of the listings, those days and your address on the network, never how many you hold or for how much; when you look one up, also the ISIN, the symbol or the name you typed. Off, they are asked only when you press Update prices, Look up or Ask for the price.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una volta al giorno, quando apri il Patrimonio, chiede a CoinGecko (api.coingecko.com) i prezzi delle crypto e a Yahoo Finance (query1.finance.yahoo.com) quelli di ETF e azioni. Ricevono gli id delle crypto, i simboli delle quotazioni e il tuo indirizzo di rete, mai quanti ne hai; quando cerchi, anche l'ISIN, il simbolo o il nome che hai scritto. Spento, vengono interpellati solo quando premi Aggiorna prezzi o Cerca."
+            "value": "Una volta al giorno, quando apri il Patrimonio, chiede a CoinGecko (api.coingecko.com) i prezzi delle crypto e a Yahoo Finance (query1.finance.yahoo.com) quelli di ETF e azioni; e, quando apri le rate di un PAC in attesa, i prezzi dei loro giorni. Ricevono gli id delle crypto, i simboli delle quotazioni, quei giorni e il tuo indirizzo di rete, mai quanti ne hai né per quale importo; quando cerchi, anche l'ISIN, il simbolo o il nome che hai scritto. Spento, vengono interpellati solo quando premi Aggiorna prezzi, Cerca o Chiedi il prezzo."
           }
         }
       }
@@ -12875,6 +12895,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manda l'ISIN e il simbolo, o se mancano il nome, a Yahoo Finance per trovare dove è quotato"
+          }
+        }
+      }
+    },
+    "Sends the coin's id and the days above to CoinGecko (api.coingecko.com), this once: never how many or how much": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia l'id della crypto e i giorni qui sopra a CoinGecko (api.coingecko.com), solo per questa volta: mai quanti né per quale importo"
+          }
+        }
+      }
+    },
+    "Sends the listing's symbol and the days above to Yahoo Finance (query1.finance.yahoo.com), this once: never how many or how much": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia il simbolo della quotazione e i giorni qui sopra a Yahoo Finance (query1.finance.yahoo.com), solo per questa volta: mai quanti né per quale importo"
           }
         }
       }

@@ -114,6 +114,13 @@ struct InstallmentsSheet: View {
                 }
             }
             FormNote(review.note, tone: review.lookup == .failed ? .warning : .plain, indented: false)
+            if let hint = review.askHint {
+                Button(String(localized: "Ask for the price")) {
+                    Task { await look(isAsked: true) }
+                }
+                .buttonStyle(.chrome(.bordered, small: true))
+                .explained(hint)
+            }
         } footer: {
             FormFooterNote(review.problem)
             Button(String(localized: "Skip")) { skip() }
@@ -125,7 +132,16 @@ struct InstallmentsSheet: View {
             FormPrimaryButton(title: String(localized: "Confirm")) { confirm() }
                 .disabled(review.problem != nil || working)
         }
-        .task { await review.look(on: store.holdingPrices.sources, today: today) }
+        .task { await look(isAsked: false) }
+    }
+
+    private func look(isAsked: Bool) async {
+        await review.look(
+            on: store.holdingPrices.sources,
+            isAutomatic: AppPreferences.shared.updatesHoldingPrices,
+            isAsked: isAsked,
+            today: today
+        )
     }
 
     private var header: some View {
