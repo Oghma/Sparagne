@@ -648,7 +648,7 @@ schema is not involved, and nothing changes until the files are replaced.
 ### 8.7 Moving to schema v8 (restoring a deleted row, undoing a new loan or home)
 
 Coming from v7, do this one and §8.9 **as a single upgrade**: the version to
-install is the one with schema v9, and the order below is the same for both.
+install is the one with schema v10, and the order below is the same for both.
 
 This version takes the core's schema to version 8. No table changes: what is
 new is **four command kinds** in the log: `restore_transaction`, which brings
@@ -705,17 +705,27 @@ version 2 by itself at start: one new table, `vault_invites`.
    `server.sqlite` and ignores the table. The links sent meanwhile stop
    working, until the new version is back.
 
-### 8.9 Moving to schema v9 (investments)
+### 8.9 Moving to schema v10 (investments, their purchases and savings plans)
 
-This version takes the core's schema to version 9: two new tables, `holdings`
-and `holding_prices`, empty at first, and **seven command kinds** in the log:
-`create_holding`, `update_holding`, `archive_holding`, `restore_holding`,
-`delete_holding`, `set_holding_price` and `remove_holding_price`. Each database
-migrates by itself the first time it is opened, from v7 or from v8.
+This version takes the core's schema to version 10, in two steps that a
+database takes by itself the first time it is opened, from v7, v8 or v9:
 
-**From v7 it is one upgrade, not two.** Install this version directly: it goes
-through v8 and v9 at once, and what §8.7 says of its four kinds holds from the
-same moment. The order is **the same as §8.2 to §8.7**:
+- v9: two new tables, `holdings` and `holding_prices`, empty at first, and
+  **seven command kinds** in the log: `create_holding`, `update_holding`,
+  `archive_holding`, `restore_holding`, `delete_holding`, `set_holding_price`
+  and `remove_holding_price`;
+- v10: two more, `holding_operations` and `holding_skips`, a `plan` column on
+  `holdings`, and **seven more kinds**: `add_holding_operation`,
+  `update_holding_operation`, `remove_holding_operation`,
+  `restore_holding_operation`, `set_holding_plan`, `skip_holding_installment`
+  and `reopen_holding_installment`. An investment made on a v9 database keeps
+  its quantity and what was paid: they count as held before its first purchase.
+
+**From v7 it is one upgrade, not three.** v8 and v9 were never released on
+their own. Install this version directly: it goes through all of them at once,
+and what §8.7 says of its four kinds holds from the same moment. A v9 database
+of a test build follows the same order, for its server and every Mac. The order
+is **the same as §8.2 to §8.7**:
 
 1. **Back up the server** (§4): `docker compose exec sparagne backup.sh`,
    or `backup.sh` without Docker, and/or a snapshot of the container.
@@ -730,7 +740,7 @@ same moment. The order is **the same as §8.2 to §8.7**:
 4. **Nobody adds an investment until every Mac of the vault runs the new
    app**, nor does what §8.7 point 4 lists when coming from v7. Until the first
    investment there is nothing whose price would be written either.
-5. **Going back is a restore.** A v9 database does not open with a binary or
+5. **Going back is a restore.** A v10 database does not open with a binary or
    an app of the previous version (§6 point 2): going back means putting the
    old binary back **and** restoring (§5) the backup of point 1, losing what
    reached the server in the meantime. The same holds for the local database
@@ -739,6 +749,8 @@ same moment. The order is **the same as §8.2 to §8.7**:
 The server asks nobody for prices: each app does, straight from CoinGecko
 (`api.coingecko.com`) for the coins and from Yahoo Finance
 (`query1.finance.yahoo.com`) for ETFs and shares, over HTTPS, and the price
-travels in the log like any other change. A network that filters outgoing
-traffic has to let the Macs reach them, or prices are typed by hand. Settings › General › Investments turns the
-daily request off on that Mac.
+travels in the log like any other change. To confirm the installments of a
+savings plan, the app asks the same two for the closes of those days. A network
+that filters outgoing traffic has to let the Macs reach them, or prices are
+typed by hand. Settings › General › Investments turns the daily request off on
+that Mac.

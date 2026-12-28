@@ -200,12 +200,14 @@ and a recurring entry with no wallet a shape or a mark besides their color.
 
 The Dock icon counts the recurring periods and the allocations waiting for a
 decision in every vault of this Mac that you may write to. Notifications, off
-until turned on in Settings, arrive at 9 on the days something falls due, one
-a day with how many. Sparagne leaves the next 60 days' with macOS, which
-delivers them with the app closed too, and redoes the list whenever what is
-due changes; left closed for longer than that, it has none left until it is
-opened again. If macOS no longer lets Sparagne notify, it leaves none and
-Settings says so, with a button to that page of System Settings.
+until turned on in Settings, arrive at 9 on the days something falls due, one a
+day with how many. The installments of savings plans (Wealth, below) count in
+both; the pill in the top bar stays with the recurring periods. Sparagne leaves
+the next 60 days' with macOS, which delivers them with the app closed too, and
+redoes the list whenever what is due changes; left closed for longer than that,
+it has none left until it is opened again. If macOS no longer lets Sparagne
+notify, it leaves none and Settings says so, with a button to that page of
+System Settings.
 
 ### Window
 
@@ -286,7 +288,8 @@ and the net worth: the liquidity minus the debts that are not on a home (the
 «liquido» line under the card), plus each home's equity and the investments.
 Below, the homes table, the investments table, the loans table (name,
 installment, TAN, progress, remaining debt, end; the paid-off ones tagged, the
-archived ones last) and, for the selected loan, an inspector with its terms,
+archived ones last) and an inspector for the one selected: for an investment its
+purchases, sales and savings plan (below), for a loan with its terms,
 TAEG, what has been repaid, the interest paid and still to pay, the total cost,
 the residual-debt chart, its events and the full amortization schedule.
 
@@ -306,6 +309,38 @@ that value less what was paid, for those where it is known. Archive one that was
 sold. Like a home, it lives in Patrimonio alone: **buying is no movement in the
 Mastro**. Money moved to the broker is still in the balance of its wallet until
 an expense takes it out, and until then it counts twice.
+
+**Purchases and sales** go in one by one from the inspector of the selected
+investment (Add a purchase or a sale…): the day, how many, the total or the
+price of one, a fee, a note. Type the total or the price and the other is
+worked out: a total to the nearest cent, a price to twelve decimals. What was
+typed is what is kept. From then on the quantity and what was paid follow from
+them and are no longer typed in the sheet. The totals typed when the investment
+was made stay as what was **already held** before the first of them, on a line
+of its own that can be changed or removed; or leave the quantity empty when
+making it and write every purchase. What was paid is at the **average cost**: a
+purchase adds its total and its fee, a sale takes away its share of the cost,
+and what it brought in over that, fee off, shows beside it and as «From sales»
+(Dalle vendite). On one day the purchases count before the sales. A sale of
+more than was held on its day is refused, and so is changing or removing a
+purchase that a later sale needs.
+
+A **savings plan** (piano di accumulo, PAC) says what the broker buys by
+itself: an amount in euros, a day of the month (the last one, in a shorter
+month), a start and, if there is one, an end. Sparagne buys nothing and records
+nothing by itself: on its day the installment waits, on the row of the
+investment, on the card, on the tab, among the things to do of the Riepilogo,
+on the Dock icon and in the notification at 9. Confirm… (Conferma…) lists the
+ones that wait, each with the plan's amount and the quantity it bought at the
+price of that day, or of the first day after with one if the market was closed,
+which it says. That quantity is an estimate: put the broker's in its place,
+leave out what it did not make, and confirm them all in one go or skip them.
+Where the price is typed by hand, or the service does not answer, the quantity
+is left to type. A purchase confirmed has the plan's day; remove it and the
+installment waits again. One skipped can be asked for again from the inspector.
+Pause has nothing fall due until Resume, which skips the installments of the
+pause; what waited before it still waits. An installment is decided once per
+month, so moving the plan's day asks for no month twice.
 
 There are three ways to price one:
 
@@ -330,13 +365,15 @@ written: a price typed today stands until the next day's, unless Update prices
 brings another for today. For one that comes by itself nothing is written when
 the value did not move, unless the one kept is two days old.
 
-What leaves the Mac is, to CoinGecko (`api.coingecko.com`), the ids of the coins;
-to Yahoo Finance (`query1.finance.yahoo.com`), the symbols of the listings
-chosen; and to either the words of a Look up (the ISIN and the symbol, or without
-them the name). Never how many. Settings › General › Investments has one switch
-that stops the daily request to both. Yahoo's addresses are public but not an
-official service: they may stop answering, and then those prices are typed by
-hand.
+What leaves the Mac is, to CoinGecko (`api.coingecko.com`), the ids of the
+coins; to Yahoo Finance (`query1.finance.yahoo.com`), the symbols of the
+listings chosen; and to either the words of a Look up (the ISIN and the symbol,
+or without them the name). Opening the list of a savings plan's installments
+also sends the coin or the symbol and the days asked for, whatever the switch
+below says. Never how many, nor how much. Settings › General › Investments has
+one switch that stops the daily request to both. Yahoo's addresses are public
+but not an official service: they may stop answering, and then those prices are
+typed by hand.
 
 **Owners** are shares in percent that add up to 100, for a home, an investment
 and a loan that is on no home («Intestato a»). A loan on a home takes the
@@ -407,26 +444,32 @@ before the homes, the owners and the payers (§8.5).
 
 ⌘Z takes back whatever is done to a loan, a home or an investment (deleting one
 included), each as a whole: a new one, an edit (terms, payers and their
-templates, home, owners), an event added or removed (with the expense recorded
-for an early repayment), an archiving and a restoring. If any of it was changed
+templates, home, owners), a purchase or a sale added, changed or removed, a
+savings plan set up, changed, paused, resumed or removed, installments
+confirmed or skipped, an event added or removed (with the expense recorded for
+an early repayment), an archiving and a restoring. If any of it was changed
 again since, here or on another Mac, it says so and changes nothing; so it does
 for a new loan or an event once an installment was recorded or skipped after
 it. A template made with a loan is archived rather than deleted. Not taken
 back: letting go of an archived payer or an archived home, which cannot be
-linked again, the owners given to a loan as it leaves its home, and the
-prices that come by themselves. Every Mac must run the new version first
-(`docs/DEPLOY.md` §8.7), and again before the first investment (§8.9).
+linked again, the owners given to a loan as it leaves its home, and the prices
+that come by themselves. Every Mac must run the new version first
+(`docs/DEPLOY.md` §8.7), and again before the first investment, purchase or
+savings plan (§8.9).
 
 Limits: monthly installments only; French amortization only (no Italian or
 German schedules); the disbursement is not recorded (a mortgage goes to the
 seller, a loan to the shop); interest is not pro rata between due dates, so an
 early repayment takes effect at the next installment; a home stays at its deed
-price; an investment is in euros, has no purchases, sales or dividends of its
-own, no history to look at yet, and reads nothing from a broker. A loan change
-that records an expense or creates a template is sent as one batch, atomic on
-this Mac only: if the server refuses one command of it (another member archived
-the loan meanwhile), the others stay and the refused-changes list shows the
-refused one, so the expense or the template may need removing by hand.
+price; an investment is in euros, has no dividends, splits, or chart of its
+own, and reads nothing from a broker, so a split is a change of quantity by
+hand, and the price of a day before one comes already adjusted for it; what
+sales made is at the average cost, not a tax figure; a savings plan is monthly
+only, and a coin's price of a day goes back a year at most. A loan change that
+records an expense or creates a template is sent as one batch, atomic on this
+Mac only: if the server refuses one command of it (another member archived the
+loan meanwhile), the others stay and the refused-changes list shows the refused
+one, so the expense or the template may need removing by hand.
 
 ### Statements, full export and backup
 
