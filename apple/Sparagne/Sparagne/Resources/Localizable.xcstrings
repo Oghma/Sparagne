@@ -57,6 +57,16 @@
         }
       }
     },
+    "%@ at %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@"
+          }
+        }
+      }
+    },
     "%@ can take %@ more before its cap: %@ too much.": {
       "localizations": {
         "en": {
@@ -89,6 +99,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ora non risponde. Riprova tra un minuto, o scrivi il prezzo a mano."
+          }
+        }
+      }
+    },
+    "%@ does not answer now: copy the quantity from the broker, or open this again later.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non risponde ora: copia la quantità dal broker, o riapri questa finestra più tardi."
           }
         }
       }
@@ -131,6 +151,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ va sotto zero: è consentito."
+          }
+        }
+      }
+    },
+    "%@ has no price for those days yet: copy the quantity from the broker.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha ancora un prezzo per quei giorni: copia la quantità dal broker."
+          }
+        }
+      }
+    },
+    "%@ held": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ne hai %@"
           }
         }
       }
@@ -417,6 +457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · dal %@"
+          }
+        }
+      }
+    },
+    "%@ · paid %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · pagati %@"
           }
         }
       }
@@ -1079,6 +1129,46 @@
         }
       }
     },
+    "%lld past installments will wait to be confirmed or skipped": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld past installment will wait to be confirmed or skipped"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld past installments will wait to be confirmed or skipped"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rata passata aspetterà di essere confermata o saltata"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rate passate aspetteranno di essere confermate o saltate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld pending": {
       "localizations": {
         "en": {
@@ -1632,6 +1722,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld movimenti senza categoria"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld savings plan installments to confirm": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings plan installment to confirm"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld savings plan installments to confirm"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rata del PAC da confermare"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rate del PAC da confermare"
                 }
               }
             }
@@ -2585,6 +2715,16 @@
         }
       }
     },
+    "Add Operation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuova operazione"
+          }
+        }
+      }
+    },
     "Add Row": {
       "localizations": {
         "it": {
@@ -3525,6 +3665,16 @@
         }
       }
     },
+    "Asking %@ for the prices of those days…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedo a %@ i prezzi di quei giorni…"
+          }
+        }
+      }
+    },
     "Asks first, and says what goes with it": {
       "localizations": {
         "it": {
@@ -3545,12 +3695,12 @@
         }
       }
     },
-    "At 9, on the days a recurring entry or an allocation falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.": {
+    "At 9, on the days a recurring entry, an allocation or a savings plan installment falls due in any vault, with Sparagne closed too. The Dock icon always shows how many are waiting.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle 9, nei giorni in cui scade una ricorrenza o un riparto in uno qualsiasi dei vault, anche con Sparagne chiuso. L'icona nel Dock mostra sempre quanti ne aspettano."
+            "value": "Alle 9, nei giorni in cui scade una ricorrenza, un riparto o una rata di un PAC in uno qualsiasi dei vault, anche con Sparagne chiuso. L'icona nel Dock mostra sempre quanti ne aspettano."
           }
         }
       }
@@ -7297,6 +7447,36 @@
         }
       }
     },
+    "Installment Confirmation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conferma rate del PAC"
+          }
+        }
+      }
+    },
+    "Installment Reopening": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rata del PAC riproposta"
+          }
+        }
+      }
+    },
+    "Installment Skipping": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rate del PAC saltate"
+          }
+        }
+      }
+    },
     "Installments fallen due out of all of them: it goes by the date, not by what the Ledger recorded": {
       "localizations": {
         "it": {
@@ -7833,6 +8013,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il prezzo può arrivare da solo: cerca il suo ISIN e scegli una quotazione"
+          }
+        }
+      }
+    },
+    "Its price is typed by hand, so the quantity is too: copy it from the broker.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il suo prezzo si scrive a mano, quindi anche la quantità: copiala dal broker."
           }
         }
       }
@@ -9529,6 +9719,16 @@
         }
       }
     },
+    "Next on %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prossima %@"
+          }
+        }
+      }
+    },
     "No account in this column.": {
       "localizations": {
         "it": {
@@ -10229,6 +10429,16 @@
         }
       }
     },
+    "On %@ more would have been sold than there was": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il %@ ne risulterebbero venduti più di quanti ce n'erano"
+          }
+        }
+      }
+    },
     "On a day…": {
       "localizations": {
         "it": {
@@ -10509,6 +10719,26 @@
         }
       }
     },
+    "Operation Change": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica operazione"
+          }
+        }
+      }
+    },
+    "Operation Removal": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimozione operazione"
+          }
+        }
+      }
+    },
     "Or send a link: it needs no username, works once, and whoever pastes it in Sparagne can make their account with it. Anyone who has the link can use it.": {
       "localizations": {
         "it": {
@@ -10609,6 +10839,16 @@
         }
       }
     },
+    "Over: no installment is left": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finito: non restano rate"
+          }
+        }
+      }
+    },
     "Owned by": {
       "localizations": {
         "it": {
@@ -10695,6 +10935,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schema"
+          }
+        }
+      }
+    },
+    "Paused since %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In pausa dal %@"
           }
         }
       }
@@ -10829,6 +11079,16 @@
         }
       }
     },
+    "Pick the installments the broker made": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli le rate che il broker ha eseguito"
+          }
+        }
+      }
+    },
     "Pick the recurring expense to link": {
       "localizations": {
         "it": {
@@ -10925,6 +11185,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avanzamento"
+          }
+        }
+      }
+    },
+    "Purchase": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquisto"
           }
         }
       }
@@ -11919,6 +12189,16 @@
         }
       }
     },
+    "Sale": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendita"
+          }
+        }
+      }
+    },
     "Sample": {
       "localizations": {
         "it": {
@@ -11975,6 +12255,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risparmio %@"
+          }
+        }
+      }
+    },
+    "Savings Plan Change": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modifica PAC"
+          }
+        }
+      }
+    },
+    "Savings Plan Pause": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pausa PAC"
+          }
+        }
+      }
+    },
+    "Savings Plan Removal": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimozione PAC"
+          }
+        }
+      }
+    },
+    "Savings Plan Resuming": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripresa PAC"
           }
         }
       }
@@ -13921,6 +14241,16 @@
         }
       }
     },
+    "The fee must be an amount, like 0,99": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La commissione dev'essere un importo, come 0,99"
+          }
+        }
+      }
+    },
     "The figure is out of range or not written as a number: use digits and at most two decimals.": {
       "localizations": {
         "it": {
@@ -14641,6 +14971,16 @@
         }
       }
     },
+    "The plan cannot end before it starts": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il piano non può finire prima di iniziare"
+          }
+        }
+      }
+    },
     "The plan in figures": {
       "localizations": {
         "it": {
@@ -14707,6 +15047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La quantità all'ultimo prezzo: è quello che conta nel patrimonio netto"
+          }
+        }
+      }
+    },
+    "The quantity is an estimate: the amount at the day's price. Correct it to what the broker made.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quantità è una stima: l'importo al prezzo del giorno. Correggila con quella eseguita dal broker."
           }
         }
       }
@@ -16223,6 +16573,26 @@
         }
       }
     },
+    "Type how many, like 12 or 0,0345": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi quanti, come 12 o 0,0345"
+          }
+        }
+      }
+    },
+    "Type how much each installment is, like 100,00": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi quanto è ogni rata, come 100,00"
+          }
+        }
+      }
+    },
     "Type into the selected cell; any character replaces what it says": {
       "localizations": {
         "it": {
@@ -16323,6 +16693,16 @@
         }
       }
     },
+    "Type the price of one, like 98,42": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il prezzo di uno, come 98,42"
+          }
+        }
+      }
+    },
     "Type the rate in percent, like 3,125": {
       "localizations": {
         "it": {
@@ -16339,6 +16719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi il tasso, oppure la rata del contratto per ricavarlo"
+          }
+        }
+      }
+    },
+    "Type the total, like 250,00": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il totale, come 250,00"
           }
         }
       }
@@ -17825,6 +18215,16 @@
         }
       }
     },
+    "Write it once it has been made: the day cannot be after today": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivila quando è stata fatta: il giorno non può essere dopo oggi"
+          }
+        }
+      }
+    },
     "Write the day as 5/9, 5/9/2026, 2026-09-05, yesterday or -3d.": {
       "localizations": {
         "it": {
@@ -18321,6 +18721,26 @@
         }
       }
     },
+    "at %@ of %@, the first day with a price": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@ di %@, il primo giorno con un prezzo"
+          }
+        }
+      }
+    },
+    "at %@, the price of that day": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a %@, il prezzo di quel giorno"
+          }
+        }
+      }
+    },
     "at the cap": {
       "localizations": {
         "it": {
@@ -18729,6 +19149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "uscita %@"
+          }
+        }
+      }
+    },
+    "fee %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "commissione %@"
           }
         }
       }
@@ -19665,6 +20095,16 @@
         }
       }
     },
+    "result %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risultato %@"
+          }
+        }
+      }
+    },
     "run": {
       "localizations": {
         "it": {
@@ -19681,6 +20121,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "salvato alle %@"
+          }
+        }
+      }
+    },
+    "savings plan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAC"
           }
         }
       }

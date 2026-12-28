@@ -9,6 +9,9 @@ struct SummaryTodoItem: Identifiable, Hashable, Sendable {
         /// The allocation plan's period waiting for a decision, and the
         /// older ones deciding it closes too.
         case pendingAllocation(period: NaiveDate, missed: Int)
+        /// Installments of the investments' savings plans waiting to be
+        /// recorded or skipped.
+        case dueInstallments(count: Int)
         /// Rows of the year so far filed under Uncategorized.
         case uncategorized(count: Int)
     }
@@ -21,6 +24,7 @@ struct SummaryTodoItem: Identifiable, Hashable, Sendable {
         switch kind {
         case .dueRecurring: "recurring"
         case .pendingAllocation: "allocation"
+        case .dueInstallments: "installments"
         case .uncategorized: "uncategorized"
         }
     }
@@ -28,9 +32,10 @@ struct SummaryTodoItem: Identifiable, Hashable, Sendable {
 
 /// The RIEPILOGO's strip of things to do; empty, the strip is not drawn.
 enum SummaryTodo {
-    /// `dueRecurring` is `AppStore.actionableDueCount`, `pendingAllocation`
-    /// the plan's period due today (`nil` on a vault the account only reads:
-    /// neither can be decided there), `yearCategories` the year's category
+    /// `dueRecurring` is `AppStore.actionableDueCount`, `dueInstallments`
+    /// `actionableInstallmentCount`, `pendingAllocation` the plan's period
+    /// due today (`nil` on a vault the account only reads: none can be
+    /// decided there), `yearCategories` the year's category
     /// totals, whose system row Uncategorized counts the rows without one.
     ///
     /// Those totals are read with the PERSONA filter, so under it the count
@@ -41,6 +46,7 @@ enum SummaryTodo {
     static func items(
         dueRecurring: Int,
         pendingAllocation: PendingAllocation?,
+        dueInstallments: Int = 0,
         yearCategories: [CategoryTotals]
     ) -> [SummaryTodoItem] {
         var items: [SummaryTodoItem] = []
@@ -54,6 +60,9 @@ enum SummaryTodo {
                     tab: .allocation
                 )
             )
+        }
+        if dueInstallments > 0 {
+            items.append(SummaryTodoItem(kind: .dueInstallments(count: dueInstallments), tab: .wealth))
         }
         let uncategorized = yearCategories
             .filter { TransactionRow.isUncategorized($0.name, isSystem: $0.isSystem) }

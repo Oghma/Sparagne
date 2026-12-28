@@ -73,6 +73,7 @@ extension AppStore {
         SummaryTodo.items(
             dueRecurring: actionableDueCount,
             pendingAllocation: isReadOnly ? nil : pendingAllocation,
+            dueInstallments: actionableInstallmentCount,
             yearCategories: figures.yearCategoryTotals
         )
     }
@@ -118,6 +119,9 @@ extension AppStore {
     var assets: [AssetView] { wealth.assets }
     /// Every investment of the vault, archived included, by name.
     var holdings: [HoldingView] { wealth.holdings }
+    /// The savings plans of the investments not archived, each with the
+    /// installments up to today neither recorded nor skipped.
+    var holdingInstallments: [HoldingInstallments] { wealth.holdingInstallments }
     /// The Patrimonio figures as of today, for the household and each
     /// person; `nil` until loaded.
     var wealthSummary: WealthSummary? { wealth.summary }

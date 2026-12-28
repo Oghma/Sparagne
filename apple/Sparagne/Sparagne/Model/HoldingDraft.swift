@@ -10,13 +10,15 @@ enum HoldingDraftError: DraftError, Equatable, Sendable {
     case quantity
     case price
     case invested
+    /// Fewer held at the start than were sold by that day.
+    case short(NaiveDate)
     case owners(OwnersDraftError)
 
     var faultyField: Field? {
         switch self {
         case .name: .name
         case .isin: .isin
-        case .quantity: .quantity
+        case .quantity, .short: .quantity
         case .price: .price
         case .invested: .invested
         case .owners: .owners
@@ -30,6 +32,7 @@ enum HoldingDraftError: DraftError, Equatable, Sendable {
         case .quantity: String(localized: "Type how many you hold, like 12 or 0,0345")
         case .price: String(localized: "The price must be an amount, like 98,42")
         case .invested: String(localized: "What you invested must be an amount")
+        case .short(let day): HoldingOperationDraftError.short(day).message
         case .owners(let error): error.message
         }
     }
@@ -62,6 +65,8 @@ struct HoldingDraft: Equatable, Sendable {
     /// The coin or the listing picked from a search, by its id at the price
     /// service; without one the price is typed by hand.
     private(set) var coinId: String?
+    /// How many there are. Left empty there is none yet: the purchases are
+    /// written one by one.
     var quantity = ""
     /// Each one's price, in euros.
     var price = ""
@@ -69,6 +74,14 @@ struct HoldingDraft: Equatable, Sendable {
     var invested = ""
     var note = ""
     var owners: OwnersDraft
+    /// What the details keep once there are purchases and sales: the
+    /// quantity and the cost shown follow from those, and are not typed.
+    private var opening: (quantity: ExactDecimal, invested: Int64?)? {
+        openingQuantity.map { ($0, openingInvested) }
+    }
+    private var openingQuantity: ExactDecimal?
+    private var openingInvested: Int64?
+    var isDerived: Bool { openingQuantity != nil }
 
     init(owner: String = "") {
         owners = OwnersDraft(person: owner)
@@ -82,10 +95,14 @@ struct HoldingDraft: Equatable, Sendable {
         isin = details.isin ?? ""
         symbol = details.symbol ?? ""
         coinId = details.coinId
-        quantity = ExactNumber.editable(details.quantity)
+        quantity = ExactNumber.editable(holding.quantity)
         price = holding.price.map { ExactNumber.editable($0.price) } ?? ""
-        invested = details.invested.map(LedgerMoney.editableWithComma) ?? ""
+        invested = holding.invested.map(LedgerMoney.editableWithComma) ?? ""
         note = details.note ?? ""
+        if !holding.operations.isEmpty {
+            openingQuantity = details.quantity
+            openingInvested = details.invested
+        }
     }
 
     /// The coin or the listing the user picked among the ones a search found;
@@ -134,7 +151,9 @@ struct HoldingDraft: Equatable, Sendable {
             guard !name.isBlank else { throw .name }
             let isin = isin.trimmed.uppercased()
             guard isin.isEmpty || Self.isIsin(isin) else { throw .isin }
-            guard let quantity = ExactNumber.parse(quantity) else { throw .quantity }
+            // Something paid for nothing is a quantity forgotten.
+            let isNone = self.quantity.isBlank && self.invested.isBlank
+            guard let quantity = isNone ? "0" : ExactNumber.parse(self.quantity) else { throw .quantity }
             let price = price.isBlank ? nil : ExactNumber.parse(price, isPrice: true)
             guard price != nil || self.price.isBlank else { throw .price }
             let invested = MoneyInput.amount(invested, currency: currency)
@@ -147,8 +166,8 @@ struct HoldingDraft: Equatable, Sendable {
                     isin: isin.isEmpty ? nil : isin,
                     symbol: symbol.isBlank ? nil : symbol.trimmed.uppercased(),
                     coinId: coinId,
-                    quantity: quantity,
-                    invested: self.invested.isBlank ? nil : invested,
+                    quantity: opening?.quantity ?? quantity,
+                    invested: opening.map { $0.invested } ?? (self.invested.isBlank ? nil : invested),
                     note: note.isBlank ? nil : note.trimmed
                 ),
                 price,

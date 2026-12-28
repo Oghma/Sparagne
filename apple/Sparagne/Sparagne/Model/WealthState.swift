@@ -10,17 +10,20 @@ nonisolated struct UndoableWrite: Equatable, Sendable {
     init(_ command: Command, id: Uuid? = nil) {
         self.command = command
         switch command {
-        case .createLoan, .createAsset, .createHolding, .addLoanEvent, .createRecurring, .expense: makes = id
+        case .createLoan, .createAsset, .createHolding, .addHoldingOperation, .addLoanEvent, .createRecurring, .expense:
+            makes = id
         default: makes = nil
         }
     }
 
-    /// The same write once undone: a template, an investment or an expense is
-    /// still there, archived or deleted, and comes back as the row it was.
+    /// The same write once undone: a template, an investment, an operation of
+    /// one or an expense is still there, archived or deleted, and comes back as the row it was.
     var again: UndoableWrite {
         switch (command, makes) {
         case (.createRecurring, let id?): UndoableWrite(.restoreRecurring(recurringId: id))
         case (.createHolding, let id?): UndoableWrite(.restoreHolding(holdingId: id))
+        case (.addHoldingOperation(let holding, _, _), let id?):
+            UndoableWrite(.restoreHoldingOperation(holdingId: holding, operationId: id))
         case (.expense, let id?): UndoableWrite(.restoreTransaction(transactionId: id))
         default: self
         }
@@ -122,7 +125,10 @@ nonisolated struct WealthIds: Equatable, Sendable {
                 assets.insert(id)
             case .updateRecurring(let id, _):
                 templates.insert(id)
-            case .updateHolding(let id, _), .archiveHolding(let id), .restoreHolding(let id), .deleteHolding(let id):
+            case .updateHolding(let id, _), .archiveHolding(let id), .restoreHolding(let id), .deleteHolding(let id),
+                 .addHoldingOperation(let id, _, _), .updateHoldingOperation(let id, _, _),
+                 .removeHoldingOperation(let id, _), .restoreHoldingOperation(let id, _),
+                 .setHoldingPlan(let id, _), .skipHoldingInstallment(let id, _), .reopenHoldingInstallment(let id, _):
                 holdings.insert(id)
             case .setHoldingPrice(let id, _), .removeHoldingPrice(let id, _):
                 holdings.insert(id)
@@ -218,6 +224,8 @@ nonisolated struct WealthState: Equatable, Sendable {
             return write.makes.map { [UndoableWrite(.deleteAsset(assetId: $0))] }
         case .createHolding:
             return write.makes.map { [UndoableWrite(.deleteHolding(holdingId: $0))] }
+        case .addHoldingOperation(let holding, _, _):
+            return write.makes.map { [UndoableWrite(.removeHoldingOperation(holdingId: holding, operationId: $0))] }
         case .createRecurring:
             return write.makes.map { [UndoableWrite(.archiveRecurring(recurringId: $0))] }
         case .expense:
@@ -297,6 +305,20 @@ nonisolated struct WealthState: Equatable, Sendable {
             return held.date == price.date
                 ? .setHoldingPrice(holdingId: id, price: held)
                 : .removeHoldingPrice(holdingId: id, date: price.date)
+        case .updateHoldingOperation(let id, let operationId, _):
+            return holdings[id]?.operations.first { $0.id == operationId }.map {
+                .updateHoldingOperation(holdingId: id, operationId: operationId, operation: $0.operation)
+            }
+        case .removeHoldingOperation(let id, let operationId):
+            return .restoreHoldingOperation(holdingId: id, operationId: operationId)
+        case .restoreHoldingOperation(let id, let operationId):
+            return .removeHoldingOperation(holdingId: id, operationId: operationId)
+        case .setHoldingPlan(let id, _):
+            return holdings[id].map { .setHoldingPlan(holdingId: id, plan: $0.plan) }
+        case .skipHoldingInstallment(let id, let date):
+            return .reopenHoldingInstallment(holdingId: id, date: date)
+        case .reopenHoldingInstallment(let id, let date):
+            return .skipHoldingInstallment(holdingId: id, date: date)
         case .updateRecurring(let id, let patch):
             return templates[id].flatMap { Self.inverse(of: patch, from: $0) }
                 .map { .updateRecurring(recurringId: id, patch: $0) }

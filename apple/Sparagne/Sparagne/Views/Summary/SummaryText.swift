@@ -115,6 +115,8 @@ enum SummaryText {
             let due = String(localized: "Allocation due \u{00B7} \(day)", bundle: bundle, locale: locale)
             guard missed > 0 else { return due }
             return "\(due) \u{00B7} \(String(localized: "\(missed) earlier", bundle: bundle, locale: locale))"
+        case .dueInstallments(let count):
+            return String(localized: "\(count) savings plan installments to confirm", bundle: bundle, locale: locale)
         case .uncategorized(let count):
             return String(localized: "\(count) rows without a category", bundle: bundle, locale: locale)
         }

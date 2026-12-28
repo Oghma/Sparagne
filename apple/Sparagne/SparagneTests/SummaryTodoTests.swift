@@ -42,6 +42,13 @@ struct SummaryTodoTests {
         #expect(items.map(\.id) == ["recurring", "allocation", "uncategorized"])
     }
 
+    @Test("The installments of the savings plans open Patrimonio")
+    func installments() {
+        let items = SummaryTodo.items(dueRecurring: 0, pendingAllocation: nil, dueInstallments: 2, yearCategories: [])
+        #expect(items.map(\.kind) == [.dueInstallments(count: 2)])
+        #expect(items.map(\.tab) == [.wealth])
+    }
+
     @Test("Uncategorized with no rows in the year is nothing to do")
     func uncategorizedWithoutRows() {
         #expect(SummaryTodo.items(dueRecurring: 0, pendingAllocation: nil, yearCategories: [Self.uncategorized(count: 0)]).isEmpty)

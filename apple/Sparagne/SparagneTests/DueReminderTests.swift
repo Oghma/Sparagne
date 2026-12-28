@@ -88,6 +88,17 @@ struct DueReminderTests {
         let both = try #require(await store.dueOutlook(at: clock))
         #expect(both.waiting.filter { $0.kind == .allocation }.map(\.date) == [today])
         #expect(both.ahead.filter { $0.kind == .allocation }.count == 8)
+
+        // A savings plan: today's installment waits, the next months' are ahead.
+        #expect(await store.createHolding(HoldingOperationStoreTests.fund()))
+        let fund = try #require(store.holdings.first)
+        var plan = HoldingPlanDraft(today: today)
+        plan.amount = "100"
+        #expect(await store.setHoldingPlan(try plan.plan().get(), of: fund))
+        let saving = try #require(await store.dueOutlook(at: clock))
+        #expect(saving.waiting.filter { $0.kind == .installment } == [DueItem(kind: .installment, source: fund.id, date: today)])
+        #expect((1...2).contains(saving.ahead.count { $0.kind == .installment }))
+        #expect(saving.waiting.count == store.actionableDueCount + store.actionableAllocationCount + store.actionableInstallmentCount)
     }
 
     private static func flow(in store: AppStore) async throws -> Uuid {
@@ -269,5 +280,7 @@ struct DueReminderTests {
         #expect(!DueNotification.body(of: both).contains("rent"))
         let one = DueNotice(day: "2026-10-05", items: [Self.plan("2026-10-05")])
         #expect(DueNotification.body(of: one) == AllocationText.toShareOut(1))
+        let saving = DueNotice(day: "2026-10-05", items: [DueItem(kind: .installment, source: "world", date: "2026-10-05")])
+        #expect(DueNotification.body(of: saving) == SummaryText.todo(.dueInstallments(count: 1)))
     }
 }

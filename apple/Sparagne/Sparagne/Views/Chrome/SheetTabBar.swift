@@ -35,12 +35,14 @@ struct SheetTabBar<Status: View>: View {
 
     /// What a tab carries beside its name: on Ricorrenze the periods to
     /// confirm, the same count as the top bar's pill; on Riparto one while
-    /// a period waits to be shared out.
+    /// a period waits to be shared out; on Patrimonio the installments of
+    /// the savings plans.
     private func count(for tab: LedgerTab) -> Int {
         switch tab {
         case .recurring: store.actionableDueCount
         case .allocation: store.actionableAllocationCount
-        case .summary, .ledger, .wealth, .setup: 0
+        case .wealth: store.actionableInstallmentCount
+        case .summary, .ledger, .setup: 0
         }
     }
 

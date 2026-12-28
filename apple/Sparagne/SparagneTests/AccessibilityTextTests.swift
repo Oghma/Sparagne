@@ -143,6 +143,8 @@ struct SummaryTextTests {
         }
         #expect(chip(.dueRecurring(count: 1)) == "1 recurring to confirm")
         #expect(chip(.dueRecurring(count: 3)) == "3 recurring to confirm")
+        #expect(chip(.dueInstallments(count: 1)) == "1 savings plan installment to confirm")
+        #expect(chip(.dueInstallments(count: 2)) == "2 savings plan installments to confirm")
         #expect(chip(.uncategorized(count: 1)) == "1 row without a category")
         #expect(chip(.uncategorized(count: 14)) == "14 rows without a category")
     }
@@ -169,6 +171,8 @@ struct SummaryTextTests {
         }
         #expect(chip(.dueRecurring(count: 1)) == "1 ricorrenza da confermare")
         #expect(chip(.dueRecurring(count: 2)) == "2 ricorrenze da confermare")
+        #expect(chip(.dueInstallments(count: 1)) == "1 rata del PAC da confermare")
+        #expect(chip(.dueInstallments(count: 2)) == "2 rate del PAC da confermare")
         #expect(chip(.uncategorized(count: 1)) == "1 movimento senza categoria")
         #expect(
             chip(.pendingAllocation(period: "2026-09-27", missed: 1))
@@ -185,6 +189,9 @@ private enum SummaryCatalog {
             plurals: [
                 "%lld recurring to confirm": ("%lld recurring to confirm", "%lld recurring to confirm"),
                 "%lld rows without a category": ("%lld row without a category", "%lld rows without a category"),
+                "%lld savings plan installments to confirm": (
+                    "%lld savings plan installment to confirm", "%lld savings plan installments to confirm"
+                ),
                 "%lld earlier": ("%lld earlier", "%lld earlier"),
             ],
             name: "summary"
@@ -197,6 +204,7 @@ private enum SummaryCatalog {
             plurals: [
                 "%lld recurring to confirm": ("%lld ricorrenza da confermare", "%lld ricorrenze da confermare"),
                 "%lld rows without a category": ("%lld movimento senza categoria", "%lld movimenti senza categoria"),
+                "%lld savings plan installments to confirm": ("%lld rata del PAC da confermare", "%lld rate del PAC da confermare"),
                 "%lld earlier": ("%lld precedente", "%lld precedenti"),
             ],
             strings: ["Allocation due \u{00B7} %@": "Riparto in attesa \u{00B7} %@"],

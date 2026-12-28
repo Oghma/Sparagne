@@ -9,6 +9,8 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
     /// The person's share in basis points; `nil` for the household.
     let share: UInt32?
     let isStale: Bool
+    /// The installments of its savings plan that wait.
+    var due = 0
 
     var id: Uuid { holding.id }
 
@@ -18,6 +20,9 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         return value - invested
     }
 
+    /// Whether something buys it every month.
+    var hasPlan: Bool { holding.plan != nil && !holding.archived }
+
     /// The ones counted first, then the archived; with `person`, the ones
     /// they own a share of. `parts` is the core's split for them: an archived
     /// one is not in it, and is split here by the same rule.
@@ -25,13 +30,15 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         _ holdings: [HoldingView],
         person: String?,
         parts: [PersonHoldingPart],
+        installments: [HoldingInstallments] = [],
         today: NaiveDate
     ) -> [HoldingRow] {
         let rows = holdings.compactMap { holding -> HoldingRow? in
+            let due = installments.first { $0.holdingId == holding.id }?.due.count ?? 0
             let stale = !holding.archived && isStale(holding, today: today)
             guard let person else {
                 return HoldingRow(
-                    holding: holding, value: holding.value, invested: holding.invested, share: nil, isStale: stale
+                    holding: holding, value: holding.value, invested: holding.invested, share: nil, isStale: stale, due: due
                 )
             }
             guard let share = OwnersText.share(of: person, in: holding.owners) else { return nil }
@@ -45,7 +52,8 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
                 value: holding.value == nil ? nil : counted?.valuePart ?? part(holding.value),
                 invested: counted?.investedPart ?? part(holding.invested),
                 share: share,
-                isStale: stale
+                isStale: stale,
+                due: due
             )
         }
         return rows.filter { !$0.holding.archived } + rows.filter(\.holding.archived)
@@ -119,6 +127,8 @@ struct HoldingRow: Equatable, Sendable, Identifiable {
         }
         if let price = holding.price { parts.append(RecurringDayText.full(price.date)) }
         if let priceNote { parts.append(priceNote) }
+        if hasPlan { parts.append(String(localized: "savings plan")) }
+        if due > 0 { parts.append(SummaryText.todo(.dueInstallments(count: due))) }
         if lacksListing { parts.append(WealthHint.linkPrice) }
         return parts.joined(separator: ", ")
     }

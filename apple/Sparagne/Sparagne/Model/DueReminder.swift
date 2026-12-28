@@ -3,10 +3,11 @@ import SparagneCore
 
 /// One period that waits for a decision, or will from its date on.
 nonisolated struct DueItem: Hashable, Sendable {
-    enum Kind: String, Sendable { case recurring, allocation }
+    enum Kind: String, Sendable { case recurring, allocation, installment }
 
     let kind: Kind
-    /// The template's id, or the allocation plan's.
+    /// The template's id, the allocation plan's, or that of the investment a
+    /// savings plan buys.
     let source: Uuid
     let date: NaiveDate
 
@@ -21,9 +22,10 @@ nonisolated struct DueOutlook: Equatable, Sendable {
     /// day it is also the most there can be: macOS keeps 64 for an app.
     static let days = 60
 
-    /// The periods up to today, each counted as the top bar's pill and the
-    /// Riparto tab count those of the vault on screen
-    /// (`AppStore.actionableDueCount`, `actionableAllocationCount`).
+    /// The periods up to today, each counted as the top bar's pill, the
+    /// Riparto and the Patrimonio tab count those of the vault on screen
+    /// (`AppStore.actionableDueCount`, `actionableAllocationCount`,
+    /// `actionableInstallmentCount`).
     var waiting: Set<DueItem> = []
     /// Those after today.
     var ahead: Set<DueItem> = []
@@ -34,7 +36,7 @@ nonisolated struct DueOutlook: Equatable, Sendable {
 
 nonisolated extension DueOutlook {
     /// Reads every vault but the `readOnly` ones, where nothing can be
-    /// decided, up to `last`. Two or three small queries for each: nothing of
+    /// decided, up to `last`. A few small queries for each: nothing of
     /// what the window loads for the vault on screen.
     init(_ core: CoreHandle, today: NaiveDate, last: NaiveDate, readOnly: Set<Uuid>) throws {
         for vault in try core.vaults() where !readOnly.contains(vault.id) {
@@ -42,6 +44,9 @@ nonisolated extension DueOutlook {
             // decided, those ahead too.
             for pending in try core.pendingRecurring(vaultId: vault.id, today: last) {
                 for date in pending.due { add(.recurring, pending.template.id, date, today: today) }
+            }
+            for plan in try core.holdingInstallments(vaultId: vault.id, today: last) {
+                for date in plan.due { add(.installment, plan.holdingId, date, today: today) }
             }
             // One allocation at most waits, whatever it closes with it.
             if let pending = try core.pendingAllocation(vaultId: vault.id, today: today) {
@@ -108,11 +113,13 @@ struct DueNotice: Equatable {
     let day: NaiveDate
     let recurring: Int
     let allocations: Int
+    let installments: Int
 
     init(day: NaiveDate, items: [DueItem]) {
         self.day = day
         recurring = items.count { $0.kind == .recurring }
         allocations = items.count { $0.kind == .allocation }
+        installments = items.count { $0.kind == .installment }
     }
 
     /// The day's own, so planning it again replaces it.

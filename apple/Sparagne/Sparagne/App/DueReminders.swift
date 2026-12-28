@@ -202,6 +202,7 @@ nonisolated enum DueNotification {
         var parts: [String] = []
         if notice.recurring > 0 { parts.append(SummaryText.todo(.dueRecurring(count: notice.recurring))) }
         if notice.allocations > 0 { parts.append(AllocationText.toShareOut(notice.allocations)) }
+        if notice.installments > 0 { parts.append(SummaryText.todo(.dueInstallments(count: notice.installments))) }
         return parts.joined(separator: " \u{00B7} ")
     }
 }

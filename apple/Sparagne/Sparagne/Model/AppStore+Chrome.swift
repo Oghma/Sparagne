@@ -83,7 +83,7 @@ extension AppStore {
     func open(_ item: SummaryTodoItem) async {
         switch item.kind {
         case .uncategorized: await revealFirstUncategorized()
-        case .dueRecurring, .pendingAllocation: tab = item.tab
+        case .dueRecurring, .pendingAllocation, .dueInstallments: tab = item.tab
         }
     }
 

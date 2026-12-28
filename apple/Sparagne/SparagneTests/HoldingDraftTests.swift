@@ -10,7 +10,11 @@ struct HoldingDraftTests {
         var draft = HoldingDraft(owner: "matteo")
         #expect(draft.problem()?.isMistake == false)
         draft.name = "World"
-        #expect(draft.problem()?.isMistake == false)
+        // None yet: its purchases will say how many. Paid for, there are some.
+        #expect(draft.problem() == nil)
+        draft.invested = "900"
+        #expect(draft.problem() == DraftNote(HoldingDraftError.quantity, isGuidance: true))
+        draft.invested = ""
         draft.quantity = "dieci"
         #expect(draft.problem() == DraftNote(HoldingDraftError.quantity, isGuidance: false))
         draft.quantity = "10"

@@ -47,6 +47,25 @@ nonisolated enum ExactNumber {
         return Int64("\(rounded)")
     }
 
+    /// What one cost when `quantity` of them cost `cents`: the core's own
+    /// rounding, to the twelfth decimal.
+    static func each(_ cents: Int64, of quantity: ExactDecimal) -> ExactDecimal? {
+        let quantity = value(quantity)
+        guard quantity > 0 else { return nil }
+        return text(Decimal(cents) / 100 / quantity)
+    }
+
+    /// How many `cents` buy at `price` each, what is past the `decimals`th
+    /// decimal left out: a broker gives no more than was paid for.
+    static func bought(with cents: Int64, at price: ExactDecimal, decimals: Int) -> ExactDecimal? {
+        let price = value(price)
+        guard price > 0, cents > 0 else { return nil }
+        var quantity = Decimal(cents) / 100 / price
+        var cut = Decimal()
+        NSDecimalRound(&cut, &quantity, decimals, .down)
+        return cut > 0 ? text(cut) : nil
+    }
+
     // MARK: - Typed
 
     /// `"0,25"`, `"0.25"` or `"1.234,5"` as the core reads it; `nil` when it
