@@ -44,20 +44,36 @@ struct HoldingSheet: View {
                 FormRow(String(localized: "Name")) {
                     FormTextField(label: String(localized: "Name"), text: $draft.name).frame(width: Metrics.scaled(300))
                 }
-                FormRow(String(localized: "Quantity"), help: WealthHint.holdingQuantity) {
-                    UnitField(label: String(localized: "Quantity"), text: $draft.quantity).frame(width: Metrics.scaled(160))
+                if draft.isDerived {
+                    FormValueRow(String(localized: "Quantity"), value: draft.quantity)
+                        .explained(WealthHint.derivedQuantity)
+                } else {
+                    FormRow(String(localized: "Quantity"), help: WealthHint.holdingQuantity) {
+                        UnitField(label: String(localized: "Quantity"), text: $draft.quantity).frame(width: Metrics.scaled(160))
+                    }
+                    if isNew {
+                        FormNote(String(localized: "Leave it empty to write the purchases one by one: from its panel, or as the installments of a savings plan."))
+                    }
                 }
                 FormRow(String(localized: "Price of one"), help: WealthHint.holdingPrice) {
                     UnitField(label: String(localized: "Price of one"), text: $draft.price, unit: "\u{20AC}")
                         .frame(width: Metrics.scaled(160))
                 }
                 FormNote(draft.priceNote)
-                FormRow(String(localized: "Invested"), help: WealthHint.invested) {
-                    UnitField(
-                        label: String(localized: "Invested"), text: $draft.invested, unit: "\u{20AC}",
-                        prompt: String(localized: "optional")
+                if draft.isDerived {
+                    FormValueRow(
+                        String(localized: "Invested"),
+                        value: draft.invested.isBlank ? TransactionRow.placeholder : "\(draft.invested) \u{20AC}"
                     )
-                    .frame(width: Metrics.scaled(160))
+                    .explained(WealthHint.derivedInvested)
+                } else {
+                    FormRow(String(localized: "Invested"), help: WealthHint.invested) {
+                        UnitField(
+                            label: String(localized: "Invested"), text: $draft.invested, unit: "\u{20AC}",
+                            prompt: String(localized: "optional")
+                        )
+                        .frame(width: Metrics.scaled(160))
+                    }
                 }
                 FormRow(String(localized: "Owned by"), alignment: .top) {
                     OwnersField(draft: $draft.owners, people: store.assignablePeople)

@@ -3,18 +3,19 @@ import SparagneCore
 
 /// The Patrimonio tab: the wallets' money, the homes and the investments
 /// against what the loans and mortgages still owe, each in its table, and the
-/// selected loan in an inspector. Everything is as of today: the tab ignores
-/// the month. With a PERSONA picked, the figures are that person's, each
-/// thing at their share of it.
+/// selected loan or investment in an inspector. Everything is as of today: the
+/// tab ignores the month. With a PERSONA picked, the figures are that
+/// person's, each thing at their share of it.
 struct WealthTab: View {
     let store: AppStore
     @Environment(WindowCommands.self) private var commands
     private let preferences = AppPreferences.shared
 
-    /// The user's pick in the table. `nil` until there is one, and then the
-    /// inspector shows the first loan (`shown`), so the layout never jumps.
+    /// The user's pick in the tables. `nil` until there is one, and then the
+    /// inspector shows the first loan (`WealthSelection`), so the layout never
+    /// jumps.
     @State private var picked: Uuid?
-    /// Every pick, the same loan again included (`SidePanelLayout.picks`).
+    /// Every pick, the same row again included (`SidePanelLayout.picks`).
     @State private var picks = 0
     /// The day the figures count from, taken again at midnight.
     @State private var today = CoreDate.day(Date())
@@ -33,6 +34,8 @@ struct WealthTab: View {
         )
         let wealth = WealthShown.pick(store.wealthSummary, person: store.person)
         let visible = Self.visible(rows, loans: store.loans, shown: wealth)
+        let holdings = HoldingTable.rows(store, shown: wealth, today: today)
+        let selection = WealthSelection(picked: picked, loans: visible.map(\.id), holdings: holdings.map(\.id))
         SidePanelLayout(width: Self.inspectorWidth, picks: picks) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -45,17 +48,23 @@ struct WealthTab: View {
                         shown: wealth
                     )
                     HouseTable(store: store, shown: wealth, today: today)
-                    HoldingTable(store: store, shown: wealth, today: today)
-                    LoanTable(store: store, rows: visible, shown: wealth, today: today, selection: shown(visible)) {
-                        picked = $0
-                        picks += 1
-                    }
+                    HoldingTable(
+                        store: store, shown: wealth, today: today, selection: selection?.holdingId, select: pick
+                    )
+                    LoanTable(
+                        store: store, rows: visible, shown: wealth, today: today, selection: selection?.loanId, select: pick
+                    )
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         } side: {
-            inspector(shown(visible), wealth: wealth)
+            if let row = holdings.first(where: { $0.id == selection?.holdingId }) {
+                HoldingInspector(store: store, row: row, today: today)
+                    .id(row.id)
+            } else {
+                inspector(selection?.loanId, wealth: wealth)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: store.loans.filter(\.archived)) {
@@ -76,14 +85,13 @@ struct WealthTab: View {
             if round.isOn { Task { await store.updateHoldingPrices(isAsked: false) } }
         }
         .onAppear { today = CoreDate.day(Date()) }
-        // Another vault: the pick named a loan of the vault that is gone.
+        // Another vault: the pick named a row of the vault that is gone.
         .onChange(of: store.currentVault?.id) { _, _ in picked = nil }
     }
 
-    /// The pick while it still exists, else the first loan of the table.
-    private func shown(_ rows: [LoanRow]) -> Uuid? {
-        if let picked, rows.contains(where: { $0.id == picked }) { return picked }
-        return rows.first?.id
+    private func pick(_ id: Uuid) {
+        picked = id
+        picks += 1
     }
 
     /// The loans of the table: all of them, or under PERSONA the ones the

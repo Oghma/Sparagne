@@ -549,6 +549,16 @@
         }
       }
     },
+    "%@. Each becomes a purchase of its day; nothing is written in the Ledger.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Ognuna diventa un acquisto nel suo giorno; nel Mastro non viene scritto niente."
+          }
+        }
+      }
+    },
     "%@. It has not come for a few days.": {
       "localizations": {
         "it": {
@@ -565,6 +575,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@. Ha più di un mese: scrivi quello nuovo."
+          }
+        }
+      }
+    },
+    "%@. It writes nothing in the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Non scrive niente nel Mastro: togli i soldi passati al broker dal loro conto con un'uscita, o contano due volte."
+          }
+        }
+      }
+    },
+    "%@. The broker buys, not Sparagne: on its day each installment waits here for the quantity it bought.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Compra il broker, non Sparagne: nel suo giorno ogni rata aspetta qui la quantità che ha comprato."
           }
         }
       }
@@ -2465,6 +2495,16 @@
         }
       }
     },
+    "A savings plan buys it every month": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un PAC lo compra ogni mese"
+          }
+        }
+      }
+    },
     "A share of the whole total, such as 10 or 12,5": {
       "localizations": {
         "it": {
@@ -2775,6 +2815,16 @@
         }
       }
     },
+    "Add a purchase or a sale…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un acquisto o una vendita…"
+          }
+        }
+      }
+    },
     "Add a row": {
       "localizations": {
         "it": {
@@ -3065,6 +3115,16 @@
         }
       }
     },
+    "Already held": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già posseduti"
+          }
+        }
+      }
+    },
     "Already imported": {
       "localizations": {
         "it": {
@@ -3201,6 +3261,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Segno dell’importo"
+          }
+        }
+      }
+    },
+    "Amount, %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importo, %@"
           }
         }
       }
@@ -3611,6 +3681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come rimborso"
+          }
+        }
+      }
+    },
+    "Ask for %@ again": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproponi %@"
           }
         }
       }
@@ -4691,6 +4771,16 @@
         }
       }
     },
+    "Confirm installments…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma rate…"
+          }
+        }
+      }
+    },
     "Confirm new password": {
       "localizations": {
         "it": {
@@ -4707,6 +4797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conferma password"
+          }
+        }
+      }
+    },
+    "Confirm…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma…"
           }
         }
       }
@@ -5741,12 +5841,42 @@
         }
       }
     },
+    "Edit purchase or sale": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica acquisto o vendita"
+          }
+        }
+      }
+    },
     "Edit recurring": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Modifica ricorrenza"
+          }
+        }
+      }
+    },
+    "Edit savings plan…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica PAC…"
+          }
+        }
+      }
+    },
+    "Edit the investment, or archive it": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica l'investimento, o archivialo"
           }
         }
       }
@@ -5827,6 +5957,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fine"
+          }
+        }
+      }
+    },
+    "Ends": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine"
+          }
+        }
+      }
+    },
+    "Ends the plan here: the purchases it made stay": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiude il piano qui: gli acquisti che ha fatto restano"
           }
         }
       }
@@ -6091,6 +6241,16 @@
         }
       }
     },
+    "Every month": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni mese"
+          }
+        }
+      }
+    },
     "Every month on day %lld": {
       "localizations": {
         "it": {
@@ -6287,6 +6447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interessi in più"
+          }
+        }
+      }
+    },
+    "Fee": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commissione"
           }
         }
       }
@@ -6681,6 +6851,16 @@
         }
       }
     },
+    "From 1 to 31: a shorter month has it on its last day": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da 1 a 31: un mese più corto ce l'ha nel suo ultimo giorno"
+          }
+        }
+      }
+    },
     "From 1 to 31: in a shorter month it falls on the last day": {
       "localizations": {
         "it": {
@@ -6717,6 +6897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Da sinistra a destra: da dove arrivano le entrate, quale flusso le ha spese, in cosa; il puntatore su una banda ne mostra la cifra"
+          }
+        }
+      }
+    },
+    "From sales": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalle vendite"
           }
         }
       }
@@ -6837,6 +7027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crescita"
+          }
+        }
+      }
+    },
+    "Has it wait to be confirmed again": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La rimette da confermare"
           }
         }
       }
@@ -7171,6 +7371,16 @@
         }
       }
     },
+    "If your broker buys it every month, set the plan up here: each installment will wait to be confirmed. Sparagne buys nothing.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se il broker lo compra ogni mese, imposta qui il piano: ogni rata aspetterà di essere confermata. Sparagne non compra niente."
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "it": {
@@ -7487,6 +7697,36 @@
         }
       }
     },
+    "Installments of its savings plan wait: a click to confirm or skip them": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sono rate del suo PAC in attesa: un clic per confermarle o saltarle"
+          }
+        }
+      }
+    },
+    "Installments of savings plans wait: a click to confirm or skip them, one investment at a time": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sono rate di PAC in attesa: un clic per confermarle o saltarle, un investimento alla volta"
+          }
+        }
+      }
+    },
+    "Installments to confirm": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate da confermare"
+          }
+        }
+      }
+    },
     "Interest": {
       "localizations": {
         "it": {
@@ -7763,6 +8003,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ha le stesse colonne dell’intestazione del file."
+          }
+        }
+      }
+    },
+    "It follows from the purchases and sales in the panel on the right: change those": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viene dagli acquisti e dalle vendite nel pannello a destra: modifica quelli"
           }
         }
       }
@@ -8197,6 +8447,16 @@
         }
       }
     },
+    "Last day": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultimo giorno"
+          }
+        }
+      }
+    },
     "Last installment": {
       "localizations": {
         "it": {
@@ -8263,6 +8523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esci dal vault…"
+          }
+        }
+      }
+    },
+    "Leave it empty to write the purchases one by one: from its panel, or as the installments of a savings plan.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lasciala vuota per scrivere gli acquisti uno a uno: dal suo pannello, o come rate di un PAC."
           }
         }
       }
@@ -9879,6 +10149,26 @@
         }
       }
     },
+    "No installment falls due before it": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima di questo giorno non scade nessuna rata"
+          }
+        }
+      }
+    },
+    "No installment falls due until you resume it; the ones waiting stay": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non scade nessuna rata finché non lo riprendi; quelle in attesa restano"
+          }
+        }
+      }
+    },
     "No limit to what the flow holds": {
       "localizations": {
         "it": {
@@ -10105,6 +10395,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessuno"
+          }
+        }
+      }
+    },
+    "None yet.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessuno."
           }
         }
       }
@@ -10889,6 +11189,16 @@
         }
       }
     },
+    "Paid, fee included": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagato, con la commissione"
+          }
+        }
+      }
+    },
     "Part of payer %lld": {
       "localizations": {
         "it": {
@@ -10935,6 +11245,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schema"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metti in pausa"
           }
         }
       }
@@ -11199,6 +11519,26 @@
         }
       }
     },
+    "Purchase or sale": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquisto o vendita"
+          }
+        }
+      }
+    },
+    "Purchases and sales": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquisti e vendite"
+          }
+        }
+      }
+    },
     "Put a loan on a home": {
       "localizations": {
         "it": {
@@ -11269,6 +11609,16 @@
         }
       }
     },
+    "Quantity, %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantità, %@"
+          }
+        }
+      }
+    },
     "Quick Add": {
       "localizations": {
         "it": {
@@ -11325,6 +11675,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Legge i movimenti da un file esportato dalla banca o dalla carta"
+          }
+        }
+      }
+    },
+    "Received, fee off": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricevuto, tolta la commissione"
           }
         }
       }
@@ -11679,6 +12039,16 @@
         }
       }
     },
+    "Remove what was already held": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi quelli già posseduti"
+          }
+        }
+      }
+    },
     "Rename Vault": {
       "localizations": {
         "it": {
@@ -11949,6 +12319,16 @@
         }
       }
     },
+    "Restore the investment": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina l'investimento"
+          }
+        }
+      }
+    },
     "Restore the loan": {
       "localizations": {
         "it": {
@@ -12045,6 +12425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risultati"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprendi"
           }
         }
       }
@@ -12309,6 +12699,16 @@
         }
       }
     },
+    "Savings plan": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piano di accumulo"
+          }
+        }
+      }
+    },
     "Savings rate · %@": {
       "localizations": {
         "it": {
@@ -12429,12 +12829,12 @@
         }
       }
     },
-    "Select a loan to see its installments, what is left to pay and its schedule, and to add a rate change or an early repayment.": {
+    "Select a loan to see its installments and its schedule, and to add a rate change or an early repayment; select an investment to write its purchases and sales and to set up a savings plan, whose installments then wait here until you confirm what the broker bought.": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seleziona un prestito per vedere le rate, quanto resta da pagare e il piano, e per aggiungere un cambio di tasso o un'estinzione parziale."
+            "value": "Seleziona un prestito per vedere le rate e il piano, e per aggiungere un cambio di tasso o un rimborso anticipato; seleziona un investimento per scriverne acquisti e vendite e per impostare un PAC, le cui rate aspettano qui finché non confermi quello che ha comprato il broker."
           }
         }
       }
@@ -12615,6 +13015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imposta il PAC di un investimento"
+          }
+        }
+      }
+    },
+    "Set up a savings plan…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta un PAC…"
           }
         }
       }
@@ -13069,6 +13479,16 @@
         }
       }
     },
+    "Skip the ones already in the quantity you typed, or they count twice.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salta quelle già comprese nella quantità che hai scritto, o contano due volte."
+          }
+        }
+      }
+    },
     "Skipped": {
       "localizations": {
         "it": {
@@ -13105,6 +13525,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saltata per lo stato"
+          }
+        }
+      }
+    },
+    "Skipped · %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saltata · %@"
           }
         }
       }
@@ -13375,6 +13805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inizia dai conti, uno per ogni posto in cui tieni i soldi: un conto in banca, una carta, i contanti."
+          }
+        }
+      }
+    },
+    "Starts": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizio"
           }
         }
       }
@@ -13881,6 +14321,16 @@
         }
       }
     },
+    "The amount your broker buys every month: each installment waits here to be confirmed with the quantity it bought": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'importo che il broker compra ogni mese: ogni rata aspetta qui di essere confermata con la quantità comprata"
+          }
+        }
+      }
+    },
     "The backup could not take the database's place, and nothing changed: your vaults are as they were. To try again, use File ▸ Restore from Backup…": {
       "localizations": {
         "it": {
@@ -13927,6 +14377,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "La categoria della banca sceglie solo una delle tue con lo stesso nome o alias; non ne crea mai una."
+          }
+        }
+      }
+    },
+    "The broker did not make it: it waits no more": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il broker non l'ha eseguita: non aspetta più"
+          }
+        }
+      }
+    },
+    "The broker did not make the ones picked: they wait no more": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il broker non ha eseguito quelle scelte: non aspettano più"
           }
         }
       }
@@ -14107,6 +14577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non è stato possibile leggere o scrivere il database su questo Mac. Controlla lo spazio libero sul disco, salva una copia con File ▸ Backup del database…, poi esci da Sparagne e riaprilo."
+          }
+        }
+      }
+    },
+    "The day goes from 1 to 31": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il giorno va da 1 a 31"
           }
         }
       }
@@ -14487,6 +14967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "La rata resta uguale e il prestito finisce prima"
+          }
+        }
+      }
+    },
+    "The installments of the months it was paused are skipped: the next one falls due on its day": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le rate dei mesi in pausa vengono saltate: la prossima scade nel suo giorno"
+          }
+        }
+      }
+    },
+    "The installments that wait, with the quantity each bought at the price of its day, to correct and confirm in one go": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le rate in attesa, con la quantità che ognuna ha comprato al prezzo del suo giorno, da correggere e confermare in una volta"
           }
         }
       }
@@ -15031,12 +15531,32 @@
         }
       }
     },
+    "The price of one: the total is worked out, to the nearest cent": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prezzo di uno: il totale viene calcolato, al centesimo più vicino"
+          }
+        }
+      }
+    },
     "The price on the deed: it does not follow the market": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Il prezzo scritto nel rogito: non segue il mercato"
+          }
+        }
+      }
+    },
+    "The purchases you add count on top of what you already held.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli acquisti che aggiungi si sommano a quello che avevi già."
           }
         }
       }
@@ -17303,6 +17823,16 @@
         }
       }
     },
+    "What all of it cost or brought in, the fee aside: the price of one is worked out": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è costato o ha reso tutto insieme, senza la commissione: il prezzo di uno viene calcolato"
+          }
+        }
+      }
+    },
     "What all the wallets hold at the end of the month; ▲ or ▼ says whether it went up or down": {
       "localizations": {
         "it": {
@@ -17453,12 +17983,32 @@
         }
       }
     },
+    "What the amount is": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che cos'è l'importo"
+          }
+        }
+      }
+    },
     "What the bank charges for the early repayment, on top of the amount; empty for none": {
       "localizations": {
         "it": {
           "stringUnit": {
             "state": "translated",
             "value": "Quanto chiede la banca per l'estinzione parziale, oltre all'importo; vuoto se non c'è"
+          }
+        }
+      }
+    },
+    "What the broker charged on top of a purchase, or took off a sale; empty for none": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto ha chiesto il broker in più su un acquisto, o tolto da una vendita; vuoto se niente"
           }
         }
       }
@@ -17603,6 +18153,16 @@
         }
       }
     },
+    "What the ones you hold cost, fees included: a sale takes away its part at the average cost. It follows from the purchases and sales in the panel on the right": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto sono costati quelli che hai, commissioni comprese: una vendita ne toglie la sua parte al costo medio. Viene dagli acquisti e dalle vendite nel pannello a destra"
+          }
+        }
+      }
+    },
     "What the others leave, to make 100%": {
       "localizations": {
         "it": {
@@ -17629,6 +18189,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Come viene letta la riga: clic per cambiarla, tra le scelte anche un trasferimento o saltarla"
+          }
+        }
+      }
+    },
+    "What the sales brought in over the average cost of what they sold, fees off": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto hanno reso le vendite oltre il costo medio di quello venduto, tolte le commissioni"
           }
         }
       }
@@ -17729,6 +18299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che hai e quello che devi a oggi: conti, case, investimenti, prestiti e mutui"
+          }
+        }
+      }
+    },
+    "What you held before the first purchase or sale written here: they count on top of it": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quello che avevi prima del primo acquisto o vendita scritto qui: si sommano a questo"
           }
         }
       }
@@ -18201,6 +18781,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calcolata dal debito rimasto, dal nuovo tasso e dai mesi che mancano"
+          }
+        }
+      }
+    },
+    "Write a purchase or a sale you made at the broker: the quantity and what was invested follow. Nothing reaches the Ledger": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi un acquisto o una vendita fatti dal broker: la quantità e l'investito ne seguono. Nel Mastro non arriva niente"
           }
         }
       }

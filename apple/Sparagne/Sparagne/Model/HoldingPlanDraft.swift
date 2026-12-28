@@ -3,14 +3,16 @@ import SparagneCore
 
 /// Why a savings plan cannot be saved.
 enum HoldingPlanDraftError: DraftError, Equatable, Sendable {
-    enum Field: Equatable, Sendable { case amount, end }
+    enum Field: Equatable, Sendable { case amount, day, end }
 
     case amount
+    case day
     case end
 
     var faultyField: Field? {
         switch self {
         case .amount: .amount
+        case .day: .day
         case .end: .end
         }
     }
@@ -18,6 +20,7 @@ enum HoldingPlanDraftError: DraftError, Equatable, Sendable {
     var message: String {
         switch self {
         case .amount: String(localized: "Type how much each installment is, like 100,00")
+        case .day: String(localized: "The day goes from 1 to 31")
         case .end: String(localized: "The plan cannot end before it starts")
         }
     }
@@ -53,10 +56,11 @@ struct HoldingPlanDraft: Equatable, Sendable {
     func plan(currency: Currency = .eur) -> Result<HoldingPlan, HoldingPlanDraftError> {
         Result { () throws(HoldingPlanDraftError) in
             guard let amount = MoneyInput.amount(amount, currency: currency), amount > 0 else { throw .amount }
+            guard let day = UInt8(exactly: day), (1...31).contains(day) else { throw .day }
             guard !hasEnd || end >= start else { throw .end }
             return HoldingPlan(
                 amount: amount,
-                day: UInt8(clamping: min(max(day, 1), 31)),
+                day: day,
                 startDate: start,
                 endDate: hasEnd ? end : nil,
                 pausedFrom: pausedFrom

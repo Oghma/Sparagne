@@ -45,6 +45,8 @@ enum WindowCommand: Equatable {
     case newHolding
     /// «Modifica investimento», for the one with this id.
     case editHolding(Uuid)
+    /// Another of an investment's sheets.
+    case holdingSheet(HoldingSheetRequest)
     /// Every transaction of the vault on screen as CSV.
     case exportAllTransactions
     /// A copy of the whole database file.

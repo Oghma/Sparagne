@@ -19,10 +19,13 @@ enum HoldingSheetRequest: Hashable {
     }
 
     /// Whether what the sheet is about is still there: a sync can take the
-    /// investment or the operation away under it.
+    /// investment, the operation or the plan away under it.
     func stands(in holdings: [HoldingView]) -> Bool {
         guard let holding = holdings.first(where: { $0.id == holdingId }), !holding.archived else { return false }
-        guard case .operation(_, let operationId?) = self else { return true }
-        return holding.operations.contains { $0.id == operationId }
+        return switch self {
+        case .operation(_, let operationId?): holding.operations.contains { $0.id == operationId }
+        case .installments: holding.plan != nil && !holding.archived
+        case .operation(_, nil), .opening, .plan: true
+        }
     }
 }

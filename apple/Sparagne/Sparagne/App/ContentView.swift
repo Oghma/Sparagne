@@ -169,6 +169,9 @@ struct MainWindow: View {
         case asset(Uuid?)
         /// «Nuovo investimento» with `nil`, «Modifica investimento» with its id.
         case holding(Uuid?)
+        /// An operation, the savings plan or its installments, asked by the
+        /// Patrimonio tab.
+        case holdingDetail(HoldingSheetRequest)
         /// What each tab is for, the quick-add grammar and the shortcuts, from
         /// the Help menu and the top bar.
         case help
@@ -189,6 +192,7 @@ struct MainWindow: View {
             case .loan(let request): "loan-\(request)"
             case .asset(let id): "asset-\(id ?? "new")"
             case .holding(let id): "holding-\(id ?? "new")"
+            case .holdingDetail(let request): "holding-\(request)"
             case .help: "help"
             }
         }
@@ -256,6 +260,10 @@ struct MainWindow: View {
                 default: break
                 }
             }
+            // And for an operation, or the investment a plan is of.
+            .onChange(of: store.holdings) { _, holdings in
+                if case .holdingDetail(let request) = sheet, !request.stands(in: holdings) { sheet = nil }
+            }
             // Back Up Database and Export All Transactions: file panels owned
             // by the exporter (`Support/VaultExporter.swift`).
             .modifier(VaultExportHandlers(store: store))
@@ -317,6 +325,8 @@ struct MainWindow: View {
         case .newHolding: if store.canWrite { sheet = .holding(nil) }
         case .editHolding(let id):
             if store.canWrite, store.holdings.contains(where: { $0.id == id }) { sheet = .holding(id) }
+        case .holdingSheet(let request):
+            if store.canWrite, request.stands(in: store.holdings) { sheet = .holdingDetail(request) }
         case .editHome(let id):
             if store.canWrite, store.assets.contains(where: { $0.id == id }) { sheet = .asset(id) }
         case .loanSheet(let request):
@@ -423,6 +433,27 @@ struct MainWindow: View {
             HoldingSheet(store: store, holding: nil)
         case .holding(let id?):
             if let holding = store.holdings.first(where: { $0.id == id }) { HoldingSheet(store: store, holding: holding) }
+        case .holdingDetail(let request):
+            holdingSheet(request)
+        }
+    }
+
+    /// One of an investment's sheets, on it as it is now.
+    @ViewBuilder
+    private func holdingSheet(_ request: HoldingSheetRequest) -> some View {
+        if let holding = store.holdings.first(where: { $0.id == request.holdingId }) {
+            switch request {
+            case .operation(_, let id):
+                HoldingOperationSheet(store: store, holding: holding, operation: holding.operations.first { $0.id == id })
+            case .opening:
+                HoldingOpeningSheet(store: store, holding: holding)
+            case .plan:
+                HoldingPlanSheet(store: store, holding: holding)
+            case .installments:
+                if let waiting = store.installments(of: holding.id) {
+                    InstallmentsSheet(store: store, holding: holding, installments: waiting)
+                }
+            }
         }
     }
 

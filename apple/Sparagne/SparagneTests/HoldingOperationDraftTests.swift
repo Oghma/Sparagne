@@ -174,6 +174,9 @@ struct HoldingOperationDraftTests {
             [Self.view("a", Self.operation(.buy, "1", on: "2026-10-07"), plan: "2026-10-07")], skipped: ["2026-11-01"]
         )
         #expect(draft.backlog(of: decided, today: Self.today) == 2)
+        draft.day = 0
+        #expect(draft.plan() == .failure(.day))
+        draft.day = 5
         draft.hasEnd = true
         draft.end = "2026-08-01"
         #expect(draft.plan() == .failure(.end))
@@ -295,6 +298,19 @@ struct HoldingOperationDraftTests {
         #expect(row.spoken.contains(SummaryText.todo(.dueInstallments(count: 2))))
     }
 
+    @Test("The inspector keeps the loan or the investment picked while it is on screen, else the first loan, else the first investment")
+    func selection() {
+        func shown(_ picked: Uuid?, _ loans: [Uuid], _ holdings: [Uuid]) -> WealthSelection? {
+            WealthSelection(picked: picked, loans: loans, holdings: holdings)
+        }
+        #expect(shown("h", ["a"], ["g", "h"]) == .holding("h"))
+        #expect(shown("b", ["a", "b"], ["h"]) == .loan("b"))
+        #expect(shown("gone", ["a"], ["h"]) == .loan("a"))
+        #expect(shown(nil, [], ["g", "h"]) == .holding("g"))
+        #expect(shown(nil, [], []) == nil)
+        #expect(shown("h", ["a"], ["h"])?.holdingId == "h" && shown("h", ["a"], ["h"])?.loanId == nil)
+    }
+
     @Test("A sheet closes when what it is about goes")
     func sheets() {
         let holding = Self.fund([Self.view("a", Self.operation(.buy, "1", on: "2026-06-01"))])
@@ -304,6 +320,7 @@ struct HoldingOperationDraftTests {
         #expect(HoldingSheetRequest.operation("fund", nil).stands(in: [holding]))
         #expect(!HoldingSheetRequest.operation("fund", "b").stands(in: [holding]))
         #expect(!HoldingSheetRequest.plan("fund").stands(in: [archived]))
-        #expect(!HoldingSheetRequest.installments("other").stands(in: [holding]))
+        #expect(!HoldingSheetRequest.opening("other").stands(in: [holding]))
+        #expect(!HoldingSheetRequest.installments("fund").stands(in: [holding]))
     }
 }

@@ -61,7 +61,7 @@ extension LedgerTab {
         case .wealth:
             [
                 String(localized: "Start with New at the top, to add a loan, a home or an investment: the wallets' balances are already counted."),
-                String(localized: "Select a loan to see its installments, what is left to pay and its schedule, and to add a rate change or an early repayment."),
+                String(localized: "Select a loan to see its installments and its schedule, and to add a rate change or an early repayment; select an investment to write its purchases and sales and to set up a savings plan, whose installments then wait here until you confirm what the broker bought."),
                 String(localized: "An investment stays out of the Ledger: take the money moved to the broker out of its wallet with an expense, or it counts twice. The price of a coin comes by itself, and so does the one of an ETF or a share once you choose its listing by ISIN; the others you type."),
             ]
         case .setup:

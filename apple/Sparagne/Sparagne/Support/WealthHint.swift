@@ -111,6 +111,88 @@ enum WealthHint {
         String(localized: "Its price can come by itself: look up its ISIN and choose a listing")
     }
 
+    // MARK: Purchases, sales and savings plans
+
+    static var derivedQuantity: String {
+        String(localized: "It follows from the purchases and sales in the panel on the right: change those")
+    }
+
+    static var derivedInvested: String {
+        String(localized: "What the ones you hold cost, fees included: a sale takes away its part at the average cost. It follows from the purchases and sales in the panel on the right")
+    }
+
+    static var realised: String {
+        String(localized: "What the sales brought in over the average cost of what they sold, fees off")
+    }
+
+    static var opening: String {
+        String(localized: "What you held before the first purchase or sale written here: they count on top of it")
+    }
+
+    static var addOperation: String {
+        String(localized: "Write a purchase or a sale you made at the broker: the quantity and what was invested follow. Nothing reaches the Ledger")
+    }
+
+    static var operationTotal: String {
+        String(localized: "What all of it cost or brought in, the fee aside: the price of one is worked out")
+    }
+
+    static var operationPrice: String {
+        String(localized: "The price of one: the total is worked out, to the nearest cent")
+    }
+
+    static var operationFee: String {
+        String(localized: "What the broker charged on top of a purchase, or took off a sale; empty for none")
+    }
+
+    static var planMark: String {
+        String(localized: "A savings plan buys it every month")
+    }
+
+    static var dueMark: String {
+        String(localized: "Installments of its savings plan wait: a click to confirm or skip them")
+    }
+
+    static var setUpPlan: String {
+        String(localized: "The amount your broker buys every month: each installment waits here to be confirmed with the quantity it bought")
+    }
+
+    static var planDay: String {
+        String(localized: "From 1 to 31: a shorter month has it on its last day")
+    }
+
+    static var planStart: String {
+        String(localized: "No installment falls due before it")
+    }
+
+    static var pausePlan: String {
+        String(localized: "No installment falls due until you resume it; the ones waiting stay")
+    }
+
+    static var resumePlan: String {
+        String(localized: "The installments of the months it was paused are skipped: the next one falls due on its day")
+    }
+
+    static var removePlan: String {
+        String(localized: "Ends the plan here: the purchases it made stay")
+    }
+
+    static var reviewInstallments: String {
+        String(localized: "The installments that wait, with the quantity each bought at the price of its day, to correct and confirm in one go")
+    }
+
+    static var skipInstallment: String {
+        String(localized: "The broker did not make it: it waits no more")
+    }
+
+    static var reopenInstallment: String {
+        String(localized: "Has it wait to be confirmed again")
+    }
+
+    static var firstDue: String {
+        String(localized: "Installments of savings plans wait: a click to confirm or skip them, one investment at a time")
+    }
+
     static var archived: String {
         String(localized: "Out of the totals, its history kept; it can be restored")
     }
